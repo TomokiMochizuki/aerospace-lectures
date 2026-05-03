@@ -923,36 +923,123 @@ mjx-container { max-width: 100%; overflow-x: auto; overflow-y: hidden; }
     <h2>1.4　Euler 角と座標変換</h2>
 
     <div class="figure-frame">
-      <svg viewBox="0 0 720 220" xmlns="http://www.w3.org/2000/svg">
-        <g transform="translate(120, 110)">
-          <text x="0" y="-65" font-family="Noto Serif JP" font-size="14" font-weight="600" fill="#0a1628" text-anchor="middle">ヨー角 Ψ</text>
-          <text x="0" y="-48" font-family="Cormorant Garamond" font-style="italic" font-size="12" fill="#666" text-anchor="middle">azimuth / heading</text>
-          <circle cx="0" cy="0" r="32" fill="none" stroke="#0a1628" stroke-width="1"/>
-          <line x1="-40" y1="0" x2="40" y2="0" stroke="#0a1628" stroke-width="1"/>
-          <line x1="0" y1="0" x2="28" y2="-15" stroke="#d97757" stroke-width="2"/>
-          <path d="M 18 0 A 18 18 0 0 0 17 -10" fill="none" stroke="#d97757" stroke-width="1.5"/>
-          <text x="22" y="-2" font-family="Cormorant Garamond" font-style="italic" font-size="13" fill="#d97757">Ψ</text>
+      <svg viewBox="0 0 720 290" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="fig12-arr" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <polygon points="0,0 8,3 0,6" fill="#d97757"/>
+          </marker>
+        </defs>
+
+        <!-- ── YAW (top-down view, rotation about z-axis) ────────── -->
+        <g transform="translate(120, 155)">
+          <text x="0" y="-115" font-family="Noto Serif JP" font-size="14" font-weight="600" fill="#0a1628" text-anchor="middle">ヨー角 Ψ</text>
+          <text x="0" y="-97" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#666" text-anchor="middle">azimuth · top-down view</text>
+
+          <!-- Reference forward direction (vertical dashed) -->
+          <line x1="0" y1="-72" x2="0" y2="62" stroke="#aaa" stroke-dasharray="3,3" stroke-width="0.8"/>
+          <text x="-5" y="-60" font-family="Cormorant Garamond" font-style="italic" font-size="10" fill="#999" text-anchor="end">基準</text>
+
+          <!-- Animated aircraft (top-down silhouette) -->
+          <g>
+            <line x1="0" y1="-30" x2="0" y2="28" stroke="#0a1628" stroke-width="5" stroke-linecap="round"/>
+            <line x1="-28" y1="-3" x2="28" y2="-3" stroke="#0a1628" stroke-width="6" stroke-linecap="round"/>
+            <line x1="-12" y1="20" x2="12" y2="20" stroke="#0a1628" stroke-width="4" stroke-linecap="round"/>
+            <polygon points="0,-34 -4,-26 4,-26" fill="#d97757"/>
+            <animateTransform attributeName="transform" type="rotate"
+              values="0; -28; 0; 28; 0" dur="6s" repeatCount="indefinite"
+              calcMode="spline" keyTimes="0; 0.25; 0.5; 0.75; 1"
+              keySplines="0.42 0 0.58 1; 0.42 0 0.58 1; 0.42 0 0.58 1; 0.42 0 0.58 1"/>
+          </g>
+
+          <!-- z-axis indicator (out of page) -->
+          <g transform="translate(-58, 56)">
+            <circle r="6" fill="#faf6ec" stroke="#3b6db8" stroke-width="1.2"/>
+            <circle r="1.5" fill="#3b6db8"/>
+            <text x="11" y="4" font-family="Cormorant Garamond" font-style="italic" font-size="12" fill="#3b6db8">z</text>
+          </g>
+
+          <!-- Rotation indicator -->
+          <path d="M 50 -28 A 32 32 0 0 1 28 -50" fill="none" stroke="#d97757" stroke-width="1.5" marker-end="url(#fig12-arr)"/>
+          <text x="48" y="-46" font-family="Cormorant Garamond" font-style="italic" font-size="14" fill="#d97757">Ψ</text>
         </g>
-        <g transform="translate(360, 110)">
-          <text x="0" y="-65" font-family="Noto Serif JP" font-size="14" font-weight="600" fill="#0a1628" text-anchor="middle">ピッチ角 Θ</text>
-          <text x="0" y="-48" font-family="Cormorant Garamond" font-style="italic" font-size="12" fill="#666" text-anchor="middle">pitch / elevation</text>
-          <line x1="-40" y1="0" x2="40" y2="0" stroke="#0a1628" stroke-width="1"/>
-          <line x1="0" y1="-30" x2="0" y2="30" stroke="#0a1628" stroke-width="1"/>
-          <line x1="0" y1="0" x2="34" y2="-18" stroke="#d97757" stroke-width="2"/>
-          <path d="M 22 0 A 22 22 0 0 0 21 -12" fill="none" stroke="#d97757" stroke-width="1.5"/>
-          <text x="26" y="-3" font-family="Cormorant Garamond" font-style="italic" font-size="13" fill="#d97757">Θ</text>
+
+        <!-- ── PITCH (side view, rotation about y-axis) ─────────── -->
+        <g transform="translate(360, 155)">
+          <text x="0" y="-115" font-family="Noto Serif JP" font-size="14" font-weight="600" fill="#0a1628" text-anchor="middle">ピッチ角 Θ</text>
+          <text x="0" y="-97" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#666" text-anchor="middle">pitch · side view</text>
+
+          <!-- Reference horizon -->
+          <line x1="-72" y1="0" x2="72" y2="0" stroke="#aaa" stroke-dasharray="3,3" stroke-width="0.8"/>
+          <text x="68" y="-4" font-family="Cormorant Garamond" font-style="italic" font-size="10" fill="#999" text-anchor="end">水平線</text>
+
+          <!-- Animated aircraft (side view, nose right) -->
+          <g>
+            <!-- Fuselage -->
+            <path d="M 32 0 L 28 -4 L -22 -4 L -32 -1 L -32 1 L -22 4 L 28 4 Z" fill="#0a1628"/>
+            <!-- Vertical fin -->
+            <path d="M -22 -4 L -28 -16 L -16 -16 L -8 -4 Z" fill="#0a1628"/>
+            <!-- Horizontal stabilizer (small at tail) -->
+            <line x1="-30" y1="-2" x2="-18" y2="-2" stroke="#0a1628" stroke-width="3" stroke-linecap="round"/>
+            <!-- Wing edge -->
+            <line x1="2" y1="4" x2="2" y2="14" stroke="#0a1628" stroke-width="4" stroke-linecap="round"/>
+            <!-- Nose -->
+            <circle cx="30" cy="0" r="2.5" fill="#d97757"/>
+            <animateTransform attributeName="transform" type="rotate"
+              values="0; -20; 0; 20; 0" dur="6s" repeatCount="indefinite"
+              calcMode="spline" keyTimes="0; 0.25; 0.5; 0.75; 1"
+              keySplines="0.42 0 0.58 1; 0.42 0 0.58 1; 0.42 0 0.58 1; 0.42 0 0.58 1"/>
+          </g>
+
+          <!-- y-axis indicator (out of page in side view) -->
+          <g transform="translate(-58, 56)">
+            <circle r="6" fill="#faf6ec" stroke="#3b6db8" stroke-width="1.2"/>
+            <circle r="1.5" fill="#3b6db8"/>
+            <text x="11" y="4" font-family="Cormorant Garamond" font-style="italic" font-size="12" fill="#3b6db8">y</text>
+          </g>
+
+          <!-- Rotation indicator -->
+          <path d="M 50 -28 A 32 32 0 0 1 28 -50" fill="none" stroke="#d97757" stroke-width="1.5" marker-end="url(#fig12-arr)"/>
+          <text x="48" y="-46" font-family="Cormorant Garamond" font-style="italic" font-size="14" fill="#d97757">Θ</text>
         </g>
-        <g transform="translate(600, 110)">
-          <text x="0" y="-65" font-family="Noto Serif JP" font-size="14" font-weight="600" fill="#0a1628" text-anchor="middle">ロール角 Φ</text>
-          <text x="0" y="-48" font-family="Cormorant Garamond" font-style="italic" font-size="12" fill="#666" text-anchor="middle">bank / roll</text>
-          <circle cx="0" cy="0" r="32" fill="none" stroke="#0a1628" stroke-width="1"/>
-          <line x1="0" y1="-30" x2="0" y2="30" stroke="#0a1628" stroke-width="1"/>
-          <line x1="0" y1="0" x2="22" y2="-22" stroke="#d97757" stroke-width="2"/>
-          <path d="M 0 -22 A 22 22 0 0 1 17 -16" fill="none" stroke="#d97757" stroke-width="1.5"/>
-          <text x="6" y="-15" font-family="Cormorant Garamond" font-style="italic" font-size="13" fill="#d97757">Φ</text>
+
+        <!-- ── ROLL (rear view, rotation about x-axis) ──────────── -->
+        <g transform="translate(600, 155)">
+          <text x="0" y="-115" font-family="Noto Serif JP" font-size="14" font-weight="600" fill="#0a1628" text-anchor="middle">ロール角 Φ</text>
+          <text x="0" y="-97" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#666" text-anchor="middle">bank · rear view</text>
+
+          <!-- Reference horizon -->
+          <line x1="-72" y1="0" x2="72" y2="0" stroke="#aaa" stroke-dasharray="3,3" stroke-width="0.8"/>
+          <text x="68" y="-4" font-family="Cormorant Garamond" font-style="italic" font-size="10" fill="#999" text-anchor="end">水平線</text>
+
+          <!-- Animated aircraft (rear view) -->
+          <g>
+            <!-- Main wings (extending left/right) -->
+            <path d="M -36 4 L -36 -1 L -8 -3 L 8 -3 L 36 -1 L 36 4 Z" fill="#0a1628"/>
+            <!-- Fuselage -->
+            <ellipse cx="0" cy="-1" rx="6.5" ry="9" fill="#0a1628"/>
+            <!-- Vertical fin -->
+            <path d="M -3 -10 L -3 -24 L 3 -24 L 3 -10 Z" fill="#0a1628"/>
+            <!-- Horizontal tail (above main wings for visibility) -->
+            <path d="M -14 -11 L -14 -15 L 14 -15 L 14 -11 Z" fill="#0a1628"/>
+            <animateTransform attributeName="transform" type="rotate"
+              values="0; -30; 0; 30; 0" dur="6s" repeatCount="indefinite"
+              calcMode="spline" keyTimes="0; 0.25; 0.5; 0.75; 1"
+              keySplines="0.42 0 0.58 1; 0.42 0 0.58 1; 0.42 0 0.58 1; 0.42 0 0.58 1"/>
+          </g>
+
+          <!-- x-axis indicator (out of page in rear view) -->
+          <g transform="translate(-58, 56)">
+            <circle r="6" fill="#faf6ec" stroke="#3b6db8" stroke-width="1.2"/>
+            <circle r="1.5" fill="#3b6db8"/>
+            <text x="11" y="4" font-family="Cormorant Garamond" font-style="italic" font-size="12" fill="#3b6db8">x</text>
+          </g>
+
+          <!-- Rotation indicator -->
+          <path d="M 50 -28 A 32 32 0 0 1 28 -50" fill="none" stroke="#d97757" stroke-width="1.5" marker-end="url(#fig12-arr)"/>
+          <text x="48" y="-46" font-family="Cormorant Garamond" font-style="italic" font-size="14" fill="#d97757">Φ</text>
         </g>
       </svg>
-      <div class="caption"><strong>FIG. 1.2</strong>3つの Euler 角。地面固定座標系から $\Psi \to \Theta \to \Phi$ の順に回転して機体軸を得る。</div>
+      <div class="caption"><strong>FIG. 1.2</strong>3つの Euler 角。地面固定座標系から $\Psi \to \Theta \to \Phi$ の順に回転して機体軸を得る。各機体は対応する軸まわりに振動アニメーションしている（z 軸：垂直 / y 軸：横 / x 軸：前後）。</div>
     </div>
 
     <p>Euler 角と機体角速度 $(P,Q,R)$ の関係（その逆変換）：</p>
@@ -1199,10 +1286,10 @@ mjx-container { max-width: 100%; overflow-x: auto; overflow-y: hidden; }
     <div class="figure-frame">
       <svg viewBox="0 0 720 330" xmlns="http://www.w3.org/2000/svg">
         <defs>
-          <marker id="arr-r2" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto-start-reverse">
+          <marker id="arr-r2" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
             <polygon points="0 0, 10 3, 0 6" fill="#d97757"/>
           </marker>
-          <marker id="arr-b2" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto-start-reverse">
+          <marker id="arr-b2" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
             <polygon points="0 0, 10 3, 0 6" fill="#3b6db8"/>
           </marker>
         </defs>
@@ -1446,7 +1533,7 @@ mjx-container { max-width: 100%; overflow-x: auto; overflow-y: hidden; }
 
     <h2>4.6　応答例</h2>
     <div class="figure-frame">
-      <svg viewBox="0 0 720 240" xmlns="http://www.w3.org/2000/svg">
+      <svg viewBox="0 0 720 270" xmlns="http://www.w3.org/2000/svg">
         <!-- u (long-period dominant) -->
         <g transform="translate(20, 0)">
           <text x="0" y="14" font-family="JetBrains Mono" font-size="10" fill="#0a1628">u (ft/s)</text>
@@ -1479,8 +1566,8 @@ mjx-container { max-width: 100%; overflow-x: auto; overflow-y: hidden; }
           <path d="M 0 60 L 8 75 Q 14 95 20 90 Q 60 130 160 110 Q 240 80 320 30"
                 fill="none" stroke="#0a1628" stroke-width="1.8"/>
         </g>
-        <text x="170" y="232" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#666" text-anchor="middle">時間 t (s)</text>
-        <text x="540" y="232" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#666" text-anchor="middle">時間 t (s)</text>
+        <text x="170" y="262" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#666" text-anchor="middle">時間 t (s)</text>
+        <text x="540" y="262" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#666" text-anchor="middle">時間 t (s)</text>
       </svg>
       <div class="caption"><strong>FIG. 4.1</strong>昇降舵 $\delta_e = 0.1$ rad のステップ入力に対する応答の例（模式図）。$\alpha, q$ には短周期成分が，$u, \theta$ には長周期成分が支配的に現れる。</div>
     </div>
@@ -1521,68 +1608,115 @@ mjx-container { max-width: 100%; overflow-x: auto; overflow-y: hidden; }
     <h2>5.2　水平尾翼の役割</h2>
 
     <div class="figure-frame">
-      <svg viewBox="0 0 720 380" xmlns="http://www.w3.org/2000/svg">
+      <svg viewBox="0 0 720 410" xmlns="http://www.w3.org/2000/svg">
         <defs>
-          <marker id="arr-r3" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
-            <polygon points="0 0, 10 3, 0 6" fill="#d97757"/>
+          <marker id="arr-r3" markerWidth="11" markerHeight="11" refX="10" refY="3.5" orient="auto">
+            <polygon points="0 0, 11 3.5, 0 7" fill="#d97757"/>
           </marker>
-          <marker id="arr-b3" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
-            <polygon points="0 0, 10 3, 0 6" fill="#3b6db8"/>
+          <marker id="arr-b3" markerWidth="11" markerHeight="11" refX="10" refY="3.5" orient="auto">
+            <polygon points="0 0, 11 3.5, 0 7" fill="#3b6db8"/>
           </marker>
         </defs>
 
-        <!-- (a) Wing only - unstable -->
+        <!-- ─── (a) Wing only — unstable ─── -->
         <g transform="translate(0, 0)">
-          <text x="200" y="20" font-family="Noto Serif JP" font-size="13" font-weight="600" fill="#0a1628" text-anchor="middle">(a) 主翼のみ：静安定不能</text>
-          <line x1="60" y1="80" x2="340" y2="80" stroke="#888" stroke-dasharray="3,3" stroke-width="0.6"/>
-          <path d="M 150 70 L 230 70 L 240 80 L 230 90 L 150 90 Z" fill="#0a1628" opacity="0.8"/>
-          <circle cx="190" cy="80" r="4" fill="#d97757"/>
-          <text x="190" y="62" font-family="Cormorant Garamond" font-style="italic" font-size="10" fill="#d97757" text-anchor="middle">空力中心</text>
-          <line x1="170" y1="80" x2="170" y2="50" stroke="#3b6db8" stroke-width="2" marker-end="url(#arr-b3)"/>
-          <text x="170" y="44" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#3b6db8" text-anchor="middle">L</text>
-          <path d="M 200 100 A 18 18 0 0 1 215 115" fill="none" stroke="#d97757" stroke-width="2" marker-end="url(#arr-r3)"/>
-          <text x="225" y="116" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#d97757">M_0w &lt; 0</text>
+          <text x="180" y="22" font-family="Noto Serif JP" font-size="13" font-weight="600" fill="#0a1628" text-anchor="middle">(a) 主翼のみ：静安定不能</text>
+          <line x1="40" y1="125" x2="320" y2="125" stroke="#888" stroke-dasharray="3,3" stroke-width="0.6"/>
+          <path d="M 130 115 L 220 115 L 230 125 L 220 135 L 130 135 Z" fill="#0a1628" opacity="0.85"/>
+          <circle cx="172" cy="125" r="4.5" fill="#d97757"/>
+          <text x="172" y="105" font-family="Cormorant Garamond" font-style="italic" font-size="10" fill="#d97757" text-anchor="middle">AC</text>
+          <!-- Lift L: tall, bold up arrow -->
+          <line x1="172" y1="125" x2="172" y2="55" stroke="#3b6db8" stroke-width="3.4" stroke-linecap="round" marker-end="url(#arr-b3)"/>
+          <text x="184" y="64" font-family="Cormorant Garamond" font-style="italic" font-size="17" fill="#3b6db8" font-weight="700">L</text>
+          <!-- M_0w: 270° clockwise curl (nose-down indicator), arrow ends pointing up with arrowhead naturally placed at 9 o'clock -->
+          <path d="M 260 105 A 22 22 0 1 0 238 127" fill="none" stroke="#d97757" stroke-width="3" marker-end="url(#arr-r3)"/>
+          <text x="290" y="118" font-family="Cormorant Garamond" font-style="italic" font-size="14" fill="#d97757" font-weight="700">M<tspan font-size="10" baseline-shift="-3">0w</tspan> &lt; 0</text>
+          <text x="290" y="134" font-family="Noto Serif JP" font-size="10" fill="#666">（頭下げ）</text>
+          <!-- Conclusion -->
+          <text x="180" y="175" font-family="Noto Serif JP" font-size="10.5" fill="#0a1628" text-anchor="middle">L だけでは M<tspan font-size="8" baseline-shift="-2">0w</tspan> を打ち消せない</text>
+          <text x="180" y="190" font-family="Noto Serif JP" font-size="10.5" fill="#0a1628" text-anchor="middle">→ 釣り合い点が存在しない</text>
         </g>
 
-        <!-- (b) Wing + Tail -->
+        <!-- ─── (b) Wing + tail — stable ─── -->
         <g transform="translate(360, 0)">
-          <text x="200" y="20" font-family="Noto Serif JP" font-size="13" font-weight="600" fill="#0a1628" text-anchor="middle">(b) 主翼+水平尾翼：静安定可能</text>
-          <line x1="20" y1="80" x2="380" y2="80" stroke="#888" stroke-dasharray="3,3" stroke-width="0.6"/>
-          <path d="M 80 70 L 160 70 L 170 80 L 160 90 L 80 90 Z" fill="#0a1628" opacity="0.8"/>
-          <circle cx="120" cy="80" r="3" fill="#d97757"/>
-          <line x1="100" y1="80" x2="100" y2="55" stroke="#3b6db8" stroke-width="2" marker-end="url(#arr-b3)"/>
-          <text x="100" y="49" font-family="Cormorant Garamond" font-style="italic" font-size="10" fill="#3b6db8" text-anchor="middle">L_w</text>
-          <!-- CG -->
-          <circle cx="135" cy="80" r="5" fill="white" stroke="#0a1628" stroke-width="1"/>
-          <text x="135" y="103" font-family="Cormorant Garamond" font-style="italic" font-size="10" fill="#0a1628" text-anchor="middle">CG</text>
-          <!-- Tail -->
-          <path d="M 280 73 L 320 73 L 326 80 L 320 87 L 280 87 Z" fill="#0a1628" opacity="0.65"/>
-          <line x1="300" y1="80" x2="300" y2="105" stroke="#3b6db8" stroke-width="1.7" marker-end="url(#arr-b3)"/>
-          <text x="300" y="120" font-family="Cormorant Garamond" font-style="italic" font-size="10" fill="#3b6db8" text-anchor="middle">L_t (下向き)</text>
+          <text x="180" y="22" font-family="Noto Serif JP" font-size="13" font-weight="600" fill="#0a1628" text-anchor="middle">(b) 主翼+水平尾翼：静安定可能</text>
+          <line x1="20" y1="125" x2="340" y2="125" stroke="#888" stroke-dasharray="3,3" stroke-width="0.6"/>
+          <!-- Main wing -->
+          <path d="M 60 115 L 150 115 L 160 125 L 150 135 L 60 135 Z" fill="#0a1628" opacity="0.85"/>
+          <circle cx="100" cy="125" r="4" fill="#d97757"/>
+          <!-- L_w from wing AC -->
+          <line x1="100" y1="125" x2="100" y2="58" stroke="#3b6db8" stroke-width="3" stroke-linecap="round" marker-end="url(#arr-b3)"/>
+          <text x="112" y="68" font-family="Cormorant Garamond" font-style="italic" font-size="15" fill="#3b6db8" font-weight="700">L<tspan font-size="10" baseline-shift="-3">w</tspan></text>
+          <!-- CG marker (half-fill for clarity) -->
+          <g transform="translate(140, 125)">
+            <circle r="6" fill="white" stroke="#0a1628" stroke-width="1.4"/>
+            <path d="M -6 0 A 6 6 0 0 1 6 0 Z" fill="#0a1628"/>
+          </g>
+          <text x="140" y="155" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#0a1628" text-anchor="middle" font-weight="600">CG</text>
+          <!-- Tail (smaller) -->
+          <path d="M 250 118 L 300 118 L 308 125 L 300 132 L 250 132 Z" fill="#0a1628" opacity="0.7"/>
+          <circle cx="275" cy="125" r="3.5" fill="#d97757"/>
+          <!-- L_t (downward) -->
+          <line x1="275" y1="125" x2="275" y2="180" stroke="#3b6db8" stroke-width="2.6" stroke-linecap="round" marker-end="url(#arr-b3)"/>
+          <text x="287" y="178" font-family="Cormorant Garamond" font-style="italic" font-size="13" fill="#3b6db8" font-weight="700">L<tspan font-size="9" baseline-shift="-3">t</tspan></text>
+          <text x="287" y="191" font-family="Noto Serif JP" font-size="9" fill="#666">(下向き)</text>
+          <!-- Conclusion -->
+          <text x="180" y="206" font-family="Noto Serif JP" font-size="10.5" fill="#0a1628" text-anchor="middle">尾翼の下向き荷重 L<tspan font-size="8" baseline-shift="-2">t</tspan> がモーメントを釣り合わせる</text>
         </g>
 
-        <!-- (c) Canard -->
-        <g transform="translate(0, 200)">
-          <text x="200" y="20" font-family="Noto Serif JP" font-size="13" font-weight="600" fill="#0a1628" text-anchor="middle">(c) 主翼+先尾翼（カナード）</text>
-          <line x1="60" y1="80" x2="340" y2="80" stroke="#888" stroke-dasharray="3,3" stroke-width="0.6"/>
-          <path d="M 80 73 L 120 73 L 126 80 L 120 87 L 80 87 Z" fill="#0a1628" opacity="0.65"/>
-          <line x1="100" y1="80" x2="100" y2="55" stroke="#3b6db8" stroke-width="1.7" marker-end="url(#arr-b3)"/>
-          <text x="100" y="49" font-family="Cormorant Garamond" font-style="italic" font-size="10" fill="#3b6db8" text-anchor="middle">L_c</text>
-          <circle cx="160" cy="80" r="5" fill="white" stroke="#0a1628" stroke-width="1"/>
-          <path d="M 220 70 L 300 70 L 310 80 L 300 90 L 220 90 Z" fill="#0a1628" opacity="0.8"/>
-          <line x1="260" y1="80" x2="260" y2="50" stroke="#3b6db8" stroke-width="2" marker-end="url(#arr-b3)"/>
-          <text x="160" y="103" font-family="Cormorant Garamond" font-style="italic" font-size="10" fill="#0a1628" text-anchor="middle">CG</text>
-          <text x="190" y="135" font-family="Cormorant Garamond" font-style="italic" font-size="10" fill="#666" text-anchor="middle">代表例：ライト・フライヤー号</text>
+        <!-- ─── (c) Canard ─── -->
+        <g transform="translate(0, 220)">
+          <text x="180" y="22" font-family="Noto Serif JP" font-size="13" font-weight="600" fill="#0a1628" text-anchor="middle">(c) 主翼+先尾翼（カナード）</text>
+          <line x1="40" y1="125" x2="320" y2="125" stroke="#888" stroke-dasharray="3,3" stroke-width="0.6"/>
+          <!-- Canard (small front wing) -->
+          <path d="M 50 118 L 100 118 L 108 125 L 100 132 L 50 132 Z" fill="#0a1628" opacity="0.7"/>
+          <circle cx="78" cy="125" r="3.5" fill="#d97757"/>
+          <!-- L_c from canard -->
+          <line x1="78" y1="125" x2="78" y2="62" stroke="#3b6db8" stroke-width="2.6" stroke-linecap="round" marker-end="url(#arr-b3)"/>
+          <text x="90" y="72" font-family="Cormorant Garamond" font-style="italic" font-size="13" fill="#3b6db8" font-weight="700">L<tspan font-size="9" baseline-shift="-3">c</tspan></text>
+          <!-- CG marker -->
+          <g transform="translate(150, 125)">
+            <circle r="6" fill="white" stroke="#0a1628" stroke-width="1.4"/>
+            <path d="M -6 0 A 6 6 0 0 1 6 0 Z" fill="#0a1628"/>
+          </g>
+          <text x="150" y="155" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#0a1628" text-anchor="middle" font-weight="600">CG</text>
+          <!-- Main wing (behind CG) -->
+          <path d="M 195 115 L 285 115 L 295 125 L 285 135 L 195 135 Z" fill="#0a1628" opacity="0.85"/>
+          <circle cx="235" cy="125" r="4" fill="#d97757"/>
+          <!-- L_w from main wing -->
+          <line x1="235" y1="125" x2="235" y2="58" stroke="#3b6db8" stroke-width="3" stroke-linecap="round" marker-end="url(#arr-b3)"/>
+          <text x="247" y="68" font-family="Cormorant Garamond" font-style="italic" font-size="14" fill="#3b6db8" font-weight="700">L<tspan font-size="10" baseline-shift="-3">w</tspan></text>
+          <!-- Conclusion -->
+          <text x="180" y="178" font-family="Noto Serif JP" font-size="10.5" fill="#0a1628" text-anchor="middle">先尾翼の上向き揚力 L<tspan font-size="8" baseline-shift="-2">c</tspan> が釣り合う</text>
+          <text x="180" y="192" font-family="Noto Serif JP" font-size="10" fill="#666" text-anchor="middle">代表例：ライト・フライヤー号</text>
         </g>
 
-        <!-- (d) Tailless -->
-        <g transform="translate(360, 200)">
-          <text x="200" y="20" font-family="Noto Serif JP" font-size="13" font-weight="600" fill="#0a1628" text-anchor="middle">(d) 無尾翼機（後退翼+捻り下げ）</text>
-          <line x1="20" y1="80" x2="380" y2="80" stroke="#888" stroke-dasharray="3,3" stroke-width="0.6"/>
-          <path d="M 100 90 L 200 75 L 280 75 L 320 90 L 100 90 Z" fill="#0a1628" opacity="0.8"/>
-          <circle cx="195" cy="82" r="5" fill="white" stroke="#0a1628" stroke-width="1"/>
-          <text x="195" y="103" font-family="Cormorant Garamond" font-style="italic" font-size="10" fill="#0a1628" text-anchor="middle">CG</text>
-          <text x="200" y="135" font-family="Cormorant Garamond" font-style="italic" font-size="10" fill="#666" text-anchor="middle">三次元翼として C_m0 を正にする</text>
+        <!-- ─── (d) Tailless / flying wing ─── -->
+        <g transform="translate(360, 220)">
+          <text x="180" y="22" font-family="Noto Serif JP" font-size="13" font-weight="600" fill="#0a1628" text-anchor="middle">(d) 無尾翼機（後退翼+捻り下げ）</text>
+          <text x="180" y="38" font-family="Cormorant Garamond" font-style="italic" font-size="10" fill="#666" text-anchor="middle">top view · planform</text>
+          <!-- Centerline -->
+          <line x1="180" y1="50" x2="180" y2="160" stroke="#666" stroke-width="0.6" stroke-dasharray="3,3"/>
+          <!-- Swept wing planform (delta shape) -->
+          <path d="M 180 60 L 80 150 L 120 150 L 180 92 L 240 150 L 280 150 L 180 60 Z" fill="rgba(212, 192, 152, 0.5)" stroke="#0a1628" stroke-width="1.3"/>
+          <!-- CG marker -->
+          <g transform="translate(180, 115)">
+            <circle r="6" fill="white" stroke="#0a1628" stroke-width="1.4"/>
+            <path d="M -6 0 A 6 6 0 0 1 6 0 Z" fill="#0a1628"/>
+          </g>
+          <text x="194" y="119" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#0a1628" font-weight="600">CG</text>
+          <!-- Inboard lift (larger) -->
+          <line x1="155" y1="105" x2="155" y2="74" stroke="#3b6db8" stroke-width="2.6" stroke-linecap="round" marker-end="url(#arr-b3)"/>
+          <line x1="205" y1="105" x2="205" y2="74" stroke="#3b6db8" stroke-width="2.6" stroke-linecap="round" marker-end="url(#arr-b3)"/>
+          <text x="180" y="68" font-family="Cormorant Garamond" font-style="italic" font-size="10" fill="#3b6db8" text-anchor="middle" font-weight="700">+ΔL (内翼)</text>
+          <!-- Outboard lift (smaller, due to washout) -->
+          <line x1="115" y1="138" x2="115" y2="124" stroke="#3b6db8" stroke-width="2" stroke-linecap="round" marker-end="url(#arr-b3)"/>
+          <line x1="245" y1="138" x2="245" y2="124" stroke="#3b6db8" stroke-width="2" stroke-linecap="round" marker-end="url(#arr-b3)"/>
+          <text x="100" y="162" font-family="Noto Serif JP" font-size="9" fill="#666">小</text>
+          <text x="260" y="162" font-family="Noto Serif JP" font-size="9" fill="#666">小</text>
+          <!-- Conclusion -->
+          <text x="180" y="180" font-family="Noto Serif JP" font-size="10.5" fill="#0a1628" text-anchor="middle">外翼を捻り下げ → CG 後方の揚力減少</text>
+          <text x="180" y="194" font-family="Noto Serif JP" font-size="10.5" fill="#0a1628" text-anchor="middle">→ C<tspan font-size="8" baseline-shift="-2">m0</tspan> &gt; 0 を達成</text>
         </g>
       </svg>
       <div class="caption"><strong>FIG. 5.1</strong>4 種類の縦安定確保パターン。普通の翼形は $C_{m_0} < 0$ なので，主翼のみでは正の揚力で釣り合えない。</div>
@@ -1840,7 +1974,7 @@ mjx-container { max-width: 100%; overflow-x: auto; overflow-y: hidden; }
     <h2>7.2　座標系と幾何</h2>
 
     <div class="figure-frame">
-      <svg viewBox="0 0 760 380" xmlns="http://www.w3.org/2000/svg" style="max-width: 720px;">
+      <svg viewBox="0 0 760 360" xmlns="http://www.w3.org/2000/svg" style="max-width: 740px;">
         <defs>
           <marker id="arr-7" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
             <polygon points="0 0, 10 3, 0 6" fill="#0a1628"/>
@@ -1853,68 +1987,106 @@ mjx-container { max-width: 100%; overflow-x: auto; overflow-y: hidden; }
           </marker>
         </defs>
 
-        <!-- NED frame -->
-        <g transform="translate(80, 280)">
-          <line x1="0" y1="0" x2="100" y2="0" stroke="#0a1628" stroke-width="1.5" marker-end="url(#arr-7)"/>
-          <text x="105" y="5" fill="#0a1628" font-family="Cormorant Garamond" font-style="italic" font-size="14">x_e</text>
-          <line x1="0" y1="0" x2="0" y2="-90" stroke="#0a1628" stroke-width="1.5" marker-end="url(#arr-7)"/>
-          <text x="6" y="-95" fill="#0a1628" font-family="Cormorant Garamond" font-style="italic" font-size="14">−z_e (up)</text>
-          <line x1="0" y1="0" x2="-50" y2="35" stroke="#0a1628" stroke-width="1.5" marker-end="url(#arr-7)"/>
-          <text x="-66" y="50" fill="#0a1628" font-family="Cormorant Garamond" font-style="italic" font-size="14">y_e</text>
-          <text x="0" y="22" fill="#666" font-family="Noto Serif JP" font-size="11" text-anchor="middle">NED 座標系</text>
+        <!-- ── Left panel: NED frame + velocity vector geometry ── -->
+        <text x="190" y="22" fill="#0a1628" font-family="Noto Serif JP" font-size="12" text-anchor="middle" font-weight="600">(a) 速度ベクトルの幾何 — γ ・ Ψ の定義</text>
+
+        <g transform="translate(80, 250)">
+          <!-- NED axes -->
+          <!-- x_e (north, horizontal) -->
+          <line x1="0" y1="0" x2="240" y2="0" stroke="#666" stroke-width="0.8" stroke-dasharray="3,3"/>
+          <line x1="0" y1="0" x2="120" y2="0" stroke="#0a1628" stroke-width="1.5" marker-end="url(#arr-7)"/>
+          <text x="125" y="14" fill="#0a1628" font-family="Cormorant Garamond" font-style="italic" font-size="13">x_e (N)</text>
+          <!-- -z_e (up) -->
+          <line x1="0" y1="0" x2="0" y2="-100" stroke="#0a1628" stroke-width="1.5" marker-end="url(#arr-7)"/>
+          <text x="-30" y="-100" fill="#0a1628" font-family="Cormorant Garamond" font-style="italic" font-size="13">−z_e (up)</text>
+          <!-- y_e (east, into page direction shown as oblique) -->
+          <line x1="0" y1="0" x2="-55" y2="40" stroke="#0a1628" stroke-width="1.5" marker-end="url(#arr-7)"/>
+          <text x="-78" y="55" fill="#0a1628" font-family="Cormorant Garamond" font-style="italic" font-size="13">y_e (E)</text>
+
+          <!-- horizontal projection of V_C -->
+          <line x1="0" y1="0" x2="180" y2="-25" stroke="#3b6db8" stroke-width="1" stroke-dasharray="4,3"/>
+          <text x="184" y="-13" fill="#3b6db8" font-family="Cormorant Garamond" font-style="italic" font-size="11">水平投影</text>
+
+          <!-- vertical drop helper -->
+          <line x1="180" y1="-25" x2="180" y2="-95" stroke="#999" stroke-width="0.6" stroke-dasharray="2,2"/>
+
+          <!-- Velocity vector V_C -->
+          <line x1="0" y1="0" x2="180" y2="-95" stroke="#d97757" stroke-width="2.4" marker-end="url(#arr-7r)"/>
+          <text x="195" y="-95" fill="#d97757" font-family="Cormorant Garamond" font-style="italic" font-size="18" font-weight="600">V<tspan font-size="11" baseline-shift="-3">C</tspan></text>
+
+          <!-- gamma arc (between V_C and horizontal projection) -->
+          <path d="M 110 -15.3 A 40 40 0 0 0 110 -58" fill="none" stroke="#0a1628" stroke-width="1.2"/>
+          <text x="125" y="-32" fill="#0a1628" font-family="Cormorant Garamond" font-style="italic" font-size="14" font-weight="600">γ</text>
+          <text x="60" y="-72" fill="#666" font-family="Noto Serif JP" font-size="10">経路角</text>
+
+          <!-- psi arc (between x_e and horizontal projection on horizontal plane) -->
+          <path d="M 70 0 A 70 70 0 0 0 69 -9.7" fill="none" stroke="#3b6db8" stroke-width="1.2"/>
+          <text x="76" y="-3" fill="#3b6db8" font-family="Cormorant Garamond" font-style="italic" font-size="14" font-weight="600">Ψ</text>
+          <text x="40" y="20" fill="#666" font-family="Noto Serif JP" font-size="10">方位角</text>
+
+          <!-- aircraft dot at origin -->
+          <circle cx="0" cy="0" r="3" fill="#0a1628"/>
         </g>
 
-        <!-- Velocity vector V_C with γ and Ψ -->
-        <g transform="translate(80, 280)">
-          <!-- horizontal projection -->
-          <line x1="0" y1="0" x2="320" y2="-30" stroke="#3b6db8" stroke-width="1" stroke-dasharray="4,3"/>
-          <text x="320" y="-35" fill="#3b6db8" font-family="Cormorant Garamond" font-style="italic" font-size="12">水平面投影</text>
+        <!-- divider -->
+        <line x1="380" y1="40" x2="380" y2="320" stroke="#c9b896" stroke-width="0.6" stroke-dasharray="3,3"/>
 
-          <!-- velocity -->
-          <line x1="0" y1="0" x2="320" y2="-130" stroke="#d97757" stroke-width="2.4" marker-end="url(#arr-7r)"/>
-          <text x="335" y="-130" fill="#d97757" font-family="Cormorant Garamond" font-style="italic" font-size="20" font-weight="600">V_C</text>
+        <!-- ── Right panel: Forces in vertical (climb) plane ── -->
+        <text x="570" y="22" fill="#0a1628" font-family="Noto Serif JP" font-size="12" text-anchor="middle" font-weight="600">(b) 鉛直面内の力 — L, D, T, mg</text>
 
-          <!-- gamma arc -->
-          <path d="M 200 -19 A 50 50 0 0 0 200 -82" fill="none" stroke="#0a1628" stroke-width="1"/>
-          <text x="220" y="-55" fill="#0a1628" font-family="Cormorant Garamond" font-style="italic" font-size="14">γ</text>
-          <text x="240" y="-40" fill="#0a1628" font-family="Noto Serif JP" font-size="10">経路角</text>
+        <g transform="translate(570, 180)">
+          <!-- horizontal reference -->
+          <line x1="-150" y1="0" x2="150" y2="0" stroke="#999" stroke-width="0.6" stroke-dasharray="3,3"/>
+          <text x="155" y="3" fill="#999" font-family="Cormorant Garamond" font-style="italic" font-size="10">horizon</text>
 
-          <!-- psi arc (heading) -->
-          <path d="M 90 0 A 90 90 0 0 0 81 -8.4" fill="none" stroke="#3b6db8" stroke-width="1"/>
-          <text x="98" y="-7" fill="#3b6db8" font-family="Cormorant Garamond" font-style="italic" font-size="14">Ψ</text>
-          <text x="105" y="14" fill="#3b6db8" font-family="Noto Serif JP" font-size="10">方位角</text>
-        </g>
+          <!-- flight path direction (climbing 25 deg) -->
+          <line x1="-150" y1="70" x2="150" y2="-70" stroke="#3b6db8" stroke-width="0.8" stroke-dasharray="4,3" opacity="0.7"/>
+          <text x="148" y="-72" fill="#3b6db8" font-family="Cormorant Garamond" font-style="italic" font-size="11" text-anchor="end">flight path</text>
 
-        <!-- Aircraft schematic (right side) -->
-        <g transform="translate(560, 130)">
-          <text x="0" y="-90" fill="#0a1628" font-family="Noto Serif JP" font-size="13" text-anchor="middle" font-weight="600">機体に作用する空気力・推力</text>
-
-          <!-- aircraft sketch -->
-          <g transform="rotate(-15)">
-            <path d="M -50 0 L 30 0 L 35 -5 L 55 -2 L 55 2 L 35 5 L 30 0 M 0 0 L -10 -25 L 5 -25 L 15 -3 M 0 0 L -10 25 L 5 25 L 15 3"
-                  fill="none" stroke="#0a1628" stroke-width="1.2"/>
+          <!-- aircraft (side view) — inclined α above flight path -->
+          <g transform="rotate(-32)">
+            <!-- fuselage -->
+            <ellipse cx="0" cy="0" rx="42" ry="6" fill="rgba(212, 192, 152, 0.4)" stroke="#0a1628" stroke-width="1.2"/>
+            <!-- wing as a thin chord (side view) -->
+            <line x1="-10" y1="0" x2="14" y2="0" stroke="#0a1628" stroke-width="3"/>
+            <!-- vertical stabilizer (side view) -->
+            <path d="M 28 0 L 38 -14 L 44 -14 L 44 0 Z" fill="rgba(212, 192, 152, 0.6)" stroke="#0a1628" stroke-width="1"/>
+            <!-- horizontal stabilizer (small line near tail) -->
+            <line x1="34" y1="0" x2="48" y2="0" stroke="#0a1628" stroke-width="1.6"/>
+            <!-- nose -->
+            <path d="M -42 -3 L -50 0 L -42 3 Z" fill="#0a1628"/>
           </g>
 
-          <!-- Lift -->
-          <line x1="0" y1="0" x2="-30" y2="-80" stroke="#3b6db8" stroke-width="2" marker-end="url(#arr-7b)"/>
-          <text x="-50" y="-80" fill="#3b6db8" font-family="Cormorant Garamond" font-style="italic" font-size="16">L</text>
-          <!-- Drag -->
-          <line x1="0" y1="0" x2="-90" y2="20" stroke="#3b6db8" stroke-width="2" marker-end="url(#arr-7b)"/>
-          <text x="-110" y="32" fill="#3b6db8" font-family="Cormorant Garamond" font-style="italic" font-size="16">D</text>
-          <!-- Thrust -->
-          <line x1="-25" y1="6" x2="60" y2="-18" stroke="#d97757" stroke-width="2" marker-end="url(#arr-7r)"/>
-          <text x="68" y="-18" fill="#d97757" font-family="Cormorant Garamond" font-style="italic" font-size="16">T</text>
-          <!-- Weight -->
-          <line x1="0" y1="0" x2="0" y2="80" stroke="#0a1628" stroke-width="2" marker-end="url(#arr-7)"/>
-          <text x="6" y="80" fill="#0a1628" font-family="Cormorant Garamond" font-style="italic" font-size="14">mg</text>
+          <!-- Lift L: perpendicular to flight path, upward -->
+          <line x1="0" y1="0" x2="38" y2="-86" stroke="#3b6db8" stroke-width="2.2" marker-end="url(#arr-7b)"/>
+          <text x="44" y="-90" fill="#3b6db8" font-family="Cormorant Garamond" font-style="italic" font-size="17" font-weight="600">L</text>
 
-          <!-- alpha -->
-          <text x="55" y="-30" fill="#666" font-family="Cormorant Garamond" font-style="italic" font-size="13">α</text>
+          <!-- Drag D: opposite to flight path -->
+          <line x1="0" y1="0" x2="-78" y2="38" stroke="#3b6db8" stroke-width="2.2" marker-end="url(#arr-7b)"/>
+          <text x="-95" y="50" fill="#3b6db8" font-family="Cormorant Garamond" font-style="italic" font-size="17" font-weight="600">D</text>
+
+          <!-- Thrust T: along fuselage axis (forward) -->
+          <line x1="0" y1="0" x2="80" y2="-50" stroke="#d97757" stroke-width="2.2" marker-end="url(#arr-7r)"/>
+          <text x="86" y="-52" fill="#d97757" font-family="Cormorant Garamond" font-style="italic" font-size="17" font-weight="600">T</text>
+
+          <!-- Weight mg: straight down -->
+          <line x1="0" y1="0" x2="0" y2="80" stroke="#0a1628" stroke-width="2" marker-end="url(#arr-7)"/>
+          <text x="6" y="86" fill="#0a1628" font-family="Cormorant Garamond" font-style="italic" font-size="14" font-weight="600">mg</text>
+
+          <!-- gamma angle: between horizon (right) and flight path (down-right of nose) -->
+          <path d="M 50 0 A 50 50 0 0 0 46.4 -23" fill="none" stroke="#0a1628" stroke-width="1.2"/>
+          <text x="56" y="-12" fill="#0a1628" font-family="Cormorant Garamond" font-style="italic" font-size="12" font-weight="600">γ</text>
+
+          <!-- alpha angle: between flight path and fuselage axis -->
+          <path d="M 60 -28 A 60 60 0 0 0 50.9 -31.8" fill="none" stroke="#666" stroke-width="1"/>
+          <text x="62" y="-26" fill="#666" font-family="Cormorant Garamond" font-style="italic" font-size="11">α</text>
         </g>
 
-        <text x="380" y="40" fill="#0a1628" font-family="Noto Serif JP" font-size="12" text-anchor="middle">速度ベクトル <tspan font-family="Cormorant Garamond" font-style="italic">V<tspan font-size="9" baseline-shift="-2">C</tspan></tspan> の向きを経路角 γ ・方位角 Ψ で記述</text>
+        <!-- Bottom note -->
+        <text x="190" y="345" fill="#666" font-family="Noto Serif JP" font-size="10" text-anchor="middle">x 軸 ≡ V_C 方向 → V = W = 0 を保つ</text>
+        <text x="570" y="345" fill="#666" font-family="Noto Serif JP" font-size="10" text-anchor="middle">L⊥V_C ・ D∥−V_C ・ T は機体軸 x 方向 ・ mg は鉛直下向き</text>
       </svg>
-      <div class="caption"><strong>FIG. 7.1</strong>3DOF モデルの座標系。原点を機体重心に取り，x 軸を速度ベクトル方向に常に一致させる（つまり $V = W = 0$ を保つ）。経路角 $\gamma$（速度の鉛直面内の傾き）と方位角 $\Psi$（速度の水平面内の方向）で速度ベクトルの方向を表す。バンク角 $\Phi$ は推力線まわりの回転として扱う。</div>
+      <div class="caption"><strong>FIG. 7.1</strong>3DOF モデルの座標系と力の関係。<strong>(a)</strong> 速度ベクトル $V_C$ の方向は経路角 $\gamma$（鉛直面内の傾き）と方位角 $\Psi$（水平面内の方向）で表す。<strong>(b)</strong> 機体に作用する 4 つの力。揚力 $L$ は速度ベクトルに垂直，抗力 $D$ は速度の逆向き，推力 $T$ は機体軸 x 方向（迎角 $\alpha$ だけ速度から傾く），重量 $mg$ は鉛直下向き。バンク角 $\Phi$ は推力線まわりの回転として扱う。</div>
     </div>
 
     <h2>7.3　方程式の導出</h2>
@@ -2015,13 +2187,13 @@ mjx-container { max-width: 100%; overflow-x: auto; overflow-y: hidden; }
     <p>§1 で導いた 12 個の非線形運動方程式のうち，横方向（v 成分の力，ロール＆ヨーのモーメント，ロール角＆ヨー角の運動学）を取り出すと：</p>
 
     <div class="equation-block"><span class="eq-label">(8.1)</span>
-      $$\begin{aligned}
-      m(\dot V + RU - PW) &= Y_a + mg\cos\Theta\sin\Phi \\
-      I_x \dot P - (I_y - I_z)QR - I_{xz}(\dot R + PQ) &= L \\
-      I_z \dot R - (I_x - I_y)PQ - I_{xz}(\dot P - QR) &= N \\
-      \dot \Phi &= P + Q\sin\Phi\tan\Theta + R\cos\Phi\tan\Theta \\
-      \dot \Psi &= Q\sin\Phi\sec\Theta + R\cos\Phi\sec\Theta
-      \end{aligned}$$
+      $$\begin{array}{l}
+      m(\dot V + RU - PW) = Y_a + mg\cos\Theta\sin\Phi \\
+      I_x \dot P - (I_y - I_z)QR - I_{xz}(\dot R + PQ) = L \\
+      I_z \dot R - (I_x - I_y)PQ - I_{xz}(\dot P - QR) = N \\
+      \dot \Phi = P + Q\sin\Phi\tan\Theta + R\cos\Phi\tan\Theta \\
+      \dot \Psi = Q\sin\Phi\sec\Theta + R\cos\Phi\sec\Theta
+      \end{array}$$
     </div>
 
     <h2>8.2　釣り合い飛行と微小擾乱</h2>
@@ -2044,13 +2216,13 @@ mjx-container { max-width: 100%; overflow-x: auto; overflow-y: hidden; }
     <p>ここで $\sin(\Phi_0+\phi) \approx \phi$，$\cos\Theta_0$ は定数として残るので，1 次までで線形化された横の運動方程式は：</p>
 
     <div class="equation-block"><span class="eq-label">(8.4)</span>
-      $$\begin{aligned}
-      m(\dot v + r U_0 - p W_0) &= mg\cos\Theta_0 \cdot \phi + \Delta Y \\
-      I_x \dot p - I_{xz}\dot r &= \Delta L \\
-      -I_{xz}\dot p + I_z \dot r &= \Delta N \\
-      \dot \phi &= p + r\tan\Theta_0 \\
-      \dot \psi &= r\sec\Theta_0
-      \end{aligned}$$
+      $$\begin{array}{l}
+      m(\dot v + r U_0 - p W_0) = mg\cos\Theta_0 \cdot \phi + \Delta Y \\
+      I_x \dot p - I_{xz}\dot r = \Delta L \\
+      -I_{xz}\dot p + I_z \dot r = \Delta N \\
+      \dot \phi = p + r\tan\Theta_0 \\
+      \dot \psi = r\sec\Theta_0
+      \end{array}$$
     </div>
 
     <h2>8.3　空気力・モーメントの線形化</h2>
@@ -2162,61 +2334,81 @@ mjx-container { max-width: 100%; overflow-x: auto; overflow-y: hidden; }
     <p>機体に横すべり角 $\beta$ が生じると，垂直尾翼に迎角がつき，<strong>負の横力 $Y$ と正のヨーイング・モーメント $N$</strong> を発生する。</p>
 
     <div class="figure-frame">
-      <svg viewBox="0 0 760 280" xmlns="http://www.w3.org/2000/svg" style="max-width: 700px;">
+      <svg viewBox="0 0 760 380" xmlns="http://www.w3.org/2000/svg" style="max-width: 720px;">
         <defs>
-          <marker id="arr-9" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
-            <polygon points="0 0, 10 3, 0 6" fill="#0a1628"/>
+          <marker id="arr-9" markerWidth="11" markerHeight="11" refX="10" refY="3.5" orient="auto">
+            <polygon points="0 0, 11 3.5, 0 7" fill="#0a1628"/>
           </marker>
-          <marker id="arr-9r" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
-            <polygon points="0 0, 10 3, 0 6" fill="#d97757"/>
+          <marker id="arr-9r" markerWidth="11" markerHeight="11" refX="10" refY="3.5" orient="auto">
+            <polygon points="0 0, 11 3.5, 0 7" fill="#d97757"/>
           </marker>
-          <marker id="arr-9b" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
-            <polygon points="0 0, 10 3, 0 6" fill="#3b6db8"/>
+          <marker id="arr-9b" markerWidth="11" markerHeight="11" refX="10" refY="3.5" orient="auto">
+            <polygon points="0 0, 11 3.5, 0 7" fill="#3b6db8"/>
           </marker>
         </defs>
 
-        <!-- Top-down aircraft view -->
-        <g transform="translate(380, 140)">
-          <!-- aircraft -->
-          <g>
-            <!-- fuselage -->
-            <ellipse cx="0" cy="0" rx="120" ry="14" fill="none" stroke="#0a1628" stroke-width="1.4"/>
-            <!-- wings -->
-            <path d="M -40 0 L -50 -90 L 20 -90 L 30 0 M -40 0 L -50 90 L 20 90 L 30 0" fill="rgba(212, 192, 152, 0.15)" stroke="#0a1628" stroke-width="1.2"/>
-            <!-- tail (vertical fin shown as offset rect from top) -->
-            <rect x="80" y="-32" width="35" height="16" fill="rgba(217, 119, 87, 0.15)" stroke="#d97757" stroke-width="1.4"/>
-            <text x="120" y="-22" fill="#d97757" font-family="Cormorant Garamond" font-style="italic" font-size="13">fin</text>
-            <!-- horizontal tail -->
-            <path d="M 90 0 L 80 -30 L 115 -30 L 120 0 M 90 0 L 80 30 L 115 30 L 120 0" fill="none" stroke="#0a1628" stroke-width="0.8" opacity="0.4"/>
-          </g>
+        <text x="380" y="22" fill="#0a1628" font-family="Noto Serif JP" font-size="12" text-anchor="middle" font-weight="600">真上から見た図 — 横すべり β &gt; 0 のとき垂直尾翼が復元モーメントを生む</text>
 
-          <!-- velocity coming with sideslip -->
-          <line x1="-220" y1="50" x2="-100" y2="0" stroke="#3b6db8" stroke-width="2.4" marker-end="url(#arr-9b)"/>
-          <text x="-235" y="40" fill="#3b6db8" font-family="Cormorant Garamond" font-style="italic" font-size="18">V_C</text>
+        <!-- Top-down aircraft (nose pointing right along +x_body) -->
+        <g transform="translate(380, 200)">
+          <!-- Body x-axis reference (centerline) -->
+          <line x1="-220" y1="0" x2="245" y2="0" stroke="#666" stroke-width="0.8" stroke-dasharray="3,3"/>
+          <text x="250" y="4" fill="#666" font-family="Cormorant Garamond" font-style="italic" font-size="11">x_body</text>
 
-          <!-- beta angle indication -->
-          <line x1="-200" y1="0" x2="-100" y2="0" stroke="#666" stroke-width="0.8" stroke-dasharray="4,2"/>
-          <path d="M -150 0 A 50 50 0 0 1 -130 22" fill="none" stroke="#0a1628" stroke-width="1.2"/>
-          <text x="-138" y="18" fill="#0a1628" font-family="Cormorant Garamond" font-style="italic" font-size="16">β</text>
+          <!-- WINGS (drawn first, behind fuselage) -->
+          <path d="M -10 -3 L -45 -75 L 10 -75 L 5 -3 Z" fill="rgba(212, 192, 152, 0.55)" stroke="#0a1628" stroke-width="1.2"/>
+          <path d="M -10 3 L -45 75 L 10 75 L 5 3 Z" fill="rgba(212, 192, 152, 0.55)" stroke="#0a1628" stroke-width="1.2"/>
 
-          <!-- side force on fin -->
-          <line x1="100" y1="-22" x2="100" y2="40" stroke="#d97757" stroke-width="2" marker-end="url(#arr-9r)"/>
-          <text x="106" y="40" fill="#d97757" font-family="Cormorant Garamond" font-style="italic" font-size="16">Y_fin</text>
+          <!-- HORIZONTAL STABILIZER -->
+          <path d="M 90 -2 L 78 -22 L 105 -22 L 110 -2 Z" fill="rgba(212, 192, 152, 0.55)" stroke="#0a1628" stroke-width="1"/>
+          <path d="M 90 2 L 78 22 L 105 22 L 110 2 Z" fill="rgba(212, 192, 152, 0.55)" stroke="#0a1628" stroke-width="1"/>
 
-          <!-- yaw moment arrow -->
-          <path d="M -50 60 A 70 70 0 0 1 70 60" fill="none" stroke="#d97757" stroke-width="1.6" marker-end="url(#arr-9r)"/>
-          <text x="-5" y="105" fill="#d97757" font-family="Cormorant Garamond" font-style="italic" font-size="16" text-anchor="middle">N &gt; 0 &nbsp;(restoring)</text>
+          <!-- FUSELAGE -->
+          <path d="M -130 0 L -120 -8 L 95 -8 L 115 -3 L 115 3 L 95 8 L -120 8 Z" fill="#faf6ec" stroke="#0a1628" stroke-width="1.4"/>
+          <path d="M 115 -3 L 130 0 L 115 3 Z" fill="#0a1628"/>
 
-          <!-- l_f -->
-          <line x1="0" y1="-50" x2="100" y2="-50" stroke="#666" stroke-width="0.8" stroke-dasharray="3,2"/>
-          <line x1="0" y1="-55" x2="0" y2="-45" stroke="#666" stroke-width="0.8"/>
-          <line x1="100" y1="-55" x2="100" y2="-45" stroke="#666" stroke-width="0.8"/>
-          <text x="50" y="-58" fill="#666" font-family="Cormorant Garamond" font-style="italic" font-size="14" text-anchor="middle">l_f</text>
+          <!-- VERTICAL FIN (edge-on) -->
+          <line x1="78" y1="-1.5" x2="110" y2="-1.5" stroke="#d97757" stroke-width="3.4"/>
+          <line x1="78" y1="1.5" x2="110" y2="1.5" stroke="#d97757" stroke-width="3.4"/>
+          <text x="135" y="-2" fill="#d97757" font-family="Cormorant Garamond" font-style="italic" font-size="11" font-weight="600">vertical fin</text>
+          <text x="135" y="11" fill="#666" font-family="Cormorant Garamond" font-style="italic" font-size="9">(edge-on)</text>
+
+          <!-- CG marker -->
+          <circle cx="0" cy="0" r="4" fill="#fff" stroke="#0a1628" stroke-width="1.4"/>
+          <circle cx="0" cy="0" r="1.4" fill="#0a1628"/>
+          <text x="-7" y="-13" fill="#666" font-family="Cormorant Garamond" font-style="italic" font-size="10" text-anchor="end">CG</text>
+
+          <!-- INCOMING WIND (V_C) — solid blue arrow -->
+          <line x1="-260" y1="-95" x2="-145" y2="-37" stroke="#3b6db8" stroke-width="2.6" stroke-linecap="round" marker-end="url(#arr-9b)"/>
+          <!-- V_C label cleanly above the arrow start, well clear of the line -->
+          <text x="-258" y="-115" fill="#3b6db8" font-family="Cormorant Garamond" font-style="italic" font-size="18" font-weight="700">V<tspan font-size="11" baseline-shift="-4">C</tspan></text>
+          <text x="-225" y="-115" fill="#666" font-family="Noto Serif JP" font-size="10">相対風</text>
+
+          <!-- continue dashed wind line through CG -->
+          <line x1="-145" y1="-37" x2="40" y2="56" stroke="#3b6db8" stroke-width="0.6" stroke-dasharray="3,3" opacity="0.6"/>
+
+          <!-- β angle arc (between body x-axis and wind direction) -->
+          <path d="M -110 0 A 110 110 0 0 0 -97 -52" fill="none" stroke="#0a1628" stroke-width="1.8"/>
+          <text x="-118" y="-28" fill="#0a1628" font-family="Cormorant Garamond" font-style="italic" font-size="18" font-weight="700" text-anchor="end">β</text>
+          <text x="-105" y="20" fill="#666" font-family="Noto Serif JP" font-size="10" text-anchor="middle">横すべり角</text>
+
+          <!-- Y_fin: side force on vertical fin (start above fin so arrow base is visually clear) -->
+          <line x1="94" y1="-3" x2="94" y2="-66" stroke="#d97757" stroke-width="2.8" stroke-linecap="round" marker-end="url(#arr-9r)"/>
+          <text x="100" y="-72" fill="#d97757" font-family="Cormorant Garamond" font-style="italic" font-size="16" font-weight="700">Y<tspan font-size="10" baseline-shift="-4">fin</tspan></text>
+
+          <!-- l_f distance bracket (CG → fin AC) -->
+          <line x1="0" y1="50" x2="94" y2="50" stroke="#666" stroke-width="0.8" stroke-dasharray="3,2"/>
+          <line x1="0" y1="46" x2="0" y2="54" stroke="#666" stroke-width="0.8"/>
+          <line x1="94" y1="46" x2="94" y2="54" stroke="#666" stroke-width="0.8"/>
+          <text x="47" y="64" fill="#666" font-family="Cormorant Garamond" font-style="italic" font-size="13" text-anchor="middle" font-weight="600">l<tspan font-size="9" baseline-shift="-2">f</tspan></text>
+
+          <!-- restoring yaw moment N: prominent arc below CG -->
+          <path d="M 55 110 A 70 70 0 0 1 -55 110" fill="none" stroke="#d97757" stroke-width="2.4" stroke-linecap="round" marker-end="url(#arr-9r)"/>
+          <text x="0" y="148" fill="#d97757" font-family="Cormorant Garamond" font-style="italic" font-size="14" text-anchor="middle" font-weight="700">N &gt; 0 (restoring)</text>
         </g>
 
-        <text x="380" y="245" fill="#0a1628" font-family="Noto Serif JP" font-size="12" text-anchor="middle">右に横滑りすると，垂直尾翼が左向き横力を生み，機首を風上（左）に向ける──風見鶏（weathercock）の安定</text>
       </svg>
-      <div class="caption"><strong>FIG. 9.1</strong>横すべり角 $\beta$ に対する垂直尾翼の復元作用。$C_{n\beta} > 0$（=方向静安定）が成り立つ機体は，外乱で横滑りしても自然と機首が風上に戻る。</div>
+      <div class="caption"><strong>FIG. 9.1</strong>横すべり角 $\beta$ に対する垂直尾翼の復元作用（真上から見た図）。$\beta > 0$ で尾翼に左向きの空気流入 → 横力 $Y_{\text{fin}}$ → 重心まわりに正のヨーイング・モーメント $N$ → 機首が風上へ戻る。$C_{n\beta} > 0$（=方向静安定）が成り立つ機体は，外乱で横滑りしても風見鶏（weathercock）のように機首を自然に風上に戻す。</div>
     </div>
 
     <p>尾翼揚力傾斜を $(C_{L\alpha})_{\text{fin}}$，重心から尾翼空力中心までの距離を $l_f$，垂直尾翼面積を $S_f$，<strong>サイドウォッシュ角</strong> を $\sigma$（主翼から発生する $y$ 方向誘導流。$\partial\sigma/\partial\beta < 0$）とすると：</p>
@@ -2242,63 +2434,147 @@ mjx-container { max-width: 100%; overflow-x: auto; overflow-y: hidden; }
     <p>横すべり $\beta$ があると左右翼で迎角が変わり，<strong>負のローリング・モーメント</strong> を生む（=ロール姿勢が中立に戻ろうとする）。これが横の静安定（lateral static stability）を担う重要な微係数で，$C_{l\beta} < 0$ が安定条件。寄与は 4 つに分解できる：</p>
 
     <div class="figure-frame">
-      <svg viewBox="0 0 760 220" xmlns="http://www.w3.org/2000/svg" style="max-width: 700px;">
+      <svg viewBox="0 0 760 380" xmlns="http://www.w3.org/2000/svg" style="max-width: 720px;">
         <defs>
-          <marker id="arr-9c" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
-            <polygon points="0 0, 10 3, 0 6" fill="#0a1628"/>
+          <marker id="arr-9c" markerWidth="11" markerHeight="11" refX="10" refY="3.5" orient="auto">
+            <polygon points="0 0, 11 3.5, 0 7" fill="#0a1628"/>
           </marker>
-          <marker id="arr-9cr" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
-            <polygon points="0 0, 10 3, 0 6" fill="#d97757"/>
+          <marker id="arr-9cr" markerWidth="11" markerHeight="11" refX="10" refY="3.5" orient="auto">
+            <polygon points="0 0, 11 3.5, 0 7" fill="#d97757"/>
+          </marker>
+          <marker id="arr-9cb" markerWidth="11" markerHeight="11" refX="10" refY="3.5" orient="auto">
+            <polygon points="0 0, 11 3.5, 0 7" fill="#3b6db8"/>
           </marker>
         </defs>
 
-        <!-- front view: dihedral -->
-        <g transform="translate(110, 130)">
-          <!-- fuselage -->
-          <ellipse cx="0" cy="0" rx="10" ry="20" fill="rgba(212, 192, 152, 0.2)" stroke="#0a1628" stroke-width="1"/>
-          <!-- wings with dihedral angle -->
-          <line x1="0" y1="-5" x2="-90" y2="-30" stroke="#0a1628" stroke-width="2"/>
-          <line x1="0" y1="-5" x2="90" y2="-30" stroke="#0a1628" stroke-width="2"/>
-          <!-- gamma marks -->
-          <path d="M -45 -5 L -45 -16" stroke="#666" stroke-width="0.8" stroke-dasharray="2,2"/>
-          <text x="-40" y="-8" fill="#666" font-family="Cormorant Garamond" font-style="italic" font-size="11">Γ</text>
-          <!-- crosswind -->
-          <line x1="-110" y1="40" x2="-50" y2="40" stroke="#3b6db8" stroke-width="1.6" marker-end="url(#arr-9c)"/>
-          <text x="-105" y="56" fill="#3b6db8" font-family="Cormorant Garamond" font-style="italic" font-size="13">U₀β</text>
+        <!-- ═══ Panel (1): Front view — DIHEDRAL ═══ -->
+        <g transform="translate(0, 0)">
+          <text x="95" y="20" fill="#0a1628" font-family="Noto Serif JP" font-size="11" text-anchor="middle" font-weight="600">(1) 上反角効果</text>
+          <text x="95" y="36" fill="#666" font-family="Cormorant Garamond" font-style="italic" font-size="10" text-anchor="middle">front view · dihedral angle Γ</text>
 
-          <text x="0" y="80" fill="#0a1628" font-family="Noto Serif JP" font-size="11" text-anchor="middle" font-weight="600">(1) 上反角 Γ</text>
-          <text x="0" y="96" fill="#666" font-family="Cormorant Garamond" font-style="italic" font-size="10" text-anchor="middle">(C_lβ)_dih = −a₀Γȳ/b</text>
+          <g transform="translate(95, 160)">
+            <line x1="-90" y1="0" x2="90" y2="0" stroke="#999" stroke-width="0.6" stroke-dasharray="2,2"/>
+            <circle cx="0" cy="0" r="9" fill="rgba(212, 192, 152, 0.6)" stroke="#0a1628" stroke-width="1"/>
+            <path d="M -7 -2 L -78 -28 L -78 -22 L -2 4 Z" fill="rgba(212, 192, 152, 0.7)" stroke="#0a1628" stroke-width="1.2"/>
+            <path d="M 7 -2 L 78 -28 L 78 -22 L 2 4 Z" fill="rgba(212, 192, 152, 0.7)" stroke="#0a1628" stroke-width="1.2"/>
+            <!-- dihedral angle indicator (more prominent) -->
+            <path d="M 36 0 A 36 36 0 0 0 33 -14" fill="none" stroke="#0a1628" stroke-width="1.4"/>
+            <text x="44" y="-2" fill="#0a1628" font-family="Cormorant Garamond" font-style="italic" font-size="14" font-weight="700">Γ</text>
+            <!-- crosswind U₀β -->
+            <line x1="-110" y1="42" x2="-55" y2="42" stroke="#3b6db8" stroke-width="2.4" stroke-linecap="round" marker-end="url(#arr-9cb)"/>
+            <text x="-82" y="58" fill="#3b6db8" font-family="Cormorant Garamond" font-style="italic" font-size="12" text-anchor="middle" font-weight="700">U₀β</text>
+            <!-- right wing gets +ΔL (large solid arrow) -->
+            <line x1="50" y1="-22" x2="50" y2="-58" stroke="#d97757" stroke-width="2.6" stroke-linecap="round" marker-end="url(#arr-9cr)"/>
+            <text x="50" y="-66" fill="#d97757" font-family="Cormorant Garamond" font-style="italic" font-size="11" text-anchor="middle" font-weight="700">+ΔL</text>
+            <!-- left wing gets −ΔL (smaller dashed arrow indicating reduced lift) -->
+            <line x1="-50" y1="-22" x2="-50" y2="-40" stroke="#d97757" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="3,2" marker-end="url(#arr-9cr)"/>
+            <text x="-50" y="-48" fill="#d97757" font-family="Cormorant Garamond" font-style="italic" font-size="11" text-anchor="middle" font-weight="700">−ΔL</text>
+          </g>
+
+          <text x="95" y="290" fill="#666" font-family="Cormorant Garamond" font-style="italic" font-size="11" text-anchor="middle" font-weight="500">(C<tspan font-size="8" baseline-shift="-2">lβ</tspan>)<tspan font-size="8" baseline-shift="-2">dih</tspan> = −a<tspan font-size="8" baseline-shift="-2">0</tspan>Γȳ/b</text>
+          <text x="95" y="310" fill="#666" font-family="Noto Serif JP" font-size="9.5" text-anchor="middle">主翼上反角 → 横すべりで</text>
+          <text x="95" y="325" fill="#666" font-family="Noto Serif JP" font-size="9.5" text-anchor="middle">左右翼に迎角差 → 揚力差</text>
         </g>
 
-        <!-- top view: sweep -->
-        <g transform="translate(310, 130)">
-          <line x1="0" y1="0" x2="-65" y2="-25" stroke="#0a1628" stroke-width="2"/>
-          <line x1="0" y1="0" x2="-65" y2="25" stroke="#0a1628" stroke-width="2"/>
-          <line x1="0" y1="0" x2="65" y2="-25" stroke="#0a1628" stroke-width="2"/>
-          <line x1="0" y1="0" x2="65" y2="25" stroke="#0a1628" stroke-width="2"/>
-          <ellipse cx="0" cy="0" rx="6" ry="35" fill="none" stroke="#0a1628" stroke-width="0.8"/>
-          <text x="-60" y="-15" fill="#666" font-family="Cormorant Garamond" font-style="italic" font-size="11">Λ</text>
-          <line x1="-100" y1="50" x2="-50" y2="40" stroke="#3b6db8" stroke-width="1.6" marker-end="url(#arr-9c)"/>
-          <text x="-100" y="65" fill="#3b6db8" font-family="Cormorant Garamond" font-style="italic" font-size="13">V with β</text>
-          <text x="0" y="80" fill="#0a1628" font-family="Noto Serif JP" font-size="11" text-anchor="middle" font-weight="600">(2) 後退角 Λ</text>
-          <text x="0" y="96" fill="#666" font-family="Cormorant Garamond" font-style="italic" font-size="10" text-anchor="middle">(C_lβ)_sweep = −ȳ/b · C_L tan Λ</text>
+        <line x1="190" y1="50" x2="190" y2="350" stroke="#c9b896" stroke-width="0.5" stroke-dasharray="2,3"/>
+
+        <!-- ═══ Panel (2): Wing-fuselage interference (stacked vertically) ═══ -->
+        <g transform="translate(190, 0)">
+          <text x="95" y="20" fill="#0a1628" font-family="Noto Serif JP" font-size="11" text-anchor="middle" font-weight="600">(2) 主翼-胴体の干渉</text>
+          <text x="95" y="36" fill="#666" font-family="Cormorant Garamond" font-style="italic" font-size="10" text-anchor="middle">front view · wing position</text>
+
+          <!-- High-wing (stacked top) -->
+          <g transform="translate(95, 80)">
+            <ellipse cx="0" cy="0" rx="13" ry="13" fill="rgba(212, 192, 152, 0.6)" stroke="#0a1628" stroke-width="1"/>
+            <line x1="-12" y1="-11" x2="-58" y2="-11" stroke="#0a1628" stroke-width="2.6" stroke-linecap="round"/>
+            <line x1="12" y1="-11" x2="58" y2="-11" stroke="#0a1628" stroke-width="2.6" stroke-linecap="round"/>
+          </g>
+          <text x="95" y="115" fill="#0a1628" font-family="Noto Serif JP" font-size="10.5" text-anchor="middle" font-weight="600">高翼機</text>
+          <text x="95" y="129" fill="#3b6db8" font-family="Cormorant Garamond" font-style="italic" font-size="10.5" text-anchor="middle" font-weight="700">(C<tspan font-size="8" baseline-shift="-2">lβ</tspan>)<tspan font-size="8" baseline-shift="-2">int</tspan> &lt; 0</text>
+
+          <!-- divider mid-panel -->
+          <line x1="40" y1="148" x2="150" y2="148" stroke="#c9b896" stroke-width="0.4" stroke-dasharray="2,3"/>
+
+          <!-- Low-wing (stacked bottom) -->
+          <g transform="translate(95, 180)">
+            <ellipse cx="0" cy="0" rx="13" ry="13" fill="rgba(212, 192, 152, 0.6)" stroke="#0a1628" stroke-width="1"/>
+            <line x1="-12" y1="11" x2="-58" y2="11" stroke="#0a1628" stroke-width="2.6" stroke-linecap="round"/>
+            <line x1="12" y1="11" x2="58" y2="11" stroke="#0a1628" stroke-width="2.6" stroke-linecap="round"/>
+          </g>
+          <text x="95" y="215" fill="#0a1628" font-family="Noto Serif JP" font-size="10.5" text-anchor="middle" font-weight="600">低翼機</text>
+          <text x="95" y="229" fill="#d97757" font-family="Cormorant Garamond" font-style="italic" font-size="10.5" text-anchor="middle" font-weight="700">(C<tspan font-size="8" baseline-shift="-2">lβ</tspan>)<tspan font-size="8" baseline-shift="-2">int</tspan> &gt; 0</text>
+
+          <text x="95" y="290" fill="#666" font-family="Cormorant Garamond" font-style="italic" font-size="11" text-anchor="middle" font-weight="500">(C<tspan font-size="8" baseline-shift="-2">lβ</tspan>)<tspan font-size="8" baseline-shift="-2">int</tspan></text>
+          <text x="95" y="310" fill="#666" font-family="Noto Serif JP" font-size="9.5" text-anchor="middle">主翼の取付け高さで</text>
+          <text x="95" y="325" fill="#666" font-family="Noto Serif JP" font-size="9.5" text-anchor="middle">符号も大きさも変化</text>
         </g>
 
-        <!-- fin contribution -->
-        <g transform="translate(510, 130)">
-          <!-- top view of fuselage with vertical fin -->
-          <ellipse cx="0" cy="0" rx="60" ry="6" fill="rgba(212, 192, 152, 0.2)" stroke="#0a1628" stroke-width="1"/>
-          <!-- vertical fin (drawn as a triangle pointing 'up' i.e. above the page) -->
-          <path d="M 35 -6 L 60 -6 L 60 -30 Z" fill="rgba(217,119,87,0.2)" stroke="#d97757" stroke-width="1.2"/>
-          <text x="74" y="-17" fill="#d97757" font-family="Cormorant Garamond" font-style="italic" font-size="11">z_f</text>
-          <line x1="48" y1="-18" x2="48" y2="20" stroke="#d97757" stroke-width="1.6" marker-end="url(#arr-9cr)"/>
-          <text x="0" y="80" fill="#0a1628" font-family="Noto Serif JP" font-size="11" text-anchor="middle" font-weight="600">(4) 垂直尾翼 z_f</text>
-          <text x="0" y="96" fill="#666" font-family="Cormorant Garamond" font-style="italic" font-size="10" text-anchor="middle">(C_lβ)_fin = −z_f S_f /(bS) · (C_Lα)_fin</text>
+        <line x1="380" y1="50" x2="380" y2="350" stroke="#c9b896" stroke-width="0.5" stroke-dasharray="2,3"/>
+
+        <!-- ═══ Panel (3): Top view — SWEEP ═══ -->
+        <g transform="translate(380, 0)">
+          <text x="95" y="20" fill="#0a1628" font-family="Noto Serif JP" font-size="11" text-anchor="middle" font-weight="600">(3) 後退角効果</text>
+          <text x="95" y="36" fill="#666" font-family="Cormorant Garamond" font-style="italic" font-size="10" text-anchor="middle">top view · sweep angle Λ</text>
+
+          <g transform="translate(95, 160)">
+            <ellipse cx="0" cy="0" rx="6" ry="40" fill="rgba(212, 192, 152, 0.6)" stroke="#0a1628" stroke-width="1"/>
+            <path d="M -3 -38 L 0 -50 L 3 -38 Z" fill="#0a1628"/>
+            <path d="M 6 -22 L 70 22 L 70 30 L 4 -14 Z" fill="rgba(212, 192, 152, 0.7)" stroke="#0a1628" stroke-width="1.2"/>
+            <path d="M -6 -22 L -70 22 L -70 30 L -4 -14 Z" fill="rgba(212, 192, 152, 0.7)" stroke="#0a1628" stroke-width="1.2"/>
+            <!-- sweep angle Λ -->
+            <line x1="6" y1="-22" x2="6" y2="22" stroke="#666" stroke-width="0.6" stroke-dasharray="2,2"/>
+            <path d="M 6 -8 A 14 14 0 0 1 14 -2" fill="none" stroke="#0a1628" stroke-width="1.2"/>
+            <text x="22" y="0" fill="#0a1628" font-family="Cormorant Garamond" font-style="italic" font-size="14" font-weight="700">Λ</text>
+            <!-- Relative wind with sideslip -->
+            <line x1="-72" y1="-72" x2="-30" y2="-30" stroke="#3b6db8" stroke-width="2.4" stroke-linecap="round" marker-end="url(#arr-9cb)"/>
+            <text x="-78" y="-72" fill="#3b6db8" font-family="Cormorant Garamond" font-style="italic" font-size="11" text-anchor="end" font-weight="700">V (β &gt; 0)</text>
+            <!-- +ΔL on right wing (out of page = arrow drawn pointing up/forward in top view) -->
+            <line x1="46" y1="2" x2="46" y2="-32" stroke="#d97757" stroke-width="2.6" stroke-linecap="round" marker-end="url(#arr-9cr)"/>
+            <text x="46" y="-40" fill="#d97757" font-family="Cormorant Garamond" font-style="italic" font-size="11" text-anchor="middle" font-weight="700">+ΔL</text>
+            <!-- -ΔL on left wing (smaller, dashed) -->
+            <line x1="-46" y1="2" x2="-46" y2="-15" stroke="#d97757" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="3,2" marker-end="url(#arr-9cr)"/>
+            <text x="-46" y="-22" fill="#d97757" font-family="Cormorant Garamond" font-style="italic" font-size="11" text-anchor="middle" font-weight="700">−ΔL</text>
+          </g>
+
+          <text x="95" y="290" fill="#666" font-family="Cormorant Garamond" font-style="italic" font-size="11" text-anchor="middle" font-weight="500">(C<tspan font-size="8" baseline-shift="-2">lβ</tspan>)<tspan font-size="8" baseline-shift="-2">sweep</tspan> = −(ȳ/b) C<tspan font-size="8" baseline-shift="-2">L</tspan> tan Λ</text>
+          <text x="95" y="310" fill="#666" font-family="Noto Serif JP" font-size="9.5" text-anchor="middle">後退翼 → 横すべりで</text>
+          <text x="95" y="325" fill="#666" font-family="Noto Serif JP" font-size="9.5" text-anchor="middle">右翼の有効後退角が減 → 揚力増</text>
         </g>
 
-        <text x="380" y="200" fill="#0a1628" font-family="Noto Serif JP" font-size="11" text-anchor="middle" opacity="0.7">(3) 主翼－胴体の干渉効果 (C_lβ)_int : 高翼機で強，低翼機で弱（必要なら下反角で調整）</text>
+        <line x1="570" y1="50" x2="570" y2="350" stroke="#c9b896" stroke-width="0.5" stroke-dasharray="2,3"/>
+
+        <!-- ═══ Panel (4): Rear view — VERTICAL FIN ═══ -->
+        <g transform="translate(570, 0)">
+          <text x="95" y="20" fill="#0a1628" font-family="Noto Serif JP" font-size="11" text-anchor="middle" font-weight="600">(4) 垂直尾翼の効果</text>
+          <text x="95" y="36" fill="#666" font-family="Cormorant Garamond" font-style="italic" font-size="10" text-anchor="middle">rear view · fin height z<tspan font-size="7" baseline-shift="-2">f</tspan></text>
+
+          <g transform="translate(95, 165)">
+            <line x1="-80" y1="0" x2="80" y2="0" stroke="#999" stroke-width="0.6" stroke-dasharray="2,2"/>
+            <text x="84" y="3" fill="#666" font-family="Cormorant Garamond" font-style="italic" font-size="9">x_body</text>
+            <ellipse cx="0" cy="0" rx="10" ry="11" fill="rgba(212, 192, 152, 0.6)" stroke="#0a1628" stroke-width="1"/>
+            <line x1="-22" y1="0" x2="22" y2="0" stroke="#0a1628" stroke-width="2"/>
+            <path d="M -3 -10 L -3 -50 L 3 -50 L 3 -10 Z" fill="rgba(217, 119, 87, 0.45)" stroke="#d97757" stroke-width="1.6"/>
+            <text x="14" y="-32" fill="#d97757" font-family="Cormorant Garamond" font-style="italic" font-size="11" font-weight="700">vertical fin</text>
+            <!-- z_f bracket -->
+            <line x1="-30" y1="0" x2="-30" y2="-32" stroke="#666" stroke-width="0.7" stroke-dasharray="2,2"/>
+            <line x1="-34" y1="0" x2="-26" y2="0" stroke="#666" stroke-width="0.7"/>
+            <line x1="-34" y1="-32" x2="-26" y2="-32" stroke="#666" stroke-width="0.7"/>
+            <text x="-38" y="-12" fill="#0a1628" font-family="Cormorant Garamond" font-style="italic" font-size="14" text-anchor="end" font-weight="700">z<tspan font-size="9" baseline-shift="-3">f</tspan></text>
+            <!-- Y_fin (side force) -->
+            <line x1="0" y1="-32" x2="-58" y2="-32" stroke="#d97757" stroke-width="2.6" stroke-linecap="round" marker-end="url(#arr-9cr)"/>
+            <text x="-65" y="-30" fill="#d97757" font-family="Cormorant Garamond" font-style="italic" font-size="13" text-anchor="end" font-weight="700">Y<tspan font-size="9" baseline-shift="-3">fin</tspan></text>
+            <!-- Roll moment L < 0 -->
+            <path d="M 38 22 A 38 38 0 0 0 -38 22" fill="none" stroke="#d97757" stroke-width="2.2" stroke-linecap="round" marker-end="url(#arr-9cr)"/>
+            <text x="0" y="55" fill="#d97757" font-family="Cormorant Garamond" font-style="italic" font-size="13" text-anchor="middle" font-weight="700">L &lt; 0 (roll)</text>
+          </g>
+
+          <text x="95" y="290" fill="#666" font-family="Cormorant Garamond" font-style="italic" font-size="10" text-anchor="middle" font-weight="500">(C<tspan font-size="8" baseline-shift="-2">lβ</tspan>)<tspan font-size="8" baseline-shift="-2">fin</tspan> = −z<tspan font-size="8" baseline-shift="-2">f</tspan>S<tspan font-size="8" baseline-shift="-2">f</tspan>/(bS)·(C<tspan font-size="8" baseline-shift="-2">Lα</tspan>)<tspan font-size="8" baseline-shift="-2">fin</tspan></text>
+          <text x="95" y="310" fill="#666" font-family="Noto Serif JP" font-size="9.5" text-anchor="middle">尾翼に発生する横力が</text>
+          <text x="95" y="325" fill="#666" font-family="Noto Serif JP" font-size="9.5" text-anchor="middle">x 軸より上にある z<tspan font-size="7" baseline-shift="-2">f</tspan> だけ離れる</text>
+        </g>
+
       </svg>
-      <div class="caption"><strong>FIG. 9.2</strong>$C_{l\beta}$ の 4 つの寄与。物理的には全て「右翼と左翼の揚力差」を生む機構。</div>
+      <div class="caption"><strong>FIG. 9.2</strong>$C_{l\beta}$ の 4 つの寄与。物理的には全て「右翼と左翼の揚力差」または「機体重心まわりの非対称な空気力」を生む機構。$C_{l\beta} < 0$ が <strong>横の静安定（lateral static stability）</strong> の条件で，これが成立すれば横滑り後にロール姿勢が中立に戻る。</div>
     </div>
 
     <p>合計：</p>
@@ -2549,8 +2825,11 @@ mjx-container { max-width: 100%; overflow-x: auto; overflow-y: hidden; }
           <line x1="10" y1="120" x2="10" y2="40" stroke="#0a1628" stroke-width="1" marker-end="url(#arr-10)"/>
           <text x="195" y="115" fill="#666" font-family="Cormorant Garamond" font-style="italic" font-size="10">t</text>
           <text x="0" y="38" fill="#666" font-family="Cormorant Garamond" font-style="italic" font-size="10">p</text>
-          <!-- response: jump up then exponential decay -->
-          <path d="M 10 100 L 25 60 Q 60 65 100 90 Q 140 100 190 100" fill="none" stroke="#d97757" stroke-width="2"/>
+          <!-- response: instantaneous jump to a peak, then exponential decay back toward steady state -->
+          <!-- Realistic: p rises quickly (small time constant) and stays at steady state under constant aileron input -->
+          <!-- For a δa STEP, p response rises exponentially from 0 to a steady state -->
+          <path d="M 10 100 C 14 100, 18 64, 35 60 C 70 56, 110 56, 190 56" fill="none" stroke="#d97757" stroke-width="2"/>
+          <text x="155" y="50" fill="#d97757" font-family="Cormorant Garamond" font-style="italic" font-size="10">p_ss = −L'_δa /L'_p</text>
           <line x1="10" y1="100" x2="190" y2="100" stroke="#666" stroke-width="0.5" stroke-dasharray="2,2"/>
         </g>
 
@@ -2720,7 +2999,8 @@ mjx-container { max-width: 100%; overflow-x: auto; overflow-y: hidden; }
           <line x1="400" y1="70" x2="400" y2="98" stroke="#d97757" stroke-width="1.5" marker-end="url(#flow)"/>
           <line x1="340" y1="150" x2="280" y2="188" stroke="#d97757" stroke-width="1.5" marker-end="url(#flow)"/>
           <line x1="460" y1="150" x2="600" y2="188" stroke="#d97757" stroke-width="1.5" marker-end="url(#flow)"/>
-          <line x1="260" y1="215" x2="232" y2="215" stroke="#5e8bc9" stroke-width="1.5" marker-end="url(#flow-b)"/>
+          <!-- 3DOF branches off from 12-ODE box (alternative modeling choice) -->
+          <line x1="260" y1="150" x2="170" y2="188" stroke="#5e8bc9" stroke-width="1.5" marker-end="url(#flow-b)"/>
           <line x1="280" y1="240" x2="220" y2="288" stroke="#d97757" stroke-width="1.5" marker-end="url(#flow)"/>
           <line x1="520" y1="240" x2="580" y2="288" stroke="#d97757" stroke-width="1.5" marker-end="url(#flow)"/>
           <line x1="540" y1="215" x2="568" y2="215" stroke="#d97757" stroke-width="1.5" marker-end="url(#flow)"/>
