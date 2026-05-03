@@ -1218,6 +1218,70 @@ MathJax = {
           </ul>
           <p>実用上、ゲイン余裕は10～20 dB、位相余裕は40～60°程度が目安とされる。</p>
         </div>
+
+        <div class="diagram">
+          <svg viewBox="0 0 720 360" xmlns="http://www.w3.org/2000/svg">
+            <!-- Axes (Real and Imaginary) -->
+            <line x1="60" y1="180" x2="680" y2="180" stroke="#14243d" stroke-width="1.2"/>
+            <polygon points="680,180 672,176 672,184" fill="#14243d"/>
+            <text x="685" y="184" font-family="Cormorant Garamond" font-style="italic" font-size="12" fill="#14243d">Re</text>
+            <line x1="370" y1="340" x2="370" y2="20" stroke="#14243d" stroke-width="1.2"/>
+            <polygon points="370,20 366,28 374,28" fill="#14243d"/>
+            <text x="378" y="28" font-family="Cormorant Garamond" font-style="italic" font-size="12" fill="#14243d">Im</text>
+
+            <!-- gridlines (faint) -->
+            <line x1="60" y1="180" x2="680" y2="180" stroke="none"/>
+            <text x="362" y="172" text-anchor="end" font-family="Cormorant Garamond" font-style="italic" font-size="10" fill="#666">0</text>
+            <text x="478" y="172" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="10" fill="#666">1</text>
+            <text x="262" y="172" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="10" fill="#666">−1</text>
+
+            <!-- Critical point (-1, 0) -->
+            <circle cx="262" cy="180" r="5" fill="#fff" stroke="#c1462b" stroke-width="2"/>
+            <line x1="257" y1="175" x2="267" y2="185" stroke="#c1462b" stroke-width="1.5"/>
+            <line x1="267" y1="175" x2="257" y2="185" stroke="#c1462b" stroke-width="1.5"/>
+            <text x="262" y="155" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="13" fill="#c1462b" font-weight="700">−1 + j0</text>
+            <text x="262" y="142" text-anchor="middle" font-family="Noto Serif JP" font-size="10" fill="#c1462b">臨界点</text>
+
+            <!-- Nyquist curve: representative shape for L(s) = 1/((s+1)²) with gain (passes near but not around -1) -->
+            <!-- Curve from (1,0) ω=0 going CW through 4th quadrant -->
+            <path d="M 478 180 C 480 220, 460 260, 410 280 C 360 295, 320 280, 300 250 C 285 220, 290 200, 308 188 C 330 178, 360 178, 370 180" fill="none" stroke="#1f3a5f" stroke-width="2.4"/>
+            <!-- Arrow on curve indicating direction (ω increasing) -->
+            <polygon points="380,275 374,267 388,265" fill="#1f3a5f"/>
+
+            <!-- Start label ω = 0 at (1, 0) -->
+            <circle cx="478" cy="180" r="3.5" fill="#1f3a5f"/>
+            <text x="490" y="174" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#1f3a5f">ω = 0</text>
+
+            <!-- End at origin ω → ∞ -->
+            <circle cx="370" cy="180" r="2.5" fill="#1f3a5f"/>
+            <text x="378" y="195" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#1f3a5f">ω → ∞</text>
+
+            <!-- Phase crossover (where curve crosses negative real axis) — gain margin -->
+            <circle cx="298" cy="180" r="3.5" fill="#b08d3c"/>
+            <line x1="298" y1="180" x2="262" y2="180" stroke="#b08d3c" stroke-width="2.4" stroke-dasharray="4,3"/>
+            <text x="280" y="200" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#b08d3c" font-weight="700">G_M</text>
+            <text x="280" y="213" text-anchor="middle" font-family="Noto Serif JP" font-size="9" fill="#666">ゲイン余裕</text>
+            <text x="298" y="170" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="9" fill="#b08d3c">ω_pc</text>
+
+            <!-- Unit circle (where |L| = 1) for phase margin reference -->
+            <circle cx="370" cy="180" r="108" fill="none" stroke="#888" stroke-width="0.6" stroke-dasharray="2,3"/>
+            <text x="478" y="200" font-family="Cormorant Garamond" font-style="italic" font-size="9" fill="#666">|L|=1</text>
+
+            <!-- Gain crossover (where curve intersects unit circle) -->
+            <circle cx="320" cy="262" r="3.5" fill="#336b6b"/>
+            <line x1="370" y1="180" x2="320" y2="262" stroke="#336b6b" stroke-width="1.5"/>
+            <text x="350" y="240" font-family="Cormorant Garamond" font-style="italic" font-size="9" fill="#336b6b">ω_gc</text>
+
+            <!-- Phase margin arc (from -180° at -1 to phase at gain crossover) -->
+            <path d="M 308 180 A 60 60 0 0 0 327 234" fill="none" stroke="#336b6b" stroke-width="1.8"/>
+            <text x="290" y="234" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#336b6b" font-weight="700">P_M</text>
+            <text x="290" y="247" text-anchor="middle" font-family="Noto Serif JP" font-size="9" fill="#666">位相余裕</text>
+
+            <!-- Caption / encirclement note -->
+            <text x="370" y="335" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#666">$L(j\omega)$ が $-1+j0$ を反時計回りに囲む回数 $N$ と $L(s)$ の右半面極数 $P$ の関係 $Z = N + P$ で安定判別</text>
+          </svg>
+          <div class="diagram-caption"><span class="figno">FIG. 7–2</span>ナイキスト線図と安定余裕 ── $-1+j0$ の周りを囲まなければ安定。$\omega_{pc}$ 付近の距離がゲイン余裕、$|L|=1$ との交点角度が位相余裕</div>
+        </div>
       </div>
     </article>
 
@@ -1272,6 +1336,72 @@ MathJax = {
         <div class="eq">
           $$C(s) = K_P + \frac{K_I}{s} + K_D s$$
           <span class="eqlabel">(9.1)</span>
+        </div>
+
+        <div class="diagram">
+          <svg viewBox="0 0 720 280" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="arr-pid" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="#14243d"/>
+              </marker>
+            </defs>
+
+            <!-- error e(t) input -->
+            <line x1="20" y1="140" x2="120" y2="140" stroke="#14243d" stroke-width="1.5" marker-end="url(#arr-pid)"/>
+            <text x="70" y="132" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="14" fill="#14243d" font-weight="600">e(t)</text>
+            <text x="70" y="158" text-anchor="middle" font-family="Noto Serif JP" font-size="10" fill="#666">偏差</text>
+
+            <!-- Branch point -->
+            <circle cx="120" cy="140" r="3" fill="#14243d"/>
+
+            <!-- Branches up (P), straight (I), down (D) -->
+            <line x1="120" y1="140" x2="120" y2="60" stroke="#14243d" stroke-width="1.5"/>
+            <line x1="120" y1="140" x2="120" y2="220" stroke="#14243d" stroke-width="1.5"/>
+
+            <!-- P branch -->
+            <line x1="120" y1="60" x2="220" y2="60" stroke="#14243d" stroke-width="1.5" marker-end="url(#arr-pid)"/>
+            <rect x="220" y="40" width="120" height="40" fill="rgba(31, 58, 95, 0.08)" stroke="#1f3a5f" stroke-width="1.4"/>
+            <text x="280" y="64" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="14" fill="#1f3a5f">$K_P$</text>
+            <text x="280" y="32" text-anchor="middle" font-family="Noto Serif JP" font-size="10" fill="#1f3a5f" font-weight="600">比例 P</text>
+
+            <!-- I branch -->
+            <line x1="120" y1="140" x2="220" y2="140" stroke="#14243d" stroke-width="1.5" marker-end="url(#arr-pid)"/>
+            <rect x="220" y="120" width="120" height="40" fill="rgba(176, 141, 60, 0.08)" stroke="#b08d3c" stroke-width="1.4"/>
+            <text x="280" y="144" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="14" fill="#b08d3c">$K_I / s$</text>
+            <text x="280" y="172" text-anchor="middle" font-family="Noto Serif JP" font-size="10" fill="#b08d3c" font-weight="600">積分 I</text>
+
+            <!-- D branch -->
+            <line x1="120" y1="220" x2="220" y2="220" stroke="#14243d" stroke-width="1.5" marker-end="url(#arr-pid)"/>
+            <rect x="220" y="200" width="120" height="40" fill="rgba(193, 70, 43, 0.08)" stroke="#c1462b" stroke-width="1.4"/>
+            <text x="280" y="224" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="14" fill="#c1462b">$K_D\, s$</text>
+            <text x="280" y="252" text-anchor="middle" font-family="Noto Serif JP" font-size="10" fill="#c1462b" font-weight="600">微分 D</text>
+
+            <!-- Outputs from each branch to summing junction -->
+            <line x1="340" y1="60" x2="500" y2="60" stroke="#14243d" stroke-width="1.5"/>
+            <line x1="500" y1="60" x2="500" y2="128" stroke="#14243d" stroke-width="1.5" marker-end="url(#arr-pid)"/>
+
+            <line x1="340" y1="140" x2="500" y2="140" stroke="#14243d" stroke-width="1.5" marker-end="url(#arr-pid)"/>
+
+            <line x1="340" y1="220" x2="500" y2="220" stroke="#14243d" stroke-width="1.5"/>
+            <line x1="500" y1="220" x2="500" y2="152" stroke="#14243d" stroke-width="1.5" marker-end="url(#arr-pid)"/>
+
+            <!-- Summing junction -->
+            <circle cx="514" cy="140" r="14" fill="#fff" stroke="#14243d" stroke-width="1.4"/>
+            <text x="510" y="136" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#14243d" font-weight="700">+</text>
+            <text x="510" y="151" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#14243d" font-weight="700">+</text>
+            <text x="498" y="144" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#14243d" font-weight="700">+</text>
+
+            <!-- Output u(t) -->
+            <line x1="528" y1="140" x2="690" y2="140" stroke="#14243d" stroke-width="1.5" marker-end="url(#arr-pid)"/>
+            <text x="608" y="132" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="14" fill="#14243d" font-weight="600">u(t)</text>
+            <text x="608" y="158" text-anchor="middle" font-family="Noto Serif JP" font-size="10" fill="#666">操作量</text>
+
+            <!-- Annotations -->
+            <text x="470" y="50" font-family="Noto Serif JP" font-size="9" fill="#666">瞬時応答</text>
+            <text x="470" y="130" font-family="Noto Serif JP" font-size="9" fill="#666">定常偏差ゼロ</text>
+            <text x="470" y="210" font-family="Noto Serif JP" font-size="9" fill="#666">減衰改善</text>
+          </svg>
+          <div class="diagram-caption"><span class="figno">FIG. 9–1</span>PID 制御器の並列構造 ── 偏差 $e(t)$ を比例・積分・微分の3経路に分岐し、それぞれの寄与の和を操作量 $u(t)$ とする</div>
         </div>
 
         <h4>各要素の役割と短所 <span class="en">Roles & Trade-offs</span></h4>
@@ -1627,6 +1757,60 @@ MathJax = {
           <span class="eqlabel">(14.4)</span>
         </div>
         <p>閉ループ系の極は行列 $A - \mathbf{b}\mathbf{f}$ の固有値となる。フィードバックゲイン $\mathbf{f}$ を調整することで、<strong>閉ループ系の極を希望する位置に配置</strong>できる。これを<strong>極配置</strong>という。</p>
+
+        <div class="diagram">
+          <svg viewBox="0 0 720 240" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="arr-sf" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="#14243d"/>
+              </marker>
+            </defs>
+
+            <!-- Reference v -->
+            <line x1="20" y1="100" x2="100" y2="100" stroke="#14243d" stroke-width="1.5" marker-end="url(#arr-sf)"/>
+            <text x="60" y="92" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="14" fill="#14243d" font-weight="700">v</text>
+
+            <!-- Summing junction -->
+            <circle cx="115" cy="100" r="14" fill="#fff" stroke="#14243d" stroke-width="1.4"/>
+            <text x="111" y="96" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#14243d" font-weight="700">+</text>
+            <text x="98" y="112" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#14243d" font-weight="700">−</text>
+
+            <!-- u into plant -->
+            <line x1="129" y1="100" x2="220" y2="100" stroke="#14243d" stroke-width="1.5" marker-end="url(#arr-sf)"/>
+            <text x="170" y="92" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="14" fill="#14243d" font-weight="600">u</text>
+
+            <!-- Plant: x_dot = Ax + bu, y = c x -->
+            <rect x="220" y="80" width="220" height="40" fill="rgba(31, 58, 95, 0.05)" stroke="#1f3a5f" stroke-width="1.4"/>
+            <text x="330" y="105" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="14" fill="#14243d">$\dot{x} = Ax + bu$</text>
+            <text x="330" y="73" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="10" fill="#1f3a5f">PLANT</text>
+
+            <!-- State x out -->
+            <line x1="440" y1="100" x2="560" y2="100" stroke="#14243d" stroke-width="1.5" marker-end="url(#arr-sf)"/>
+            <text x="495" y="92" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="14" fill="#14243d" font-weight="700">x</text>
+
+            <!-- Output (continues forward) -->
+            <line x1="560" y1="100" x2="690" y2="100" stroke="#14243d" stroke-width="1.5" marker-end="url(#arr-sf)"/>
+
+            <!-- Branch x down to feedback gain -->
+            <circle cx="540" cy="100" r="3" fill="#14243d"/>
+            <line x1="540" y1="100" x2="540" y2="180" stroke="#14243d" stroke-width="1.5"/>
+            <line x1="540" y1="180" x2="380" y2="180" stroke="#14243d" stroke-width="1.5" marker-end="url(#arr-sf)"/>
+
+            <!-- Feedback gain f -->
+            <rect x="280" y="160" width="100" height="40" fill="rgba(193, 70, 43, 0.06)" stroke="#c1462b" stroke-width="1.4"/>
+            <text x="330" y="184" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="14" fill="#c1462b" font-weight="700">f</text>
+            <text x="330" y="216" text-anchor="middle" font-family="Noto Serif JP" font-size="10" fill="#c1462b" font-weight="600">フィードバックゲイン</text>
+
+            <!-- back from f to summing junction -->
+            <line x1="280" y1="180" x2="115" y2="180" stroke="#14243d" stroke-width="1.5"/>
+            <line x1="115" y1="180" x2="115" y2="114" stroke="#14243d" stroke-width="1.5" marker-end="url(#arr-sf)"/>
+            <text x="180" y="173" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="12" fill="#14243d">$f\,x$</text>
+
+            <!-- Title at top -->
+            <text x="370" y="32" text-anchor="middle" font-family="Noto Serif JP" font-size="13" font-weight="600" fill="#14243d">$u = -f\,x + v$ ── 閉ループ：$\dot{x} = (A - bf)\,x + b\,v$</text>
+          </svg>
+          <div class="diagram-caption"><span class="figno">FIG. 14–1</span>状態フィードバック制御の構成 ── 状態 $x$ 全体をゲイン $f$ で帰還することで $A - bf$ の固有値（閉ループ極）を任意に配置できる</div>
+        </div>
 
         <div class="callout modern-theorem">
           <div class="callout-label">Pole Placement Theorem</div>
