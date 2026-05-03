@@ -1197,58 +1197,67 @@ mjx-container { max-width: 100%; overflow-x: auto; overflow-y: hidden; }
     <h2>3.2　水平尾翼容積比 — 縦運動の主役</h2>
 
     <div class="figure-frame">
-      <svg viewBox="0 0 700 230" xmlns="http://www.w3.org/2000/svg">
+      <svg viewBox="0 0 720 330" xmlns="http://www.w3.org/2000/svg">
         <defs>
-          <marker id="arr-r2" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+          <marker id="arr-r2" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto-start-reverse">
             <polygon points="0 0, 10 3, 0 6" fill="#d97757"/>
           </marker>
-          <marker id="arr-b2" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+          <marker id="arr-b2" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto-start-reverse">
             <polygon points="0 0, 10 3, 0 6" fill="#3b6db8"/>
           </marker>
         </defs>
 
-        <!-- Reference line -->
-        <line x1="60" y1="120" x2="660" y2="120" stroke="#666" stroke-dasharray="3,3" stroke-width="0.8"/>
-        <text x="60" y="138" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#666">基準線（無揚力線）</text>
+        <!-- Title block (math via foreignObject so MathJax renders V_h^*, l_t, ...) -->
+        <foreignObject x="20" y="15" width="340" height="78">
+          <div xmlns="http://www.w3.org/1999/xhtml" style="background:#142442; width:340px; height:78px; padding:10px 16px; box-sizing:border-box; text-align:center;">
+            <div style="font-family:'JetBrains Mono', monospace; font-size:11px; color:#d97757; letter-spacing:1.6px; line-height:1; margin-bottom:10px;">HORIZONTAL TAIL VOLUME</div>
+            <div style="color:#f4ecd8; font-size:15px; line-height:1;">$V_h^* = \dfrac{l_t\, S_t}{\bar{c}\, S}$</div>
+          </div>
+        </foreignObject>
 
-        <!-- Main wing -->
-        <path d="M 200 105 L 280 105 L 290 120 L 280 135 L 200 135 Z" fill="#0a1628" opacity="0.85"/>
-        <text x="240" y="158" font-family="Noto Serif JP" font-size="11" font-weight="600" fill="#0a1628" text-anchor="middle">主翼</text>
-        <circle cx="240" cy="120" r="3" fill="#d97757"/>
-        <text x="240" y="92" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#d97757" text-anchor="middle">主翼空力中心</text>
-        
-        <!-- CG -->
-        <g transform="translate(265, 120)">
-          <circle r="6" fill="white" stroke="#0a1628" stroke-width="1.2"/>
-          <path d="M -6 0 A 6 6 0 0 1 6 0 Z" fill="#0a1628"/>
-          <path d="M -6 0 A 6 6 0 0 0 6 0 Z" fill="white" stroke="#0a1628" stroke-width="1"/>
-        </g>
-        <text x="265" y="180" font-family="Noto Serif JP" font-size="11" fill="#0a1628" text-anchor="middle" font-weight="600">重心 (CG)</text>
+        <!-- mean chord c label + arrow (above main wing) -->
+        <foreignObject x="170" y="100" width="140" height="22">
+          <div xmlns="http://www.w3.org/1999/xhtml" style="text-align:center; font-size:12px; color:#3b6db8; line-height:1;">$\bar{c}$ (主翼平均空力翼弦)</div>
+        </foreignObject>
+        <line x1="200" y1="128" x2="280" y2="128" stroke="#3b6db8" stroke-width="1.2" marker-start="url(#arr-b2)" marker-end="url(#arr-b2)"/>
 
-        <!-- Tail -->
-        <path d="M 540 110 L 590 110 L 595 120 L 590 130 L 540 130 Z" fill="#0a1628" opacity="0.7"/>
-        <text x="565" y="150" font-family="Noto Serif JP" font-size="11" font-weight="600" fill="#0a1628" text-anchor="middle">水平尾翼</text>
-        <circle cx="565" cy="120" r="3" fill="#d97757"/>
-        <text x="565" y="98" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#d97757" text-anchor="middle">尾翼空力中心</text>
+        <!-- Aerodynamic-center labels above wings -->
+        <text x="240" y="151" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#d97757" text-anchor="middle">主翼空力中心</text>
+        <text x="565" y="151" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#d97757" text-anchor="middle">尾翼空力中心</text>
+
+        <!-- Reference-line label (off to the left) -->
+        <text x="60" y="194" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#666">基準線（無揚力線）</text>
+
+        <!-- Reference dashed line -->
+        <line x1="60" y1="206" x2="680" y2="206" stroke="#666" stroke-dasharray="3,3" stroke-width="0.8"/>
 
         <!-- Fuselage -->
-        <path d="M 100 117 Q 80 120 80 123 L 620 123 Q 630 120 620 117 Z" fill="none" stroke="#666" stroke-width="0.8"/>
+        <path d="M 100 203 Q 80 206 80 209 L 620 209 Q 630 206 620 203 Z" fill="none" stroke="#666" stroke-width="0.8"/>
 
-        <!-- l_t arrow -->
-        <line x1="265" y1="195" x2="565" y2="195" stroke="#d97757" stroke-width="1.5" marker-end="url(#arr-r2)"/>
-        <line x1="265" y1="195" x2="265" y2="195" stroke="#d97757" stroke-width="1.5" marker-start="url(#arr-r2)"/>
-        <text x="415" y="212" font-family="Cormorant Garamond" font-style="italic" font-size="14" fill="#d97757" text-anchor="middle">l_t  (尾翼アーム長)</text>
+        <!-- Main wing -->
+        <path d="M 200 191 L 280 191 L 290 206 L 280 221 L 200 221 Z" fill="#0a1628" opacity="0.85"/>
+        <circle cx="240" cy="206" r="3" fill="#d97757"/>
 
-        <!-- mean chord c -->
-        <line x1="200" y1="80" x2="280" y2="80" stroke="#3b6db8" stroke-width="1.2" marker-start="url(#arr-b2)" marker-end="url(#arr-b2)"/>
-        <text x="240" y="74" font-family="Cormorant Garamond" font-style="italic" font-size="13" fill="#3b6db8" text-anchor="middle">c (主翼平均空力翼弦)</text>
+        <!-- Tail -->
+        <path d="M 540 196 L 590 196 L 595 206 L 590 216 L 540 216 Z" fill="#0a1628" opacity="0.7"/>
+        <circle cx="565" cy="206" r="3" fill="#d97757"/>
 
-        <!-- Title-like equation -->
-        <g transform="translate(40, 30)">
-          <rect x="0" y="0" width="280" height="38" fill="#142442"/>
-          <text x="140" y="16" font-family="JetBrains Mono" font-size="10" fill="#d97757" text-anchor="middle" letter-spacing="1.5">HORIZONTAL TAIL VOLUME</text>
-          <text x="140" y="32" font-family="Cormorant Garamond" font-style="italic" font-size="16" fill="#f4ecd8" text-anchor="middle">V_h* = (l_t · S_t) / (c · S)</text>
+        <!-- CG marker -->
+        <g transform="translate(265, 206)">
+          <circle r="6.5" fill="white" stroke="#0a1628" stroke-width="1.2"/>
+          <path d="M -6.5 0 A 6.5 6.5 0 0 1 6.5 0 Z" fill="#0a1628"/>
         </g>
+
+        <!-- Component labels (below figure) -->
+        <text x="240" y="244" font-family="Noto Serif JP" font-size="11" font-weight="600" fill="#0a1628" text-anchor="middle">主翼</text>
+        <text x="565" y="244" font-family="Noto Serif JP" font-size="11" font-weight="600" fill="#0a1628" text-anchor="middle">水平尾翼</text>
+        <text x="265" y="268" font-family="Noto Serif JP" font-size="11" font-weight="600" fill="#0a1628" text-anchor="middle">重心 (CG)</text>
+
+        <!-- l_t arrow (double-headed) -->
+        <line x1="265" y1="294" x2="565" y2="294" stroke="#d97757" stroke-width="1.5" marker-start="url(#arr-r2)" marker-end="url(#arr-r2)"/>
+        <foreignObject x="345" y="301" width="140" height="24">
+          <div xmlns="http://www.w3.org/1999/xhtml" style="text-align:center; font-size:13px; color:#d97757; line-height:1;">$l_t$ (尾翼アーム長)</div>
+        </foreignObject>
       </svg>
       <div class="caption"><strong>FIG. 3.1</strong>主翼・水平尾翼の幾何学的諸量。$V_h^*$ は「尾翼の効きの強さ」を主翼スケールで無次元化した量。一般に 0.3〜1.0 の値。</div>
     </div>
