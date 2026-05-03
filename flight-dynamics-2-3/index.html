@@ -1,0 +1,2791 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>航空機力学第二・第三 — Aircraft Flight Dynamics II & III</title>
+<meta name="description" content="航空機力学第二・第三の講義資料：運動方程式から線形化、安定微係数、固有運動、安定性・重心、動的解析、3 自由度モデル、横の運動（ロール・スパイラル・ダッチロール）まで。">
+
+<!-- Google Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;600&family=Noto+Serif+JP:wght@400;500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+<!-- MathJax -->
+<script>
+window.MathJax = {
+  tex: {
+    inlineMath: [['$', '$'], ['\\(', '\\)']],
+    displayMath: [['$$', '$$'], ['\\[', '\\]']],
+    processEscapes: true
+  },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js" id="MathJax-script" async></script>
+
+<style>
+:root {
+  --navy: #0a1628;
+  --navy-2: #142442;
+  --navy-3: #1e3458;
+  --cream: #f4ecd8;
+  --paper: #faf6ec;
+  --paper-2: #f1e9d4;
+  --ink: #1a1a1a;
+  --ink-2: #2a2a2a;
+  --runway: #d97757;
+  --runway-2: #c25a3d;
+  --sky: #3b6db8;
+  --sky-2: #5e8bc9;
+  --rule: #c9b896;
+  --rule-2: #ddc9a3;
+  --highlight: #f4d35e;
+  --grid: rgba(212, 192, 152, 0.25);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'Noto Serif JP', 'Cormorant Garamond', serif;
+  background: var(--paper);
+  color: var(--ink);
+  line-height: 1.75;
+  font-size: 16px;
+  background-image:
+    repeating-linear-gradient(0deg, transparent, transparent 23px, rgba(212, 192, 152, 0.08) 23px, rgba(212, 192, 152, 0.08) 24px);
+  min-height: 100vh;
+}
+
+/* ─── NAV ─────────────────────────────────────────────── */
+.topbar {
+  position: fixed; top: 0; left: 0; right: 0;
+  background: var(--navy);
+  color: var(--cream);
+  padding: 0.75rem 2rem;
+  z-index: 100;
+  display: flex; align-items: center; justify-content: space-between;
+  border-bottom: 1px solid var(--runway);
+  box-shadow: 0 2px 12px rgba(10, 22, 40, 0.15);
+}
+.topbar .brand {
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  font-size: 1.15rem;
+  letter-spacing: 0.05em;
+  display: flex; align-items: center; gap: 0.75rem;
+}
+.topbar .brand .mark {
+  font-family: 'JetBrains Mono', monospace;
+  font-style: normal;
+  font-size: 0.7rem;
+  border: 1px solid var(--runway);
+  color: var(--runway);
+  padding: 0.15rem 0.5rem;
+  letter-spacing: 0.15em;
+}
+.topbar nav {
+  display: flex; gap: 1.25rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.78rem;
+  letter-spacing: 0.05em;
+}
+.topbar nav a {
+  color: var(--cream);
+  text-decoration: none;
+  opacity: 0.7;
+  transition: opacity 0.2s, color 0.2s;
+  border-bottom: 1px solid transparent;
+  padding-bottom: 2px;
+}
+.topbar nav a:hover { opacity: 1; color: var(--runway); border-bottom-color: var(--runway); }
+
+.menu-toggle { display: none; background: none; border: 1px solid var(--cream); color: var(--cream); padding: 0.25rem 0.6rem; font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; cursor: pointer; }
+
+@media (max-width: 900px) {
+  .topbar nav { display: none; position: absolute; top: 100%; right: 0; flex-direction: column; background: var(--navy); padding: 1rem 1.5rem; border-bottom: 1px solid var(--runway); box-shadow: 0 4px 12px rgba(0,0,0,0.3); min-width: 240px; gap: 0.85rem; }
+  .topbar nav.open { display: flex; }
+  .menu-toggle { display: block; }
+  .topbar { padding: 0.6rem 1rem; }
+}
+
+/* ─── SLIDE FRAMEWORK ─────────────────────────────────── */
+main { padding-top: 56px; }
+
+.slide {
+  min-height: calc(100vh - 56px);
+  padding: 4rem 2rem 3rem;
+  position: relative;
+  border-bottom: 1px solid var(--rule);
+  scroll-margin-top: 56px;
+  overflow: hidden;
+}
+.slide-inner {
+  max-width: 980px;
+  margin: 0 auto;
+}
+
+.chapter-mark {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.75rem;
+  letter-spacing: 0.25em;
+  color: var(--runway);
+  margin-bottom: 1rem;
+  display: flex; align-items: center; gap: 1rem;
+}
+.chapter-mark::before {
+  content: ''; width: 30px; height: 1px; background: var(--runway);
+}
+.chapter-mark::after {
+  content: ''; flex: 1; height: 1px; background: var(--rule);
+}
+
+.slide h1 {
+  font-family: 'Cormorant Garamond', serif;
+  font-weight: 500;
+  font-size: clamp(2.2rem, 5vw, 4rem);
+  line-height: 1.1;
+  margin-bottom: 0.5rem;
+  color: var(--navy);
+  letter-spacing: -0.01em;
+}
+.slide h1 .jp {
+  font-family: 'Noto Serif JP', serif;
+  font-weight: 600;
+}
+.slide h2 {
+  font-family: 'Noto Serif JP', serif;
+  font-weight: 600;
+  font-size: clamp(1.5rem, 3vw, 2.1rem);
+  color: var(--navy);
+  margin: 2.5rem 0 1rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 2px solid var(--navy);
+  position: relative;
+}
+.slide h2::before {
+  content: '';
+  position: absolute;
+  bottom: -2px; left: 0;
+  width: 80px; height: 2px;
+  background: var(--runway);
+}
+.slide h3 {
+  font-family: 'Noto Serif JP', serif;
+  font-weight: 600;
+  font-size: 1.2rem;
+  color: var(--navy-3);
+  margin: 1.75rem 0 0.75rem;
+  padding-left: 0.85rem;
+  border-left: 3px solid var(--runway);
+}
+.slide p {
+  margin-bottom: 1rem;
+  color: var(--ink-2);
+  font-size: 1rem;
+}
+
+.lead {
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  font-size: 1.4rem;
+  color: var(--navy);
+  margin: 1.5rem 0 2rem;
+  padding-left: 1.25rem;
+  border-left: 2px solid var(--runway);
+  line-height: 1.5;
+  font-weight: 400;
+}
+
+.subtitle-en {
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  color: var(--navy-3);
+  font-size: 1.5rem;
+  margin-bottom: 2rem;
+  letter-spacing: 0.02em;
+}
+
+/* ─── COVER SLIDE ─────────────────────────────────────── */
+#cover {
+  background: linear-gradient(135deg, var(--navy) 0%, var(--navy-2) 100%);
+  color: var(--cream);
+  display: flex; align-items: center;
+  position: relative;
+  overflow: hidden;
+}
+#cover::before {
+  content: '';
+  position: absolute; inset: 0;
+  background-image:
+    radial-gradient(circle at 20% 30%, rgba(217, 119, 87, 0.15), transparent 40%),
+    radial-gradient(circle at 80% 70%, rgba(59, 109, 184, 0.12), transparent 40%),
+    repeating-linear-gradient(0deg, transparent, transparent 49px, rgba(244, 236, 216, 0.04) 49px, rgba(244, 236, 216, 0.04) 50px),
+    repeating-linear-gradient(90deg, transparent, transparent 49px, rgba(244, 236, 216, 0.04) 49px, rgba(244, 236, 216, 0.04) 50px);
+  pointer-events: none;
+}
+#cover .slide-inner { position: relative; z-index: 2; }
+#cover .chapter-mark { color: var(--runway); }
+#cover .chapter-mark::after { background: rgba(244, 236, 216, 0.2); }
+#cover h1 {
+  color: var(--cream);
+  font-size: clamp(2.5rem, 7vw, 5.5rem);
+  line-height: 1.05;
+  margin-bottom: 1rem;
+}
+#cover h1 .accent { color: var(--runway); font-style: italic; }
+#cover .subtitle-en { color: var(--cream); opacity: 0.75; font-size: 1.7rem; }
+#cover .meta {
+  margin-top: 3rem;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 1.5rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.78rem;
+  letter-spacing: 0.05em;
+  border-top: 1px solid rgba(244, 236, 216, 0.2);
+  padding-top: 2rem;
+  max-width: 740px;
+}
+#cover .meta div { color: var(--cream); opacity: 0.7; }
+#cover .meta div strong {
+  display: block;
+  color: var(--runway);
+  font-weight: 500;
+  font-size: 0.7rem;
+  margin-bottom: 0.4rem;
+  letter-spacing: 0.2em;
+}
+#cover .meta div span { color: var(--cream); opacity: 1; font-size: 0.95rem; }
+
+.cover-svg {
+  position: absolute;
+  right: -100px; bottom: -100px;
+  width: 600px; height: 600px;
+  opacity: 0.15;
+  pointer-events: none;
+}
+
+@media (max-width: 700px) {
+  .cover-svg { width: 360px; height: 360px; right: -80px; bottom: -80px; }
+}
+
+/* ─── TOC ────────────────────────────────────────────── */
+.toc-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1.5rem;
+  margin-top: 2rem;
+}
+.toc-card {
+  background: var(--paper-2);
+  border: 1px solid var(--rule);
+  padding: 1.5rem;
+  position: relative;
+  transition: transform 0.25s, box-shadow 0.25s;
+  text-decoration: none;
+  color: inherit;
+  display: block;
+}
+.toc-card::before {
+  content: attr(data-num);
+  position: absolute;
+  top: 1rem; right: 1rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 2.5rem;
+  font-weight: 500;
+  color: var(--rule);
+  line-height: 1;
+}
+.toc-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 20px rgba(10, 22, 40, 0.12);
+  border-color: var(--runway);
+}
+.toc-card:hover::before { color: var(--runway); }
+.toc-card h4 {
+  font-family: 'Noto Serif JP', serif;
+  font-weight: 600;
+  font-size: 1.1rem;
+  color: var(--navy);
+  margin: 0 0 0.5rem 0;
+  padding-right: 3rem;
+}
+.toc-card .en {
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  color: var(--navy-3);
+  font-size: 0.95rem;
+  margin-bottom: 0.75rem;
+}
+.toc-card p {
+  font-size: 0.88rem;
+  color: var(--ink-2);
+  margin-bottom: 0;
+  line-height: 1.6;
+}
+
+.toc-part-header {
+  grid-column: 1 / -1;
+  margin-top: 1rem;
+  padding-bottom: 0.6rem;
+  border-bottom: 1px solid var(--rule);
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+}
+.toc-part-header:first-of-type { margin-top: 0; }
+.toc-part-header .num {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.22em;
+  color: var(--runway);
+}
+.toc-part-header .name {
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  font-size: 1.5rem;
+  color: var(--navy);
+}
+.toc-part-header .jp {
+  font-family: 'Noto Serif JP', serif;
+  font-weight: 500;
+  font-size: 0.95rem;
+  color: var(--navy-3);
+  margin-left: auto;
+}
+
+/* ─── CONTENT BLOCKS ───────────────────────────────────── */
+.callout {
+  background: var(--paper-2);
+  border-left: 3px solid var(--sky);
+  padding: 1.25rem 1.5rem;
+  margin: 1.5rem 0;
+  position: relative;
+}
+.callout.runway { border-left-color: var(--runway); }
+.callout .label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  letter-spacing: 0.2em;
+  color: var(--sky);
+  margin-bottom: 0.5rem;
+  text-transform: uppercase;
+  display: block;
+}
+.callout.runway .label { color: var(--runway); }
+.callout p:last-child { margin-bottom: 0; }
+
+.equation-block {
+  background: var(--paper-2);
+  border: 1px solid var(--rule);
+  padding: 1.25rem 1.75rem;
+  margin: 1.25rem 0;
+  position: relative;
+  overflow-x: auto;
+}
+.equation-block .eq-label {
+  position: absolute;
+  top: 0.75rem; right: 1rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.75rem;
+  color: var(--navy-3);
+  opacity: 0.6;
+}
+
+.two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2rem;
+  margin: 2rem 0;
+}
+@media (max-width: 760px) { .two-col { grid-template-columns: 1fr; gap: 1.5rem; } }
+
+.fact-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1rem;
+  margin: 1.5rem 0;
+}
+.fact-card {
+  background: var(--paper-2);
+  border-top: 3px solid var(--runway);
+  padding: 1.25rem;
+}
+.fact-card h5 {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  letter-spacing: 0.18em;
+  color: var(--runway);
+  margin-bottom: 0.5rem;
+}
+.fact-card .value {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 1.3rem;
+  font-weight: 600;
+  color: var(--navy);
+  margin-bottom: 0.25rem;
+}
+.fact-card p { font-size: 0.88rem; margin: 0; line-height: 1.55; }
+
+table.derivative-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.5rem 0;
+  font-size: 0.95rem;
+  background: var(--paper);
+}
+table.derivative-table th, table.derivative-table td {
+  padding: 0.7rem 1rem;
+  text-align: left;
+  border-bottom: 1px solid var(--rule);
+}
+table.derivative-table th {
+  background: var(--navy);
+  color: var(--cream);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-weight: 500;
+}
+table.derivative-table tr:nth-child(even) { background: var(--paper-2); }
+table.derivative-table td:first-child {
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--navy);
+  font-weight: 500;
+}
+
+ul.notes {
+  list-style: none;
+  padding-left: 0;
+}
+ul.notes li {
+  padding-left: 1.5rem;
+  margin-bottom: 0.6rem;
+  position: relative;
+}
+ul.notes li::before {
+  content: '◦';
+  position: absolute;
+  left: 0;
+  color: var(--runway);
+  font-weight: 600;
+}
+
+ol.steps {
+  counter-reset: step;
+  list-style: none;
+  padding-left: 0;
+  margin: 1.5rem 0;
+}
+ol.steps li {
+  counter-increment: step;
+  padding-left: 3rem;
+  position: relative;
+  margin-bottom: 1.25rem;
+  min-height: 2rem;
+}
+ol.steps li::before {
+  content: counter(step, decimal-leading-zero);
+  position: absolute;
+  left: 0; top: 0;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--runway);
+  background: var(--paper-2);
+  border: 1px solid var(--runway);
+  width: 2.2rem; height: 2.2rem;
+  display: flex; align-items: center; justify-content: center;
+}
+
+.highlight-box {
+  background: var(--navy);
+  color: var(--cream);
+  padding: 1.5rem 1.75rem;
+  margin: 1.5rem 0;
+  position: relative;
+  overflow: hidden;
+}
+.highlight-box::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: 3px;
+  background: linear-gradient(90deg, var(--runway), transparent);
+}
+.highlight-box .label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  letter-spacing: 0.2em;
+  color: var(--runway);
+  margin-bottom: 0.5rem;
+  display: block;
+}
+.highlight-box p, .highlight-box li { color: var(--cream); }
+.highlight-box strong { color: var(--highlight); }
+
+/* ─── SVG figures ──────────────────────────────────────── */
+.figure-frame {
+  background: var(--paper-2);
+  border: 1px solid var(--rule);
+  padding: 1.5rem;
+  margin: 2rem 0;
+  text-align: center;
+}
+.figure-frame svg { max-width: 100%; height: auto; }
+.figure-frame .caption {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.78rem;
+  color: var(--navy-3);
+  margin-top: 0.75rem;
+  letter-spacing: 0.05em;
+}
+.figure-frame .caption strong { color: var(--runway); margin-right: 0.5rem; }
+
+/* ─── Mode visualization ───────────────────────────────── */
+.mode-vis {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+  margin: 2rem 0;
+}
+@media (max-width: 760px) { .mode-vis { grid-template-columns: 1fr; } }
+
+.mode-card {
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  padding: 1.5rem;
+}
+.mode-card h4 {
+  font-family: 'Noto Serif JP', serif;
+  font-weight: 600;
+  color: var(--navy);
+  margin-bottom: 0.5rem;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.mode-card h4 .badge {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  background: var(--runway);
+  color: var(--cream);
+  padding: 0.2rem 0.55rem;
+  letter-spacing: 0.1em;
+  font-weight: 500;
+}
+.mode-card .desc {
+  font-size: 0.92rem; color: var(--ink-2);
+  margin-top: 0.75rem;
+}
+
+/* ─── Footer ──────────────────────────────────────────── */
+footer {
+  background: var(--navy);
+  color: var(--cream);
+  padding: 3rem 2rem;
+  text-align: center;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.8rem;
+  letter-spacing: 0.05em;
+  border-top: 3px solid var(--runway);
+}
+footer .credits { margin-top: 1rem; opacity: 0.6; font-size: 0.72rem; }
+
+/* ─── Slide nav arrows ────────────────────────────────── */
+.slide-nav {
+  position: fixed;
+  bottom: 1.5rem; right: 1.5rem;
+  z-index: 50;
+  display: flex; gap: 0.5rem;
+}
+.slide-nav button {
+  background: var(--navy);
+  color: var(--cream);
+  border: 1px solid var(--runway);
+  width: 44px; height: 44px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 1.2rem;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+  display: flex; align-items: center; justify-content: center;
+}
+.slide-nav button:hover { background: var(--runway); }
+
+/* Math overflow */
+mjx-container { max-width: 100%; overflow-x: auto; overflow-y: hidden; }
+
+/* Print */
+@media print {
+  .topbar, .slide-nav { display: none; }
+  .slide { min-height: auto; page-break-after: always; padding: 1rem; }
+  body { background: white; }
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════ TOP BAR ═══════════════ -->
+<header class="topbar">
+  <div class="brand">
+    <span class="mark">FD-II</span>
+    <span><i>Aircraft Flight Dynamics II</i></span>
+  </div>
+  <button class="menu-toggle" onclick="document.getElementById('topnav').classList.toggle('open')">MENU</button>
+  <nav id="topnav">
+    <a href="#cover">表紙</a>
+    <a href="#toc">目次</a>
+    <a href="#sec1">運動方程式</a>
+    <a href="#sec2">縦・線形化</a>
+    <a href="#sec3">縦・微係数</a>
+    <a href="#sec4">縦・固有運動</a>
+    <a href="#sec5">縦・安定/CG</a>
+    <a href="#sec6">動的解析</a>
+    <a href="#sec7">3DOF</a>
+    <a href="#sec8">横・線形化</a>
+    <a href="#sec9">横・微係数</a>
+    <a href="#sec10">横・固有運動</a>
+  </nav>
+</header>
+
+<main>
+
+<!-- ═══════════════ COVER ═══════════════ -->
+<section class="slide" id="cover">
+  <svg class="cover-svg" viewBox="0 0 600 600" xmlns="http://www.w3.org/2000/svg">
+    <!-- Decorative coordinate system -->
+    <g stroke="#f4ecd8" fill="none" stroke-width="0.5">
+      <circle cx="300" cy="300" r="280"/>
+      <circle cx="300" cy="300" r="200"/>
+      <circle cx="300" cy="300" r="120"/>
+      <line x1="20" y1="300" x2="580" y2="300"/>
+      <line x1="300" y1="20" x2="300" y2="580"/>
+      <line x1="100" y1="100" x2="500" y2="500"/>
+      <line x1="500" y1="100" x2="100" y2="500"/>
+    </g>
+    <g stroke="#d97757" fill="none" stroke-width="2">
+      <path d="M 300 300 L 480 250 L 470 245 M 480 250 L 470 255" stroke-linecap="round"/>
+      <text x="490" y="255" fill="#d97757" font-family="Cormorant Garamond" font-style="italic" font-size="20">x</text>
+      <path d="M 300 300 L 350 470 L 345 460 M 350 470 L 355 460" stroke-linecap="round"/>
+      <text x="358" y="478" fill="#d97757" font-family="Cormorant Garamond" font-style="italic" font-size="20">z</text>
+      <path d="M 300 300 L 200 200 L 205 210 M 200 200 L 210 205" stroke-linecap="round"/>
+      <text x="180" y="195" fill="#d97757" font-family="Cormorant Garamond" font-style="italic" font-size="20">y</text>
+    </g>
+    <circle cx="300" cy="300" r="4" fill="#d97757"/>
+  </svg>
+  
+  <div class="slide-inner">
+    <div class="chapter-mark">UNIVERSITY OF TOKYO &nbsp;·&nbsp; AEROSPACE ENGINEERING &nbsp;·&nbsp; LECTURE NOTES</div>
+    <h1><span class="jp">航空機力学</span><br><span class="accent">第二・第三</span></h1>
+    <div class="subtitle-en">Aircraft Flight Dynamics — Volumes II &amp; III</div>
+    <p style="max-width: 640px; color: var(--cream); opacity: 0.92; font-size: 1.05rem; margin-top: 1.5rem;">
+      剛体としての航空機の運動方程式の導出から，外力のモデル化，
+      微小擾乱に対する線形化，安定微係数の推算，固有運動の解析，
+      安定性と重心の関係。さらに 3 自由度質点モデル，
+      横の運動方程式とロール・スパイラル・ダッチロールの 3 モードまで。
+    </p>
+    <div class="meta">
+      <div><strong>SUBJECT</strong><span>航空機力学第二 &amp; 第三</span></div>
+      <div><strong>SCOPE</strong><span>縦 &amp; 横 (Longitudinal + Lateral)</span></div>
+      <div><strong>SECTIONS</strong><span>10 / 縦運動 + 横運動 + 一般論</span></div>
+      <div><strong>BASIS</strong><span>東大出版会・航空機力学入門</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════ TOC ═══════════════ -->
+<section class="slide" id="toc">
+  <div class="slide-inner">
+    <div class="chapter-mark">CONTENTS &nbsp;·&nbsp; 目次</div>
+    <h1>講義の流れ</h1>
+    <div class="subtitle-en">From rigid-body equations to lateral dynamic stability</div>
+    
+    <p class="lead">
+      まず航空機を「剛体」とみなして運動方程式を立て，微小擾乱で線形化し，
+      運動を支配する係数（安定微係数）を求め，固有値解析で短周期・長周期モードを得る。
+      ここまでが <strong>縦の運動</strong>。続いて <strong>3 自由度質点モデル</strong>を経由し，
+      <strong>横の運動</strong>のロール・スパイラル・ダッチロールの 3 モードへ進む。
+    </p>
+
+    <div class="toc-grid">
+      <div class="toc-part-header">
+        <span class="num">PART I</span>
+        <span class="name">Longitudinal Motion</span>
+        <span class="jp">縦の運動 — 航空機力学第二</span>
+      </div>
+      <a href="#sec1" class="toc-card" data-num="01">
+        <h4>航空機の運動方程式</h4>
+        <div class="en">Equations of Motion</div>
+        <p>舵面と座標系，Newton 第二法則による並進・回転運動，慣性テンソル，Euler 角。</p>
+      </a>
+      <a href="#sec2" class="toc-card" data-num="02">
+        <h4>縦の線形化</h4>
+        <div class="en">Linearization</div>
+        <p>定常釣合い飛行（トリム）まわりの微小擾乱。空気力とモーメントの線形化。</p>
+      </a>
+      <a href="#sec3" class="toc-card" data-num="03">
+        <h4>縦の安定微係数の推算</h4>
+        <div class="en">Stability Derivatives</div>
+        <p>$X_u, Z_\alpha, M_\alpha, M_q, M_{\dot{\alpha}}$ など — 機体形状から係数を見積もる。</p>
+      </a>
+      <a href="#sec4" class="toc-card" data-num="04">
+        <h4>縦の固有運動</h4>
+        <div class="en">Eigen Motion</div>
+        <p>状態方程式の固有値分解。短周期モードと長周期（フゴイド）モード。</p>
+      </a>
+      <a href="#sec5" class="toc-card" data-num="05">
+        <h4>縦の安定性と重心</h4>
+        <div class="en">Stability &amp; CG</div>
+        <p>静安定／動安定，水平尾翼の役割，縦安定中正点と静安定余裕，重心の前後限界。</p>
+      </a>
+      <a href="#sec6" class="toc-card" data-num="06">
+        <h4>システムの動的解析</h4>
+        <div class="en">Dynamic Analysis</div>
+        <p>非線形システムの線形化一般論，固有値・固有ベクトル，2 次系の減衰分類。</p>
+      </a>
+
+      <div class="toc-part-header">
+        <span class="num">PART II</span>
+        <span class="name">Lateral Motion</span>
+        <span class="jp">横の運動 — 航空機力学第三</span>
+      </div>
+      <a href="#sec7" class="toc-card" data-num="07">
+        <h4>3 自由度運動方程式</h4>
+        <div class="en">Point-Mass 3DOF</div>
+        <p>剛体 6DOF と並ぶ質点モデル。経路角 $\gamma$・方位角 $\Psi$ で軌道を直接記述。</p>
+      </a>
+      <a href="#sec8" class="toc-card" data-num="08">
+        <h4>横の線形化</h4>
+        <div class="en">Lateral Linearization</div>
+        <p>横すべり角 $\beta$，ロール $p$，ヨー $r$ の線形化。プライム付微係数 $L'_i, N'_i$ の導入。</p>
+      </a>
+      <a href="#sec9" class="toc-card" data-num="09">
+        <h4>横の安定微係数</h4>
+        <div class="en">Lateral Derivatives</div>
+        <p>方向静安定 $C_{n_\beta}$，上反角効果 $C_{l_\beta}$，後退角効果，ロールダンピング，アドバース・ヨー。</p>
+      </a>
+      <a href="#sec10" class="toc-card" data-num="10">
+        <h4>横の固有運動</h4>
+        <div class="en">Lateral Eigen Motion</div>
+        <p>3 つのモード — ロール・モード／スパイラル・モード／ダッチロール・モード。</p>
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════ SECTION 1: Equations of Motion ═══════════════ -->
+<section class="slide" id="sec1">
+  <div class="slide-inner">
+    <div class="chapter-mark">SECTION 01 &nbsp;·&nbsp; EQUATIONS OF MOTION</div>
+    <h1>航空機の運動方程式</h1>
+    <div class="subtitle-en">From Newton's Laws to 12 Coupled ODEs</div>
+
+    <p class="lead">
+      剛体は並進 3 自由度 + 回転 3 自由度の計 6 自由度で記述できる。
+      ここに位置・姿勢の積分（合計 12 状態）を加えれば，航空機の運動は完全に決定される。
+    </p>
+
+    <h2>1.1　舵面と操縦系統</h2>
+    <p>
+      航空機を制御する 3 つの主要な舵面と，推進系の出力をまとめると以下のとおり。
+      それぞれの舵角は $\delta_a, \delta_e, \delta_r$ で表され，推力操作量は $\delta_t$（無推力で $0$，最大推力で $1$ にスケール）とする。
+    </p>
+
+    <div class="fact-grid">
+      <div class="fact-card"><h5>AILERON &nbsp;·&nbsp; $\delta_a$</h5><div class="value">補助翼</div><p>左右の主翼後縁を逆向きに動かしロール（バンク）を生む。</p></div>
+      <div class="fact-card"><h5>ELEVATOR &nbsp;·&nbsp; $\delta_e$</h5><div class="value">昇降舵</div><p>水平尾翼の後縁。ピッチング・モーメントを生み機首を上下に動かす。</p></div>
+      <div class="fact-card"><h5>RUDDER &nbsp;·&nbsp; $\delta_r$</h5><div class="value">方向舵</div><p>垂直尾翼の後縁。ヨーイング・モーメントを生み機首を左右に振る。</p></div>
+      <div class="fact-card"><h5>THROTTLE &nbsp;·&nbsp; $\delta_t$</h5><div class="value">推力操作量</div><p>エンジン推力。飛行経路の傾きとエネルギ収支を制御する。</p></div>
+    </div>
+
+    <div class="callout">
+      <span class="label">操縦方式の発展</span>
+      <p>古典的な <strong>人力操縦方式</strong> から，油圧・電動サーボで力を増幅する <strong>機力操縦方式</strong>，
+        さらに電気信号・光信号で舵を駆動する <strong>フライ・バイ・ワイヤ／ライト</strong> へと発展。
+        フィードバックの欠如や「操縦桿に直接不安定さが伝わらない」点に運用上の注意がある。</p>
+    </div>
+
+    <h2>1.2　座標系と記号の定義</h2>
+
+    <div class="figure-frame">
+      <svg viewBox="0 0 760 360" xmlns="http://www.w3.org/2000/svg" style="max-width: 700px;">
+        <defs>
+          <marker id="arr" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+            <polygon points="0 0, 10 3, 0 6" fill="#0a1628"/>
+          </marker>
+          <marker id="arr-r" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+            <polygon points="0 0, 10 3, 0 6" fill="#d97757"/>
+          </marker>
+          <marker id="arr-b" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+            <polygon points="0 0, 10 3, 0 6" fill="#3b6db8"/>
+          </marker>
+        </defs>
+
+        <!-- Body-fixed coordinate -->
+        <g transform="translate(220, 180)">
+          <!-- Aircraft silhouette (top-down) -->
+          <path d="M -100 0 L 50 0 L 60 -8 L 100 -2 L 100 2 L 60 8 L 50 0 M -50 0 L -55 -55 L -45 -55 L 0 -5 M -50 0 L -55 55 L -45 55 L 0 5 M -90 0 L -95 -25 L -85 -25 L -80 -3 M -90 0 L -95 25 L -85 25 L -80 3"
+                fill="none" stroke="#0a1628" stroke-width="1.2"/>
+
+          <!-- x axis (forward) -->
+          <line x1="0" y1="0" x2="140" y2="0" stroke="#d97757" stroke-width="2" marker-end="url(#arr-r)"/>
+          <text x="148" y="5" fill="#d97757" font-family="Cormorant Garamond" font-style="italic" font-size="20" font-weight="600">x</text>
+
+          <!-- y axis (right wing) -->
+          <line x1="0" y1="0" x2="0" y2="100" stroke="#3b6db8" stroke-width="2" marker-end="url(#arr-b)"/>
+          <text x="-5" y="120" fill="#3b6db8" font-family="Cormorant Garamond" font-style="italic" font-size="20" font-weight="600">y</text>
+
+          <!-- z axis (down) - represented as a circle with cross -->
+          <circle cx="0" cy="0" r="8" fill="none" stroke="#0a1628" stroke-width="1.5"/>
+          <circle cx="0" cy="0" r="2.5" fill="#0a1628"/>
+          <text x="14" y="-8" fill="#0a1628" font-family="Cormorant Garamond" font-style="italic" font-size="16">z (down)</text>
+
+          <text x="0" y="-145" fill="#0a1628" font-family="Noto Serif JP" font-size="13" text-anchor="middle" font-weight="600">機体固定座標系 (Body-Fixed)</text>
+          <text x="0" y="-128" fill="#666" font-family="Cormorant Garamond" font-style="italic" font-size="12" text-anchor="middle">origin: center of gravity</text>
+        </g>
+
+        <!-- Earth-fixed coordinate -->
+        <g transform="translate(580, 130)">
+          <line x1="0" y1="0" x2="80" y2="0" stroke="#0a1628" stroke-width="1.5" marker-end="url(#arr)"/>
+          <text x="86" y="5" fill="#0a1628" font-family="Cormorant Garamond" font-style="italic" font-size="14">x_e (N)</text>
+          <line x1="0" y1="0" x2="60" y2="60" stroke="#0a1628" stroke-width="1.5" marker-end="url(#arr)"/>
+          <text x="64" y="76" fill="#0a1628" font-family="Cormorant Garamond" font-style="italic" font-size="14">y_e (E)</text>
+          <line x1="0" y1="0" x2="0" y2="80" stroke="#0a1628" stroke-width="1.5" marker-end="url(#arr)"/>
+          <text x="-10" y="100" fill="#0a1628" font-family="Cormorant Garamond" font-style="italic" font-size="14" text-anchor="end">z_e (D)</text>
+          <text x="35" y="-20" fill="#0a1628" font-family="Noto Serif JP" font-size="12" text-anchor="middle" font-weight="600">地面固定座標系</text>
+          <text x="35" y="-5" fill="#666" font-family="Cormorant Garamond" font-style="italic" font-size="11" text-anchor="middle">慣性座標系 (NED)</text>
+        </g>
+
+        <!-- Variables panel -->
+        <g transform="translate(40, 280)">
+          <rect x="0" y="0" width="680" height="65" fill="#f1e9d4" stroke="#c9b896"/>
+          <text x="20" y="22" fill="#0a1628" font-family="Noto Serif JP" font-size="12" font-weight="600">速度ベクトル：</text>
+          <text x="120" y="22" fill="#0a1628" font-family="Cormorant Garamond" font-style="italic" font-size="14">V_C = U i + V j + W k</text>
+          <text x="320" y="22" fill="#0a1628" font-family="Noto Serif JP" font-size="12" font-weight="600">角速度：</text>
+          <text x="395" y="22" fill="#0a1628" font-family="Cormorant Garamond" font-style="italic" font-size="14">ω = P i + Q j + R k</text>
+          <text x="20" y="48" fill="#0a1628" font-family="Noto Serif JP" font-size="12" font-weight="600">外力：</text>
+          <text x="80" y="48" fill="#0a1628" font-family="Cormorant Garamond" font-style="italic" font-size="14">F = X i + Y j + Z k</text>
+          <text x="270" y="48" fill="#0a1628" font-family="Noto Serif JP" font-size="12" font-weight="600">モーメント：</text>
+          <text x="370" y="48" fill="#0a1628" font-family="Cormorant Garamond" font-style="italic" font-size="14">M = L i + M j + N k</text>
+        </g>
+      </svg>
+      <div class="caption"><strong>FIG. 1.1</strong>機体固定座標系（左：原点を重心に置き，前方 x，右翼 y，下向き z）と地面固定座標系（NED 表記，N=North, E=East, D=Down）。</div>
+    </div>
+
+    <h2>1.3　運動方程式の導出</h2>
+    <p>以下の 4 つの仮定を置く。</p>
+    <ol class="steps">
+      <li><strong>地球は空間に固定</strong>（地面固定座標系＝慣性座標系として扱える）。</li>
+      <li><strong>機体は剛体である</strong>（空力弾性変形は無視）。</li>
+      <li><strong>質量は変化しない</strong>（短時間の運動では燃料消費を無視）。</li>
+      <li><strong>機体は xz 面に関して左右対称</strong>（$I_{xy}=I_{yz}=0$）。</li>
+    </ol>
+
+    <h3>1.3.1　重心の並進運動</h3>
+    <p>Newton の第二法則：</p>
+    <div class="equation-block"><span class="eq-label">(1.1)</span>
+      $$\frac{d}{dt}(m \boldsymbol{V}_C) = \boldsymbol{F}$$
+    </div>
+    <p>機体固定座標系で速度を成分に分けて書き下し，「単位ベクトル $\boldsymbol{i},\boldsymbol{j},\boldsymbol{k}$ も座標系と共に回転する」事実を使うと，$d\boldsymbol{V}_C/dt = d^*\boldsymbol{V}_C/dt + \boldsymbol{\omega}\times \boldsymbol{V}_C$ となり：</p>
+    <div class="equation-block"><span class="eq-label">(1.2)</span>
+      $$\begin{aligned}
+      m(\dot{U} + QW - RV) &= X \\
+      m(\dot{V} + RU - PW) &= Y \\
+      m(\dot{W} + PV - QU) &= Z
+      \end{aligned}$$
+    </div>
+    <p>ここで $QW, RV$ などの項は座標系の回転による <strong>向心力・遠心力成分</strong> であり，慣性座標系で書けば現れない非線形項である。</p>
+
+    <h3>1.3.2　重心まわりの回転運動</h3>
+    <p>角運動量を $\boldsymbol{H}_C = \mathbf{I}\boldsymbol{\omega}$ とすると（$\mathbf{I}$ は慣性テンソル）：</p>
+    <div class="equation-block"><span class="eq-label">(1.3)</span>
+      $$\frac{d \boldsymbol{H}_C}{dt} = \boldsymbol{M}, \qquad
+        \mathbf{I} = \begin{bmatrix} I_x & 0 & -I_{xz} \\ 0 & I_y & 0 \\ -I_{xz} & 0 & I_z \end{bmatrix}$$
+    </div>
+    <p>左右対称の仮定から $I_{xy}=I_{yz}=0$ となり，慣性テンソルの非対角成分は $I_{xz}$ のみ。</p>
+    <div class="equation-block"><span class="eq-label">(1.4)</span>
+      $$\begin{aligned}
+      I_x \dot{P} - (I_y - I_z)QR - I_{xz}(\dot{R}+PQ) &= L \\
+      I_y \dot{Q} - (I_z - I_x)RP - I_{xz}(R^2 - P^2) &= M \\
+      I_z \dot{R} - (I_x - I_y)PQ - I_{xz}(\dot{P} - QR) &= N
+      \end{aligned}$$
+    </div>
+
+    <div class="callout runway">
+      <span class="label">慣性連成効果 &nbsp;·&nbsp; INERTIA COUPLING</span>
+      <p>超音速機では $I_x \ll I_y, I_z$ となり，
+        ロール運動中にヨー成分が加わると $(I_z - I_x)RP$ 項によりピッチング・モーメントが発生する。
+        これが空力的な復元モーメントを超えると不安定化（<strong>ロール・ヨー・カップリング</strong>）。
+        対策として水平尾翼を大きくする。同様に <strong>ロール・ピッチ・カップリング</strong> も存在し，こちらは垂直尾翼で抑える。</p>
+    </div>
+
+    <h2>1.4　Euler 角と座標変換</h2>
+
+    <div class="figure-frame">
+      <svg viewBox="0 0 720 220" xmlns="http://www.w3.org/2000/svg">
+        <g transform="translate(120, 110)">
+          <text x="0" y="-65" font-family="Noto Serif JP" font-size="14" font-weight="600" fill="#0a1628" text-anchor="middle">ヨー角 Ψ</text>
+          <text x="0" y="-48" font-family="Cormorant Garamond" font-style="italic" font-size="12" fill="#666" text-anchor="middle">azimuth / heading</text>
+          <circle cx="0" cy="0" r="32" fill="none" stroke="#0a1628" stroke-width="1"/>
+          <line x1="-40" y1="0" x2="40" y2="0" stroke="#0a1628" stroke-width="1"/>
+          <line x1="0" y1="0" x2="28" y2="-15" stroke="#d97757" stroke-width="2"/>
+          <path d="M 18 0 A 18 18 0 0 0 17 -10" fill="none" stroke="#d97757" stroke-width="1.5"/>
+          <text x="22" y="-2" font-family="Cormorant Garamond" font-style="italic" font-size="13" fill="#d97757">Ψ</text>
+        </g>
+        <g transform="translate(360, 110)">
+          <text x="0" y="-65" font-family="Noto Serif JP" font-size="14" font-weight="600" fill="#0a1628" text-anchor="middle">ピッチ角 Θ</text>
+          <text x="0" y="-48" font-family="Cormorant Garamond" font-style="italic" font-size="12" fill="#666" text-anchor="middle">pitch / elevation</text>
+          <line x1="-40" y1="0" x2="40" y2="0" stroke="#0a1628" stroke-width="1"/>
+          <line x1="0" y1="-30" x2="0" y2="30" stroke="#0a1628" stroke-width="1"/>
+          <line x1="0" y1="0" x2="34" y2="-18" stroke="#d97757" stroke-width="2"/>
+          <path d="M 22 0 A 22 22 0 0 0 21 -12" fill="none" stroke="#d97757" stroke-width="1.5"/>
+          <text x="26" y="-3" font-family="Cormorant Garamond" font-style="italic" font-size="13" fill="#d97757">Θ</text>
+        </g>
+        <g transform="translate(600, 110)">
+          <text x="0" y="-65" font-family="Noto Serif JP" font-size="14" font-weight="600" fill="#0a1628" text-anchor="middle">ロール角 Φ</text>
+          <text x="0" y="-48" font-family="Cormorant Garamond" font-style="italic" font-size="12" fill="#666" text-anchor="middle">bank / roll</text>
+          <circle cx="0" cy="0" r="32" fill="none" stroke="#0a1628" stroke-width="1"/>
+          <line x1="0" y1="-30" x2="0" y2="30" stroke="#0a1628" stroke-width="1"/>
+          <line x1="0" y1="0" x2="22" y2="-22" stroke="#d97757" stroke-width="2"/>
+          <path d="M 0 -22 A 22 22 0 0 1 17 -16" fill="none" stroke="#d97757" stroke-width="1.5"/>
+          <text x="6" y="-15" font-family="Cormorant Garamond" font-style="italic" font-size="13" fill="#d97757">Φ</text>
+        </g>
+      </svg>
+      <div class="caption"><strong>FIG. 1.2</strong>3つの Euler 角。地面固定座標系から $\Psi \to \Theta \to \Phi$ の順に回転して機体軸を得る。</div>
+    </div>
+
+    <p>Euler 角と機体角速度 $(P,Q,R)$ の関係（その逆変換）：</p>
+
+    <div class="equation-block"><span class="eq-label">(1.5)</span>
+      $$\begin{bmatrix} \dot{\Phi} \\ \dot{\Theta} \\ \dot{\Psi} \end{bmatrix}
+        = \begin{bmatrix}
+        1 & \sin\Phi\tan\Theta & \cos\Phi\tan\Theta \\
+        0 & \cos\Phi & -\sin\Phi \\
+        0 & \sin\Phi\sec\Theta & \cos\Phi\sec\Theta
+        \end{bmatrix}
+        \begin{bmatrix} P \\ Q \\ R \end{bmatrix}$$
+    </div>
+
+    <div class="callout">
+      <span class="label">特異点 &nbsp;·&nbsp; GIMBAL LOCK</span>
+      <p>$\Theta = \pm 90°$ で $\sec\Theta$ が発散し，Euler 角は一意に定まらなくなる。
+        この特異点を避けるため，実用上は <strong>クォータニオン（四元数）</strong> や <strong>方向余弦行列</strong> が用いられる。</p>
+    </div>
+
+    <h2>1.5　12 個の非線形運動方程式（最終形）</h2>
+    <p>外力を空気力＋推力 $\boldsymbol{F}_a = (X_a, Y_a, Z_a)$ と重力に分け，地面固定系の重力 $(0, 0, mg)$ を機体軸に変換すると：</p>
+
+    <div class="equation-block"><span class="eq-label">(1.6) 並進</span>
+      $$\begin{aligned}
+      m(\dot{U} + QW - RV) &= X_a - mg\sin\Theta \\
+      m(\dot{V} + RU - PW) &= Y_a + mg\cos\Theta\sin\Phi \\
+      m(\dot{W} + PV - QU) &= Z_a + mg\cos\Theta\cos\Phi
+      \end{aligned}$$
+    </div>
+
+    <div class="highlight-box">
+      <span class="label">SUMMARY</span>
+      <p>結果として，3 個の並進，3 個の回転，3 個の Euler 角，3 個の位置で <strong>合計 12 個の非線形常微分方程式</strong> が得られる。
+        これがあらゆる剛体航空機の運動を記述する一般形である。次節以降ではこの方程式系を線形化していく。</p>
+    </div>
+  </div>
+</section>
+
+
+<!-- ═══════════════ SECTION 2: Linearization ═══════════════ -->
+<section class="slide" id="sec2">
+  <div class="slide-inner">
+    <div class="chapter-mark">SECTION 02 &nbsp;·&nbsp; LINEARIZATION</div>
+    <h1>縦の運動方程式の線形化</h1>
+    <div class="subtitle-en">Small Perturbation Theory</div>
+
+    <p class="lead">
+      非線形 12 連立 ODE は美しいが解析的に扱えない。
+      そこで「定常飛行（トリム）」という平衡点まわりの微小擾乱に絞り，
+      Taylor 展開の 1 次項のみを残して <strong>線形化</strong> する — これが本講義の核心である。
+    </p>
+
+    <h2>2.1　縦運動への限定</h2>
+    <p>本講義では，xz 面内の運動 — すなわち <strong>縦の挙動</strong>（$U, W, Q, \Theta, x_e, z_e$）のみを扱う。
+    左右運動（$V, P, R, \Phi, \Psi, y_e$）は対称性から完全に分離するため，独立に解析できる。</p>
+
+    <div class="equation-block"><span class="eq-label">(2.1)</span>
+      $$\begin{aligned}
+      m(\dot{U} + QW) &= X_a - mg\sin\Theta \\
+      m(\dot{W} - QU) &= Z_a + mg\cos\Theta \\
+      I_y \dot{Q} &= M, \qquad \dot{\Theta} = Q
+      \end{aligned}$$
+    </div>
+
+    <h2>2.2　トリム状態（平衡点）</h2>
+    <p>定常直線飛行（上昇・降下も含む）では，すべての時間微分が $0$ となり：</p>
+    <div class="equation-block"><span class="eq-label">(2.2)</span>
+      $$X_{a0} - mg\sin\Theta_0 = 0, \quad
+        Z_{a0} + mg\cos\Theta_0 = 0, \quad
+        M_0 = Q_0 = 0$$
+    </div>
+    <p>添え字 0 は定常値を表す。これが線形化の基準点となる。</p>
+
+    <h2>2.3　微小擾乱の導入</h2>
+    <p>状態量を「定常値 + 微小変動」と分解：</p>
+
+    <div class="equation-block"><span class="eq-label">(2.3)</span>
+      $$U = U_0 + u, \quad W = W_0 + w, \quad Q = Q_0 + q = q, \quad \Theta = \Theta_0 + \theta$$
+    </div>
+
+    <p>これを式 (2.1) に代入し，</p>
+    <ul class="notes">
+      <li>$qw \approx 0$（2 次の微小項を無視）</li>
+      <li>$\sin(\Theta_0 + \theta) \approx \sin\Theta_0 + \cos\Theta_0 \cdot \theta$</li>
+      <li>$\cos(\Theta_0 + \theta) \approx \cos\Theta_0 - \sin\Theta_0 \cdot \theta$</li>
+    </ul>
+    <p>を適用すると，線形微分方程式が得られる：</p>
+
+    <div class="equation-block"><span class="eq-label">(2.4)</span>
+      $$\begin{aligned}
+      m(\dot{u} + W_0 q) &= -mg\cos\Theta_0 \cdot \theta + \Delta X_a \\
+      m(\dot{w} - U_0 q) &= -mg\sin\Theta_0 \cdot \theta + \Delta Z_a \\
+      I_y \dot{q} &= \Delta M, \qquad \dot{\theta} = q
+      \end{aligned}$$
+    </div>
+
+    <h2>2.4　空気力・モーメントの線形化</h2>
+    <p>$\Delta X, \Delta Z, \Delta M$ も状態量の関数なので Taylor 展開で 1 次近似する。例えばピッチング・モーメントの増分は：</p>
+
+    <div class="equation-block"><span class="eq-label">(2.5)</span>
+      $$\Delta M = \left[\frac{\partial M}{\partial u}\right]_0 u
+        + \left[\frac{\partial M}{\partial \alpha}\right]_0 \alpha
+        + \left[\frac{\partial M}{\partial \dot{\alpha}}\right]_0 \dot{\alpha}
+        + \left[\frac{\partial M}{\partial q}\right]_0 q
+        + \left[\frac{\partial M}{\partial \delta_e}\right]_0 \delta_e
+        + \left[\frac{\partial M}{\partial \delta_t}\right]_0 \delta_t$$
+    </div>
+
+    <p>添え字 $0$ はすべて <strong>釣合い飛行状態（トリム）の値</strong>。$\Delta X$ や $\Delta Z$ も同様に展開できるが，
+    実際の航空機の物理から無視できる項（例：$\partial X/\partial q \approx 0$）と特に追加する項（$M_{\dot{\alpha}}$ — downwash lag）に注意する。</p>
+
+    <h2>2.5　迎角への置き換え</h2>
+    <p>z 軸方向速度 $w$ の代わりに迎角 $\alpha$ を使うのが慣例。$|\alpha| \ll 1$ かつ $|W_0| \ll U_0$ の近似で：</p>
+
+    <div class="equation-block"><span class="eq-label">(2.6)</span>
+      $$\alpha = \frac{w}{U_0}, \qquad \dot{\alpha} = \frac{\dot{w}}{U_0}$$
+    </div>
+
+    <p>これにより $w \to U_0 \alpha$ の置き換えが可能となり，物理的にも理解しやすい変数となる。</p>
+
+    <h2>2.6　縦の線形運動方程式の最終形</h2>
+
+    <div class="equation-block"><span class="eq-label">(2.7)</span>
+      $$\begin{aligned}
+      \dot{u} &= X_u u + X_\alpha \alpha - W_0 q - g\cos\Theta_0 \cdot \theta + X_{\delta_t} \delta_t \\
+      U_0 \dot{\alpha} &= Z_u u + Z_\alpha \alpha + (U_0 + Z_q) q - g\sin\Theta_0 \cdot \theta + Z_{\delta_e}\delta_e + Z_{\delta_t}\delta_t \\
+      \dot{q} &= M_u u + M_\alpha \alpha + M_{\dot{\alpha}}\dot{\alpha} + M_q q + M_{\delta_e}\delta_e + M_{\delta_t}\delta_t \\
+      \dot{\theta} &= q
+      \end{aligned}$$
+    </div>
+
+    <div class="highlight-box">
+      <span class="label">これで何が出来るのか</span>
+      <p>4 個の状態量 $(u, \alpha, q, \theta)$ と 2 個の入力 $(\delta_e, \delta_t)$ からなる線形 ODE 系が得られた。
+        各係数 $X_u, Z_\alpha, M_\alpha, \ldots$ は <strong>有次元安定微係数</strong> と呼ばれ，
+        トリム状態（速度・高度・重量・形態）が決まれば値が定まる。
+        次節ではこれらを機体形状から求める方法を見る。</p>
+    </div>
+
+    <h2>2.7　無次元化</h2>
+    <p>動圧で空気力を，特性長 ($c$, $U_0$) で時間スケールを無次元化することで，</p>
+
+    <div class="equation-block"><span class="eq-label">(2.8)</span>
+      $$X = \tfrac{1}{2}\rho V_C^2 S \, C_x, \quad
+        Z = \tfrac{1}{2}\rho V_C^2 S \, C_z, \quad
+        M = \tfrac{1}{2}\rho V_C^2 S c \, C_m$$
+    </div>
+    <p>速度と角速度の擾乱量を無次元化：</p>
+    <div class="equation-block"><span class="eq-label">(2.9)</span>
+      $$\hat{u} = \frac{u}{U_0}, \quad \hat{w} = \frac{w}{U_0} = \alpha, \quad
+        \hat{q} = \frac{qc}{2U_0}, \quad \hat{\dot{\alpha}} = \frac{\dot{\alpha}c}{2U_0}$$
+    </div>
+    <p>これより <strong>無次元安定微係数</strong> $C_{x_u}, C_{z_\alpha}, C_{m_q}, \ldots$ が定義され，
+    機種が異なっても同じ係数値で比較・推算ができるようになる。</p>
+  </div>
+</section>
+
+
+<!-- ═══════════════ SECTION 3: Stability Derivatives ═══════════════ -->
+<section class="slide" id="sec3">
+  <div class="slide-inner">
+    <div class="chapter-mark">SECTION 03 &nbsp;·&nbsp; STABILITY DERIVATIVES</div>
+    <h1>縦の安定微係数の推算</h1>
+    <div class="subtitle-en">Estimating Aerodynamic Coefficients from Geometry</div>
+
+    <p class="lead">
+      安定微係数を求める方法は 4 つ — 理論計算（DATCOM の経験式），風洞試験，飛行試験，CFD。
+      本講義では <strong>理論的方法</strong> で推算する。
+      安定軸（$x$ 軸を定常飛行速度ベクトルに一致させる座標系）で計算するのが最も簡潔。
+    </p>
+
+    <h2>3.1　主要な安定微係数の概観</h2>
+
+    <table class="derivative-table">
+      <thead>
+        <tr>
+          <th>記号</th>
+          <th>名称</th>
+          <th>物理的意味</th>
+          <th>典型的な符号</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>$C_{x_u}$</td>
+          <td>速度に対する x 力</td>
+          <td>抗力の動圧依存性。$-2(C_L\tan\Theta_0 + C_D)$</td>
+          <td>負（増速で減速力）</td>
+        </tr>
+        <tr>
+          <td>$C_{z_u}$</td>
+          <td>速度に対する z 力</td>
+          <td>低亜音速ではほぼ $0$</td>
+          <td>≈ 0</td>
+        </tr>
+        <tr>
+          <td>$C_{m_u}$</td>
+          <td>速度に対するモーメント</td>
+          <td>低亜音速では $0$。超音速では衝撃波移動で重要。</td>
+          <td>≈ 0</td>
+        </tr>
+        <tr>
+          <td>$C_{x_\alpha}$</td>
+          <td>迎角に対する x 力</td>
+          <td>$C_L - \partial C_D/\partial \alpha$</td>
+          <td>≈ 0（誘導抗力増加と相殺）</td>
+        </tr>
+        <tr>
+          <td>$C_{z_\alpha}$</td>
+          <td>迎角に対する z 力</td>
+          <td>$-(C_{L_\alpha} + C_D) \approx -C_{L_\alpha}$</td>
+          <td>負（迎角増で揚力増・$z$ 力減）</td>
+        </tr>
+        <tr>
+          <td>$C_{m_\alpha}$</td>
+          <td>迎角に対するモーメント</td>
+          <td>$a_w(h - h_{nw}) - V_h^* \frac{a_t}{a_w}\left(1 - \frac{\partial \varepsilon}{\partial\alpha}\right) + \cdots$</td>
+          <td><strong>負</strong>（静安定の必要条件）</td>
+        </tr>
+        <tr>
+          <td>$C_{m_q}$</td>
+          <td>ピッチ角速度減衰</td>
+          <td>$-2V_h^* \frac{l_t}{c} a_t$</td>
+          <td>負（ピッチ運動を抑える）</td>
+        </tr>
+        <tr>
+          <td>$C_{m_{\dot{\alpha}}}$</td>
+          <td>downwash lag による減衰</td>
+          <td>$-2V_h^*\frac{l_t}{c} a_t \left[\frac{\partial\varepsilon}{\partial\alpha}\right]_0$</td>
+          <td>負</td>
+        </tr>
+        <tr>
+          <td>$C_{m_{\delta_e}}$</td>
+          <td>昇降舵の効き</td>
+          <td>$-V_h^* a_t \tau$</td>
+          <td>負（舵を引くと頭上げ）</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>3.2　水平尾翼容積比 — 縦運動の主役</h2>
+
+    <div class="figure-frame">
+      <svg viewBox="0 0 700 230" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="arr-r2" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+            <polygon points="0 0, 10 3, 0 6" fill="#d97757"/>
+          </marker>
+          <marker id="arr-b2" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+            <polygon points="0 0, 10 3, 0 6" fill="#3b6db8"/>
+          </marker>
+        </defs>
+
+        <!-- Reference line -->
+        <line x1="60" y1="120" x2="660" y2="120" stroke="#666" stroke-dasharray="3,3" stroke-width="0.8"/>
+        <text x="60" y="138" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#666">基準線（無揚力線）</text>
+
+        <!-- Main wing -->
+        <path d="M 200 105 L 280 105 L 290 120 L 280 135 L 200 135 Z" fill="#0a1628" opacity="0.85"/>
+        <text x="240" y="158" font-family="Noto Serif JP" font-size="11" font-weight="600" fill="#0a1628" text-anchor="middle">主翼</text>
+        <circle cx="240" cy="120" r="3" fill="#d97757"/>
+        <text x="240" y="92" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#d97757" text-anchor="middle">主翼空力中心</text>
+        
+        <!-- CG -->
+        <g transform="translate(265, 120)">
+          <circle r="6" fill="white" stroke="#0a1628" stroke-width="1.2"/>
+          <path d="M -6 0 A 6 6 0 0 1 6 0 Z" fill="#0a1628"/>
+          <path d="M -6 0 A 6 6 0 0 0 6 0 Z" fill="white" stroke="#0a1628" stroke-width="1"/>
+        </g>
+        <text x="265" y="180" font-family="Noto Serif JP" font-size="11" fill="#0a1628" text-anchor="middle" font-weight="600">重心 (CG)</text>
+
+        <!-- Tail -->
+        <path d="M 540 110 L 590 110 L 595 120 L 590 130 L 540 130 Z" fill="#0a1628" opacity="0.7"/>
+        <text x="565" y="150" font-family="Noto Serif JP" font-size="11" font-weight="600" fill="#0a1628" text-anchor="middle">水平尾翼</text>
+        <circle cx="565" cy="120" r="3" fill="#d97757"/>
+        <text x="565" y="98" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#d97757" text-anchor="middle">尾翼空力中心</text>
+
+        <!-- Fuselage -->
+        <path d="M 100 117 Q 80 120 80 123 L 620 123 Q 630 120 620 117 Z" fill="none" stroke="#666" stroke-width="0.8"/>
+
+        <!-- l_t arrow -->
+        <line x1="265" y1="195" x2="565" y2="195" stroke="#d97757" stroke-width="1.5" marker-end="url(#arr-r2)"/>
+        <line x1="265" y1="195" x2="265" y2="195" stroke="#d97757" stroke-width="1.5" marker-start="url(#arr-r2)"/>
+        <text x="415" y="212" font-family="Cormorant Garamond" font-style="italic" font-size="14" fill="#d97757" text-anchor="middle">l_t  (尾翼アーム長)</text>
+
+        <!-- mean chord c -->
+        <line x1="200" y1="80" x2="280" y2="80" stroke="#3b6db8" stroke-width="1.2" marker-start="url(#arr-b2)" marker-end="url(#arr-b2)"/>
+        <text x="240" y="74" font-family="Cormorant Garamond" font-style="italic" font-size="13" fill="#3b6db8" text-anchor="middle">c (主翼平均空力翼弦)</text>
+
+        <!-- Title-like equation -->
+        <g transform="translate(40, 30)">
+          <rect x="0" y="0" width="280" height="38" fill="#142442"/>
+          <text x="140" y="16" font-family="JetBrains Mono" font-size="10" fill="#d97757" text-anchor="middle" letter-spacing="1.5">HORIZONTAL TAIL VOLUME</text>
+          <text x="140" y="32" font-family="Cormorant Garamond" font-style="italic" font-size="16" fill="#f4ecd8" text-anchor="middle">V_h* = (l_t · S_t) / (c · S)</text>
+        </g>
+      </svg>
+      <div class="caption"><strong>FIG. 3.1</strong>主翼・水平尾翼の幾何学的諸量。$V_h^*$ は「尾翼の効きの強さ」を主翼スケールで無次元化した量。一般に 0.3〜1.0 の値。</div>
+    </div>
+
+    <p>水平尾翼の効きを表す最重要パラメータが <strong>水平尾翼容積比</strong>：</p>
+
+    <div class="equation-block"><span class="eq-label">(3.1)</span>
+      $$V_h^* = \frac{l_t \cdot S_t}{c \cdot S}$$
+    </div>
+
+    <p>ここで $l_t$ は重心〜尾翼空力中心距離，$S, S_t$ はそれぞれ主翼・尾翼面積，$c$ は主翼平均空力翼弦。</p>
+
+    <h2>3.3　$C_{m_\alpha}$ — 静安定の要</h2>
+
+    <p>主翼の揚力傾斜 $a_w$，尾翼の揚力傾斜 $a_t$，吹き降ろし角の傾斜 $\partial\varepsilon/\partial\alpha$ を使って：</p>
+
+    <div class="equation-block"><span class="eq-label">(3.2)</span>
+      $$C_{m_\alpha} = a_w(h - h_{nw}) - V_h^* \frac{a_t}{a_w}\left(1 - \left[\frac{\partial \varepsilon}{\partial\alpha}\right]_0\right) + V^*_{\text{fus}}\frac{2}{a_w}$$
+    </div>
+
+    <p>3 つの寄与に分解できる：</p>
+    <ul class="notes">
+      <li><strong>主翼項</strong>：$a_w(h-h_{nw})$。重心が主翼空力中心より前なら $h < h_{nw}$ で負，後ろなら正。</li>
+      <li><strong>尾翼項</strong>：$-V_h^* \cdot \frac{a_t}{a_w}(1-\varepsilon_\alpha)$。常に負（安定化に寄与）。</li>
+      <li><strong>胴体項</strong>：$+V^*_{\text{fus}} \cdot 2/a_w$。胴体は不安定化に寄与（モーメンタム理論より）。</li>
+    </ul>
+
+    <div class="callout runway">
+      <span class="label">設計上の意味</span>
+      <p>$C_{m_\alpha} &lt; 0$ を実現するため，<strong>水平尾翼を十分大きく</strong>（$V_h^*$ を大きく）し，
+      かつ <strong>重心を空力中心の前方</strong> に置くのが基本戦略。
+      主翼のみの航空機（$V_h^* = 0$）では静安定を保つことが原理的に困難となる。</p>
+    </div>
+
+    <h2>3.4　$C_{m_q}$ と $C_{m_{\dot{\alpha}}}$ — 減衰の起源</h2>
+    <p>機体がピッチング運動 $q$ をすると，尾翼の対気迎角が $\Delta\alpha_t = q l_t / U_0$ だけ変化する。これにより尾翼揚力が増減し，重心まわりの復元モーメントを生む：</p>
+
+    <div class="equation-block"><span class="eq-label">(3.3)</span>
+      $$C_{m_q} = -2V_h^* \frac{l_t}{c} a_t < 0$$
+    </div>
+
+    <p>一方，$M_{\dot{\alpha}}$ は <strong>downwash lag</strong>（吹き降ろしが尾翼に到達するまでの時間遅れ）から生じる：</p>
+
+    <div class="equation-block"><span class="eq-label">(3.4)</span>
+      $$C_{m_{\dot{\alpha}}} = -2V_h^* \frac{l_t}{c} a_t \left[\frac{\partial \varepsilon}{\partial \alpha}\right]_0$$
+    </div>
+
+    <p>どちらも負（安定化に寄与）であり，短周期モードの主要な減衰源となる。</p>
+
+    <h2>3.5　$C_{m_{\delta_e}}$ — 昇降舵の効き</h2>
+    <p>昇降舵を $\delta_e$ だけ動かすと，尾翼の無揚力線が $\tau\cdot\delta_e$ だけ傾き，揚力係数の変化 $(C_{L_\delta})_{\text{tail}} = a_t \tau$ を生む：</p>
+
+    <div class="equation-block"><span class="eq-label">(3.5)</span>
+      $$C_{m_{\delta_e}} = -V_h^* a_t \tau$$
+    </div>
+
+    <p>$\tau = \partial\alpha_t/\partial\delta_e$ は <strong>舵効率因子</strong>。全可動水平尾翼では $\tau = 1$ となり，舵効きが最大化される。</p>
+  </div>
+</section>
+
+
+<!-- ═══════════════ SECTION 4: Eigen Motion ═══════════════ -->
+<section class="slide" id="sec4">
+  <div class="slide-inner">
+    <div class="chapter-mark">SECTION 04 &nbsp;·&nbsp; EIGEN MOTION</div>
+    <h1>縦の固有運動</h1>
+    <div class="subtitle-en">Short-Period and Phugoid Modes</div>
+
+    <p class="lead">
+      4×4 の状態行列 $A$ の固有値を求めると，4 個の根が <strong>2 組の共役複素数対</strong> として現れる。
+      これが航空機縦運動の二大モード — 速くて減衰の良い<strong>短周期モード</strong>と，
+      ゆっくり振動する<strong>長周期（フゴイド）モード</strong>である。
+    </p>
+
+    <h2>4.1　状態方程式の組み立て</h2>
+    <p>水平直線釣合い飛行（$\Theta_0 = 0$, $W_0 = 0$）における安定軸表現で，状態量と入力を：</p>
+
+    <div class="equation-block"><span class="eq-label">(4.1)</span>
+      $$\boldsymbol{x}(t) = [u, \alpha, q, \theta]^T, \qquad \boldsymbol{u}(t) = [\delta_e, \delta_t]^T$$
+    </div>
+
+    <p>と取れば，状態方程式は標準形 $\dot{\boldsymbol{x}} = A\boldsymbol{x} + B\boldsymbol{u}$ となり，</p>
+
+    <div class="equation-block"><span class="eq-label">(4.2)</span>
+      $$A = \begin{bmatrix}
+      X_u & X_\alpha & 0 & -g \\
+      Z_u/U_0 & Z_\alpha/U_0 & 1 + Z_q/U_0 & 0 \\
+      M_u + M_{\dot{\alpha}}(Z_u/U_0) & M_\alpha + M_{\dot{\alpha}}(Z_\alpha/U_0) & M_q + M_{\dot{\alpha}}(1+Z_q/U_0) & 0 \\
+      0 & 0 & 1 & 0
+      \end{bmatrix}$$
+    </div>
+
+    <h2>4.2　特性方程式</h2>
+    <p>$\det(sI - A) = 0$ は一般に 4 次式となり，多くの場合 2 組の共役複素数対に因数分解できる：</p>
+
+    <div class="equation-block"><span class="eq-label">(4.3)</span>
+      $$\det(sI - A) = \underbrace{(s^2 + 2\zeta_s\omega_{ns} s + \omega_{ns}^2)}_{\text{短周期モード}} \cdot \underbrace{(s^2 + 2\zeta_p\omega_{np} s + \omega_{np}^2)}_{\text{長周期モード}} = 0$$
+    </div>
+
+    <h2>4.3　二つの固有運動</h2>
+
+    <div class="mode-vis">
+      <div class="mode-card">
+        <h4>短周期モード <span class="badge">FAST</span></h4>
+        <svg viewBox="0 0 320 140" xmlns="http://www.w3.org/2000/svg">
+          <line x1="20" y1="80" x2="300" y2="80" stroke="#999" stroke-width="0.5"/>
+          <text x="305" y="84" font-family="JetBrains Mono" font-size="9" fill="#666">t</text>
+          <path d="M 20 80 Q 35 30 50 80 Q 65 95 80 80 Q 95 75 110 80 Q 125 79 140 80 L 300 80"
+                fill="none" stroke="#d97757" stroke-width="2"/>
+          <text x="20" y="22" font-family="JetBrains Mono" font-size="9" fill="#0a1628">α (rad)</text>
+          <text x="160" y="115" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#666" text-anchor="middle">減衰の良い高周波振動・数秒で収束</text>
+        </svg>
+        <p class="desc">$x$ 軸方向の速度変化は小さく（$u \approx 0$），<strong>迎角 $\alpha$ とピッチ角速度 $q$ が顕著に変化</strong>。
+          機体のピッチ慣性に対する空気力学的復元モーメント（$M_\alpha$）と減衰モーメント（$M_q + M_{\dot{\alpha}}$）の組み合わせで生じる。
+          周期は数秒〜十数秒。</p>
+        <div class="equation-block" style="margin-top:1rem;padding:0.75rem 1rem;font-size:0.92rem;">
+          $$\omega_{ns}^2 \approx -M_\alpha + \frac{Z_\alpha}{U_0}M_q$$
+          $$2\zeta_s \omega_{ns} \approx -\frac{Z_\alpha}{U_0} - M_q - M_{\dot{\alpha}}$$
+        </div>
+      </div>
+
+      <div class="mode-card">
+        <h4>長周期モード（フゴイド） <span class="badge" style="background:#3b6db8">SLOW</span></h4>
+        <svg viewBox="0 0 320 140" xmlns="http://www.w3.org/2000/svg">
+          <line x1="20" y1="80" x2="300" y2="80" stroke="#999" stroke-width="0.5"/>
+          <text x="305" y="84" font-family="JetBrains Mono" font-size="9" fill="#666">t</text>
+          <path d="M 20 80 Q 65 35 110 80 T 200 80 T 290 80"
+                fill="none" stroke="#3b6db8" stroke-width="2"/>
+          <text x="20" y="22" font-family="JetBrains Mono" font-size="9" fill="#0a1628">u (ft/s)</text>
+          <text x="160" y="115" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#666" text-anchor="middle">極低周波・減衰小・数十秒〜分単位</text>
+        </svg>
+        <p class="desc">迎角の変化は小さい（$\alpha \approx 0$，$\dot{\alpha} \approx 0$）。
+          代わりに <strong>速度 $u$ とピッチ角 $\theta$（高度）がゆっくり振動</strong>。
+          機体の <strong>運動エネルギと位置エネルギの交換</strong> による振動と解釈できる。
+          減衰は主に空気抵抗 $D$ により小さい。</p>
+        <div class="equation-block" style="margin-top:1rem;padding:0.75rem 1rem;font-size:0.92rem;">
+          $$\omega_{np} \approx \sqrt{2}\frac{g}{U_0}, \quad
+            \zeta_p \approx \frac{1}{\sqrt{2}}\frac{D}{mg}$$
+        </div>
+      </div>
+    </div>
+
+    <h2>4.4　短周期モードの近似</h2>
+    <p>$u$ を消去し（$u \approx 0$），$Z_q = 0$ と置くと 2 自由度系に簡約化：</p>
+
+    <div class="equation-block"><span class="eq-label">(4.4)</span>
+      $$\begin{bmatrix} \dot\alpha \\ \dot q \end{bmatrix}
+        = \begin{bmatrix} Z_\alpha / U_0 & 1 \\ M_\alpha + M_{\dot\alpha}(Z_\alpha/U_0) & M_q + M_{\dot\alpha} \end{bmatrix}
+        \begin{bmatrix} \alpha \\ q \end{bmatrix}
+        + \begin{bmatrix} Z_{\delta_e}/U_0 \\ M_{\delta_e} \end{bmatrix}\delta_e$$
+    </div>
+
+    <p>さらに粗く $\alpha = \theta$, $Z_\alpha = 0$ とすれば，ピッチ運動だけの 2 階方程式：</p>
+
+    <div class="equation-block"><span class="eq-label">(4.5)</span>
+      $$\ddot{\theta} - (M_q + M_{\dot\alpha})\dot{\theta} - M_\alpha\theta = 0$$
+    </div>
+
+    <p>短周期モードの安定条件は $M_\alpha < 0$（迎角静安定）と $M_q + M_{\dot\alpha} < 0$（減衰）。
+    これは <strong>$C_{m_\alpha} < 0$</strong> という設計条件と等価である。</p>
+
+    <h2>4.5　長周期モードの近似</h2>
+    <p>$\alpha \approx 0$, $\dot\alpha \approx 0$ と置けば，速度とピッチ角だけの 2 自由度系：</p>
+
+    <div class="equation-block"><span class="eq-label">(4.6)</span>
+      $$\begin{bmatrix} \dot u \\ \dot\theta \end{bmatrix}
+        = \begin{bmatrix} X_u & -g \\ -Z_u/U_0 & 0 \end{bmatrix}
+        \begin{bmatrix} u \\ \theta \end{bmatrix}
+        + \begin{bmatrix} X_{\delta_t} \\ 0 \end{bmatrix}\delta_t$$
+    </div>
+
+    <p>ここで $X_u \approx -\rho U_0 S C_D / m$，$Z_u \approx -2g/U_0$ を代入すると：</p>
+
+    <div class="equation-block"><span class="eq-label">(4.7)</span>
+      $$\zeta_p \approx \frac{1}{\sqrt{2}}\frac{D}{mg}, \qquad
+        \omega_{np} \approx \sqrt{2}\,\frac{g}{U_0}$$
+    </div>
+
+    <div class="callout">
+      <span class="label">物理的解釈</span>
+      <p>長周期モードの周期 $T_p = 2\pi/\omega_{np} \approx \pi\sqrt{2}\, U_0/g$ は釣合い速度のみで決まる。
+        例えば $U_0 = 200$ m/s なら $T_p \approx 90$ 秒。
+        減衰率 $\zeta_p \sim D/(mg)$ は揚抗比の逆数程度（数 % 〜 10 %）。
+        高揚抗比のグライダー機ほどフゴイドが減衰しにくいのはこのため。</p>
+    </div>
+
+    <h2>4.6　応答例</h2>
+    <div class="figure-frame">
+      <svg viewBox="0 0 720 240" xmlns="http://www.w3.org/2000/svg">
+        <!-- u (long-period dominant) -->
+        <g transform="translate(20, 0)">
+          <text x="0" y="14" font-family="JetBrains Mono" font-size="10" fill="#0a1628">u (ft/s)</text>
+          <line x1="0" y1="60" x2="320" y2="60" stroke="#aaa" stroke-width="0.5"/>
+          <path d="M 0 60 Q 5 60 8 65 Q 12 50 16 60 L 20 60 Q 80 0 160 60 Q 240 130 320 60"
+                fill="none" stroke="#3b6db8" stroke-width="1.8"/>
+          <text x="280" y="32" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#3b6db8">長周期</text>
+        </g>
+        <!-- alpha (short-period dominant) -->
+        <g transform="translate(380, 0)">
+          <text x="0" y="14" font-family="JetBrains Mono" font-size="10" fill="#0a1628">α (rad)</text>
+          <line x1="0" y1="60" x2="320" y2="60" stroke="#aaa" stroke-width="0.5"/>
+          <path d="M 0 60 Q 4 30 8 75 Q 12 100 16 80 Q 20 75 24 78 Q 50 85 80 85 Q 160 90 320 90"
+                fill="none" stroke="#d97757" stroke-width="1.8"/>
+          <text x="50" y="42" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#d97757">短周期</text>
+        </g>
+        <!-- q (both visible) -->
+        <g transform="translate(20, 120)">
+          <text x="0" y="14" font-family="JetBrains Mono" font-size="10" fill="#0a1628">q (rad/s)</text>
+          <line x1="0" y1="60" x2="320" y2="60" stroke="#aaa" stroke-width="0.5"/>
+          <path d="M 0 60 Q 4 30 8 80 Q 12 95 16 70 Q 30 60 50 60 Q 130 50 200 70 Q 270 90 320 60"
+                fill="none" stroke="#0a1628" stroke-width="1.8"/>
+          <text x="40" y="32" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#d97757">短周期</text>
+          <text x="240" y="42" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#3b6db8">長周期</text>
+        </g>
+        <!-- theta -->
+        <g transform="translate(380, 120)">
+          <text x="0" y="14" font-family="JetBrains Mono" font-size="10" fill="#0a1628">θ (rad)</text>
+          <line x1="0" y1="60" x2="320" y2="60" stroke="#aaa" stroke-width="0.5"/>
+          <path d="M 0 60 L 8 75 Q 14 95 20 90 Q 60 130 160 110 Q 240 80 320 30"
+                fill="none" stroke="#0a1628" stroke-width="1.8"/>
+        </g>
+        <text x="170" y="232" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#666" text-anchor="middle">時間 t (s)</text>
+        <text x="540" y="232" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#666" text-anchor="middle">時間 t (s)</text>
+      </svg>
+      <div class="caption"><strong>FIG. 4.1</strong>昇降舵 $\delta_e = 0.1$ rad のステップ入力に対する応答の例（模式図）。$\alpha, q$ には短周期成分が，$u, \theta$ には長周期成分が支配的に現れる。</div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ═══════════════ SECTION 5: Stability and CG ═══════════════ -->
+<section class="slide" id="sec5">
+  <div class="slide-inner">
+    <div class="chapter-mark">SECTION 05 &nbsp;·&nbsp; STABILITY &amp; CENTER OF GRAVITY</div>
+    <h1>縦の安定性と重心</h1>
+    <div class="subtitle-en">Static Stability and CG Position</div>
+
+    <p class="lead">
+      重心位置を変えるだけで，まったく同じ機体が「安定」にも「不安定」にもなる。
+      その境界となるのが <strong>縦安定中正点（neutral point）</strong>$h_n^*$。
+      設計者にとって最も実践的な設計指針の一つ。
+    </p>
+
+    <h2>5.1　安定の種類</h2>
+
+    <div class="two-col">
+      <div>
+        <h3>静安定 (Static Stability)</h3>
+        <p>変位した方向と <strong>逆方向</strong> に力が働く性質。
+          航空機を釣り合い状態から少し迎角を増やしたとき，頭下げモーメントが発生して元に戻ろうとするなら静安定がある。
+          数学的には $\partial M/\partial \alpha < 0$ すなわち $C_{m_\alpha} < 0$。</p>
+      </div>
+      <div>
+        <h3>動安定 (Dynamic Stability)</h3>
+        <p>振動を <strong>減衰</strong> させる方向に力が働く性質。
+          静安定があっても動安定がなければ，振動が発散してしまう（永久振動 or 振幅増大）。
+          固有値の <strong>実部が負</strong> という条件と等価。</p>
+      </div>
+    </div>
+
+    <h2>5.2　水平尾翼の役割</h2>
+
+    <div class="figure-frame">
+      <svg viewBox="0 0 720 380" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="arr-r3" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+            <polygon points="0 0, 10 3, 0 6" fill="#d97757"/>
+          </marker>
+          <marker id="arr-b3" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+            <polygon points="0 0, 10 3, 0 6" fill="#3b6db8"/>
+          </marker>
+        </defs>
+
+        <!-- (a) Wing only - unstable -->
+        <g transform="translate(0, 0)">
+          <text x="200" y="20" font-family="Noto Serif JP" font-size="13" font-weight="600" fill="#0a1628" text-anchor="middle">(a) 主翼のみ：静安定不能</text>
+          <line x1="60" y1="80" x2="340" y2="80" stroke="#888" stroke-dasharray="3,3" stroke-width="0.6"/>
+          <path d="M 150 70 L 230 70 L 240 80 L 230 90 L 150 90 Z" fill="#0a1628" opacity="0.8"/>
+          <circle cx="190" cy="80" r="4" fill="#d97757"/>
+          <text x="190" y="62" font-family="Cormorant Garamond" font-style="italic" font-size="10" fill="#d97757" text-anchor="middle">空力中心</text>
+          <line x1="170" y1="80" x2="170" y2="50" stroke="#3b6db8" stroke-width="2" marker-end="url(#arr-b3)"/>
+          <text x="170" y="44" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#3b6db8" text-anchor="middle">L</text>
+          <path d="M 200 100 A 18 18 0 0 1 215 115" fill="none" stroke="#d97757" stroke-width="2" marker-end="url(#arr-r3)"/>
+          <text x="225" y="116" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#d97757">M_0w &lt; 0</text>
+        </g>
+
+        <!-- (b) Wing + Tail -->
+        <g transform="translate(360, 0)">
+          <text x="200" y="20" font-family="Noto Serif JP" font-size="13" font-weight="600" fill="#0a1628" text-anchor="middle">(b) 主翼+水平尾翼：静安定可能</text>
+          <line x1="20" y1="80" x2="380" y2="80" stroke="#888" stroke-dasharray="3,3" stroke-width="0.6"/>
+          <path d="M 80 70 L 160 70 L 170 80 L 160 90 L 80 90 Z" fill="#0a1628" opacity="0.8"/>
+          <circle cx="120" cy="80" r="3" fill="#d97757"/>
+          <line x1="100" y1="80" x2="100" y2="55" stroke="#3b6db8" stroke-width="2" marker-end="url(#arr-b3)"/>
+          <text x="100" y="49" font-family="Cormorant Garamond" font-style="italic" font-size="10" fill="#3b6db8" text-anchor="middle">L_w</text>
+          <!-- CG -->
+          <circle cx="135" cy="80" r="5" fill="white" stroke="#0a1628" stroke-width="1"/>
+          <text x="135" y="103" font-family="Cormorant Garamond" font-style="italic" font-size="10" fill="#0a1628" text-anchor="middle">CG</text>
+          <!-- Tail -->
+          <path d="M 280 73 L 320 73 L 326 80 L 320 87 L 280 87 Z" fill="#0a1628" opacity="0.65"/>
+          <line x1="300" y1="80" x2="300" y2="105" stroke="#3b6db8" stroke-width="1.7" marker-end="url(#arr-b3)"/>
+          <text x="300" y="120" font-family="Cormorant Garamond" font-style="italic" font-size="10" fill="#3b6db8" text-anchor="middle">L_t (下向き)</text>
+        </g>
+
+        <!-- (c) Canard -->
+        <g transform="translate(0, 200)">
+          <text x="200" y="20" font-family="Noto Serif JP" font-size="13" font-weight="600" fill="#0a1628" text-anchor="middle">(c) 主翼+先尾翼（カナード）</text>
+          <line x1="60" y1="80" x2="340" y2="80" stroke="#888" stroke-dasharray="3,3" stroke-width="0.6"/>
+          <path d="M 80 73 L 120 73 L 126 80 L 120 87 L 80 87 Z" fill="#0a1628" opacity="0.65"/>
+          <line x1="100" y1="80" x2="100" y2="55" stroke="#3b6db8" stroke-width="1.7" marker-end="url(#arr-b3)"/>
+          <text x="100" y="49" font-family="Cormorant Garamond" font-style="italic" font-size="10" fill="#3b6db8" text-anchor="middle">L_c</text>
+          <circle cx="160" cy="80" r="5" fill="white" stroke="#0a1628" stroke-width="1"/>
+          <path d="M 220 70 L 300 70 L 310 80 L 300 90 L 220 90 Z" fill="#0a1628" opacity="0.8"/>
+          <line x1="260" y1="80" x2="260" y2="50" stroke="#3b6db8" stroke-width="2" marker-end="url(#arr-b3)"/>
+          <text x="160" y="103" font-family="Cormorant Garamond" font-style="italic" font-size="10" fill="#0a1628" text-anchor="middle">CG</text>
+          <text x="190" y="135" font-family="Cormorant Garamond" font-style="italic" font-size="10" fill="#666" text-anchor="middle">代表例：ライト・フライヤー号</text>
+        </g>
+
+        <!-- (d) Tailless -->
+        <g transform="translate(360, 200)">
+          <text x="200" y="20" font-family="Noto Serif JP" font-size="13" font-weight="600" fill="#0a1628" text-anchor="middle">(d) 無尾翼機（後退翼+捻り下げ）</text>
+          <line x1="20" y1="80" x2="380" y2="80" stroke="#888" stroke-dasharray="3,3" stroke-width="0.6"/>
+          <path d="M 100 90 L 200 75 L 280 75 L 320 90 L 100 90 Z" fill="#0a1628" opacity="0.8"/>
+          <circle cx="195" cy="82" r="5" fill="white" stroke="#0a1628" stroke-width="1"/>
+          <text x="195" y="103" font-family="Cormorant Garamond" font-style="italic" font-size="10" fill="#0a1628" text-anchor="middle">CG</text>
+          <text x="200" y="135" font-family="Cormorant Garamond" font-style="italic" font-size="10" fill="#666" text-anchor="middle">三次元翼として C_m0 を正にする</text>
+        </g>
+      </svg>
+      <div class="caption"><strong>FIG. 5.1</strong>4 種類の縦安定確保パターン。普通の翼形は $C_{m_0} < 0$ なので，主翼のみでは正の揚力で釣り合えない。</div>
+    </div>
+
+    <h2>5.3　縦安定中正点 $h_n^*$ と静安定余裕</h2>
+
+    <p>釣合い状態における揚力係数 $C_L$ とモーメント係数 $C_m$ を用いて，</p>
+
+    <div class="equation-block"><span class="eq-label">(5.1)</span>
+      $$\frac{dC_m}{dC_L} = \left(1 + \frac{C_{L_u}}{2C_L}\right)(h - h_n^*)$$
+    </div>
+
+    <p>ここで，</p>
+
+    <div class="equation-block"><span class="eq-label">(5.2)</span>
+      $$h_n^* = h_n + \frac{C_{m_u}}{2C_L + C_{L_u}}, \qquad
+        h_n = h_{nw} + \frac{1}{C_{L_\alpha}}\left\{a_t\left(1 - \left[\frac{\partial\varepsilon}{\partial\alpha}\right]_0\right) V_h^* - 2V^*_{\text{fus}}\right\}$$
+    </div>
+
+    <p>$h_n^*$ を <strong>縦安定中正点 (neutral point)</strong>，$h_n^* - h$ を <strong>静安定余裕 (static margin)</strong> と呼ぶ。</p>
+
+    <div class="highlight-box">
+      <span class="label">縦の静安定の必要十分条件</span>
+      <p>釣合い速度が増したとき，頭上げモーメントが発生して元に戻る — これが <strong>縦の静安定（速度安定）</strong>。
+        数学的には $dC_m/dC_L < 0$，すなわち <strong>$h < h_n^*$</strong>（重心が中正点より前）。
+        $h_n^* - h$ が大きいほど安定だが，操舵応答は鈍くなる。</p>
+    </div>
+
+    <h2>5.4　迎角静安定</h2>
+    <p>$C_L$ や $C_m$ が速度に依存しないとき（$C_{L_u} = C_{m_u} = 0$）— 低亜音速ではほぼこの条件で，</p>
+
+    <div class="equation-block"><span class="eq-label">(5.3)</span>
+      $$h_n = h_n^*, \qquad C_{m_\alpha} < 0 \iff \text{迎角静安定}$$
+    </div>
+
+    <p>これは短周期モードの近似的特性方程式が振動解（$\omega_{ns}^2 > 0$）となる条件と一致する。</p>
+
+    <h2>5.5　重心の前後限界</h2>
+
+    <div class="figure-frame">
+      <svg viewBox="0 0 720 200" xmlns="http://www.w3.org/2000/svg">
+        <!-- main band -->
+        <line x1="80" y1="100" x2="640" y2="100" stroke="#0a1628" stroke-width="2"/>
+        
+        <!-- left limit: forward -->
+        <line x1="200" y1="60" x2="200" y2="140" stroke="#d97757" stroke-width="2"/>
+        <text x="200" y="50" font-family="Noto Serif JP" font-size="12" fill="#d97757" text-anchor="middle" font-weight="600">前方限界</text>
+        <text x="200" y="160" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#666" text-anchor="middle">ManeuverabilityLimit</text>
+        <text x="200" y="174" font-family="Cormorant Garamond" font-style="italic" font-size="10" fill="#666" text-anchor="middle">~15% MAC</text>
+
+        <!-- AC -->
+        <line x1="380" y1="80" x2="380" y2="120" stroke="#3b6db8" stroke-width="1.5" stroke-dasharray="3,2"/>
+        <text x="380" y="72" font-family="Noto Serif JP" font-size="12" fill="#3b6db8" text-anchor="middle">主翼空力中心</text>
+        <text x="380" y="174" font-family="Cormorant Garamond" font-style="italic" font-size="10" fill="#666" text-anchor="middle">~25% MAC</text>
+
+        <!-- right limit: aft (h_n*) -->
+        <line x1="540" y1="60" x2="540" y2="140" stroke="#d97757" stroke-width="2"/>
+        <text x="540" y="50" font-family="Noto Serif JP" font-size="12" fill="#d97757" text-anchor="middle" font-weight="600">後方限界 h_n*</text>
+        <text x="540" y="160" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#666" text-anchor="middle">Static Stability</text>
+        <text x="540" y="174" font-family="Cormorant Garamond" font-style="italic" font-size="10" fill="#666" text-anchor="middle">~40% MAC</text>
+
+        <!-- safe range fill -->
+        <rect x="200" y="92" width="340" height="16" fill="#3b6db8" opacity="0.15"/>
+        <text x="370" y="118" font-family="Noto Serif JP" font-size="12" fill="#0a1628" text-anchor="middle" font-weight="600">安全な重心範囲</text>
+
+        <!-- Static margin -->
+        <line x1="400" y1="100" x2="540" y2="100" stroke="#d97757" stroke-width="1.5" marker-end="url(#arr-r3)"/>
+        <text x="470" y="92" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#d97757" text-anchor="middle">静安定余裕 h_n* − h</text>
+
+        <!-- Title left/right -->
+        <text x="120" y="105" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#666">前 ←</text>
+        <text x="600" y="105" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#666">→ 後</text>
+      </svg>
+      <div class="caption"><strong>FIG. 5.2</strong>重心位置の許容範囲。前方は機動性（昇降舵で出せる釣合い $C_L$ の上限）で制限され，後方は静安定で制限される。</div>
+    </div>
+
+    <ul class="notes">
+      <li><strong>後方限界</strong>：縦安定中正点 $h_n^*$。これより後だと $C_{m_\alpha} > 0$ で不安定化。</li>
+      <li><strong>前方限界</strong>：昇降舵を最大に引いても釣合い $C_L$ が大きく取れない（マヌーバビリティ低下）。</li>
+      <li>典型的な配置：主翼空力中心 ≈ 25% MAC，重心 = 15〜40% MAC。</li>
+    </ul>
+  </div>
+</section>
+
+
+<!-- ═══════════════ SECTION 6: Dynamic Analysis ═══════════════ -->
+<section class="slide" id="sec6">
+  <div class="slide-inner">
+    <div class="chapter-mark">SECTION 06 &nbsp;·&nbsp; DYNAMIC ANALYSIS</div>
+    <h1>システムの動的解析</h1>
+    <div class="subtitle-en">General Theory of Linear Dynamic Systems</div>
+
+    <p class="lead">
+      ここまで航空機固有の議論を進めてきたが，
+      固有値・固有ベクトル解析による <strong>非線形系の線形化</strong> と <strong>固有モード分解</strong> は，
+      機械工学・電気工学・制御工学に共通する一般理論である。本節ではその枠組みを整理する。
+    </p>
+
+    <h2>6.1　非線形システムの線形化</h2>
+    <p>状態 $\boldsymbol{x}(t)$，入力 $\boldsymbol{u}(t)$ について非線形状態方程式：</p>
+    <div class="equation-block"><span class="eq-label">(6.1)</span>
+      $$\dot{\boldsymbol{x}} = \boldsymbol{f}(\boldsymbol{x}, \boldsymbol{u})$$
+    </div>
+    <p>平衡点 $(\boldsymbol{x}_0, \boldsymbol{u}_0)$ とは $\boldsymbol{f}(\boldsymbol{x}_0, \boldsymbol{u}_0) = 0$ を満たす点。
+    そこからの微小変動 $\Delta\boldsymbol{x}, \Delta\boldsymbol{u}$ について Taylor 展開（1 次項まで）すると：</p>
+
+    <div class="equation-block"><span class="eq-label">(6.2)</span>
+      $$\dot{\Delta\boldsymbol{x}} = A \Delta\boldsymbol{x} + B \Delta\boldsymbol{u}, \qquad
+        A = \left[\frac{\partial \boldsymbol{f}}{\partial \boldsymbol{x}}\right]_{0}, \quad
+        B = \left[\frac{\partial \boldsymbol{f}}{\partial \boldsymbol{u}}\right]_{0}$$
+    </div>
+
+    <p>これがあらゆる非線形系を局所的に線形化する標準手順 — 航空機の運動方程式の線形化（§2）も完全にこの枠組みに沿っていた。</p>
+
+    <h2>6.2　固有値分解と運動モード</h2>
+    <p>制御を $\boldsymbol{u} = 0$ に固定し，自由運動 $\dot{\boldsymbol{x}} = A\boldsymbol{x}$ を考える。
+    行列 $A$ の固有値 $\lambda_i$，固有ベクトル $\boldsymbol{p}_i$ により対角化：</p>
+
+    <div class="equation-block"><span class="eq-label">(6.3)</span>
+      $$A = P \Lambda P^{-1}, \qquad
+        \Lambda = \mathrm{diag}(\lambda_1, \ldots, \lambda_n), \quad P = [\boldsymbol{p}_1, \ldots, \boldsymbol{p}_n]$$
+    </div>
+
+    <p>$\boldsymbol{y} = P^{-1}\boldsymbol{x}$ と変換すると $\dot{y}_i = \lambda_i y_i$ と <strong>非連成</strong> され，</p>
+
+    <div class="equation-block"><span class="eq-label">(6.4)</span>
+      $$\boldsymbol{x}(t) = \sum_i c_i \boldsymbol{p}_i e^{\lambda_i t}$$
+    </div>
+
+    <p>各 $e^{\lambda_i t}\boldsymbol{p}_i$ を <strong>固有運動モード</strong> と呼ぶ。
+    複素固有値 $\lambda = \alpha \pm i\beta$ の場合，Euler の公式 $e^{(\alpha\pm i\beta)t} = e^{\alpha t}(\cos\beta t \pm i \sin\beta t)$ より <strong>振幅が指数的に変化する振動</strong> となる。</p>
+
+    <div class="callout runway">
+      <span class="label">安定性の判定</span>
+      <p><strong>すべての固有値の実部が負</strong>（複素平面の左半面）⟺ システムは平衡点に収束し安定。
+        1 つでも実部が正の固有値があれば不安定で発散する。
+        さらに，固有ベクトル $\boldsymbol{p}_i$ の各成分を見ると，そのモードでの状態量同士の <strong>振幅比と位相関係</strong> が分かる。</p>
+    </div>
+
+    <h2>6.3　2 次系（バネ・マス・ダンパ系）への帰着</h2>
+    <p>多くの工学系の固有モードは 2 次系の挙動に帰着する。バネマスダンパ系：</p>
+
+    <div class="equation-block"><span class="eq-label">(6.5)</span>
+      $$m\ddot{x} + c\dot{x} + kx = 0 \quad \Longleftrightarrow \quad \ddot{x} + 2\zeta\omega\dot{x} + \omega^2 x = 0$$
+    </div>
+
+    <p>ここで，</p>
+    <div class="equation-block"><span class="eq-label">(6.6)</span>
+      $$\omega = \sqrt{\frac{k}{m}} \text{ （固有振動数）}, \qquad \zeta = \frac{c}{2m\omega} \text{ （減衰比）}$$
+    </div>
+
+    <p>固有値は $\lambda = -\zeta\omega \pm i\omega\sqrt{1-\zeta^2}$。減衰比 $\zeta$ により挙動は 4 通りに分類される：</p>
+
+    <div class="figure-frame">
+      <svg viewBox="0 0 720 270" xmlns="http://www.w3.org/2000/svg">
+        <g transform="translate(20, 30)">
+          <!-- frames -->
+          <rect x="0" y="0" width="160" height="160" fill="none" stroke="#c9b896" stroke-width="0.8"/>
+          <rect x="180" y="0" width="160" height="160" fill="none" stroke="#c9b896" stroke-width="0.8"/>
+          <rect x="360" y="0" width="160" height="160" fill="none" stroke="#c9b896" stroke-width="0.8"/>
+          <rect x="540" y="0" width="160" height="160" fill="none" stroke="#c9b896" stroke-width="0.8"/>
+
+          <!-- 1: 0<ζ<1 underdamped -->
+          <line x1="10" y1="80" x2="150" y2="80" stroke="#bbb" stroke-width="0.5"/>
+          <path d="M 10 50 Q 30 90 50 80 Q 70 76 90 80 Q 110 81 130 80 Q 145 80 150 80"
+                fill="none" stroke="#d97757" stroke-width="2"/>
+          <text x="80" y="-7" font-family="Noto Serif JP" font-size="11" font-weight="600" fill="#0a1628" text-anchor="middle">減衰振動</text>
+          <text x="80" y="180" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#666" text-anchor="middle">0 &lt; ζ &lt; 1</text>
+
+          <!-- 2: ζ=0 -->
+          <line x1="190" y1="80" x2="330" y2="80" stroke="#bbb" stroke-width="0.5"/>
+          <path d="M 190 50 Q 220 110 250 50 Q 280 110 310 50 Q 325 110 330 80"
+                fill="none" stroke="#3b6db8" stroke-width="2"/>
+          <text x="260" y="-7" font-family="Noto Serif JP" font-size="11" font-weight="600" fill="#0a1628" text-anchor="middle">持続振動</text>
+          <text x="260" y="180" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#666" text-anchor="middle">ζ = 0</text>
+
+          <!-- 3: ζ=1 critically damped -->
+          <line x1="370" y1="80" x2="510" y2="80" stroke="#bbb" stroke-width="0.5"/>
+          <path d="M 370 50 Q 400 75 430 80 Q 470 81 510 80"
+                fill="none" stroke="#0a1628" stroke-width="2"/>
+          <text x="440" y="-7" font-family="Noto Serif JP" font-size="11" font-weight="600" fill="#0a1628" text-anchor="middle">臨界減衰</text>
+          <text x="440" y="180" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#666" text-anchor="middle">ζ = 1</text>
+
+          <!-- 4: ζ>1 overdamped -->
+          <line x1="550" y1="80" x2="690" y2="80" stroke="#bbb" stroke-width="0.5"/>
+          <path d="M 550 50 Q 590 70 620 78 Q 660 81 690 80"
+                fill="none" stroke="#666" stroke-width="2"/>
+          <text x="620" y="-7" font-family="Noto Serif JP" font-size="11" font-weight="600" fill="#0a1628" text-anchor="middle">過減衰</text>
+          <text x="620" y="180" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#666" text-anchor="middle">ζ &gt; 1</text>
+        </g>
+        <text x="360" y="245" font-family="Cormorant Garamond" font-style="italic" font-size="13" fill="#0a1628" text-anchor="middle">減衰比 ζ による挙動の分類（横軸：時間 t，縦軸：状態量 x）</text>
+      </svg>
+      <div class="caption"><strong>FIG. 6.1</strong>2 次系の減衰比 $\zeta$ による分類。航空機の短周期・長周期モードはどちらも一般に $0 < \zeta < 1$（減衰振動）。</div>
+    </div>
+
+    <table class="derivative-table" style="margin-top: 1.5rem;">
+      <thead>
+        <tr><th>領域</th><th>名称</th><th>挙動</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>$0 < \zeta < 1$</td><td>減衰振動 (under-damped)</td><td>振幅が指数的に減衰する正弦波</td></tr>
+        <tr><td>$\zeta = 0$</td><td>持続振動 (un-damped)</td><td>純粋な正弦波（減衰なし）</td></tr>
+        <tr><td>$\zeta = 1$</td><td>臨界減衰 (critically-damped)</td><td>振動せず最速で平衡へ</td></tr>
+        <tr><td>$\zeta > 1$</td><td>過減衰 (over-damped)</td><td>振動せずゆっくり減衰</td></tr>
+      </tbody>
+    </table>
+
+    <div class="highlight-box">
+      <span class="label">講義のクライマックス</span>
+      <p>航空機の縦運動の 4 次特性方程式は，2 つの 2 次系の積に因数分解できた。
+        これは <strong>短周期モードと長周期モードがそれぞれ独立した 2 次系として理解できる</strong> ことを意味する。
+        本節の一般理論を航空機に当てはめれば，§4 で見た固有値の分布と物理的意味の関係が完全に整理される。</p>
+    </div>
+  </div>
+</section>
+
+
+<!-- ═══════════════ SECTION 7: 3DOF Equations of Motion ═══════════════ -->
+<section class="slide" id="sec7">
+  <div class="slide-inner">
+    <div class="chapter-mark">SECTION 07 &nbsp;·&nbsp; POINT-MASS 3DOF MODEL</div>
+    <h1>3 自由度運動方程式</h1>
+    <div class="subtitle-en">When the Aircraft Becomes a Point Mass</div>
+
+    <p class="lead">
+      §1 で導いた 6 自由度（6DOF）剛体モデルは，姿勢と回転を細部まで追える代わりに 12 本の ODE が必要だった。
+      ここでは別の極限──<strong>姿勢と空力モーメントを無視し，重心の並進だけを追う</strong>──を取る。
+      これが質点モデル（3DOF）であり，飛行軌道や経済飛行の検討で実用上もっとも頻用されるモデルである。
+    </p>
+
+    <h2>7.1　6DOF と 3DOF の対応</h2>
+    <div class="two-col">
+      <div>
+        <h3>6DOF（剛体モデル）</h3>
+        <p>状態量：位置 $x_e, y_e, z_e$，姿勢 $\Psi, \Theta, \Phi$，速度 $U, V, W$，角速度 $P, Q, R$。<br>
+          外力＝空気力＋推力＋重力，外モーメント＝空力モーメント＋ジャイロ項。<br>
+          <strong>6 個の運動方程式 + 6 個の運動学＝計 12 本</strong>。</p>
+      </div>
+      <div>
+        <h3>3DOF（質点モデル）</h3>
+        <p>状態量：位置 $x_e, y_e, z_e$，速度 $U, V, W$。<strong>姿勢角と角速度は扱わない</strong>。<br>
+          回転動力学が消えるかわり，迎角 $\alpha$・バンク角 $\Phi$・推力 $T$ は <strong>制御入力</strong> として外から与える。<br>
+          <strong>3 個の運動方程式 + 3 個の運動学＝計 6 本</strong>。</p>
+      </div>
+    </div>
+
+    <div class="callout">
+      <span class="label">使い分けの感覚</span>
+      <p><strong>6DOF</strong> ＝「機体の挙動を物理から決めたい」（操縦応答シミュレーション・自動操縦設計）。
+        <strong>3DOF</strong> ＝「軌道を設計したい」（最適飛行経路・燃料最小化・ATC シミュレーション）。
+        操舵に対する応答時間は短いので，軌道スケールでは姿勢を「瞬時追従」とみなして消してしまっても精度を失わない，という割り切りが 3DOF の本質である。</p>
+    </div>
+
+    <h2>7.2　座標系と幾何</h2>
+
+    <div class="figure-frame">
+      <svg viewBox="0 0 760 380" xmlns="http://www.w3.org/2000/svg" style="max-width: 720px;">
+        <defs>
+          <marker id="arr-7" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+            <polygon points="0 0, 10 3, 0 6" fill="#0a1628"/>
+          </marker>
+          <marker id="arr-7r" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+            <polygon points="0 0, 10 3, 0 6" fill="#d97757"/>
+          </marker>
+          <marker id="arr-7b" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+            <polygon points="0 0, 10 3, 0 6" fill="#3b6db8"/>
+          </marker>
+        </defs>
+
+        <!-- NED frame -->
+        <g transform="translate(80, 280)">
+          <line x1="0" y1="0" x2="100" y2="0" stroke="#0a1628" stroke-width="1.5" marker-end="url(#arr-7)"/>
+          <text x="105" y="5" fill="#0a1628" font-family="Cormorant Garamond" font-style="italic" font-size="14">x_e</text>
+          <line x1="0" y1="0" x2="0" y2="-90" stroke="#0a1628" stroke-width="1.5" marker-end="url(#arr-7)"/>
+          <text x="6" y="-95" fill="#0a1628" font-family="Cormorant Garamond" font-style="italic" font-size="14">−z_e (up)</text>
+          <line x1="0" y1="0" x2="-50" y2="35" stroke="#0a1628" stroke-width="1.5" marker-end="url(#arr-7)"/>
+          <text x="-66" y="50" fill="#0a1628" font-family="Cormorant Garamond" font-style="italic" font-size="14">y_e</text>
+          <text x="0" y="22" fill="#666" font-family="Noto Serif JP" font-size="11" text-anchor="middle">NED 座標系</text>
+        </g>
+
+        <!-- Velocity vector V_C with γ and Ψ -->
+        <g transform="translate(80, 280)">
+          <!-- horizontal projection -->
+          <line x1="0" y1="0" x2="320" y2="-30" stroke="#3b6db8" stroke-width="1" stroke-dasharray="4,3"/>
+          <text x="320" y="-35" fill="#3b6db8" font-family="Cormorant Garamond" font-style="italic" font-size="12">水平面投影</text>
+
+          <!-- velocity -->
+          <line x1="0" y1="0" x2="320" y2="-130" stroke="#d97757" stroke-width="2.4" marker-end="url(#arr-7r)"/>
+          <text x="335" y="-130" fill="#d97757" font-family="Cormorant Garamond" font-style="italic" font-size="20" font-weight="600">V_C</text>
+
+          <!-- gamma arc -->
+          <path d="M 200 -19 A 50 50 0 0 0 200 -82" fill="none" stroke="#0a1628" stroke-width="1"/>
+          <text x="220" y="-55" fill="#0a1628" font-family="Cormorant Garamond" font-style="italic" font-size="14">γ</text>
+          <text x="240" y="-40" fill="#0a1628" font-family="Noto Serif JP" font-size="10">経路角</text>
+
+          <!-- psi arc (heading) -->
+          <path d="M 90 0 A 90 90 0 0 0 81 -8.4" fill="none" stroke="#3b6db8" stroke-width="1"/>
+          <text x="98" y="-7" fill="#3b6db8" font-family="Cormorant Garamond" font-style="italic" font-size="14">Ψ</text>
+          <text x="105" y="14" fill="#3b6db8" font-family="Noto Serif JP" font-size="10">方位角</text>
+        </g>
+
+        <!-- Aircraft schematic (right side) -->
+        <g transform="translate(560, 130)">
+          <text x="0" y="-90" fill="#0a1628" font-family="Noto Serif JP" font-size="13" text-anchor="middle" font-weight="600">機体に作用する空気力・推力</text>
+
+          <!-- aircraft sketch -->
+          <g transform="rotate(-15)">
+            <path d="M -50 0 L 30 0 L 35 -5 L 55 -2 L 55 2 L 35 5 L 30 0 M 0 0 L -10 -25 L 5 -25 L 15 -3 M 0 0 L -10 25 L 5 25 L 15 3"
+                  fill="none" stroke="#0a1628" stroke-width="1.2"/>
+          </g>
+
+          <!-- Lift -->
+          <line x1="0" y1="0" x2="-30" y2="-80" stroke="#3b6db8" stroke-width="2" marker-end="url(#arr-7b)"/>
+          <text x="-50" y="-80" fill="#3b6db8" font-family="Cormorant Garamond" font-style="italic" font-size="16">L</text>
+          <!-- Drag -->
+          <line x1="0" y1="0" x2="-90" y2="20" stroke="#3b6db8" stroke-width="2" marker-end="url(#arr-7b)"/>
+          <text x="-110" y="32" fill="#3b6db8" font-family="Cormorant Garamond" font-style="italic" font-size="16">D</text>
+          <!-- Thrust -->
+          <line x1="-25" y1="6" x2="60" y2="-18" stroke="#d97757" stroke-width="2" marker-end="url(#arr-7r)"/>
+          <text x="68" y="-18" fill="#d97757" font-family="Cormorant Garamond" font-style="italic" font-size="16">T</text>
+          <!-- Weight -->
+          <line x1="0" y1="0" x2="0" y2="80" stroke="#0a1628" stroke-width="2" marker-end="url(#arr-7)"/>
+          <text x="6" y="80" fill="#0a1628" font-family="Cormorant Garamond" font-style="italic" font-size="14">mg</text>
+
+          <!-- alpha -->
+          <text x="55" y="-30" fill="#666" font-family="Cormorant Garamond" font-style="italic" font-size="13">α</text>
+        </g>
+
+        <text x="380" y="40" fill="#0a1628" font-family="Noto Serif JP" font-size="12" text-anchor="middle">速度ベクトル <tspan font-family="Cormorant Garamond" font-style="italic">V<tspan font-size="9" baseline-shift="-2">C</tspan></tspan> の向きを経路角 γ ・方位角 Ψ で記述</text>
+      </svg>
+      <div class="caption"><strong>FIG. 7.1</strong>3DOF モデルの座標系。原点を機体重心に取り，x 軸を速度ベクトル方向に常に一致させる（つまり $V = W = 0$ を保つ）。経路角 $\gamma$（速度の鉛直面内の傾き）と方位角 $\Psi$（速度の水平面内の方向）で速度ベクトルの方向を表す。バンク角 $\Phi$ は推力線まわりの回転として扱う。</div>
+    </div>
+
+    <h2>7.3　方程式の導出</h2>
+
+    <p>原点を機体重心，x 軸を速度ベクトルと常に一致させる。横滑り・横力なしと仮定すれば，空気力 + 推力は</p>
+    <div class="equation-block"><span class="eq-label">(7.1)</span>
+      $$\boldsymbol{F}_A = \begin{bmatrix} -D + T\cos\alpha \\ 0 \\ -L - T\sin\alpha \end{bmatrix}$$
+    </div>
+
+    <p>動座標系の運動方程式 $m(d^*\boldsymbol{V}_C/dt + \boldsymbol{\omega}\times\boldsymbol{V}_C) = \boldsymbol{F}_A + m\boldsymbol{g}$ に代入。
+      $\boldsymbol{V}_C = [U, 0, 0]^T$，重力ベクトルを $\Phi, \gamma, \Psi$ の回転で機体軸に変換すると：</p>
+    <div class="equation-block"><span class="eq-label">(7.2)</span>
+      $$\boldsymbol{g}_{\text{body}} = \begin{bmatrix} -g\sin\gamma \\ g\sin\Phi\cos\gamma \\ g\cos\Phi\cos\gamma \end{bmatrix}$$
+    </div>
+
+    <p>整理すれば，3DOF の核となる 3 本の力学式が得られる：</p>
+
+    <div class="equation-block"><span class="eq-label">(7.3a)</span>
+      $$\dot{U} = \frac{-D + T\cos\alpha}{m} - g\sin\gamma$$
+    </div>
+    <div class="equation-block"><span class="eq-label">(7.3b)</span>
+      $$\dot{\gamma} = \frac{1}{U}\left( \frac{L + T\sin\alpha}{m}\cos\Phi - g\cos\gamma \right)$$
+    </div>
+    <div class="equation-block"><span class="eq-label">(7.3c)</span>
+      $$\dot{\Psi} = \frac{1}{U}\frac{L + T\sin\alpha}{m}\frac{\sin\Phi}{\cos\gamma}$$
+    </div>
+
+    <p>位置の運動学：</p>
+    <div class="equation-block"><span class="eq-label">(7.4)</span>
+      $$\dot{x}_e = U\cos\gamma\cos\Psi, \qquad \dot{y}_e = U\cos\gamma\sin\Psi, \qquad \dot{z}_e = -U\sin\gamma$$
+    </div>
+
+    <h2>7.4　物理的に何を表しているか</h2>
+
+    <div class="fact-grid">
+      <div class="fact-card">
+        <h5>EQ. (7.3a)</h5>
+        <div class="value">速度の変化</div>
+        <p>「推力－抗力」が増速・減速を生む。重力は経路角に応じて加減速に効く（降下中は加速）。</p>
+      </div>
+      <div class="fact-card">
+        <h5>EQ. (7.3b)</h5>
+        <div class="value">経路角の変化</div>
+        <p>揚力＋推力の鉛直成分が重力を上回れば上昇（$\dot\gamma > 0$）。<strong>バンク中は鉛直成分が $\cos\Phi$ 倍に減る</strong>──旋回時に高度を保つには揚力増大が必要となる典型的な事実。</p>
+      </div>
+      <div class="fact-card">
+        <h5>EQ. (7.3c)</h5>
+        <div class="value">方位角の変化</div>
+        <p>$\sin\Phi$ が現れる──<strong>バンクしない限り方位は変わらない</strong>。これが旋回が「翼を傾ける」操作で行われる理由。</p>
+      </div>
+    </div>
+
+    <div class="callout runway">
+      <span class="label">小迎角近似の使い方</span>
+      <p>巡航・上昇下降の解析では $\alpha$ が小さく，$\sin\alpha \approx 0,\ \cos\alpha \approx 1$ と置ける。
+        すると <strong>推力ベクトルは速度方向に一致</strong> したものとして扱え，式 (7.3a)–(7.3c) はさらに簡潔になる。
+        実務的な経路最適化（climb-cruise-descent profile）はほぼこの近似で行われる。</p>
+    </div>
+
+    <h2>7.5　まとめ：3DOF の状態</h2>
+    <div class="equation-block"><span class="eq-label">(7.5)</span>
+      $$
+      \boxed{\;
+      \begin{aligned}
+        \dot{x}_e &= U\cos\gamma\cos\Psi \\
+        \dot{y}_e &= U\cos\gamma\sin\Psi \\
+        \dot{z}_e &= -U\sin\gamma \\
+        \dot{U} &= \frac{-D + T\cos\alpha}{m} - g\sin\gamma \\
+        \dot{\gamma} &= \frac{1}{U}\!\left( \frac{L+T\sin\alpha}{m}\cos\Phi - g\cos\gamma \right) \\
+        \dot{\Psi} &= \frac{1}{U}\frac{L+T\sin\alpha}{m}\frac{\sin\Phi}{\cos\gamma}
+      \end{aligned}
+      \;}
+      $$
+    </div>
+
+    <p>制御変数は <strong>迎角 $\alpha$ ・ バンク角 $\Phi$ ・ 推力 $T$</strong>（または推力操作量）の 3 つ。
+      時々刻々これらを与えて積分すれば，飛行軌道が計算される。
+      なお揚力・抗力は $L = \tfrac12\rho U^2 S C_L(\alpha),\ D = \tfrac12\rho U^2 S C_D(\alpha)$ として迎角の関数で与える。</p>
+  </div>
+</section>
+
+
+<!-- ═══════════════ SECTION 8: Lateral Linearization ═══════════════ -->
+<section class="slide" id="sec8">
+  <div class="slide-inner">
+    <div class="chapter-mark">SECTION 08 &nbsp;·&nbsp; LATERAL LINEARIZATION</div>
+    <h1>横の運動方程式の線形化</h1>
+    <div class="subtitle-en">Side-Slip, Roll, and Yaw — Coupled by Asymmetry</div>
+
+    <p class="lead">
+      §2 で縦の運動を $u, w (\alpha), q, \theta$ という 4 変数の線形系に整理した。
+      残った 4 変数 $v (\beta), p, r, \phi (\psi)$ が <strong>横の運動</strong> を構成する。
+      左右対称機体のもとで，縦と横は <strong>互いに線形カップリングしない</strong> ことが既に分かっているので，独立した 4 元系として扱える。
+    </p>
+
+    <h2>8.1　横の運動方程式（再掲）</h2>
+
+    <p>§1 で導いた 12 個の非線形運動方程式のうち，横方向（v 成分の力，ロール＆ヨーのモーメント，ロール角＆ヨー角の運動学）を取り出すと：</p>
+
+    <div class="equation-block"><span class="eq-label">(8.1)</span>
+      $$\begin{aligned}
+      m(\dot V + RU - PW) &= Y_a + mg\cos\Theta\sin\Phi \\
+      I_x \dot P - (I_y - I_z)QR - I_{xz}(\dot R + PQ) &= L \\
+      I_z \dot R - (I_x - I_y)PQ - I_{xz}(\dot P - QR) &= N \\
+      \dot \Phi &= P + Q\sin\Phi\tan\Theta + R\cos\Phi\tan\Theta \\
+      \dot \Psi &= Q\sin\Phi\sec\Theta + R\cos\Phi\sec\Theta
+      \end{aligned}$$
+    </div>
+
+    <h2>8.2　釣り合い飛行と微小擾乱</h2>
+
+    <p>定常直線飛行（$U = U_0$，$V_0 = 0$，$W = W_0$，$P_0 = Q_0 = R_0 = 0$，$\Phi_0 = 0$，$\Psi_0 = 0$）を釣り合い状態とする。横の空気力・モーメントの釣り合い式：</p>
+
+    <div class="equation-block"><span class="eq-label">(8.2)</span>
+      $$Y_{a0} + mg\cos\Theta_0\sin\Phi_0 = 0, \quad L_0 = 0, \quad N_0 = 0$$
+    </div>
+
+    <p>定常状態のロール角 $\Phi_0$ は微小と仮定し，変数を釣り合い値からの微小擾乱で置き換える：</p>
+    <div class="equation-block"><span class="eq-label">(8.3)</span>
+      $$\begin{aligned}
+      U &= U_0 + u(t), &\quad V &= 0 + v(t), &\quad W &= W_0 + w(t) \\
+      P &= 0 + p(t), &\quad Q &= 0 + q(t), &\quad R &= 0 + r(t) \\
+      \Theta &= \Theta_0 + \theta(t), &\quad \Phi &= 0 + \phi(t), &\quad \Psi &= 0 + \psi(t)
+      \end{aligned}$$
+    </div>
+
+    <p>ここで $\sin(\Phi_0+\phi) \approx \phi$，$\cos\Theta_0$ は定数として残るので，1 次までで線形化された横の運動方程式は：</p>
+
+    <div class="equation-block"><span class="eq-label">(8.4)</span>
+      $$\begin{aligned}
+      m(\dot v + r U_0 - p W_0) &= mg\cos\Theta_0 \cdot \phi + \Delta Y \\
+      I_x \dot p - I_{xz}\dot r &= \Delta L \\
+      -I_{xz}\dot p + I_z \dot r &= \Delta N \\
+      \dot \phi &= p + r\tan\Theta_0 \\
+      \dot \psi &= r\sec\Theta_0
+      \end{aligned}$$
+    </div>
+
+    <h2>8.3　空気力・モーメントの線形化</h2>
+
+    <p>空気力 $Y$ とモーメント $L, N$ は，状態量 $(U, V, W, P, Q, R)$ と制御量 $(\delta_a, \delta_e, \delta_r, \delta_t)$ の関数である。
+      左右対称性から <strong>縦の擾乱 $u, w, q, \delta_e, \delta_t$ は横の力・モーメントを生まない</strong>（また $\partial Y/\partial \delta_a = 0$ も成り立つ）。
+      残った変数で 1 次まで展開すれば：</p>
+
+    <div class="equation-block"><span class="eq-label">(8.5)</span>
+      $$\begin{aligned}
+      \Delta Y &= \left[\tfrac{\partial Y}{\partial v}\right]_0 v + \left[\tfrac{\partial Y}{\partial p}\right]_0 p + \left[\tfrac{\partial Y}{\partial r}\right]_0 r + \left[\tfrac{\partial Y}{\partial \delta_r}\right]_0 \delta_r \\
+      \Delta L &= \left[\tfrac{\partial L}{\partial v}\right]_0 v + \left[\tfrac{\partial L}{\partial p}\right]_0 p + \left[\tfrac{\partial L}{\partial r}\right]_0 r + \left[\tfrac{\partial L}{\partial \delta_a}\right]_0 \delta_a + \left[\tfrac{\partial L}{\partial \delta_r}\right]_0 \delta_r \\
+      \Delta N &= \left[\tfrac{\partial N}{\partial v}\right]_0 v + \left[\tfrac{\partial N}{\partial p}\right]_0 p + \left[\tfrac{\partial N}{\partial r}\right]_0 r + \left[\tfrac{\partial N}{\partial \delta_a}\right]_0 \delta_a + \left[\tfrac{\partial N}{\partial \delta_r}\right]_0 \delta_r
+      \end{aligned}$$
+    </div>
+
+    <h2>8.4　横すべり角 $\beta$ の導入</h2>
+
+    <p>$y$ 方向速度 $v$ より，<strong>横すべり角 $\beta$</strong> を使うほうが幾何学的にわかりやすい：</p>
+
+    <div class="equation-block"><span class="eq-label">(8.6)</span>
+      $$\beta = \sin^{-1}\!\frac{V}{\sqrt{U^2+V^2+W^2}} \approx \frac{v}{U_0} \quad (|W_0| \ll U_0)$$
+    </div>
+
+    <p>これに伴い，$\partial Y/\partial v = (1/U_0)\partial Y/\partial \beta$ などの置き換えが行われる。</p>
+
+    <h2>8.5　有次元安定微係数とプライム付微係数</h2>
+
+    <p>これらの偏微分係数を <strong>有次元安定微係数</strong> と呼ぶ：</p>
+
+    <div class="equation-block"><span class="eq-label">(8.7)</span>
+      $$Y_\beta \equiv \frac{1}{m}\!\left[\frac{\partial Y}{\partial \beta}\right]_0,\quad
+        L'_p \equiv \frac{1}{I_x}\!\left[\frac{\partial L}{\partial p}\right]_0, \quad \cdots$$
+    </div>
+
+    <p>横の運動方程式 (8.1b)，(8.1c)（ロール，ヨー）は <strong>$\dot p$ と $\dot r$ が $I_{xz}$ で結ばれた連成系</strong> になっている。
+      これを解くため，<strong>プライム付微係数（primed derivatives）</strong> を以下のように定義：</p>
+
+    <div class="equation-block"><span class="eq-label">(8.8)</span>
+      $$L'_i = \frac{L_i + (I_{xz}/I_x) N_i}{1 - I_{xz}^2/(I_x I_z)}, \qquad
+        N'_i = \frac{N_i + (I_{xz}/I_z) L_i}{1 - I_{xz}^2/(I_x I_z)}$$
+    </div>
+    <p>（$i = \beta,\, p,\, r,\, \delta_a,\, \delta_r$。$L_i$ は $\partial L/\partial i$ をモーメント方程式の右辺ベースに直したもの。）</p>
+
+    <p>すると慣性連成が解けて，シンプルな形に分解できる：</p>
+    <div class="equation-block"><span class="eq-label">(8.9)</span>
+      $$\begin{aligned}
+      \dot p &= L'_\beta \beta + L'_p p + L'_r r + L'_{\delta_a} \delta_a + L'_{\delta_r} \delta_r \\
+      \dot r &= N'_\beta \beta + N'_p p + N'_r r + N'_{\delta_a} \delta_a + N'_{\delta_r} \delta_r
+      \end{aligned}$$
+    </div>
+
+    <h2>8.6　無次元安定微係数</h2>
+
+    <p>力・モーメントを無次元化：$Y = \tfrac12 \rho V_C^2 S C_y$，$L = \tfrac12 \rho V_C^2 Sb C_l$，$N = \tfrac12 \rho V_C^2 Sb C_n$。
+      角速度の擾乱量 $p, r$ は翼幅 $b$ で無次元化（$\beta$ は元から無次元）：</p>
+
+    <div class="equation-block"><span class="eq-label">(8.10)</span>
+      $$\hat p = \frac{pb}{2U_0}, \qquad \hat r = \frac{rb}{2U_0}$$
+    </div>
+
+    <p>有次元と無次元の関係（例）：</p>
+    <div class="equation-block"><span class="eq-label">(8.11)</span>
+      $$Y_\beta = \frac{\rho U_0^2 S}{2m} C_{y\beta}, \qquad
+        L_p = \frac{\rho U_0 S b^2}{4 I_x} C_{l_p}$$
+    </div>
+
+    <h2>8.7　線形化された横の運動の全体像</h2>
+
+    <p>水平直線釣り合い飛行（$\Theta_0 = 0,\ W_0 = 0$）からの擾乱を考えると，最終形は：</p>
+
+    <div class="equation-block"><span class="eq-label">(8.12)</span>
+      $$\begin{aligned}
+      U_0 \dot\beta + U_0 r &= g\phi + Y_\beta \beta + Y_p p + Y_r r + Y_{\delta_r}\delta_r \\
+      \dot p &= L'_\beta \beta + L'_p p + L'_r r + L'_{\delta_a}\delta_a + L'_{\delta_r}\delta_r \\
+      \dot r &= N'_\beta \beta + N'_p p + N'_r r + N'_{\delta_a}\delta_a + N'_{\delta_r}\delta_r \\
+      \dot \phi &= p \\
+      \dot \psi &= r
+      \end{aligned}$$
+    </div>
+
+    <div class="callout">
+      <span class="label">縦と横の対比</span>
+      <p>縦の状態 $[u, w, q, \theta]^T$ は釣り合い飛行のまわりで <strong>2 つの 2 次系</strong>（短周期＋長周期）に分解された。
+        横の状態 $[\beta, p, r, \phi, \psi]^T$ は実は $\psi$ が他に影響しないため <strong>$4 \times 4$ 系</strong> と見て良い。
+        次節で見るように，これは <strong>1 次の安定モード × 2 ＋ 1 つの 2 次振動モード</strong> に分解される（=ロール／スパイラル／ダッチロール）。</p>
+    </div>
+  </div>
+</section>
+
+
+<!-- ═══════════════ SECTION 9: Lateral Stability Derivatives ═══════════════ -->
+<section class="slide" id="sec9">
+  <div class="slide-inner">
+    <div class="chapter-mark">SECTION 09 &nbsp;·&nbsp; LATERAL STABILITY DERIVATIVES</div>
+    <h1>横の安定微係数の推算</h1>
+    <div class="subtitle-en">Where the Numbers Come From — Geometry to Coefficients</div>
+
+    <p class="lead">
+      横の安定微係数は機体の <strong>非対称な空気力学的反応</strong> を集約する。
+      横すべりに対する垂直尾翼の復元力（方向静安定）。<br>
+      ロールに対する翼差揚力（ロールダンピング）。<br>
+      上反角・後退角・尾翼が結合して生む <strong>横安定のメカニズム</strong> を，
+      機体形状から手計算で見積もれるレベルまで分解していく。
+    </p>
+
+    <h2>9.1　垂直尾翼の効果と方向静安定 $C_{n\beta}$</h2>
+
+    <p>機体に横すべり角 $\beta$ が生じると，垂直尾翼に迎角がつき，<strong>負の横力 $Y$ と正のヨーイング・モーメント $N$</strong> を発生する。</p>
+
+    <div class="figure-frame">
+      <svg viewBox="0 0 760 280" xmlns="http://www.w3.org/2000/svg" style="max-width: 700px;">
+        <defs>
+          <marker id="arr-9" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+            <polygon points="0 0, 10 3, 0 6" fill="#0a1628"/>
+          </marker>
+          <marker id="arr-9r" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+            <polygon points="0 0, 10 3, 0 6" fill="#d97757"/>
+          </marker>
+          <marker id="arr-9b" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+            <polygon points="0 0, 10 3, 0 6" fill="#3b6db8"/>
+          </marker>
+        </defs>
+
+        <!-- Top-down aircraft view -->
+        <g transform="translate(380, 140)">
+          <!-- aircraft -->
+          <g>
+            <!-- fuselage -->
+            <ellipse cx="0" cy="0" rx="120" ry="14" fill="none" stroke="#0a1628" stroke-width="1.4"/>
+            <!-- wings -->
+            <path d="M -40 0 L -50 -90 L 20 -90 L 30 0 M -40 0 L -50 90 L 20 90 L 30 0" fill="rgba(212, 192, 152, 0.15)" stroke="#0a1628" stroke-width="1.2"/>
+            <!-- tail (vertical fin shown as offset rect from top) -->
+            <rect x="80" y="-32" width="35" height="16" fill="rgba(217, 119, 87, 0.15)" stroke="#d97757" stroke-width="1.4"/>
+            <text x="120" y="-22" fill="#d97757" font-family="Cormorant Garamond" font-style="italic" font-size="13">fin</text>
+            <!-- horizontal tail -->
+            <path d="M 90 0 L 80 -30 L 115 -30 L 120 0 M 90 0 L 80 30 L 115 30 L 120 0" fill="none" stroke="#0a1628" stroke-width="0.8" opacity="0.4"/>
+          </g>
+
+          <!-- velocity coming with sideslip -->
+          <line x1="-220" y1="50" x2="-100" y2="0" stroke="#3b6db8" stroke-width="2.4" marker-end="url(#arr-9b)"/>
+          <text x="-235" y="40" fill="#3b6db8" font-family="Cormorant Garamond" font-style="italic" font-size="18">V_C</text>
+
+          <!-- beta angle indication -->
+          <line x1="-200" y1="0" x2="-100" y2="0" stroke="#666" stroke-width="0.8" stroke-dasharray="4,2"/>
+          <path d="M -150 0 A 50 50 0 0 1 -130 22" fill="none" stroke="#0a1628" stroke-width="1.2"/>
+          <text x="-138" y="18" fill="#0a1628" font-family="Cormorant Garamond" font-style="italic" font-size="16">β</text>
+
+          <!-- side force on fin -->
+          <line x1="100" y1="-22" x2="100" y2="40" stroke="#d97757" stroke-width="2" marker-end="url(#arr-9r)"/>
+          <text x="106" y="40" fill="#d97757" font-family="Cormorant Garamond" font-style="italic" font-size="16">Y_fin</text>
+
+          <!-- yaw moment arrow -->
+          <path d="M -50 60 A 70 70 0 0 1 70 60" fill="none" stroke="#d97757" stroke-width="1.6" marker-end="url(#arr-9r)"/>
+          <text x="-5" y="105" fill="#d97757" font-family="Cormorant Garamond" font-style="italic" font-size="16" text-anchor="middle">N &gt; 0 &nbsp;(restoring)</text>
+
+          <!-- l_f -->
+          <line x1="0" y1="-50" x2="100" y2="-50" stroke="#666" stroke-width="0.8" stroke-dasharray="3,2"/>
+          <line x1="0" y1="-55" x2="0" y2="-45" stroke="#666" stroke-width="0.8"/>
+          <line x1="100" y1="-55" x2="100" y2="-45" stroke="#666" stroke-width="0.8"/>
+          <text x="50" y="-58" fill="#666" font-family="Cormorant Garamond" font-style="italic" font-size="14" text-anchor="middle">l_f</text>
+        </g>
+
+        <text x="380" y="245" fill="#0a1628" font-family="Noto Serif JP" font-size="12" text-anchor="middle">右に横滑りすると，垂直尾翼が左向き横力を生み，機首を風上（左）に向ける──風見鶏（weathercock）の安定</text>
+      </svg>
+      <div class="caption"><strong>FIG. 9.1</strong>横すべり角 $\beta$ に対する垂直尾翼の復元作用。$C_{n\beta} > 0$（=方向静安定）が成り立つ機体は，外乱で横滑りしても自然と機首が風上に戻る。</div>
+    </div>
+
+    <p>尾翼揚力傾斜を $(C_{L\alpha})_{\text{fin}}$，重心から尾翼空力中心までの距離を $l_f$，垂直尾翼面積を $S_f$，<strong>サイドウォッシュ角</strong> を $\sigma$（主翼から発生する $y$ 方向誘導流。$\partial\sigma/\partial\beta < 0$）とすると：</p>
+
+    <div class="equation-block"><span class="eq-label">(9.1)</span>
+      $$C_{y\beta} = -\frac{S_f}{S}(C_{L\alpha})_{\text{fin}}\!\left(1 - \!\left[\tfrac{\partial \sigma}{\partial \beta}\right]_0\right) + (C_{y\beta})_{\text{fus}} \quad (<0)$$
+    </div>
+    <div class="equation-block"><span class="eq-label">(9.2)</span>
+      $$C_{n\beta} = V^*_{\text{fin}}(C_{L\alpha})_{\text{fin}}\!\left(1 - \!\left[\tfrac{\partial \sigma}{\partial \beta}\right]_0\right) + (C_{n\beta})_{\text{fus}} \quad (>0)$$
+    </div>
+    <p>ここで $V^*_{\text{fin}} = l_f S_f /(b S)$ は <strong>垂直尾翼容積比</strong>。$C_{n\beta} > 0$ が <strong>方向静安定（風見安定，weathercock stability）</strong> を担保する。</p>
+
+    <h2>9.2　ラダーの効き $C_{n\delta_r}$</h2>
+
+    <p>ラダー操舵 $\delta_r$ は尾翼揚力を直接変化させ：</p>
+    <div class="equation-block"><span class="eq-label">(9.3)</span>
+      $$C_{y\delta_r} = \frac{S_f}{S}(C_{L\delta})_{\text{fin}}, \qquad
+        C_{n\delta_r} = -V^*_{\text{fin}}(C_{L\delta})_{\text{fin}} \quad (\text{方向制御})$$
+    </div>
+
+    <h2>9.3　上反角効果 $C_{l\beta}$</h2>
+
+    <p>横すべり $\beta$ があると左右翼で迎角が変わり，<strong>負のローリング・モーメント</strong> を生む（=ロール姿勢が中立に戻ろうとする）。これが横の静安定（lateral static stability）を担う重要な微係数で，$C_{l\beta} < 0$ が安定条件。寄与は 4 つに分解できる：</p>
+
+    <div class="figure-frame">
+      <svg viewBox="0 0 760 220" xmlns="http://www.w3.org/2000/svg" style="max-width: 700px;">
+        <defs>
+          <marker id="arr-9c" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+            <polygon points="0 0, 10 3, 0 6" fill="#0a1628"/>
+          </marker>
+          <marker id="arr-9cr" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+            <polygon points="0 0, 10 3, 0 6" fill="#d97757"/>
+          </marker>
+        </defs>
+
+        <!-- front view: dihedral -->
+        <g transform="translate(110, 130)">
+          <!-- fuselage -->
+          <ellipse cx="0" cy="0" rx="10" ry="20" fill="rgba(212, 192, 152, 0.2)" stroke="#0a1628" stroke-width="1"/>
+          <!-- wings with dihedral angle -->
+          <line x1="0" y1="-5" x2="-90" y2="-30" stroke="#0a1628" stroke-width="2"/>
+          <line x1="0" y1="-5" x2="90" y2="-30" stroke="#0a1628" stroke-width="2"/>
+          <!-- gamma marks -->
+          <path d="M -45 -5 L -45 -16" stroke="#666" stroke-width="0.8" stroke-dasharray="2,2"/>
+          <text x="-40" y="-8" fill="#666" font-family="Cormorant Garamond" font-style="italic" font-size="11">Γ</text>
+          <!-- crosswind -->
+          <line x1="-110" y1="40" x2="-50" y2="40" stroke="#3b6db8" stroke-width="1.6" marker-end="url(#arr-9c)"/>
+          <text x="-105" y="56" fill="#3b6db8" font-family="Cormorant Garamond" font-style="italic" font-size="13">U₀β</text>
+
+          <text x="0" y="80" fill="#0a1628" font-family="Noto Serif JP" font-size="11" text-anchor="middle" font-weight="600">(1) 上反角 Γ</text>
+          <text x="0" y="96" fill="#666" font-family="Cormorant Garamond" font-style="italic" font-size="10" text-anchor="middle">(C_lβ)_dih = −a₀Γȳ/b</text>
+        </g>
+
+        <!-- top view: sweep -->
+        <g transform="translate(310, 130)">
+          <line x1="0" y1="0" x2="-65" y2="-25" stroke="#0a1628" stroke-width="2"/>
+          <line x1="0" y1="0" x2="-65" y2="25" stroke="#0a1628" stroke-width="2"/>
+          <line x1="0" y1="0" x2="65" y2="-25" stroke="#0a1628" stroke-width="2"/>
+          <line x1="0" y1="0" x2="65" y2="25" stroke="#0a1628" stroke-width="2"/>
+          <ellipse cx="0" cy="0" rx="6" ry="35" fill="none" stroke="#0a1628" stroke-width="0.8"/>
+          <text x="-60" y="-15" fill="#666" font-family="Cormorant Garamond" font-style="italic" font-size="11">Λ</text>
+          <line x1="-100" y1="50" x2="-50" y2="40" stroke="#3b6db8" stroke-width="1.6" marker-end="url(#arr-9c)"/>
+          <text x="-100" y="65" fill="#3b6db8" font-family="Cormorant Garamond" font-style="italic" font-size="13">V with β</text>
+          <text x="0" y="80" fill="#0a1628" font-family="Noto Serif JP" font-size="11" text-anchor="middle" font-weight="600">(2) 後退角 Λ</text>
+          <text x="0" y="96" fill="#666" font-family="Cormorant Garamond" font-style="italic" font-size="10" text-anchor="middle">(C_lβ)_sweep = −ȳ/b · C_L tan Λ</text>
+        </g>
+
+        <!-- fin contribution -->
+        <g transform="translate(510, 130)">
+          <!-- top view of fuselage with vertical fin -->
+          <ellipse cx="0" cy="0" rx="60" ry="6" fill="rgba(212, 192, 152, 0.2)" stroke="#0a1628" stroke-width="1"/>
+          <!-- vertical fin (drawn as a triangle pointing 'up' i.e. above the page) -->
+          <path d="M 35 -6 L 60 -6 L 60 -30 Z" fill="rgba(217,119,87,0.2)" stroke="#d97757" stroke-width="1.2"/>
+          <text x="74" y="-17" fill="#d97757" font-family="Cormorant Garamond" font-style="italic" font-size="11">z_f</text>
+          <line x1="48" y1="-18" x2="48" y2="20" stroke="#d97757" stroke-width="1.6" marker-end="url(#arr-9cr)"/>
+          <text x="0" y="80" fill="#0a1628" font-family="Noto Serif JP" font-size="11" text-anchor="middle" font-weight="600">(4) 垂直尾翼 z_f</text>
+          <text x="0" y="96" fill="#666" font-family="Cormorant Garamond" font-style="italic" font-size="10" text-anchor="middle">(C_lβ)_fin = −z_f S_f /(bS) · (C_Lα)_fin</text>
+        </g>
+
+        <text x="380" y="200" fill="#0a1628" font-family="Noto Serif JP" font-size="11" text-anchor="middle" opacity="0.7">(3) 主翼－胴体の干渉効果 (C_lβ)_int : 高翼機で強，低翼機で弱（必要なら下反角で調整）</text>
+      </svg>
+      <div class="caption"><strong>FIG. 9.2</strong>$C_{l\beta}$ の 4 つの寄与。物理的には全て「右翼と左翼の揚力差」を生む機構。</div>
+    </div>
+
+    <p>合計：</p>
+    <div class="equation-block"><span class="eq-label">(9.4)</span>
+      $$C_{l\beta} = (C_{l\beta})_{\text{dihedral}} + (C_{l\beta})_{\text{int}} + (C_{l\beta})_{\text{sweep}} + (C_{l\beta})_{\text{fin}}$$
+    </div>
+
+    <p>各項の特徴：</p>
+
+    <table class="derivative-table">
+      <thead>
+        <tr><th>寄与</th><th>式</th><th>性質</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>$(C_{l\beta})_{\text{dihedral}}$</td><td>$-\,a_0\Gamma\bar y / b$</td><td>主翼の上反角 $\Gamma$ に比例。<strong>上反角効果</strong>。低速機の典型的な安定源。</td></tr>
+        <tr><td>$(C_{l\beta})_{\text{int}}$</td><td>(干渉)</td><td>胴体との干渉。<strong>高翼機で強</strong>（負方向に追加），<strong>低翼機で弱</strong>。低翼機ではしばしば下反角で調整。</td></tr>
+        <tr><td>$(C_{l\beta})_{\text{sweep}}$</td><td>$-\,(\bar y / b) C_L \tan\Lambda$</td><td>主翼の後退角 $\Lambda$ に比例。<strong>$C_L$ に依存</strong>するため低速で強くなりすぎる。</td></tr>
+        <tr><td>$(C_{l\beta})_{\text{fin}}$</td><td>$-\,z_f S_f /(bS) \cdot (C_{L\alpha})_{\text{fin}}$</td><td>$z_f$（x 軸から尾翼空力中心までの上下距離）に比例。T 尾翼で強い。</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout runway">
+      <span class="label">後退角の上反角効果</span>
+      <p>1935 年にドイツの <strong>Adolf Busemann</strong> が指摘した重要な事実。
+        後退翼を持つ航空機では，揚力係数 $C_L$ に比例して上反角効果が強まり，低速・高揚力時に過剰な横安定を生むことがある。
+        高翼の旅客機（ATR-72 等）が下反角を採用する理由はこれを補正するためでもある。</p>
+    </div>
+
+    <h2>9.4　ロール・ダンピング $C_{l_p}$</h2>
+
+    <p>ロール角速度 $p$ があるとき，スパン位置 $y$ の右翼断面の迎角は $\Delta\alpha = py/U_0$ だけ増加し，左翼の対称位置は $\Delta\alpha = -py/U_0$。
+      この迎角差 → 揚力差 → <strong>負のローリング・モーメント</strong>（ロールを止めようとする復元）が生じる。
+      これがロール・モードを安定化する $C_{l_p} < 0$ の正体。</p>
+
+    <div class="equation-block"><span class="eq-label">(9.5)</span>
+      $$C_{l_p} = -\frac{4 a_0}{S b^2} \int_0^{b/2} c(y)\, y^2\, dy$$
+    </div>
+
+    <p>$y^2$ の重みがついているため，<strong>翼端ほどダンピングへの寄与が大きい</strong>。これが翼端失速に対し設計上の注意（翼端のねじり下げ）を要する一因でもある。</p>
+
+    <h2>9.5　アドバース・ヨー $C_{n_p}$</h2>
+
+    <p>ロール運動 $p$ により，右翼の揚力増 → 同時に <strong>右翼の誘導抗力増</strong> も発生（$C_D$ は $C_L^2$ で増える）。
+      この左右の抗力差 → 旋回しようとする方向と <strong>逆向き</strong> のヨーイング・モーメント。これがアドバース・ヨー（adverse yaw）。</p>
+
+    <div class="equation-block"><span class="eq-label">(9.6)</span>
+      $$C_{n_p} = -\frac{4 C_L}{S b^2}\!\left(1 - \frac{2 a_0}{\pi e \mathrm{AR}}\right)\!\int_0^{b/2} c(y)\, y^2\, dy$$
+    </div>
+
+    <p><strong>右に旋回しようとして補助翼を切ると，逆に機首は左を向こうとする。</strong>
+      パイロットはラダーで打ち消すか，差動補助翼／スポイラ／Frise エルロンといった機械的な対策が施される。</p>
+
+    <div class="callout">
+      <span class="label">エルロン・リバーサル（aileron reversal）</span>
+      <p>高速飛行ではエルロンを操舵すると <strong>翼の弾性ねじれ</strong> でかえって逆向きのローリング・モーメントが生じる現象。
+        対策として翼桁のねじり剛性を高める，外側エルロンと内側エルロンを使い分ける（B747 など）など。</p>
+    </div>
+
+    <h2>9.6　$C_{l_r}$ ・ $C_{n_r}$ — ヨー角速度由来の係数</h2>
+
+    <p>ヨー角速度 $r$ があると，左右翼に流入する空気速度に差がつき揚力差を生み，さらに尾翼にも横力を生む。</p>
+
+    <div class="equation-block"><span class="eq-label">(9.7)</span>
+      $$(C_{l_r})_{\text{wing}} = \frac{8 C_L}{S b^2}\int_0^{b/2} c(y)\, y^2\, dy \quad (>0)$$
+    </div>
+
+    <p>$C_L$ に比例するため，<strong>低速ほど効きが強くなる</strong>。後述するスパイラル・モードの安定性に効いてくる。</p>
+
+    <p>ヨー角速度の減衰（yaw damping）は</p>
+    <div class="equation-block"><span class="eq-label">(9.8)</span>
+      $$C_{n_r} = (C_{n_r})_{\text{wing}} + (C_{n_r})_{\text{fin}} \quad (<0)$$
+    </div>
+    <p>主翼の抗力差から負，尾翼から負（横力 × アーム）の両方が効いて全体として負となり，ヨー振動を減衰させる。
+      ダッチロール・モードの減衰を支配する係数。</p>
+
+    <h2>9.7　主要な横の安定微係数のまとめ</h2>
+
+    <table class="derivative-table">
+      <thead>
+        <tr><th>係数</th><th>物理的意味</th><th>典型的符号</th><th>主寄与源</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>$C_{y\beta}$</td><td>横すべりに対する横力</td><td>$<0$</td><td>垂直尾翼 + 胴体</td></tr>
+        <tr><td>$C_{n\beta}$</td><td>方向静安定</td><td>$>0$</td><td>垂直尾翼（容積比 $V^*_{\text{fin}}$）</td></tr>
+        <tr><td>$C_{l\beta}$</td><td>横の静安定（上反角効果）</td><td>$<0$</td><td>上反角・後退角・尾翼</td></tr>
+        <tr><td>$C_{l_p}$</td><td>ロール・ダンピング</td><td>$<0$</td><td>主翼（翼端寄与大）</td></tr>
+        <tr><td>$C_{n_r}$</td><td>ヨー・ダンピング</td><td>$<0$</td><td>主翼の抗力差 + 垂直尾翼</td></tr>
+        <tr><td>$C_{n_p}$</td><td>アドバース・ヨー</td><td>$<0$（通常）</td><td>主翼の誘導抗力差</td></tr>
+        <tr><td>$C_{l_r}$</td><td>ロール$\leftarrow$ヨー連成</td><td>$>0$</td><td>主翼（$C_L$ 比例）+ 尾翼</td></tr>
+        <tr><td>$C_{l_{\delta_a}}$</td><td>エルロンの効き</td><td>$\ne 0$</td><td>補助翼</td></tr>
+        <tr><td>$C_{n_{\delta_r}}$</td><td>方向制御</td><td>$\ne 0$</td><td>方向舵</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+
+<!-- ═══════════════ SECTION 10: Lateral Eigen Motion ═══════════════ -->
+<section class="slide" id="sec10">
+  <div class="slide-inner">
+    <div class="chapter-mark">SECTION 10 &nbsp;·&nbsp; LATERAL EIGEN MOTION</div>
+    <h1>横の固有運動</h1>
+    <div class="subtitle-en">Roll · Spiral · Dutch Roll — Three Distinct Modes</div>
+
+    <p class="lead">
+      横の運動は線形化により $4 \times 4$ の状態方程式に書ける。
+      その特性方程式は <strong>1 次 × 2 ＋ 2 次 × 1</strong> の形に分解され，それぞれが独立した <strong>3 つのモード</strong> として現れる：
+      <strong>ロール・モード</strong>（速い 1 次安定），<strong>スパイラル・モード</strong>（遅い 1 次・場合により発散），<strong>ダッチロール・モード</strong>（連成 2 次振動）。
+    </p>
+
+    <h2>10.1　線形化された状態方程式</h2>
+
+    <p>水平直線釣り合い飛行（$\Theta_0 = 0$）の擾乱として状態量と制御量を取る：</p>
+
+    <div class="equation-block"><span class="eq-label">(10.1)</span>
+      $$\boldsymbol{x}(t) = \begin{bmatrix} \beta & p & r & \phi & \psi \end{bmatrix}^T, \qquad
+        \boldsymbol{u}(t) = \begin{bmatrix} \delta_a & \delta_r \end{bmatrix}^T$$
+    </div>
+
+    <p>$\psi$ は他に影響を与えないので独立に扱え，<strong>実質 $4 \times 4$ 行列</strong> で十分。状態方程式 $\dot{\boldsymbol x} = A\boldsymbol x + B\boldsymbol u$ の係数行列：</p>
+
+    <div class="equation-block"><span class="eq-label">(10.2)</span>
+      $$A = \begin{bmatrix}
+      Y_\beta/U_0 & Y_p/U_0 & (Y_r/U_0 - 1) & g/U_0 \\
+      L'_\beta & L'_p & L'_r & 0 \\
+      N'_\beta & N'_p & N'_r & 0 \\
+      0 & 1 & 0 & 0
+      \end{bmatrix}, \qquad
+      B = \begin{bmatrix}
+      0 & Y_{\delta_r}/U_0 \\
+      L'_{\delta_a} & L'_{\delta_r} \\
+      N'_{\delta_a} & N'_{\delta_r} \\
+      0 & 0
+      \end{bmatrix}$$
+    </div>
+
+    <p>特性方程式 $\det(sI - A) = 0$ は 4 次式となり，一般に：</p>
+    <div class="equation-block"><span class="eq-label">(10.3)</span>
+      $$\det(sI - A) = (s + \lambda_r)(s + \lambda_s)(s^2 + 2\zeta_d \omega_{nd} s + \omega_{nd}^2) = 0$$
+    </div>
+    <p>3 つの根の組（$-\lambda_r,\ -\lambda_s,\ -\zeta_d \omega_{nd} \pm j\omega_{nd}\sqrt{1-\zeta_d^2}$）がそれぞれ <strong>ロール・スパイラル・ダッチロール</strong> の 3 モードに対応する。</p>
+
+    <h2>10.2　ロール・モード（Roll Mode）</h2>
+
+    <p>ロール角速度 $p$ が支配的に動き，$\beta, \psi$ の変化はわずか。短時間で $p$ が安定値に落ち着く <strong>速い 1 次の運動</strong>。</p>
+
+    <p>$\beta \approx 0$，$\dot r \approx 0$ と仮定すると，運動は次の 1 次系に近似できる：</p>
+    <div class="equation-block"><span class="eq-label">(10.4)</span>
+      $$\dot p = L'_p p + L'_{\delta_a}\delta_a, \qquad \dot \phi = p$$
+    </div>
+
+    <p>時定数：</p>
+    <div class="equation-block"><span class="eq-label">(10.5)</span>
+      $$\tau_r = \frac{1}{\lambda_r} = -\frac{1}{L'_p}$$
+    </div>
+
+    <p>通常の航空機では $L'_p < 0$（ロール・ダンピング），時定数は数百ミリ秒～1 秒程度。<strong>常に安定</strong> でパイロット操縦感に最も影響する。</p>
+
+    <h2>10.3　スパイラル・モード（Spiral Mode）</h2>
+
+    <p>ロール角 $\phi$ とヨー角 $\psi$ が大きく変化し，横すべり $\beta$ は小さい。<strong>非常にゆっくりとした 1 次の運動</strong>（時定数数十秒）。
+      しばしば不安定（発散）で，パイロットはほぼ無意識に修正している。
+      バンクすると揚力の水平成分が旋回を生み，旋回が更にバンクを深める……というスパイラル降下に至る。</p>
+
+    <p>固有値の良い近似：</p>
+    <div class="equation-block"><span class="eq-label">(10.6)</span>
+      $$-\lambda_s \approx \frac{-(L'_\beta N'_r - N'_\beta L'_r)\, g}{(L'_p N'_r - N'_p L'_r)Y_\beta + (L'_\beta N'_r - N'_\beta L'_r)U_0 - L'_\beta g}$$
+    </div>
+
+    <p>分母は通常正なので，<strong>分子の符号で安定性が決まる</strong>。スパイラル安定の条件：</p>
+
+    <div class="equation-block"><span class="eq-label">(10.7)</span>
+      $$\boxed{\;L'_\beta N'_r - N'_\beta L'_r > 0\;}$$
+    </div>
+
+    <p>典型符号：$L'_\beta < 0$（上反角効果），$N'_r < 0$（ヨーダンピング），$N'_\beta > 0$（方向静安定），$L'_r > 0$。</p>
+
+    <div class="callout">
+      <span class="label">スパイラル設計のジレンマ</span>
+      <p>スパイラル安定を強くするには <strong>$|L'_\beta|$ を大きく</strong>（上反角効果を強く）したい。
+        ところが上反角効果を強くしすぎると <strong>ダッチロールが悪化</strong> する。
+        この 2 つの安定性は <strong>トレードオフ関係</strong> にあり，$L'_r$ は $C_L$ で増えるため<strong>低速時にスパイラル不安定が起きやすい</strong>。
+        実用機では「スパイラル微弱不安定 + ダッチロール十分減衰」のバランスを取るのが普通である。</p>
+    </div>
+
+    <h2>10.4　ダッチロール・モード（Dutch Roll Mode）</h2>
+
+    <p>ヨー振動とロール振動が連成した <strong>2 次の振動運動</strong>。周期数秒程度，減衰は小さく，搭乗者に不快感を与えやすい。
+      操舵による修正は困難で，現代機では <strong>ヨーダンパ</strong>（$r \to \delta_r$ のフィードバック制御器）が標準装備される。</p>
+
+    <p>重心の移動を等速直線運動とみなし（横力 $Y$ は小さい）&nbsp;かつ $\phi \approx 0$ と仮定すると，式(8.12) の第 1 式から $\dot\beta = -r$ が出るので，$\beta = -\psi$ という関係が得られる。
+      これを使い，特性方程式から $0$ と $-L'_p$ の根（ロール根）を除いた残りが：</p>
+
+    <div class="equation-block"><span class="eq-label">(10.8)</span>
+      $$s^2 - \!\left\{N'_r - \frac{N'_p}{L'_p}L'_r + \frac{N'_p}{L_p'^{\,2}}L'_\beta\right\}\!s + \!\left\{N'_\beta - \frac{N'_p}{L'_p}L'_\beta\right\} = 0$$
+    </div>
+
+    <p>$N'_p$ は $L'_p$ に比べ小さいので，さらに簡略化できる：</p>
+
+    <div class="equation-block"><span class="eq-label">(10.9)</span>
+      $$s^2 - N'_r s + N'_\beta = 0$$
+    </div>
+
+    <p>これより固有振動数 $\omega_{nd} \approx \sqrt{N'_\beta}$，減衰比 $\zeta_d \approx -N'_r /(2\sqrt{N'_\beta})$。</p>
+
+    <div class="fact-grid">
+      <div class="fact-card">
+        <h5>FREQUENCY</h5>
+        <div class="value">$\omega_{nd} \approx \sqrt{N'_\beta}$</div>
+        <p>方向静安定 $N'_\beta$ が振動数を決める。<strong>強い垂直尾翼ほど周期が短い</strong>。</p>
+      </div>
+      <div class="fact-card">
+        <h5>DAMPING</h5>
+        <div class="value">$\zeta_d \approx -N'_r /(2\sqrt{N'_\beta})$</div>
+        <p>ヨーダンピング $|N'_r|$ が大きいほど減衰よし。<strong>後退翼大型機では往々にして減衰不足</strong>。</p>
+      </div>
+      <div class="fact-card">
+        <h5>COUPLING</h5>
+        <div class="value">$\beta \to L'_\beta \to \phi$</div>
+        <p>上反角効果がヨー振動をロール振動に翻訳する。<strong>$|L'_\beta|$ 大きいほどロール振幅大</strong>。</p>
+      </div>
+    </div>
+
+    <div class="callout runway">
+      <span class="label">ヨーダンパ — 制御で安定化する</span>
+      <p>$N'_r$ が小さいダッチロール不足減衰機（後退翼旅客機・多くの大型機）には，
+        ヨー角速度 $r$ をセンシングして $\delta_r = -K_r \cdot r$ をフィードバックする <strong>ヨーダンパ</strong> を装備する。
+        これは実効的に $N'_r$ を $N'_r - K_r \cdot N'_{\delta_r}$ に置き換える効果を持ち（$N'_{\delta_r} < 0$ なので），減衰を増強する。
+        現代の自動操縦設計の最初期から組み込まれている定番フィードバックループ。</p>
+    </div>
+
+    <h2>10.5　3 モードの可視化</h2>
+
+    <div class="figure-frame">
+      <svg viewBox="0 0 760 320" xmlns="http://www.w3.org/2000/svg" style="max-width: 720px;">
+        <defs>
+          <marker id="arr-10" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+            <polygon points="0 0, 10 3, 0 6" fill="#0a1628"/>
+          </marker>
+        </defs>
+
+        <!-- Roll mode -->
+        <g transform="translate(50, 30)">
+          <text x="100" y="0" fill="#0a1628" font-family="Noto Serif JP" font-size="13" text-anchor="middle" font-weight="600">ロール・モード</text>
+          <text x="100" y="14" fill="#666" font-family="Cormorant Garamond" font-style="italic" font-size="11" text-anchor="middle">速い 1 次安定</text>
+          <!-- axes -->
+          <line x1="10" y1="100" x2="190" y2="100" stroke="#0a1628" stroke-width="1" marker-end="url(#arr-10)"/>
+          <line x1="10" y1="120" x2="10" y2="40" stroke="#0a1628" stroke-width="1" marker-end="url(#arr-10)"/>
+          <text x="195" y="115" fill="#666" font-family="Cormorant Garamond" font-style="italic" font-size="10">t</text>
+          <text x="0" y="38" fill="#666" font-family="Cormorant Garamond" font-style="italic" font-size="10">p</text>
+          <!-- response: jump up then exponential decay -->
+          <path d="M 10 100 L 25 60 Q 60 65 100 90 Q 140 100 190 100" fill="none" stroke="#d97757" stroke-width="2"/>
+          <line x1="10" y1="100" x2="190" y2="100" stroke="#666" stroke-width="0.5" stroke-dasharray="2,2"/>
+        </g>
+
+        <!-- Spiral mode -->
+        <g transform="translate(290, 30)">
+          <text x="100" y="0" fill="#0a1628" font-family="Noto Serif JP" font-size="13" text-anchor="middle" font-weight="600">スパイラル・モード</text>
+          <text x="100" y="14" fill="#666" font-family="Cormorant Garamond" font-style="italic" font-size="11" text-anchor="middle">遅い 1 次（不安定の場合あり）</text>
+          <line x1="10" y1="100" x2="190" y2="100" stroke="#0a1628" stroke-width="1" marker-end="url(#arr-10)"/>
+          <line x1="10" y1="120" x2="10" y2="40" stroke="#0a1628" stroke-width="1" marker-end="url(#arr-10)"/>
+          <text x="195" y="115" fill="#666" font-family="Cormorant Garamond" font-style="italic" font-size="10">t</text>
+          <text x="0" y="38" fill="#666" font-family="Cormorant Garamond" font-style="italic" font-size="10">φ</text>
+          <!-- slow exponential growth (unstable case) and slow decay (stable case) -->
+          <path d="M 10 100 Q 80 95 130 70 Q 165 50 190 42" fill="none" stroke="#d97757" stroke-width="2"/>
+          <text x="155" y="65" fill="#d97757" font-family="Cormorant Garamond" font-style="italic" font-size="10">unstable</text>
+          <path d="M 10 100 Q 80 102 130 108 Q 165 113 190 116" fill="none" stroke="#3b6db8" stroke-width="2" stroke-dasharray="4,3"/>
+          <text x="155" y="124" fill="#3b6db8" font-family="Cormorant Garamond" font-style="italic" font-size="10">stable</text>
+        </g>
+
+        <!-- Dutch roll -->
+        <g transform="translate(530, 30)">
+          <text x="100" y="0" fill="#0a1628" font-family="Noto Serif JP" font-size="13" text-anchor="middle" font-weight="600">ダッチロール・モード</text>
+          <text x="100" y="14" fill="#666" font-family="Cormorant Garamond" font-style="italic" font-size="11" text-anchor="middle">減衰の小さい 2 次振動</text>
+          <line x1="10" y1="100" x2="190" y2="100" stroke="#0a1628" stroke-width="1" marker-end="url(#arr-10)"/>
+          <line x1="10" y1="120" x2="10" y2="40" stroke="#0a1628" stroke-width="1" marker-end="url(#arr-10)"/>
+          <text x="195" y="115" fill="#666" font-family="Cormorant Garamond" font-style="italic" font-size="10">t</text>
+          <text x="0" y="38" fill="#666" font-family="Cormorant Garamond" font-style="italic" font-size="10">β, ψ</text>
+          <!-- damped oscillation -->
+          <path d="M 10 100 C 25 60, 35 60, 50 100 S 75 130, 90 100 S 115 75, 130 100 S 155 115, 170 100 S 185 95, 200 100" fill="none" stroke="#d97757" stroke-width="2"/>
+        </g>
+
+        <!-- Time scale comparison -->
+        <g transform="translate(50, 200)">
+          <rect x="0" y="0" width="660" height="90" fill="#f1e9d4" stroke="#c9b896"/>
+          <text x="20" y="22" fill="#0a1628" font-family="Noto Serif JP" font-size="12" font-weight="600">時間スケールの比較（典型値）</text>
+
+          <text x="20" y="46" fill="#d97757" font-family="JetBrains Mono" font-size="10" font-weight="600">ROLL</text>
+          <text x="80" y="46" fill="#0a1628" font-family="Cormorant Garamond" font-style="italic" font-size="13">τ_r ≈ 0.5 – 1 s</text>
+          <text x="220" y="46" fill="#666" font-family="Noto Serif JP" font-size="11">速い・常に安定</text>
+
+          <text x="20" y="64" fill="#d97757" font-family="JetBrains Mono" font-size="10" font-weight="600">SPIRAL</text>
+          <text x="80" y="64" fill="#0a1628" font-family="Cormorant Garamond" font-style="italic" font-size="13">τ_s ≈ 30 – 100 s</text>
+          <text x="220" y="64" fill="#666" font-family="Noto Serif JP" font-size="11">遅い・微弱不安定が多い</text>
+
+          <text x="20" y="82" fill="#d97757" font-family="JetBrains Mono" font-size="10" font-weight="600">DUTCH</text>
+          <text x="80" y="82" fill="#0a1628" font-family="Cormorant Garamond" font-style="italic" font-size="13">T ≈ 3 – 10 s,  ζ ≈ 0.05 – 0.2</text>
+          <text x="320" y="82" fill="#666" font-family="Noto Serif JP" font-size="11">中速・減衰小・ヨーダンパで補強</text>
+        </g>
+      </svg>
+      <div class="caption"><strong>FIG. 10.1</strong>横の 3 つの固有モードの時間応答模式図と典型的な時間スケール。</div>
+    </div>
+
+    <h2>10.6　操舵応答の例</h2>
+
+    <p>実際の機体（縦と同様）にエルロン・ステップ／ラダー・ステップを与えると，3 モードが重ね合わさった応答が得られる。</p>
+
+    <div class="two-col">
+      <div>
+        <h3>エルロン・ステップ ($\delta_a = 0.01$ rad)</h3>
+        <p>$\phi$（ロール角）が直線的に増えていく — 主にロール・モードの応答。
+          $\beta, r$ も徐々に立ち上がるが，これはロールから誘起されるスパイラル成分。
+          初期にはダッチロールの小振動も $p, \beta$ に重なって見える。</p>
+      </div>
+      <div>
+        <h3>ラダー・ステップ ($\delta_r = 0.01$ rad)</h3>
+        <p>$\beta, p, r$ にダッチロールの振動が顕著に現れ，ゆっくり減衰しながらスパイラル方向にドリフトしていく。
+          $\phi$ は単調に変化（旋回降下に向かう）。
+          ヨーダンパなしの機体では $\beta$ の振動が長時間続くのが特徴。</p>
+      </div>
+    </div>
+
+    <div class="callout">
+      <span class="label">ここまでで完結する航空機の線形運動論</span>
+      <p>縦の <strong>2 つのモード</strong>（短周期＋長周期）と横の <strong>3 つのモード</strong>（ロール＋スパイラル＋ダッチロール）の合計 5 モード。
+        左右対称機体ではこれらは互いに線形カップリングしないため，<strong>独立に解析・設計できる</strong>。
+        これが古典的飛行力学の最も美しい結果の一つである。</p>
+    </div>
+  </div>
+</section>
+
+
+<!-- ═══════════════ SUMMARY / CLOSING ═══════════════ -->
+<section class="slide" id="closing">
+  <div class="slide-inner">
+    <div class="chapter-mark">EPILOGUE &nbsp;·&nbsp; 全体像</div>
+    <h1>講義全体の流れ</h1>
+    <div class="subtitle-en">The Map of Aircraft Flight Dynamics II &amp; III</div>
+
+    <div class="figure-frame" style="background: var(--navy); border-color: var(--navy); padding: 2rem;">
+      <svg viewBox="0 0 800 600" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="flow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+            <polygon points="0 0, 10 3, 0 6" fill="#d97757"/>
+          </marker>
+          <marker id="flow-b" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+            <polygon points="0 0, 10 3, 0 6" fill="#3b6db8"/>
+          </marker>
+        </defs>
+
+        <!-- nodes -->
+        <g font-family="Noto Serif JP" font-size="13" fill="#f4ecd8" text-anchor="middle">
+          <!-- Top: Newton -->
+          <rect x="300" y="20" width="200" height="50" fill="#1e3458" stroke="#d97757" stroke-width="1.2"/>
+          <text x="400" y="44" font-weight="600">Newton の運動法則</text>
+          <text x="400" y="60" font-size="11" font-style="italic" fill="#aaa" font-family="Cormorant Garamond">F = ma, dH/dt = M</text>
+
+          <!-- 12 nonlinear ODEs -->
+          <rect x="260" y="100" width="280" height="50" fill="#1e3458" stroke="#d97757" stroke-width="1.2"/>
+          <text x="400" y="124" font-weight="600">12 個の非線形運動方程式</text>
+          <text x="400" y="140" font-size="11" font-style="italic" fill="#aaa" font-family="Cormorant Garamond">3 trans + 3 rot + 3 Euler + 3 pos</text>
+
+          <!-- Branch: 3DOF point-mass -->
+          <rect x="50" y="190" width="180" height="50" fill="#1e3458" stroke="#5e8bc9" stroke-width="1" stroke-dasharray="4,3"/>
+          <text x="140" y="214" font-weight="600" font-size="12" fill="#5e8bc9">3DOF 質点モデル</text>
+          <text x="140" y="230" font-size="10" font-style="italic" fill="#aaa" font-family="Cormorant Garamond">trajectory design</text>
+
+          <!-- Trim + linearize -->
+          <rect x="260" y="190" width="280" height="50" fill="#1e3458" stroke="#d97757" stroke-width="1.2"/>
+          <text x="400" y="214" font-weight="600">トリム + 微小擾乱で線形化</text>
+          <text x="400" y="230" font-size="11" font-style="italic" fill="#aaa" font-family="Cormorant Garamond">Linear ODE: ẋ = Ax + Bu</text>
+
+          <!-- Stability derivatives -->
+          <rect x="570" y="190" width="200" height="50" fill="#1e3458" stroke="#d97757" stroke-width="1.2"/>
+          <text x="670" y="214" font-weight="600">安定微係数の推算</text>
+          <text x="670" y="230" font-size="11" font-style="italic" fill="#aaa" font-family="Cormorant Garamond">縦・横の係数群</text>
+
+          <!-- Split: longitudinal vs lateral -->
+          <rect x="80" y="290" width="280" height="50" fill="#142442" stroke="#d97757" stroke-width="1.5"/>
+          <text x="220" y="313" font-weight="600" fill="#d97757">縦の固有値解析</text>
+          <text x="220" y="329" font-size="11" font-style="italic" fill="#f4ecd8" font-family="Cormorant Garamond">det(sI−A) = (s²+...)(s²+...) = 0</text>
+
+          <rect x="440" y="290" width="280" height="50" fill="#142442" stroke="#3b6db8" stroke-width="1.5"/>
+          <text x="580" y="313" font-weight="600" fill="#3b6db8">横の固有値解析</text>
+          <text x="580" y="329" font-size="11" font-style="italic" fill="#f4ecd8" font-family="Cormorant Garamond">(s+λ_r)(s+λ_s)(s²+...) = 0</text>
+
+          <!-- Longitudinal modes -->
+          <rect x="20" y="380" width="180" height="50" fill="#142442" stroke="#d97757" stroke-width="1"/>
+          <text x="110" y="402" font-weight="600" fill="#d97757" font-size="12">短周期モード</text>
+          <text x="110" y="418" font-size="10" font-style="italic" fill="#f4ecd8" font-family="Cormorant Garamond">α, q · 速い · 減衰大</text>
+
+          <rect x="220" y="380" width="180" height="50" fill="#142442" stroke="#d97757" stroke-width="1"/>
+          <text x="310" y="402" font-weight="600" fill="#d97757" font-size="12">長周期モード</text>
+          <text x="310" y="418" font-size="10" font-style="italic" fill="#f4ecd8" font-family="Cormorant Garamond">u, θ · 遅い · 減衰小</text>
+
+          <!-- Lateral modes -->
+          <rect x="420" y="380" width="120" height="50" fill="#142442" stroke="#3b6db8" stroke-width="1"/>
+          <text x="480" y="402" font-weight="600" fill="#3b6db8" font-size="12">ロール</text>
+          <text x="480" y="418" font-size="10" font-style="italic" fill="#f4ecd8" font-family="Cormorant Garamond">速い 1 次安定</text>
+
+          <rect x="555" y="380" width="120" height="50" fill="#142442" stroke="#3b6db8" stroke-width="1"/>
+          <text x="615" y="402" font-weight="600" fill="#3b6db8" font-size="12">スパイラル</text>
+          <text x="615" y="418" font-size="10" font-style="italic" fill="#f4ecd8" font-family="Cormorant Garamond">遅い · 不安定気味</text>
+
+          <rect x="690" y="380" width="100" height="50" fill="#142442" stroke="#3b6db8" stroke-width="1"/>
+          <text x="740" y="402" font-weight="600" fill="#3b6db8" font-size="12">ダッチロール</text>
+          <text x="740" y="418" font-size="9" font-style="italic" fill="#f4ecd8" font-family="Cormorant Garamond">2次振動 · ヨーダンパ</text>
+
+          <!-- Static stability anchors -->
+          <rect x="40" y="490" width="280" height="35" fill="none" stroke="#d97757" stroke-width="1" stroke-dasharray="4,3"/>
+          <text x="180" y="514" font-weight="600" font-size="12">縦：中正点 h_n* と CG 設計</text>
+
+          <rect x="440" y="490" width="320" height="35" fill="none" stroke="#3b6db8" stroke-width="1" stroke-dasharray="4,3"/>
+          <text x="600" y="514" font-weight="600" font-size="12">横：方向静安定 C_nβ ・ 上反角効果 C_lβ</text>
+        </g>
+
+        <!-- arrows -->
+        <g fill="none">
+          <line x1="400" y1="70" x2="400" y2="98" stroke="#d97757" stroke-width="1.5" marker-end="url(#flow)"/>
+          <line x1="340" y1="150" x2="280" y2="188" stroke="#d97757" stroke-width="1.5" marker-end="url(#flow)"/>
+          <line x1="460" y1="150" x2="600" y2="188" stroke="#d97757" stroke-width="1.5" marker-end="url(#flow)"/>
+          <line x1="260" y1="215" x2="232" y2="215" stroke="#5e8bc9" stroke-width="1.5" marker-end="url(#flow-b)"/>
+          <line x1="280" y1="240" x2="220" y2="288" stroke="#d97757" stroke-width="1.5" marker-end="url(#flow)"/>
+          <line x1="520" y1="240" x2="580" y2="288" stroke="#d97757" stroke-width="1.5" marker-end="url(#flow)"/>
+          <line x1="540" y1="215" x2="568" y2="215" stroke="#d97757" stroke-width="1.5" marker-end="url(#flow)"/>
+
+          <line x1="180" y1="340" x2="120" y2="378" stroke="#d97757" stroke-width="1.5" marker-end="url(#flow)"/>
+          <line x1="260" y1="340" x2="300" y2="378" stroke="#d97757" stroke-width="1.5" marker-end="url(#flow)"/>
+          <line x1="500" y1="340" x2="480" y2="378" stroke="#3b6db8" stroke-width="1.5" marker-end="url(#flow-b)"/>
+          <line x1="580" y1="340" x2="615" y2="378" stroke="#3b6db8" stroke-width="1.5" marker-end="url(#flow-b)"/>
+          <line x1="660" y1="340" x2="735" y2="378" stroke="#3b6db8" stroke-width="1.5" marker-end="url(#flow-b)"/>
+
+          <line x1="180" y1="430" x2="180" y2="488" stroke="#d97757" stroke-width="1.5" marker-end="url(#flow)"/>
+          <line x1="600" y1="430" x2="600" y2="488" stroke="#3b6db8" stroke-width="1.5" marker-end="url(#flow-b)"/>
+        </g>
+      </svg>
+    </div>
+
+    <h2>結論：第二・第三を通じて見えてきたもの</h2>
+    <ul class="notes">
+      <li>剛体の物理だけから出発しても，<strong>機種固有の特性は安定微係数だけに集約</strong> される。</li>
+      <li>その安定微係数は <strong>機体形状の幾何</strong>（水平／垂直尾翼容積比，上反角，後退角，翼断面）から見積もれる。</li>
+      <li>線形化された運動は，<strong>左右対称機体では縦と横が分離</strong> し，それぞれ独立に解析できる。</li>
+      <li><strong>縦：2 モード</strong>（短周期＋長周期）／<strong>横：3 モード</strong>（ロール＋スパイラル＋ダッチロール）。合計 5 つの自然なモードに集約される。</li>
+      <li>各モードの安定性は <strong>少数の不等式</strong> に集約される：縦は $C_{m\alpha} < 0$，横は $C_{n\beta} > 0$ かつ $C_{l\beta} < 0$，スパイラル安定は $L'_\beta N'_r - N'_\beta L'_r > 0$。</li>
+      <li>これらは <strong>重心位置・尾翼容積・上反角・後退角</strong> といった設計パラメータに翻訳される。</li>
+      <li>そして本講義で扱った全議論は，<strong>あらゆる非線形動的システムの線形化解析</strong> という普遍的な枠組みの一例にすぎない。</li>
+    </ul>
+
+    <div class="callout">
+      <span class="label">設計者の視点で読み直す</span>
+      <p>同じ機体形状から，5 つのモードは互いに違う方向を要求する。
+        例えば <strong>$C_{l\beta}$ を強くすればスパイラル安定だがダッチロール悪化</strong>。
+        垂直尾翼を大きくすれば $C_{n\beta}$ 増（方向安定）だが慣性も増えダッチロール周期短縮。
+        現代の旅客機設計はこれらを <strong>制御（ヨーダンパ・SAS）で補強しつつ最適化</strong> する作業である。</p>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<!-- ═══════════════ FOOTER ═══════════════ -->
+<footer>
+  <div>AIRCRAFT FLIGHT DYNAMICS II &amp; III &nbsp;·&nbsp; LECTURE NOTES SUMMARY</div>
+  <div class="credits">
+    Based on lecture materials by Prof. Takeshi Tsuchiya, The University of Tokyo &nbsp;·&nbsp;<br>
+    Reference: 航空機力学入門（東大出版会） &nbsp;·&nbsp; Compiled for educational use
+  </div>
+</footer>
+
+<!-- Slide nav -->
+<div class="slide-nav">
+  <button onclick="navSlide(-1)" title="前のセクション">‹</button>
+  <button onclick="navSlide(1)" title="次のセクション">›</button>
+</div>
+
+<script>
+const slides = ['cover','toc','sec1','sec2','sec3','sec4','sec5','sec6','sec7','sec8','sec9','sec10','closing'];
+function getCurrent() {
+  const y = window.scrollY + 100;
+  for (let i = slides.length - 1; i >= 0; i--) {
+    const el = document.getElementById(slides[i]);
+    if (el && el.offsetTop <= y) return i;
+  }
+  return 0;
+}
+function navSlide(d) {
+  const c = getCurrent();
+  const next = Math.max(0, Math.min(slides.length - 1, c + d));
+  document.getElementById(slides[next]).scrollIntoView({behavior:'smooth'});
+}
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowRight' || e.key === 'PageDown') navSlide(1);
+  if (e.key === 'ArrowLeft' || e.key === 'PageUp') navSlide(-1);
+});
+</script>
+
+</body>
+</html>

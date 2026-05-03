@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>航空宇宙工学 講義ノート</title>
+<meta name="description" content="航空宇宙工学関連の講義資料をまとめた個人サイト。">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700&family=JetBrains+Mono:wght@400;500&family=Noto+Serif+JP:wght@400;500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+<style>
+:root {
+  --navy: #0a1628;
+  --navy-2: #142442;
+  --navy-3: #1e3458;
+  --cream: #f4ecd8;
+  --paper: #faf6ec;
+  --paper-2: #f1e9d4;
+  --ink: #1a1a1a;
+  --ink-2: #2a2a2a;
+  --runway: #d97757;
+  --rule: #c9b896;
+  --rule-2: #ddc9a3;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'Noto Serif JP', 'Cormorant Garamond', serif;
+  background: var(--paper);
+  color: var(--ink);
+  line-height: 1.7;
+  min-height: 100vh;
+  background-image:
+    radial-gradient(circle at 20% 10%, rgba(217, 119, 87, 0.04), transparent 40%),
+    radial-gradient(circle at 80% 80%, rgba(59, 109, 184, 0.04), transparent 40%);
+}
+
+.container {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 80px 40px 120px;
+}
+
+header.hero {
+  text-align: center;
+  padding: 40px 0 80px;
+  border-bottom: 1px solid var(--rule);
+  margin-bottom: 80px;
+  position: relative;
+}
+
+.eyebrow {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.78rem;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: var(--navy-3);
+  margin-bottom: 24px;
+  opacity: 0.7;
+}
+
+h1.title {
+  font-family: 'Cormorant Garamond', 'Noto Serif JP', serif;
+  font-weight: 500;
+  font-size: clamp(2.4rem, 5vw, 3.8rem);
+  letter-spacing: 0.02em;
+  color: var(--navy);
+  line-height: 1.15;
+  margin-bottom: 16px;
+}
+
+.subtitle {
+  font-family: 'Noto Serif JP', serif;
+  font-weight: 400;
+  font-size: 1.05rem;
+  color: var(--ink-2);
+  max-width: 640px;
+  margin: 0 auto;
+  opacity: 0.85;
+}
+
+.section-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--navy-3);
+  opacity: 0.6;
+  margin-bottom: 24px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.section-label::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--rule);
+  opacity: 0.5;
+}
+
+.lecture-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 28px;
+  margin-bottom: 80px;
+}
+
+.lecture-card {
+  background: var(--paper-2);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  padding: 32px 28px 28px;
+  text-decoration: none;
+  color: inherit;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+  overflow: hidden;
+}
+
+.lecture-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 4px;
+  height: 100%;
+  background: var(--runway);
+  opacity: 0.7;
+}
+
+.lecture-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 28px rgba(10, 22, 40, 0.10);
+  border-color: var(--navy-3);
+}
+
+.lecture-tag {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--runway);
+  margin-bottom: 12px;
+}
+
+.lecture-title {
+  font-family: 'Noto Serif JP', serif;
+  font-weight: 600;
+  font-size: 1.35rem;
+  color: var(--navy);
+  margin-bottom: 6px;
+  line-height: 1.35;
+}
+
+.lecture-title-en {
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  font-size: 0.95rem;
+  color: var(--navy-3);
+  opacity: 0.7;
+  margin-bottom: 18px;
+}
+
+.lecture-desc {
+  font-family: 'Noto Serif JP', serif;
+  font-size: 0.95rem;
+  color: var(--ink-2);
+  flex: 1;
+  margin-bottom: 24px;
+}
+
+.lecture-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 18px;
+  border-top: 1px dashed var(--rule);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.75rem;
+  color: var(--navy-3);
+  opacity: 0.75;
+}
+
+.lecture-meta .arrow {
+  color: var(--runway);
+  font-size: 1rem;
+  transition: transform 0.2s ease;
+}
+
+.lecture-card:hover .lecture-meta .arrow {
+  transform: translateX(4px);
+}
+
+.upcoming {
+  background: transparent;
+  border: 1px dashed var(--rule);
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.upcoming::before {
+  background: var(--rule);
+}
+
+.upcoming:hover {
+  transform: none;
+  box-shadow: none;
+  border-color: var(--rule);
+}
+
+.upcoming .lecture-tag {
+  color: var(--rule);
+}
+
+.upcoming .lecture-meta .arrow {
+  color: var(--rule);
+}
+
+footer {
+  border-top: 1px solid var(--rule);
+  padding-top: 32px;
+  margin-top: 40px;
+  text-align: center;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.78rem;
+  color: var(--navy-3);
+  opacity: 0.7;
+  line-height: 1.8;
+}
+
+footer a {
+  color: var(--runway);
+  text-decoration: none;
+  border-bottom: 1px dotted var(--runway);
+}
+
+@media (max-width: 640px) {
+  .container { padding: 50px 22px 80px; }
+  header.hero { padding: 20px 0 50px; margin-bottom: 50px; }
+  .lecture-grid { grid-template-columns: 1fr; gap: 20px; }
+  .lecture-card { padding: 26px 22px 22px; }
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<header class="hero">
+  <div class="eyebrow">Aerospace Engineering · Lecture Notes</div>
+  <h1 class="title">航空宇宙工学 講義ノート</h1>
+  <p class="subtitle">大学講義の内容を、ブラウザで閲覧しやすい形にまとめた個人用アーカイブです。</p>
+</header>
+
+<div class="section-label">Lectures</div>
+
+<div class="lecture-grid">
+
+  <a href="./flight-dynamics-2-3/" class="lecture-card">
+    <div class="lecture-tag">航空機力学 · II &amp; III</div>
+    <h2 class="lecture-title">航空機力学第二・第三</h2>
+    <div class="lecture-title-en">Aircraft Flight Dynamics II &amp; III</div>
+    <p class="lecture-desc">運動方程式の導出から線形化、安定微係数、縦・横の固有運動（短周期、フゴイド、ロール、スパイラル、ダッチロール）まで。</p>
+    <div class="lecture-meta">
+      <span>10 sections</span>
+      <span class="arrow">→</span>
+    </div>
+  </a>
+
+  <div class="lecture-card upcoming">
+    <div class="lecture-tag">Coming soon</div>
+    <h2 class="lecture-title">（次の講義）</h2>
+    <div class="lecture-title-en">To be added</div>
+    <p class="lecture-desc">今後ここに別の講義ノートを追加していきます。</p>
+    <div class="lecture-meta">
+      <span>—</span>
+      <span class="arrow">·</span>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  © Tomoki Mochizuki ·
+  <a href="https://github.com/TomokiMochizuki" target="_blank" rel="noopener">GitHub</a>
+</footer>
+
+</div>
+</body>
+</html>
