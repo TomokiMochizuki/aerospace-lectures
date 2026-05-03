@@ -1,0 +1,2019 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>航空機自動制御 講義資料</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400;500;700&family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=JetBrains+Mono:wght@400;500&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<script>
+MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$','$$'],['\\[','\\]']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+<style>
+  :root {
+    --ink: #14243d;
+    --ink-soft: #2a3a55;
+    --paper: #f4ede0;
+    --paper-warm: #ebe2cf;
+    --paper-deep: #ddd0b3;
+    --rule: #b8a988;
+    --accent: #c1462b;
+    --accent-soft: #d97757;
+    --gold: #b08d3c;
+    --teal: #336b6b;
+    --classical: #1f3a5f;
+    --modern: #6b3636;
+    --shadow: 0 1px 0 rgba(20,36,61,0.06), 0 8px 30px rgba(20,36,61,0.06);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; scroll-padding-top: 70px; }
+  body {
+    font-family: 'Noto Serif JP', 'Cormorant Garamond', serif;
+    color: var(--ink);
+    background: var(--paper);
+    font-weight: 400;
+    line-height: 1.85;
+    font-feature-settings: "palt";
+    background-image:
+      radial-gradient(circle at 25% 10%, rgba(193,70,43,0.04) 0, transparent 40%),
+      radial-gradient(circle at 75% 60%, rgba(31,58,95,0.05) 0, transparent 40%),
+      repeating-linear-gradient(0deg, transparent 0, transparent 39px, rgba(184,169,136,0.07) 39px, rgba(184,169,136,0.07) 40px);
+  }
+
+  /* ===== Top Navigation Bar ===== */
+  .topbar {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    background: rgba(244,237,224,0.94);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--rule);
+    padding: 14px 32px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .topbar .brand {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 18px;
+    color: var(--ink);
+    letter-spacing: 0.02em;
+  }
+  .topbar .brand strong { font-weight: 900; font-style: normal; letter-spacing: -0.01em; }
+  .topbar .brand .dot { color: var(--accent); margin: 0 6px; }
+  .topbar nav { display: flex; gap: 28px; font-size: 13px; }
+  .topbar nav a {
+    color: var(--ink-soft); text-decoration: none;
+    border-bottom: 1px solid transparent;
+    transition: border-color 0.2s, color 0.2s;
+    padding-bottom: 2px;
+    font-family: 'Cormorant Garamond', 'Noto Serif JP', serif;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+  }
+  .topbar nav a:hover { color: var(--accent); border-bottom-color: var(--accent); }
+
+  /* ===== Hero / Cover ===== */
+  .hero {
+    min-height: 100vh;
+    padding: 140px 60px 80px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 60px;
+    align-items: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: 80px; right: -200px;
+    width: 700px; height: 700px;
+    border: 1px solid var(--rule);
+    border-radius: 50%;
+    opacity: 0.5;
+    pointer-events: none;
+  }
+  .hero::after {
+    content: '';
+    position: absolute;
+    top: 180px; right: -100px;
+    width: 500px; height: 500px;
+    border: 1px solid var(--rule);
+    border-radius: 50%;
+    opacity: 0.5;
+    pointer-events: none;
+  }
+  .hero-left { position: relative; z-index: 2; }
+  .hero .meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.3em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 32px;
+    display: flex; align-items: center; gap: 14px;
+  }
+  .hero .meta::before {
+    content: ''; width: 50px; height: 1px; background: var(--accent);
+  }
+  .hero h1 {
+    font-family: 'Playfair Display', 'Noto Serif JP', serif;
+    font-size: clamp(48px, 6vw, 88px);
+    line-height: 0.95;
+    font-weight: 900;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    margin-bottom: 24px;
+  }
+  .hero h1 .em {
+    font-style: italic; font-weight: 400;
+    color: var(--accent);
+    display: block;
+    font-size: 0.7em;
+    margin-top: 8px;
+    letter-spacing: 0.01em;
+  }
+  .hero h1 .jp {
+    display: block;
+    font-family: 'Noto Serif JP', serif;
+    font-size: 0.32em;
+    font-weight: 500;
+    color: var(--ink-soft);
+    margin-top: 22px;
+    letter-spacing: 0.05em;
+  }
+  .hero .lede {
+    font-size: 16px;
+    line-height: 1.95;
+    color: var(--ink-soft);
+    max-width: 480px;
+    margin-top: 28px;
+    font-weight: 400;
+  }
+  .hero .stats {
+    display: flex; gap: 40px;
+    margin-top: 56px;
+    padding-top: 32px;
+    border-top: 1px solid var(--rule);
+    max-width: 480px;
+  }
+  .hero .stat .num {
+    font-family: 'Playfair Display', serif;
+    font-size: 38px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1;
+  }
+  .hero .stat .lbl {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    color: var(--ink-soft);
+    text-transform: uppercase;
+    margin-top: 8px;
+  }
+
+  /* Hero right - decorative aircraft schematic */
+  .hero-right { position: relative; z-index: 1; }
+  .schematic {
+    width: 100%; max-width: 540px; margin-left: auto; display: block;
+  }
+
+  /* ===== Section Layouts ===== */
+  section.part {
+    padding: 120px 60px;
+    position: relative;
+  }
+  .part-header {
+    max-width: 1200px; margin: 0 auto 80px;
+    display: grid; grid-template-columns: 1fr 2fr; gap: 60px;
+    align-items: end;
+    border-bottom: 2px solid var(--ink);
+    padding-bottom: 40px;
+  }
+  .part-num {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-weight: 400;
+    font-size: 200px;
+    line-height: 0.8;
+    color: var(--ink);
+    letter-spacing: -0.04em;
+  }
+  .part-num .pp {
+    font-size: 18px;
+    font-style: normal;
+    letter-spacing: 0.3em;
+    display: block;
+    color: var(--accent);
+    margin-bottom: 20px;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 500;
+  }
+  .part-title h2 {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 42px;
+    line-height: 1.2;
+    font-weight: 700;
+    margin-bottom: 16px;
+  }
+  .part-title .en {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 22px;
+    color: var(--ink-soft);
+    font-weight: 400;
+  }
+  .part-intro {
+    max-width: 800px;
+    margin: 0 auto 80px;
+    font-size: 17px;
+    line-height: 2;
+    color: var(--ink-soft);
+  }
+  .part-intro::first-letter {
+    font-family: 'Playfair Display', serif;
+    font-size: 64px;
+    font-weight: 900;
+    float: left;
+    line-height: 0.85;
+    margin: 6px 12px 0 0;
+    color: var(--accent);
+  }
+
+  /* ===== Chapter Cards ===== */
+  .chapters { max-width: 1200px; margin: 0 auto; }
+  .chapter {
+    background: var(--paper-warm);
+    border: 1px solid var(--rule);
+    margin-bottom: 56px;
+    padding: 56px 64px;
+    position: relative;
+    box-shadow: var(--shadow);
+  }
+  .chapter::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; width: 5px; height: 100%;
+    background: var(--accent);
+  }
+  .chapter.classical::before { background: var(--classical); }
+  .chapter.modern::before { background: var(--modern); }
+
+  .chapter-head {
+    display: grid;
+    grid-template-columns: 110px 1fr;
+    gap: 32px;
+    align-items: start;
+    margin-bottom: 32px;
+    padding-bottom: 28px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .ch-num {
+    font-family: 'Playfair Display', serif;
+    font-size: 80px;
+    font-weight: 900;
+    line-height: 0.8;
+    color: var(--ink);
+    letter-spacing: -0.04em;
+  }
+  .ch-num small {
+    display: block;
+    font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 500;
+    color: var(--accent);
+    letter-spacing: 0.2em;
+    margin-bottom: 8px;
+  }
+  .ch-title h3 {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 1.25;
+    margin-bottom: 8px;
+    letter-spacing: 0.01em;
+  }
+  .ch-title .en {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    color: var(--ink-soft);
+    font-size: 18px;
+    font-weight: 400;
+  }
+  .ch-body { font-size: 16px; }
+  .ch-body p { margin-bottom: 16px; }
+  .ch-body h4 {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 18px;
+    font-weight: 700;
+    margin: 32px 0 14px;
+    color: var(--ink);
+    padding-left: 14px;
+    border-left: 3px solid var(--accent);
+    line-height: 1.5;
+  }
+  .ch-body h4 .en {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-weight: 400;
+    color: var(--ink-soft);
+    font-size: 0.85em;
+    margin-left: 8px;
+  }
+
+  .ch-body ul, .ch-body ol {
+    padding-left: 24px;
+    margin: 12px 0 18px;
+  }
+  .ch-body li {
+    margin-bottom: 8px;
+    line-height: 1.85;
+  }
+  .ch-body strong {
+    color: var(--ink);
+    font-weight: 700;
+    background: linear-gradient(to top, rgba(193,70,43,0.18) 0%, rgba(193,70,43,0.18) 35%, transparent 35%);
+    padding: 0 2px;
+  }
+
+  /* Callout boxes */
+  .callout {
+    margin: 24px 0;
+    padding: 24px 28px;
+    background: var(--paper);
+    border-left: 4px solid var(--gold);
+    position: relative;
+  }
+  .callout.theorem { border-left-color: var(--classical); }
+  .callout.modern-theorem { border-left-color: var(--modern); }
+  .callout-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--gold);
+    font-weight: 500;
+    margin-bottom: 8px;
+  }
+  .callout.theorem .callout-label { color: var(--classical); }
+  .callout.modern-theorem .callout-label { color: var(--modern); }
+  .callout p:last-child { margin-bottom: 0; }
+
+  /* Equations */
+  .eq {
+    margin: 20px 0;
+    padding: 18px 28px;
+    background: rgba(20,36,61,0.025);
+    border-radius: 2px;
+    text-align: center;
+    overflow-x: auto;
+    border-top: 1px solid rgba(184,169,136,0.5);
+    border-bottom: 1px solid rgba(184,169,136,0.5);
+  }
+  .eq .eqlabel {
+    float: right;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-soft);
+    margin-top: 8px;
+  }
+
+  /* Tables */
+  .ch-body table {
+    width: 100%; border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 14px;
+  }
+  .ch-body th, .ch-body td {
+    text-align: left;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .ch-body th {
+    background: var(--ink); color: var(--paper);
+    font-weight: 500;
+    font-family: 'Noto Serif JP', serif;
+    letter-spacing: 0.02em;
+  }
+  .ch-body td.num, .ch-body th.num { text-align: center; font-family: 'JetBrains Mono', monospace; }
+
+  /* Diagrams */
+  .diagram {
+    margin: 32px auto;
+    text-align: center;
+    padding: 24px;
+    background: var(--paper);
+    border: 1px solid var(--rule);
+  }
+  .diagram svg { max-width: 100%; height: auto; }
+  .diagram-caption {
+    font-family: 'Cormorant Garamond', 'Noto Serif JP', serif;
+    font-style: italic;
+    font-size: 14px;
+    color: var(--ink-soft);
+    margin-top: 12px;
+    letter-spacing: 0.03em;
+  }
+  .diagram-caption .figno {
+    font-family: 'JetBrains Mono', monospace;
+    font-style: normal;
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 0.15em;
+    margin-right: 10px;
+  }
+
+  /* Two-column */
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 28px;
+    margin: 24px 0;
+  }
+  .col-card {
+    padding: 22px 26px;
+    background: var(--paper);
+    border-top: 3px solid var(--ink);
+  }
+  .col-card.classical { border-top-color: var(--classical); }
+  .col-card.modern { border-top-color: var(--modern); }
+  .col-card h5 {
+    font-size: 14px;
+    font-family: 'JetBrains Mono', monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--accent);
+    margin-bottom: 12px;
+    font-weight: 500;
+  }
+
+  /* Part dividers */
+  .part-divider {
+    text-align: center;
+    padding: 60px 60px 0;
+  }
+  .part-divider .ornament {
+    display: inline-flex;
+    align-items: center;
+    gap: 16px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.3em;
+    color: var(--accent);
+    text-transform: uppercase;
+  }
+  .part-divider .ornament::before,
+  .part-divider .ornament::after {
+    content: ''; width: 80px; height: 1px; background: var(--accent);
+  }
+
+  /* Background variants for the two parts */
+  #part-classical { background: linear-gradient(180deg, var(--paper) 0%, #efe6d2 100%); }
+  #part-modern { background: linear-gradient(180deg, #efe6d2 0%, var(--paper-warm) 100%); }
+
+  /* Footer */
+  footer {
+    background: var(--ink);
+    color: var(--paper);
+    padding: 80px 60px 40px;
+    text-align: center;
+  }
+  footer .end-mark {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 32px;
+    margin-bottom: 24px;
+  }
+  footer .credits {
+    font-size: 13px;
+    opacity: 0.7;
+    line-height: 1.8;
+    max-width: 600px;
+    margin: 0 auto;
+  }
+  footer .credits .name {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 16px;
+    color: var(--accent-soft);
+  }
+
+  /* Concept tag */
+  .tag {
+    display: inline-block;
+    padding: 3px 10px;
+    background: var(--ink);
+    color: var(--paper);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    margin: 0 4px 4px 0;
+    text-transform: uppercase;
+  }
+  .tag.accent { background: var(--accent); }
+  .tag.gold { background: var(--gold); }
+
+  /* SVG diagram styles */
+  .blk-fill { fill: var(--paper); }
+  .blk-stroke { stroke: var(--ink); stroke-width: 1.5; fill: none; }
+  .blk-text { font-family: 'Noto Serif JP', serif; font-size: 14px; fill: var(--ink); }
+  .blk-text-mono { font-family: 'JetBrains Mono', monospace; font-size: 12px; fill: var(--ink-soft); }
+  .blk-arrow { stroke: var(--ink); stroke-width: 1.5; fill: none; }
+  .blk-summing { fill: var(--paper); stroke: var(--ink); stroke-width: 1.5; }
+
+  /* Responsive */
+  @media (max-width: 900px) {
+    .topbar { padding: 12px 20px; }
+    .topbar nav { display: none; }
+    .hero { grid-template-columns: 1fr; padding: 110px 24px 60px; }
+    .hero-right { display: none; }
+    .hero h1 { font-size: 44px; }
+    section.part { padding: 80px 20px; }
+    .part-header { grid-template-columns: 1fr; gap: 20px; }
+    .part-num { font-size: 100px; }
+    .chapter { padding: 32px 24px; }
+    .chapter-head { grid-template-columns: 1fr; gap: 12px; }
+    .ch-num { font-size: 56px; }
+    .ch-title h3 { font-size: 24px; }
+    .two-col { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============== TOP NAV ============== -->
+<div class="topbar">
+  <div class="brand"><strong>AeroControl</strong><span class="dot">·</span><em>講義資料</em></div>
+  <nav>
+    <a href="#hero">序</a>
+    <a href="#part-classical">古典制御</a>
+    <a href="#part-modern">現代制御</a>
+    <a href="#summary">まとめ</a>
+  </nav>
+</div>
+
+<!-- ============== HERO ============== -->
+<section class="hero" id="hero">
+  <div class="hero-left">
+    <div class="meta">Lecture Series · Aircraft Automatic Control</div>
+    <h1>
+      Flight,<br>
+      <span class="em">commanded.</span>
+      <span class="jp">航空機自動制御の理論と設計</span>
+    </h1>
+    <p class="lede">
+      ジェームズ・ワットの遠心調速器から、リカッティ方程式に基づく最適レギュレータまで。
+      古典制御理論と現代制御理論の二つの体系を、航空機の自動操縦という視座から系統的に学ぶ講義資料の解説版である。
+    </p>
+    <div class="stats">
+      <div class="stat"><div class="num">17</div><div class="lbl">Chapters</div></div>
+      <div class="stat"><div class="num">II</div><div class="lbl">Parts</div></div>
+      <div class="stat"><div class="num">∞</div><div class="lbl">Stability</div></div>
+    </div>
+  </div>
+  <div class="hero-right">
+    <!-- Decorative aircraft / control loop schematic -->
+    <svg class="schematic" viewBox="0 0 540 540" xmlns="http://www.w3.org/2000/svg">
+      <!-- background circles -->
+      <circle cx="270" cy="270" r="240" fill="none" stroke="#b8a988" stroke-width="0.5" stroke-dasharray="2 4"/>
+      <circle cx="270" cy="270" r="180" fill="none" stroke="#b8a988" stroke-width="0.5"/>
+      <circle cx="270" cy="270" r="120" fill="none" stroke="#b8a988" stroke-width="0.5" stroke-dasharray="1 3"/>
+      <!-- compass marks -->
+      <g stroke="#14243d" stroke-width="1">
+        <line x1="270" y1="20" x2="270" y2="40"/>
+        <line x1="270" y1="500" x2="270" y2="520"/>
+        <line x1="20" y1="270" x2="40" y2="270"/>
+        <line x1="500" y1="270" x2="520" y2="270"/>
+      </g>
+      <text x="270" y="14" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#14243d" letter-spacing="2">N</text>
+      <text x="270" y="535" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#14243d" letter-spacing="2">S</text>
+      <text x="10" y="274" font-family="JetBrains Mono" font-size="10" fill="#14243d" letter-spacing="2">W</text>
+      <text x="525" y="274" font-family="JetBrains Mono" font-size="10" fill="#14243d" letter-spacing="2">E</text>
+      <!-- aircraft top-view silhouette -->
+      <g transform="translate(270 270)" fill="#14243d">
+        <!-- fuselage -->
+        <ellipse cx="0" cy="0" rx="9" ry="80"/>
+        <!-- main wings -->
+        <polygon points="-110,15 -10,-5 10,-5 110,15 100,28 10,18 -10,18 -100,28"/>
+        <!-- tail wings -->
+        <polygon points="-40,55 -6,48 6,48 40,55 35,65 6,60 -6,60 -35,65"/>
+        <!-- vertical stabilizer (top-down: small triangle near tail) -->
+        <polygon points="-3,55 3,55 4,75 -4,75"/>
+        <!-- nose -->
+        <ellipse cx="0" cy="-78" rx="6" ry="10"/>
+      </g>
+      <!-- annotations -->
+      <text x="380" y="190" font-family="Playfair Display" font-style="italic" font-size="14" fill="#c1462b">Pitch</text>
+      <line x1="340" y1="200" x2="290" y2="240" stroke="#c1462b" stroke-width="0.7"/>
+      <text x="100" y="320" font-family="Playfair Display" font-style="italic" font-size="14" fill="#c1462b">Roll</text>
+      <line x1="160" y1="320" x2="220" y2="290" stroke="#c1462b" stroke-width="0.7"/>
+      <text x="320" y="420" font-family="Playfair Display" font-style="italic" font-size="14" fill="#c1462b">Yaw</text>
+      <line x1="320" y1="410" x2="290" y2="360" stroke="#c1462b" stroke-width="0.7"/>
+      <!-- equation hint -->
+      <text x="270" y="490" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#2a3a55" letter-spacing="2">ẋ = Ax + Bu</text>
+    </svg>
+  </div>
+</section>
+
+<!-- ============== PART INTRO DIVIDER ============== -->
+<div class="part-divider">
+  <span class="ornament">Volume One · 1768 → 1950</span>
+</div>
+
+<!-- ============== PART I: CLASSICAL CONTROL ============== -->
+<section class="part" id="part-classical">
+  <div class="part-header">
+    <div class="part-num">I<span class="pp">Part One</span></div>
+    <div class="part-title">
+      <h2>古典制御理論</h2>
+      <div class="en">Classical Control Theory · the s-domain</div>
+    </div>
+  </div>
+
+  <p class="part-intro">
+    18世紀、ジェームズ・ワットが蒸気機関の出力を一定に保つために遠心調速器を考案したことに端を発し、20世紀の電気通信技術の発展とともに体系化された理論。
+    1入力1出力（SISO）の線形時不変システムを <strong>伝達関数</strong> と <strong>周波数応答</strong> で解析・設計する手法であり、現在もPID制御として産業現場の主役を占めている。
+    本章ではラプラス変換から始めて、ボード線図・ナイキスト線図による安定性解析、そしてPID制御による設計までを辿る。
+  </p>
+
+  <div class="chapters">
+
+    <!-- ===== Chapter 1: Introduction ===== -->
+    <article class="chapter classical" id="ch1">
+      <div class="chapter-head">
+        <div class="ch-num"><small>CHAPTER 1</small>1</div>
+        <div class="ch-title">
+          <h3>序論 ── 制御とは何か</h3>
+          <div class="en">Introduction · What is Control?</div>
+        </div>
+      </div>
+      <div class="ch-body">
+        <p>
+          <strong>制御</strong>とは、JIS（日本工業規格）の定義によれば「ある目的に適合するように、制御対象に所要の操作を加えること」である。
+          航空機を例にとれば、パイロットが目視で高度を確認しながら操縦桿を動かす行為（手動制御）も、設定された高度を高度計で測定しサーボが操舵する行為（自動制御）も、いずれも制御である。
+        </p>
+
+        <h4>制御の三つの基本形 <span class="en">Three Basic Schemes</span></h4>
+        <ul>
+          <li><strong>フィードバック制御（閉ループ制御）</strong>：制御量を目標値と比較し、偏差を打ち消すように操作量を決定する。一般に「自動制御」というとこれを指す。</li>
+          <li><strong>フィードフォワード制御（開ループ制御）</strong>：フィードバックループを持たず、目標値や外乱情報のみから操作量を決定する。</li>
+          <li><strong>シーケンス制御</strong>：あらかじめ定められた順序に従って各段階を逐次進める制御。</li>
+        </ul>
+
+        <div class="diagram">
+          <svg viewBox="0 0 720 200" xmlns="http://www.w3.org/2000/svg">
+            <!-- Feedback control diagram -->
+            <defs>
+              <marker id="arr1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="#14243d"/>
+              </marker>
+            </defs>
+            <text x="20" y="30" class="blk-text-mono">Reference</text>
+            <text x="50" y="98" class="blk-text">R(s)</text>
+            <!-- Summing point -->
+            <circle cx="130" cy="100" r="18" class="blk-summing"/>
+            <text x="125" y="92" class="blk-text" font-size="14">+</text>
+            <text x="111" y="106" class="blk-text" font-size="14">−</text>
+            <line x1="80" y1="100" x2="112" y2="100" class="blk-arrow" marker-end="url(#arr1)"/>
+            <!-- Controller block -->
+            <rect x="200" y="75" width="110" height="50" class="blk-fill" stroke="#14243d" stroke-width="1.5"/>
+            <text x="255" y="105" text-anchor="middle" class="blk-text">制御器 C(s)</text>
+            <line x1="148" y1="100" x2="200" y2="100" class="blk-arrow" marker-end="url(#arr1)"/>
+            <text x="170" y="92" class="blk-text-mono">E(s)</text>
+            <!-- Disturbance summing -->
+            <circle cx="380" cy="100" r="18" class="blk-summing"/>
+            <text x="376" y="92" class="blk-text" font-size="14">+</text>
+            <text x="376" y="118" class="blk-text" font-size="14">+</text>
+            <line x1="310" y1="100" x2="362" y2="100" class="blk-arrow" marker-end="url(#arr1)"/>
+            <text x="328" y="92" class="blk-text-mono">U(s)</text>
+            <line x1="380" y1="40" x2="380" y2="82" class="blk-arrow" marker-end="url(#arr1)"/>
+            <text x="365" y="35" class="blk-text-mono">D(s)</text>
+            <!-- Plant block -->
+            <rect x="440" y="75" width="120" height="50" class="blk-fill" stroke="#14243d" stroke-width="1.5"/>
+            <text x="500" y="105" text-anchor="middle" class="blk-text">制御対象 P(s)</text>
+            <line x1="398" y1="100" x2="440" y2="100" class="blk-arrow" marker-end="url(#arr1)"/>
+            <!-- Output line -->
+            <line x1="560" y1="100" x2="690" y2="100" class="blk-arrow" marker-end="url(#arr1)"/>
+            <text x="615" y="92" class="blk-text-mono">Y(s)</text>
+            <text x="640" y="125" class="blk-text">出力</text>
+            <!-- Feedback path -->
+            <line x1="630" y1="100" x2="630" y2="160" class="blk-arrow"/>
+            <line x1="630" y1="160" x2="280" y2="160" class="blk-arrow"/>
+            <rect x="225" y="145" width="110" height="32" class="blk-fill" stroke="#14243d" stroke-width="1.5"/>
+            <text x="280" y="166" text-anchor="middle" class="blk-text">検出部 H(s)</text>
+            <line x1="225" y1="161" x2="130" y2="161" class="blk-arrow"/>
+            <line x1="130" y1="161" x2="130" y2="118" class="blk-arrow" marker-end="url(#arr1)"/>
+          </svg>
+          <div class="diagram-caption"><span class="figno">FIG. 1–1</span>フィードバック制御系の基本構成</div>
+        </div>
+
+        <h4>制御理論の歴史的変遷 <span class="en">A Brief History</span></h4>
+        <ul>
+          <li><strong>18世紀</strong> — ジェームズ・ワット、蒸気機関の出力を一定に保つ「遠心調速器」を考案。「産業革命の父」かつ「制御工学の生みの親」。</li>
+          <li><strong>1868年</strong> — Maxwellが調速器の安定性を微分方程式で解析、制御理論の出発点となる。</li>
+          <li><strong>1932年</strong> — ナイキストの安定判別法。<strong>1940年</strong> — ボード線図。</li>
+          <li><strong>～1950年</strong> — <span class="tag accent">古典制御</span> 伝達関数・周波数応答に基づく解析。</li>
+          <li><strong>1950～</strong> — <span class="tag">現代制御</span> 状態空間モデルに基づく多入力多出力の解析。</li>
+          <li><strong>1980～</strong> — <span class="tag gold">ポスト現代制御</span> ロバスト制御、適応制御、ファジィ、ニューロ等。</li>
+        </ul>
+
+        <div class="callout">
+          <div class="callout-label">設計思想の対比</div>
+          <p>航空機メーカー間でも自動操縦の思想は分かれる。<strong>ボーイング</strong>は緊急回避などコンピュータが判断不能な極限状態でパイロット制御を優先する設計、一方<strong>エアバス</strong>はヒューマンエラー防止の観点からコンピュータ制御を優先する設計を採用している。</p>
+        </div>
+      </div>
+    </article>
+
+    <!-- ===== Chapter 2: Laplace ===== -->
+    <article class="chapter classical" id="ch2">
+      <div class="chapter-head">
+        <div class="ch-num"><small>CHAPTER 2</small>2</div>
+        <div class="ch-title">
+          <h3>ラプラス変換</h3>
+          <div class="en">Laplace Transform · turning calculus into algebra</div>
+        </div>
+      </div>
+      <div class="ch-body">
+        <p>
+          制御系を構成する各要素の入出力関係は微分方程式で表される。古典制御では<strong>定係数線形微分方程式</strong>を扱うが、これをラプラス変換することで代数方程式に変換でき、特性解析が著しく容易になる。
+        </p>
+
+        <h4>ラプラス変換の定義 <span class="en">Definition</span></h4>
+        <p>時間 $t$ の関数 $x(t)$ が $t \geq 0$ で定義されているとき、</p>
+        <div class="eq">
+          $$X(s) = \int_{0}^{\infty} x(t)\, e^{-st}\, dt = \mathcal{L}[x(t)]$$
+          <span class="eqlabel">(2.1)</span>
+        </div>
+        <p>を $x(t)$ から $X(s)$ への<strong>ラプラス変換</strong>という。$s$ は複素数で<strong>ラプラス演算子</strong>と呼ぶ。</p>
+
+        <h4>主要な関数のラプラス変換 <span class="en">Common Pairs</span></h4>
+        <table>
+          <thead><tr><th>関数名</th><th class="num">$x(t)$</th><th class="num">$X(s)$</th></tr></thead>
+          <tbody>
+            <tr><td>単位インパルス（デルタ関数）</td><td class="num">$\delta(t)$</td><td class="num">$1$</td></tr>
+            <tr><td>単位ステップ関数</td><td class="num">$1$</td><td class="num">$1/s$</td></tr>
+            <tr><td>単位ランプ関数</td><td class="num">$t$</td><td class="num">$1/s^2$</td></tr>
+            <tr><td>指数関数</td><td class="num">$e^{-at}$</td><td class="num">$1/(s+a)$</td></tr>
+            <tr><td>正弦波</td><td class="num">$\sin\omega t$</td><td class="num">$\omega/(s^2+\omega^2)$</td></tr>
+            <tr><td>余弦波</td><td class="num">$\cos\omega t$</td><td class="num">$s/(s^2+\omega^2)$</td></tr>
+          </tbody>
+        </table>
+
+        <h4>重要な性質 <span class="en">Key Properties</span></h4>
+        <ul>
+          <li><strong>線形性：</strong>$\mathcal{L}[ax_1(t)+bx_2(t)] = aX_1(s) + bX_2(s)$</li>
+          <li><strong>微分：</strong>$\mathcal{L}[\dot x(t)] = sX(s) - x(0)$ ── 微分が「$s$ を掛ける」操作になる</li>
+          <li><strong>積分：</strong>$\mathcal{L}\!\left[\int_0^t x(\tau)d\tau\right] = X(s)/s$</li>
+          <li><strong>初期値の定理：</strong>$\lim_{t\to 0^+} x(t) = \lim_{s\to\infty} sX(s)$</li>
+          <li><strong>最終値の定理：</strong>$\lim_{t\to\infty} x(t) = \lim_{s\to 0} sX(s)$</li>
+        </ul>
+
+        <p>
+          逆変換は通常、<strong>部分分数展開</strong>を使う。$X(s)$ を単純な分数の和に分解し、変換表を逆に引くだけで時間領域の関数 $x(t)$ が得られる。
+        </p>
+      </div>
+    </article>
+
+    <!-- ===== Chapter 3: Transfer Function ===== -->
+    <article class="chapter classical" id="ch3">
+      <div class="chapter-head">
+        <div class="ch-num"><small>CHAPTER 3</small>3</div>
+        <div class="ch-title">
+          <h3>伝達関数とブロック線図</h3>
+          <div class="en">Transfer Functions & Block Diagrams</div>
+        </div>
+      </div>
+      <div class="ch-body">
+        <p>
+          制御系を構成する要素の入出力関係は<strong>伝達関数</strong>として表現され、信号の伝達状況は<strong>ブロック線図</strong>によって視覚的に把握される。これらは古典制御の二大表現手法である。
+        </p>
+
+        <h4>伝達関数の定義 <span class="en">Definition</span></h4>
+        <p>初期値をすべて0として入力 $u(t)$ と出力 $y(t)$ の微分方程式をラプラス変換すると、</p>
+        <div class="eq">
+          $$G(s) \equiv \frac{Y(s)}{U(s)} = \frac{b_m s^m + b_{m-1} s^{m-1} + \cdots + b_1 s + b_0}{a_n s^n + a_{n-1} s^{n-1} + \cdots + a_1 s + a_0}$$
+          <span class="eqlabel">(3.1)</span>
+        </div>
+        <p>分母多項式 $= 0$ の根を<strong>極</strong>、分子多項式 $= 0$ の根を<strong>零点</strong>と呼ぶ。 $m \leq n$ のとき<strong>プロパー</strong>という。</p>
+
+        <h4>伝達関数の基本要素 <span class="en">Basic Elements</span></h4>
+        <table>
+          <thead><tr><th>要素</th><th>微分方程式</th><th class="num">伝達関数 $G(s)$</th></tr></thead>
+          <tbody>
+            <tr><td>比例要素</td><td>$y = Ku$</td><td class="num">$K$</td></tr>
+            <tr><td>むだ時間要素</td><td>$y(t)=u(t-\tau)$</td><td class="num">$e^{-\tau s}$</td></tr>
+            <tr><td>微分要素</td><td>$y=T\dot u$</td><td class="num">$Ts$</td></tr>
+            <tr><td>積分要素</td><td>$T\dot y=u$</td><td class="num">$1/(Ts)$</td></tr>
+            <tr><td>1次遅れ要素</td><td>$T\dot y + y = u$</td><td class="num">$1/(Ts+1)$</td></tr>
+            <tr><td>2次遅れ要素</td><td>$\ddot y + 2\zeta\omega_n\dot y + \omega_n^2 y = \omega_n^2 u$</td><td class="num">$\omega_n^2/(s^2+2\zeta\omega_n s+\omega_n^2)$</td></tr>
+          </tbody>
+        </table>
+        <p>2次遅れ要素では、$\zeta$ を<strong>減衰係数</strong>、$\omega_n$ を<strong>固有角周波数</strong>と呼ぶ。これは航空機の運動方程式から最もよく現れる典型的な要素である。</p>
+
+        <h4>ブロック線図の等価変換 <span class="en">Block Reductions</span></h4>
+        <ul>
+          <li><strong>直列結合：</strong>$G_1(s) \cdot G_2(s)$</li>
+          <li><strong>並列結合：</strong>$G_1(s) + G_2(s)$</li>
+          <li><strong>フィードバック結合：</strong>下式の通り</li>
+        </ul>
+        <div class="callout theorem">
+          <div class="callout-label">Closed-Loop Formula</div>
+          <p>ネガティブフィードバック結合の閉ループ伝達関数は</p>
+          <div class="eq">
+            $$T(s) = \frac{G(s)}{1 + G(s)H(s)}$$
+            <span class="eqlabel">(3.19)</span>
+          </div>
+          <p>ここで $G(s)H(s)$ を<strong>一巡伝達関数</strong>（開ループ伝達関数）と呼び、後に安定性解析の主役となる。</p>
+        </div>
+      </div>
+    </article>
+
+    <!-- ===== Chapter 4: Response ===== -->
+    <article class="chapter classical" id="ch4">
+      <div class="chapter-head">
+        <div class="ch-num"><small>CHAPTER 4</small>4</div>
+        <div class="ch-title">
+          <h3>過渡応答と定常応答</h3>
+          <div class="en">Transient & Steady-State Response</div>
+        </div>
+      </div>
+      <div class="ch-body">
+        <p>
+          システムに入力を与えたとき、出力が変化する様相を<strong>応答</strong>という。応答は<strong>過渡応答</strong>（変化中）と<strong>定常応答</strong>（落ち着いた後）に大別される。
+          基本的な入力としてインパルス・ステップ・ランプの3種類が考えられ、それぞれに対する応答が制御系の特性を物語る。
+        </p>
+
+        <h4>過渡応答の性能評価指標 <span class="en">Performance Indices</span></h4>
+        <ul>
+          <li><strong>むだ時間 $\tau$</strong>、<strong>遅れ時間 $T_d$</strong>、<strong>時定数 $T_e$</strong></li>
+          <li><strong>立ち上がり時間 $T_r$</strong>：応答が10%から90%へ達する時間</li>
+          <li><strong>ピーク到達時間 $T_p$</strong>、<strong>行き過ぎ量（オーバーシュート）$p_d$</strong></li>
+          <li><strong>整定時間 $T_s$</strong>：応答が定常値の±2%（または±5%）に収まる時間</li>
+        </ul>
+
+        <h4>2次遅れ系の応答と減衰係数 <span class="en">2nd-Order Response</span></h4>
+        <p>2次遅れ要素の極の位置は減衰係数 $\zeta$ で決まる：</p>
+        <div class="eq">
+          $$s = -\zeta\omega_n \pm \omega_n\sqrt{\zeta^2 - 1}$$
+          <span class="eqlabel">(4.22)</span>
+        </div>
+        <table>
+          <thead><tr><th class="num">減衰係数</th><th>応答の特徴</th><th>極の位置</th></tr></thead>
+          <tbody>
+            <tr><td class="num">$\zeta > 1$</td><td>過減衰（過制動）</td><td>負の実数2つ</td></tr>
+            <tr><td class="num">$\zeta = 1$</td><td>臨界減衰</td><td>負の実数（重根）</td></tr>
+            <tr><td class="num">$0 < \zeta < 1$</td><td>減衰振動（不足制動）</td><td>共役複素数（左半面）</td></tr>
+            <tr><td class="num">$\zeta = 0$</td><td>不減衰振動（単振動）</td><td>純虚数</td></tr>
+            <tr><td class="num">$\zeta < 0$</td><td>発散（不安定）</td><td>右半面に極</td></tr>
+          </tbody>
+        </table>
+
+        <div class="diagram">
+          <svg viewBox="0 0 720 320" xmlns="http://www.w3.org/2000/svg">
+            <!-- Axes -->
+            <line x1="60" y1="280" x2="680" y2="280" stroke="#14243d" stroke-width="1.2"/>
+            <line x1="60" y1="20" x2="60" y2="290" stroke="#14243d" stroke-width="1.2"/>
+            <!-- Steady-state y=1 reference line -->
+            <line x1="60" y1="115.8" x2="680" y2="115.8" stroke="#888" stroke-dasharray="3,3" stroke-width="0.6"/>
+            <text x="55" y="119" text-anchor="end" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#666">1</text>
+            <text x="55" y="284" text-anchor="end" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#666">0</text>
+            <!-- Time tick marks (units of ω_n·t) -->
+            <g font-family="Cormorant Garamond" font-style="italic" font-size="10" fill="#666">
+              <line x1="184" y1="280" x2="184" y2="284" stroke="#666" stroke-width="0.8"/>
+              <text x="184" y="296" text-anchor="middle">2</text>
+              <line x1="308" y1="280" x2="308" y2="284" stroke="#666" stroke-width="0.8"/>
+              <text x="308" y="296" text-anchor="middle">4</text>
+              <line x1="432" y1="280" x2="432" y2="284" stroke="#666" stroke-width="0.8"/>
+              <text x="432" y="296" text-anchor="middle">6</text>
+              <line x1="556" y1="280" x2="556" y2="284" stroke="#666" stroke-width="0.8"/>
+              <text x="556" y="296" text-anchor="middle">8</text>
+              <line x1="680" y1="280" x2="680" y2="284" stroke="#666" stroke-width="0.8"/>
+              <text x="680" y="296" text-anchor="middle">10</text>
+            </g>
+            <!-- Curves: from analytical step response y(t) = 1 - e^(-ζωₙt)(cos ω_d t + ζ/√(1-ζ²) sin ω_d t) -->
+            <!-- ζ = 2.0 (overdamped) -->
+            <path d="M 60 252.6 L 67.8 250.7 L 75.5 246.5 L 83.2 241.3 L 91 235.7 L 98.8 230.1 L 106.5 224.7 L 114.2 219.4 L 122 214.4 L 129.8 209.6 L 137.5 205 L 145.2 200.6 L 153 196.5 L 160.8 192.5 L 168.5 188.8 L 176.2 185.2 L 184 181.8 L 191.8 178.5 L 199.5 175.5 L 207.2 172.5 L 215 169.8 L 222.8 167.1 L 230.5 164.6 L 238.2 162.2 L 246 159.9 L 253.8 157.8 L 261.5 155.7 L 269.2 153.8 L 277 151.9 L 284.8 150.1 L 292.5 148.4 L 300.2 146.8 L 308 145.3 L 315.8 143.9 L 323.5 142.5 L 331.2 141.2 L 339 139.9 L 346.8 138.8 L 354.5 137.6 L 362.2 136.6 L 370 135.6 L 377.8 134.6 L 385.5 133.7 L 393.2 132.8 L 401 132 L 408.8 131.2 L 416.5 130.4 L 424.2 129.7 L 432 129 L 439.8 128.4 L 447.5 127.7 L 455.2 127.2 L 463 126.6 L 470.8 126.1 L 478.5 125.6 L 486.2 125.1 L 494 124.6 L 501.8 124.2 L 509.5 123.8 L 517.2 123.4 L 525 123 L 532.8 122.7 L 540.5 122.3 L 548.2 122 L 556 121.7 L 563.8 121.4 L 571.5 121.1 L 579.2 120.9 L 587 120.6 L 594.8 120.4 L 602.5 120.2 L 610.2 120 L 618 119.7 L 625.8 119.6 L 633.5 119.4 L 641.2 119.2 L 649 119 L 656.8 118.9 L 664.5 118.7 L 672.2 118.6 L 680 118.4" fill="none" stroke="#1f3a5f" stroke-width="2"/>
+            <text x="685" y="120" font-family="Cormorant Garamond" font-style="italic" font-size="12" fill="#1f3a5f">ζ = 2.0</text>
+            <!-- ζ = 1.0 (critical) -->
+            <path d="M 60 252.6 L 67.8 250.5 L 75.5 245.1 L 83.2 237.6 L 91 228.9 L 98.8 219.6 L 106.5 210.2 L 114.2 201 L 122 192.1 L 129.8 183.8 L 137.5 176.1 L 145.2 169.1 L 153 162.7 L 160.8 156.9 L 168.5 151.7 L 176.2 147.1 L 184 143 L 191.8 139.4 L 199.5 136.3 L 207.2 133.5 L 215 131.1 L 222.8 129 L 230.5 127.1 L 238.2 125.5 L 246 124.2 L 253.8 123 L 261.5 121.9 L 269.2 121 L 277 120.3 L 284.8 119.6 L 292.5 119.1 L 300.2 118.6 L 308 118.2 L 315.8 117.8 L 323.5 117.5 L 331.2 117.3 L 339 117 L 346.8 116.8 L 354.5 116.7 L 362.2 116.5 L 370 116.4 L 377.8 116.3 L 385.5 116.3 L 680 115.8" fill="none" stroke="#336b6b" stroke-width="2"/>
+            <text x="395" y="116" font-family="Cormorant Garamond" font-style="italic" font-size="12" fill="#336b6b">ζ = 1.0</text>
+            <!-- ζ = 0.7 (typical) -->
+            <path d="M 60 252.6 L 67.8 250.4 L 75.5 244.6 L 83.2 236.1 L 91 225.9 L 98.8 214.6 L 106.5 202.9 L 114.2 191.2 L 122 179.9 L 129.8 169.2 L 137.5 159.4 L 145.2 150.5 L 153 142.5 L 160.8 135.6 L 168.5 129.6 L 176.2 124.7 L 184 120.5 L 191.8 117.2 L 199.5 114.6 L 207.2 112.7 L 215 111.3 L 222.8 110.3 L 230.5 109.8 L 238.2 109.5 L 246 109.5 L 253.8 109.7 L 261.5 110.1 L 269.2 110.5 L 277 111 L 284.8 111.5 L 292.5 112.1 L 300.2 112.6 L 308 113.1 L 315.8 113.6 L 323.5 114 L 331.2 114.4 L 339 114.7 L 346.8 115 L 354.5 115.3 L 362.2 115.5 L 680 115.8" fill="none" stroke="#b08d3c" stroke-width="2"/>
+            <text x="225" y="105" font-family="Cormorant Garamond" font-style="italic" font-size="12" fill="#b08d3c">ζ = 0.7</text>
+            <!-- ζ = 0.3 (lightly damped) -->
+            <path d="M 60 252.6 L 67.8 250.3 L 75.5 243.8 L 83.2 233.7 L 91 220.8 L 98.8 205.8 L 106.5 189.4 L 114.2 172.3 L 122 155.1 L 129.8 138.5 L 137.5 122.9 L 145.2 108.7 L 153 96.2 L 160.8 85.8 L 168.5 77.4 L 176.2 71.2 L 184 67.1 L 191.8 65.1 L 199.5 65 L 207.2 66.6 L 215 69.6 L 222.8 73.9 L 230.5 79 L 238.2 84.9 L 246 91.1 L 253.8 97.6 L 261.5 103.9 L 269.2 109.9 L 277 115.5 L 284.8 120.5 L 292.5 124.9 L 300.2 128.4 L 308 131.2 L 315.8 133.1 L 323.5 134.3 L 331.2 134.8 L 339 134.5 L 346.8 133.7 L 354.5 132.3 L 362.2 130.6 L 370 128.5 L 377.8 126.3 L 385.5 123.9 L 393.2 121.5 L 401 119.2 L 408.8 117 L 416.5 115 L 424.2 113.3 L 432 111.8 L 439.8 110.6 L 447.5 109.7 L 455.2 109.1 L 463 108.8 L 470.8 108.7 L 478.5 108.9 L 486.2 109.3 L 494 109.9 L 501.8 110.6 L 509.5 111.4 L 517.2 112.3 L 525 113.1 L 532.8 114 L 540.5 114.9 L 548.2 115.7 L 556 116.4 L 563.8 117 L 571.5 117.5 L 579.2 117.9 L 587 118.2 L 594.8 118.3 L 602.5 118.4 L 610.2 118.4 L 618 118.3 L 625.8 118.1 L 633.5 117.9 L 641.2 117.6 L 649 117.3 L 656.8 117 L 664.5 116.6 L 672.2 116.3 L 680 116" fill="none" stroke="#c1462b" stroke-width="2"/>
+            <text x="200" y="60" font-family="Cormorant Garamond" font-style="italic" font-size="12" fill="#c1462b">ζ = 0.3</text>
+            <!-- Axis labels -->
+            <text x="370" y="312" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="13" fill="#14243d">時間 ω<tspan font-size="9" baseline-shift="-3">n</tspan> t</text>
+            <text x="20" y="155" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="13" fill="#14243d" transform="rotate(-90, 20, 155)">出力 y(t)</text>
+          </svg>
+          <div class="diagram-caption"><span class="figno">FIG. 4–1</span>2次遅れ系のステップ応答 ── 減衰係数 ζ による応答形状の変化</div>
+        </div>
+
+        <div class="callout theorem">
+          <div class="callout-label">Stability Theorem</div>
+          <p><strong>定理：</strong>ある伝達関数で表されるシステムが安定であるための必要十分条件は、伝達関数のすべての極の実部が負である（複素平面の開左半面に存在する）ことである。極の実部が0であれば<strong>安定限界</strong>となる。</p>
+        </div>
+
+        <h4>零点が応答に及ぼす影響 <span class="en">Effect of Zeros</span></h4>
+        <ul>
+          <li><strong>逆応答（アンダーシュート）</strong>：ステップ応答が当初は反対方向へ動く現象。<strong>不安定な零点</strong>（実部が正の零点）が奇数個存在する場合に現れる。</li>
+          <li><strong>最小位相系</strong>：すべての零点が安定な系。位相の遅れが最小となる。</li>
+          <li><strong>ダイポール</strong>：極と零点が複素平面上で接近している場合、過渡応答にほとんど影響しない。</li>
+        </ul>
+      </div>
+    </article>
+
+    <!-- ===== Chapter 5: Frequency Response ===== -->
+    <article class="chapter classical" id="ch5">
+      <div class="chapter-head">
+        <div class="ch-num"><small>CHAPTER 5</small>5</div>
+        <div class="ch-title">
+          <h3>周波数応答</h3>
+          <div class="en">Frequency Response · Bode & Nyquist</div>
+        </div>
+      </div>
+      <div class="ch-body">
+        <p>
+          安定なシステムに振幅1、角周波数 $\omega$ の正弦波 $\sin\omega t$ を入力すると、定常状態で出力は同じ周波数の正弦波となるが、その<strong>振幅（ゲイン）</strong>と<strong>位相</strong>は入力と異なる。これらが周波数によってどう変化するかが周波数応答である。
+        </p>
+
+        <div class="eq">
+          $$y(t) = |G(j\omega)|\, \sin\!\big(\omega t + \angle G(j\omega)\big)$$
+          <span class="eqlabel">(5.1)</span>
+        </div>
+        <p>
+          すなわち、伝達関数 $G(s)$ の $s$ を $j\omega$ で置き換えた $G(j\omega)$ を<strong>周波数伝達関数</strong>という。
+        </p>
+
+        <h4>周波数応答の表現法 <span class="en">Representations</span></h4>
+        <div class="two-col">
+          <div class="col-card classical">
+            <h5>ボード線図 / Bode Plot</h5>
+            <p>角周波数 $\omega$ に対し、ゲイン $20\log_{10}|G(j\omega)|$ [dB] と位相 $\angle G(j\omega)$ [deg] を別々にプロットしたもの。直列結合の積が和で表せるため、設計上極めて有用。</p>
+          </div>
+          <div class="col-card classical">
+            <h5>ベクトル軌跡 / Nyquist Plot</h5>
+            <p>$\omega = 0 \to \infty$ としたときのベクトル $G(j\omega)$ を複素平面に描いたもの。ナイキストの安定判別法に直結する。</p>
+          </div>
+        </div>
+
+        <h4>1次遅れ要素の周波数特性 <span class="en">1st-Order Lag</span></h4>
+        <p>$G(s) = 1/(Ts+1)$ について：</p>
+        <ul>
+          <li>低周波（$\omega \ll 1/T$）では <strong>ゲイン ≈ 0 dB</strong>、位相 ≈ 0°</li>
+          <li>高周波（$\omega \gg 1/T$）では <strong>−20 dB/decade</strong> で減衰、位相 → −90°</li>
+          <li>$\omega = 1/T$ が<strong>カットオフ周波数</strong>（−3 dB点）</li>
+        </ul>
+        <p>これはまさに<strong>ローパスフィルタ</strong>の特性であり、高周波ノイズの除去に利用される。</p>
+
+        <div class="diagram">
+          <svg viewBox="0 0 720 380" xmlns="http://www.w3.org/2000/svg">
+            <!-- ── Magnitude plot (top) ── -->
+            <g>
+              <!-- axes -->
+              <line x1="60" y1="160" x2="680" y2="160" stroke="#14243d" stroke-width="1.2"/>
+              <line x1="60" y1="20" x2="60" y2="170" stroke="#14243d" stroke-width="1.2"/>
+              <text x="370" y="13" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="12" fill="#14243d" font-weight="600">Gain (dB)</text>
+              <!-- horizontal grid: 0, -20, -40 dB -->
+              <line x1="60" y1="42" x2="680" y2="42" stroke="#bbb" stroke-dasharray="2,3" stroke-width="0.5"/>
+              <text x="55" y="46" text-anchor="end" font-family="Cormorant Garamond" font-style="italic" font-size="10" fill="#666">0</text>
+              <line x1="60" y1="90" x2="680" y2="90" stroke="#bbb" stroke-dasharray="2,3" stroke-width="0.5"/>
+              <text x="55" y="94" text-anchor="end" font-family="Cormorant Garamond" font-style="italic" font-size="10" fill="#666">−20</text>
+              <line x1="60" y1="138" x2="680" y2="138" stroke="#bbb" stroke-dasharray="2,3" stroke-width="0.5"/>
+              <text x="55" y="142" text-anchor="end" font-family="Cormorant Garamond" font-style="italic" font-size="10" fill="#666">−40</text>
+              <!-- decade marks -->
+              <g font-family="Cormorant Garamond" font-style="italic" font-size="10" fill="#666">
+                <line x1="60" y1="160" x2="60" y2="164" stroke="#666" stroke-width="0.7"/>
+                <text x="60" y="176" text-anchor="middle">0.01</text>
+                <line x1="215" y1="160" x2="215" y2="164" stroke="#666" stroke-width="0.7"/>
+                <text x="215" y="176" text-anchor="middle">0.1</text>
+                <line x1="370" y1="160" x2="370" y2="164" stroke="#666" stroke-width="0.7"/>
+                <text x="370" y="176" text-anchor="middle">1</text>
+                <line x1="525" y1="160" x2="525" y2="164" stroke="#666" stroke-width="0.7"/>
+                <text x="525" y="176" text-anchor="middle">10</text>
+                <line x1="680" y1="160" x2="680" y2="164" stroke="#666" stroke-width="0.7"/>
+                <text x="680" y="176" text-anchor="middle">100</text>
+              </g>
+              <!-- magnitude curve (computed analytically for 1/(jω+1)) -->
+              <path d="M 60 42 L 67.8 42 L 75.5 42 L 83.2 42 L 91 42 L 98.8 42 L 106.5 42 L 114.3 42 L 122 42 L 129.8 42 L 137.5 42 L 145.2 42 L 153 42 L 160.8 42 L 168.5 42 L 176.2 42 L 184 42 L 191.8 42.1 L 199.5 42.1 L 207.2 42.1 L 215 42.1 L 222.8 42.1 L 230.5 42.2 L 238.2 42.2 L 246 42.3 L 253.8 42.3 L 261.5 42.4 L 269.2 42.5 L 277 42.6 L 284.8 42.8 L 292.5 43 L 300.2 43.2 L 308 43.5 L 315.8 43.9 L 323.5 44.3 L 331.2 44.9 L 339 45.5 L 346.8 46.2 L 354.5 47.1 L 362.2 48.1 L 370 49.2 L 377.8 50.5 L 385.5 51.9 L 393.2 53.4 L 401 55.1 L 408.8 56.9 L 416.5 58.7 L 424.2 60.7 L 432 62.7 L 439.8 64.8 L 447.5 67 L 455.2 69.2 L 463 71.4 L 470.8 73.7 L 478.5 76 L 486.2 78.3 L 494 80.7 L 501.8 83 L 509.5 85.4 L 517.2 87.7 L 525 90.1 L 532.8 92.5 L 540.5 94.9 L 548.2 97.3 L 556 99.6 L 563.8 102 L 571.5 104.4 L 579.2 106.8 L 587 109.2 L 594.8 111.6 L 602.5 114 L 610.2 116.4 L 618 118.8 L 625.8 121.2 L 633.5 123.6 L 641.2 126 L 649 128.4 L 656.8 130.8 L 664.5 133.2 L 672.2 135.6 L 680 138" fill="none" stroke="#1f3a5f" stroke-width="2"/>
+              <!-- asymptotic lines -->
+              <line x1="60" y1="42" x2="370" y2="42" stroke="#c1462b" stroke-width="1" stroke-dasharray="4,3" opacity="0.7"/>
+              <line x1="370" y1="42" x2="680" y2="138" stroke="#c1462b" stroke-width="1" stroke-dasharray="4,3" opacity="0.7"/>
+              <text x="555" y="100" font-family="Cormorant Garamond" font-style="italic" font-size="10" fill="#c1462b">−20 dB/dec</text>
+              <!-- corner frequency marker -->
+              <circle cx="370" cy="50" r="3" fill="#b08d3c"/>
+              <text x="378" y="56" font-family="Cormorant Garamond" font-style="italic" font-size="10" fill="#b08d3c">折点周波数 ω = 1/T (−3 dB)</text>
+            </g>
+            <!-- ── Phase plot (bottom) ── -->
+            <g>
+              <line x1="60" y1="320" x2="680" y2="320" stroke="#14243d" stroke-width="1.2"/>
+              <line x1="60" y1="200" x2="60" y2="330" stroke="#14243d" stroke-width="1.2"/>
+              <text x="370" y="195" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="12" fill="#14243d" font-weight="600">Phase (deg)</text>
+              <!-- gridlines: 0, -45, -90 -->
+              <line x1="60" y1="211" x2="680" y2="211" stroke="#bbb" stroke-dasharray="2,3" stroke-width="0.5"/>
+              <text x="55" y="215" text-anchor="end" font-family="Cormorant Garamond" font-style="italic" font-size="10" fill="#666">0</text>
+              <line x1="60" y1="260" x2="680" y2="260" stroke="#bbb" stroke-dasharray="2,3" stroke-width="0.5"/>
+              <text x="55" y="264" text-anchor="end" font-family="Cormorant Garamond" font-style="italic" font-size="10" fill="#666">−45</text>
+              <line x1="60" y1="309" x2="680" y2="309" stroke="#bbb" stroke-dasharray="2,3" stroke-width="0.5"/>
+              <text x="55" y="313" text-anchor="end" font-family="Cormorant Garamond" font-style="italic" font-size="10" fill="#666">−90</text>
+              <!-- decade marks -->
+              <g font-family="Cormorant Garamond" font-style="italic" font-size="10" fill="#666">
+                <line x1="60" y1="320" x2="60" y2="324" stroke="#666" stroke-width="0.7"/>
+                <line x1="215" y1="320" x2="215" y2="324" stroke="#666" stroke-width="0.7"/>
+                <line x1="370" y1="320" x2="370" y2="324" stroke="#666" stroke-width="0.7"/>
+                <line x1="525" y1="320" x2="525" y2="324" stroke="#666" stroke-width="0.7"/>
+                <line x1="680" y1="320" x2="680" y2="324" stroke="#666" stroke-width="0.7"/>
+                <text x="370" y="345" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="13" fill="#14243d">角周波数 ω [rad/s]</text>
+              </g>
+              <!-- phase curve -->
+              <path d="M 60 210.6 L 67.8 210.6 L 75.5 210.7 L 83.2 210.8 L 91 210.9 L 98.8 211 L 106.5 211.1 L 114.3 211.3 L 122 211.4 L 129.8 211.6 L 137.5 211.8 L 145.2 212 L 153 212.3 L 160.8 212.6 L 168.5 212.9 L 176.2 213.2 L 184 213.6 L 191.8 214 L 199.5 214.5 L 207.2 215.1 L 215 215.7 L 222.8 216.4 L 230.5 217.2 L 238.2 218 L 246 219 L 253.8 220.1 L 261.5 221.3 L 269.2 222.6 L 277 224.1 L 284.8 225.7 L 292.5 227.5 L 300.2 229.5 L 308 231.7 L 315.8 234.1 L 323.5 236.6 L 331.2 239.4 L 339 242.3 L 346.8 245.3 L 354.5 248.5 L 362.2 251.7 L 370 255 L 377.8 258.3 L 385.5 261.5 L 393.2 264.7 L 401 267.7 L 408.8 270.6 L 416.5 273.4 L 424.2 275.9 L 432 278.3 L 439.8 280.5 L 447.5 282.5 L 455.2 284.3 L 463 285.9 L 470.8 287.4 L 478.5 288.7 L 486.2 289.9 L 494 291 L 501.8 292 L 509.5 292.8 L 517.2 293.6 L 525 294.3 L 532.8 294.9 L 540.5 295.5 L 548.2 296 L 556 296.4 L 563.8 296.8 L 571.5 297.1 L 579.2 297.4 L 587 297.7 L 594.8 298 L 602.5 298.2 L 610.2 298.4 L 618 298.6 L 625.8 298.7 L 633.5 298.9 L 641.2 299 L 649 299.1 L 656.8 299.2 L 664.5 299.3 L 672.2 299.4 L 680 299.4" fill="none" stroke="#336b6b" stroke-width="2"/>
+              <!-- corner frequency marker -->
+              <circle cx="370" cy="260" r="3" fill="#b08d3c"/>
+              <text x="378" y="252" font-family="Cormorant Garamond" font-style="italic" font-size="10" fill="#b08d3c">ω=1/T で −45°</text>
+            </g>
+          </svg>
+          <div class="diagram-caption"><span class="figno">FIG. 5–1</span>1次遅れ要素 $G(s)=1/(Ts+1)$（$T=1$）のボード線図 ── 折点周波数で −3 dB / −45°、高周波で −20 dB/decade の傾き</div>
+        </div>
+
+        <h4>周波数応答の合成則 <span class="en">Composition Rules</span></h4>
+        <ul>
+          <li>積：$G_1G_2$ → ゲインは和、位相は和（dBスケールの利点）</li>
+          <li>商：$G_1/G_2$ → ゲインは差、位相は差</li>
+        </ul>
+      </div>
+    </article>
+
+    <!-- ===== Chapter 6: Controller ===== -->
+    <article class="chapter classical" id="ch6">
+      <div class="chapter-head">
+        <div class="ch-num"><small>CHAPTER 6</small>6</div>
+        <div class="ch-title">
+          <h3>制御方式の比較</h3>
+          <div class="en">Control Systems · Feedforward vs. Feedback</div>
+        </div>
+      </div>
+      <div class="ch-body">
+        <p>
+          システムを制御する代表的な方式として、<strong>フィードフォワード制御</strong>と<strong>フィードバック制御</strong>がある。それぞれの特徴を、制御に求められる4つの観点から整理する。
+        </p>
+
+        <h4>4つの制御目的に対する特性比較 <span class="en">Four Performance Criteria</span></h4>
+        <table>
+          <thead><tr><th>制御目的</th><th>フィードフォワード</th><th>フィードバック</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><strong>安定化</strong></td>
+              <td>制御対象が不安定なら不可能</td>
+              <td>不安定システムも安定化可能</td>
+            </tr>
+            <tr>
+              <td><strong>目標値追従</strong></td>
+              <td>$C(s) = P^{-1}(s)$ で完璧追従（理論上）。ただしインプロパーになりやすい</td>
+              <td>定常偏差が残る可能性</td>
+            </tr>
+            <tr>
+              <td><strong>外乱抑制</strong></td>
+              <td>外乱はそのまま出力へ</td>
+              <td>外乱の影響を抑制</td>
+            </tr>
+            <tr>
+              <td><strong>ロバスト性</strong></td>
+              <td>システム変動がそのまま出力へ</td>
+              <td>システム変動を吸収</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <p>
+          フィードバック制御では、単一フィードバック系（$H(s)=1$）にステップ入力したとき、定常値は
+        </p>
+        <div class="eq">
+          $$y(\infty) = \frac{P(0)C(0)}{1+P(0)C(0)}$$
+          <span class="eqlabel">(6.3)</span>
+        </div>
+        <p>となり、一般には1にならない。これが<strong>定常偏差</strong>の問題であり、後の章で積分要素により解消される。</p>
+      </div>
+    </article>
+
+    <!-- ===== Chapter 7: Stability ===== -->
+    <article class="chapter classical" id="ch7">
+      <div class="chapter-head">
+        <div class="ch-num"><small>CHAPTER 7</small>7</div>
+        <div class="ch-title">
+          <h3>制御系の安定性</h3>
+          <div class="en">Stability · Routh, Root-Locus & Nyquist</div>
+        </div>
+      </div>
+      <div class="ch-body">
+        <p>
+          システムが安定である必要十分条件は「すべての極の実部が負」であった。しかし高次系で極を直接求めるのは煩雑である。極を解かずに安定性を判定する方法が必要であり、本章で3つの代表的手法を学ぶ。
+        </p>
+
+        <div class="diagram">
+          <svg viewBox="0 0 720 320" xmlns="http://www.w3.org/2000/svg">
+            <!-- Stable region (left half) -->
+            <rect x="60" y="40" width="310" height="240" fill="rgba(51, 107, 107, 0.08)"/>
+            <!-- Unstable region (right half) -->
+            <rect x="370" y="40" width="290" height="240" fill="rgba(193, 70, 43, 0.08)"/>
+            <!-- Region labels -->
+            <text x="215" y="62" text-anchor="middle" font-family="Noto Serif JP" font-size="13" font-weight="600" fill="#336b6b">安定領域 (LHP)</text>
+            <text x="215" y="80" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#336b6b">Re(s) &lt; 0</text>
+            <text x="515" y="62" text-anchor="middle" font-family="Noto Serif JP" font-size="13" font-weight="600" fill="#c1462b">不安定領域 (RHP)</text>
+            <text x="515" y="80" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#c1462b">Re(s) &gt; 0</text>
+            <!-- Real axis -->
+            <line x1="60" y1="160" x2="660" y2="160" stroke="#14243d" stroke-width="1.5"/>
+            <polygon points="660,160 654,156 654,164" fill="#14243d"/>
+            <text x="668" y="164" font-family="Cormorant Garamond" font-style="italic" font-size="13" fill="#14243d">Re</text>
+            <!-- Imaginary axis (stability boundary) -->
+            <line x1="370" y1="280" x2="370" y2="40" stroke="#14243d" stroke-width="1.5"/>
+            <polygon points="370,40 366,46 374,46" fill="#14243d"/>
+            <text x="378" y="48" font-family="Cormorant Garamond" font-style="italic" font-size="13" fill="#14243d">Im</text>
+            <text x="362" y="172" text-anchor="end" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#666">0</text>
+
+            <!-- Example poles -->
+            <!-- Stable: real negative pair -->
+            <g>
+              <line x1="200" y1="153" x2="214" y2="167" stroke="#336b6b" stroke-width="2.4"/>
+              <line x1="214" y1="153" x2="200" y2="167" stroke="#336b6b" stroke-width="2.4"/>
+              <line x1="270" y1="153" x2="284" y2="167" stroke="#336b6b" stroke-width="2.4"/>
+              <line x1="284" y1="153" x2="270" y2="167" stroke="#336b6b" stroke-width="2.4"/>
+              <text x="240" y="195" text-anchor="middle" font-family="Noto Serif JP" font-size="10" fill="#14243d">過減衰 (実数極×2)</text>
+              <text x="240" y="208" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="10" fill="#666">e.g. ζ &gt; 1</text>
+            </g>
+
+            <!-- Stable: complex conjugate pair (left half) -->
+            <g>
+              <line x1="115" y1="103" x2="129" y2="117" stroke="#336b6b" stroke-width="2.4"/>
+              <line x1="129" y1="103" x2="115" y2="117" stroke="#336b6b" stroke-width="2.4"/>
+              <line x1="115" y1="203" x2="129" y2="217" stroke="#336b6b" stroke-width="2.4"/>
+              <line x1="129" y1="203" x2="115" y2="217" stroke="#336b6b" stroke-width="2.4"/>
+              <line x1="122" y1="160" x2="122" y2="110" stroke="#336b6b" stroke-width="0.6" stroke-dasharray="2,3"/>
+              <line x1="122" y1="160" x2="122" y2="210" stroke="#336b6b" stroke-width="0.6" stroke-dasharray="2,3"/>
+              <text x="122" y="245" text-anchor="middle" font-family="Noto Serif JP" font-size="10" fill="#14243d">減衰振動</text>
+              <text x="122" y="258" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="10" fill="#666">0 &lt; ζ &lt; 1</text>
+            </g>
+
+            <!-- Boundary: pure imaginary -->
+            <g>
+              <line x1="363" y1="103" x2="377" y2="117" stroke="#b08d3c" stroke-width="2.4"/>
+              <line x1="377" y1="103" x2="363" y2="117" stroke="#b08d3c" stroke-width="2.4"/>
+              <line x1="363" y1="203" x2="377" y2="217" stroke="#b08d3c" stroke-width="2.4"/>
+              <line x1="377" y1="203" x2="363" y2="217" stroke="#b08d3c" stroke-width="2.4"/>
+              <text x="370" y="270" text-anchor="middle" font-family="Noto Serif JP" font-size="10" fill="#b08d3c" font-weight="600">安定限界</text>
+              <text x="370" y="283" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="10" fill="#b08d3c">ζ = 0 (純虚数)</text>
+            </g>
+
+            <!-- Unstable: complex conjugate pair (right half) -->
+            <g>
+              <line x1="510" y1="123" x2="524" y2="137" stroke="#c1462b" stroke-width="2.4"/>
+              <line x1="524" y1="123" x2="510" y2="137" stroke="#c1462b" stroke-width="2.4"/>
+              <line x1="510" y1="183" x2="524" y2="197" stroke="#c1462b" stroke-width="2.4"/>
+              <line x1="524" y1="183" x2="510" y2="197" stroke="#c1462b" stroke-width="2.4"/>
+              <text x="517" y="245" text-anchor="middle" font-family="Noto Serif JP" font-size="10" fill="#c1462b">発散振動</text>
+              <text x="517" y="258" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="10" fill="#c1462b">ζ &lt; 0</text>
+            </g>
+
+            <!-- Caption legend -->
+            <text x="370" y="302" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#666">× は伝達関数の極を示す</text>
+          </svg>
+          <div class="diagram-caption"><span class="figno">FIG. 7–1</span>$s$ 平面と極配置 ── 全極が左半面にあれば安定、虚軸上は安定限界、右半面に1つでもあれば不安定</div>
+        </div>
+
+        <h4>① Routh-Hurwitz の安定判別法 <span class="en">Algebraic Test</span></h4>
+        <p>特性方程式 $a_0 s^n + a_1 s^{n-1} + \cdots + a_n = 0$ に対し：</p>
+        <ul>
+          <li><strong>Routh の方法：</strong>係数がすべて同符号で欠けがなく、<strong>Routh表の第1列がすべて同符号</strong>であれば安定。</li>
+          <li><strong>Hurwitz の方法：</strong>すべての<strong>Hurwitz行列式</strong>が正であれば安定。</li>
+        </ul>
+        <p>1875年に懸賞論文として出されたMaxwellの未解決問題を、同級生のE. J. Routhが1877年に解決した歴史的成果である。</p>
+
+        <h4>② 根軌跡法 <span class="en">Root Locus</span></h4>
+        <p>
+          フィードバック制御系のゲイン $K$ をパラメータとし、$K=0$ から $\infty$ まで変化させたときの閉ループ極の軌跡を描く方法。根軌跡が複素平面の<strong>左半面</strong>にあるような $K$ の範囲で系は安定となる。
+        </p>
+        <ul>
+          <li>始点（$K=0$）は開ループ極、終点（$K=\infty$）は開ループ零点と無限遠点</li>
+          <li>軌跡は実軸に対し対称</li>
+          <li>無限遠への漸近線が実軸となす角は $(2N+1)\pi/(n-m)$</li>
+        </ul>
+
+        <h4>③ ナイキストの安定判別法 <span class="en">Nyquist Criterion</span></h4>
+        <p>
+          一巡伝達関数 $L(s)$ のベクトル軌跡 $L(j\omega)$（ナイキスト線図）を見て安定性を判定する。<strong>一巡伝達関数が安定の場合</strong>：$\omega$ を $0 \to +\infty$ と動かすとき、点 $-1+j0$ を<strong>左に見て進む</strong>ならフィードバック系は安定。
+        </p>
+
+        <div class="callout theorem">
+          <div class="callout-label">Stability Margins</div>
+          <p>安定であっても、どの程度の余裕があるかを示すのが<strong>安定余裕</strong>である：</p>
+          <ul>
+            <li><strong>ゲイン余裕</strong> $G_M = -20\log|L(j\omega_{pc})|$ [dB]
+              ── 位相が $-180°$ となる周波数 $\omega_{pc}$ におけるゲインの余裕</li>
+            <li><strong>位相余裕</strong> $P_M = \angle L(j\omega_{gc}) + 180°$ [deg]
+              ── ゲインが0 dBとなる周波数 $\omega_{gc}$ における位相の余裕</li>
+          </ul>
+          <p>実用上、ゲイン余裕は10～20 dB、位相余裕は40～60°程度が目安とされる。</p>
+        </div>
+      </div>
+    </article>
+
+    <!-- ===== Chapter 8: Following ===== -->
+    <article class="chapter classical" id="ch8">
+      <div class="chapter-head">
+        <div class="ch-num"><small>CHAPTER 8</small>8</div>
+        <div class="ch-title">
+          <h3>追従性と内部モデル原理</h3>
+          <div class="en">Following Performance · Internal Model Principle</div>
+        </div>
+      </div>
+      <div class="ch-body">
+        <p>
+          フィードバック制御は安定化や外乱抑制で優れているが、目標値との間に<strong>定常偏差</strong>が残る可能性がある。これを取り除く鍵は<strong>積分要素</strong>にある。
+        </p>
+
+        <h4>定常偏差と制御系の「形」 <span class="en">System Type</span></h4>
+        <p>一巡伝達関数 $G(s)H(s)$ が含む積分要素 $1/s$ の数を<strong>制御系の形</strong>という。形と定常偏差の関係は：</p>
+        <table>
+          <thead><tr><th class="num">制御系の形</th><th>ステップ入力 $1/s$</th><th>ランプ入力 $1/s^2$</th><th>放物入力 $1/s^3$</th></tr></thead>
+          <tbody>
+            <tr><td class="num">0形</td><td class="num">$1/(1+K_p)$</td><td class="num">∞</td><td class="num">∞</td></tr>
+            <tr><td class="num">1形</td><td class="num">0</td><td class="num">$1/K_p$</td><td class="num">∞</td></tr>
+            <tr><td class="num">2形</td><td class="num">0</td><td class="num">0</td><td class="num">$1/K_p$</td></tr>
+            <tr><td class="num">3形</td><td class="num">0</td><td class="num">0</td><td class="num">0</td></tr>
+          </tbody>
+        </table>
+
+        <div class="callout theorem">
+          <div class="callout-label">Internal Model Principle</div>
+          <p><strong>内部モデル原理：</strong>目標値の特性と同じ特性を持つモデルを制御器に内蔵すれば、定常偏差をゼロにできる。たとえばステップ目標値（$1/s$）に対しては積分器を1つ、ランプ目標値（$1/s^2$）に対しては積分器を2つ含めればよい。</p>
+          <p>ただし積分要素を増やしすぎると速応性が悪化するため、目標値の特性に合わせて<strong>最小限</strong>の積分要素を加えるのが設計の要諦である。</p>
+        </div>
+      </div>
+    </article>
+
+    <!-- ===== Chapter 9: Design ===== -->
+    <article class="chapter classical" id="ch9">
+      <div class="chapter-head">
+        <div class="ch-num"><small>CHAPTER 9</small>9</div>
+        <div class="ch-title">
+          <h3>PID制御による制御系設計</h3>
+          <div class="en">PID Control · the practitioner's workhorse</div>
+        </div>
+      </div>
+      <div class="ch-body">
+        <p>
+          フィードバック制御系の制御器に最も広く用いられているのが<strong>PID制御</strong>である。Proportional（比例）、Integral（積分）、Derivative（微分）の3つの要素を組み合わせ、それぞれの長所を活かす。
+        </p>
+
+        <div class="eq">
+          $$C(s) = K_P + \frac{K_I}{s} + K_D s$$
+          <span class="eqlabel">(9.1)</span>
+        </div>
+
+        <h4>各要素の役割と短所 <span class="en">Roles & Trade-offs</span></h4>
+        <div class="two-col">
+          <div class="col-card classical">
+            <h5>P · 比例</h5>
+            <p>偏差に比例した操作量。ゲイン $K_P$ を大きくすると定常偏差は減るが、不足減衰になり<strong>不安定化</strong>することも。</p>
+          </div>
+          <div class="col-card classical">
+            <h5>I · 積分</h5>
+            <p><strong>定常偏差をゼロ</strong>にできる。ただし $K_I$ 過大ではオーバーシュートやハンチング（振動）が起きる。</p>
+          </div>
+          <div class="col-card classical">
+            <h5>D · 微分</h5>
+            <p>偏差の変化率に応答し、<strong>オーバーシュート抑制</strong>と減衰特性改善に寄与。$K_D$ 過大では高周波ノイズを増幅。</p>
+          </div>
+          <div class="col-card classical">
+            <h5>PID 統合</h5>
+            <p>三者を組み合わせることで<strong>定常特性と減衰特性の両方</strong>を改善できる。航空機の姿勢制御、エンジン制御など多くの分野で用いられる。</p>
+          </div>
+        </div>
+
+        <h4>Ziegler-Nicholsの限界感度法 <span class="en">Tuning Heuristic</span></h4>
+        <p>PIDのゲイン調整は試行錯誤を要するが、目安として：</p>
+        <ol>
+          <li>まずP制御のみで $K_P$ を徐々に大きくし、出力が持続振動する<strong>限界ゲイン $K_U$</strong> を求める</li>
+          <li>そのときの<strong>振動周期 $T_U$</strong> を測定する</li>
+          <li>表に従ってゲインを設定する：</li>
+        </ol>
+        <table>
+          <thead><tr><th>制御方式</th><th class="num">$K_P$</th><th class="num">$K_I$</th><th class="num">$K_D$</th></tr></thead>
+          <tbody>
+            <tr><td>P</td><td class="num">$0.5\,K_U$</td><td class="num">―</td><td class="num">―</td></tr>
+            <tr><td>PI</td><td class="num">$0.45\,K_U$</td><td class="num">$1.2\,K_P/T_U$</td><td class="num">―</td></tr>
+            <tr><td>PD</td><td class="num">$0.8\,K_U$</td><td class="num">―</td><td class="num">$K_P T_U/8$</td></tr>
+            <tr><td>PID</td><td class="num">$0.6\,K_U$</td><td class="num">$2\,K_P/T_U$</td><td class="num">$K_P T_U/8$</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </article>
+
+  </div>
+</section>
+
+<!-- ============== PART DIVIDER ============== -->
+<div class="part-divider">
+  <span class="ornament">Volume Two · 1950 → present</span>
+</div>
+
+<!-- ============== PART II: MODERN CONTROL ============== -->
+<section class="part" id="part-modern">
+  <div class="part-header">
+    <div class="part-num">II<span class="pp">Part Two</span></div>
+    <div class="part-title">
+      <h2>現代制御理論</h2>
+      <div class="en">Modern Control Theory · the state-space</div>
+    </div>
+  </div>
+
+  <p class="part-intro">
+    1950年代、デジタル計算機の登場とともに、時間領域で多入力多出力（MIMO）システムを扱える <strong>状態空間モデル</strong> による解析・設計手法が体系化された。
+    航空機のように6自由度を持つ複雑な動的システムを統一的に扱うには現代制御の枠組みが不可欠である。
+    本章では状態方程式から始めて、可制御性・可観測性、状態フィードバックと極配置、オブザーバ、サーボ系、そして<strong>最適レギュレータ</strong>へと至る。
+  </p>
+
+  <div class="chapters">
+
+    <!-- ===== Chapter 10: Introduction (Modern) ===== -->
+    <article class="chapter modern" id="ch10">
+      <div class="chapter-head">
+        <div class="ch-num"><small>CHAPTER 10</small>10</div>
+        <div class="ch-title">
+          <h3>序論 ── 制御理論と航空機の運動</h3>
+          <div class="en">Introduction · From Watt to Aircraft</div>
+        </div>
+      </div>
+      <div class="ch-body">
+        <p>
+          ジェームズ・ワットの蒸気機関と遠心調速器から始まる制御工学の歩みは、Maxwell（1868）による安定性解析、サーボ機構、自動操縦、そしてプロセス制御へと展開し、ノーバート・ウィーナーの<strong>サイバネティクス</strong>（1948）で「動物と機械における制御と通信」の統一的視座を獲得した。
+        </p>
+
+        <h4>航空機自動操縦の歴史 <span class="en">Autopilot History</span></h4>
+        <ul>
+          <li><strong>1903</strong> — ライト兄弟による初飛行。機体は不安定であった</li>
+          <li><strong>1914</strong> — スペリー親子（米国）、ジャイロスコープを用いた自動操縦装置でパリの航空ショーで手放し飛行と翼上歩行を披露</li>
+          <li><strong>第二次大戦</strong> — フォン・ブラウンのV-1, V-2におけるジャイロスコープによる自動制御装置</li>
+          <li><strong>現代</strong> — オートパイロット、FMS（フライト管理システム）、自動着陸（ILS, MLS, GBAS, SBAS）、TCAS（衝突防止）、GPWS（地上接近警報）等</li>
+        </ul>
+
+        <div class="callout">
+          <div class="callout-label">航空機の3層階層</div>
+          <p>有人機の自動化技術は階層構造をなす：</p>
+          <ul>
+            <li><strong>航法（Navigation）</strong> ── 位置・速度の決定（目標軌道・目標速度の生成）</li>
+            <li><strong>誘導（Guidance）</strong> ── 目標姿勢・目標速度の生成</li>
+            <li><strong>制御（Control）</strong> ── 舵角・スロットルの操作（飛行運動の実現）</li>
+          </ul>
+        </div>
+
+        <h4>航空機の運動方程式 <span class="en">Equations of Motion</span></h4>
+        <p>航空機の運動は剛体6自由度の運動方程式で記述される。並進3自由度（前後・左右・上下）と回転3自由度（ロール・ピッチ・ヨー）の合計12状態を持つ非線形微分方程式系：</p>
+        <div class="eq">
+          $$\begin{aligned}
+          m(\dot U + QW - RV) &= -mg\sin\theta + X_a\\
+          m(\dot V + RU - PW) &= mg\cos\theta\sin\phi + Y_a\\
+          m(\dot W + PV - QU) &= mg\cos\theta\cos\phi + Z_a\\
+          I_x \dot P - (I_y - I_z)QR - I_{xz}(\dot R + PQ) &= L_a\\
+          I_y \dot Q - (I_z - I_x)RP - I_{xz}(R^2 - P^2) &= M_a\\
+          I_z \dot R - (I_x - I_y)PQ - I_{xz}(\dot P - QR) &= N_a
+          \end{aligned}$$
+        </div>
+        <p>これらは強い非線形性と多入力多出力（舵角 $\delta_e, \delta_a, \delta_r$、スロットル $\delta_t$ → 6運動成分）の典型例であり、まさに現代制御の主戦場である。</p>
+
+        <h4>制御理論の3世代 <span class="en">Three Eras</span></h4>
+        <div class="two-col">
+          <div class="col-card classical">
+            <h5>Classical · ～1950</h5>
+            <p>伝達関数・周波数応答に基づく解析・設計。主としてSISO。</p>
+          </div>
+          <div class="col-card modern">
+            <h5>Modern · 1950～</h5>
+            <p>デジタル計算機を背景に、状態空間モデルによるMIMO解析・設計。最適制御や非線形制御も。</p>
+          </div>
+        </div>
+        <div class="col-card" style="margin-top: 16px; border-top-color: var(--gold);">
+          <h5 style="color: var(--gold);">Post-Modern · 1980～</h5>
+          <p>ロバスト制御（$H_\infty$最適制御）、適応制御、ファジィ制御、ニューロ制御など、不確かさやモデル化誤差を陽に扱う方向へ。</p>
+        </div>
+      </div>
+    </article>
+
+    <!-- ===== Chapter 11: State Space ===== -->
+    <article class="chapter modern" id="ch11">
+      <div class="chapter-head">
+        <div class="ch-num"><small>CHAPTER 11</small>11</div>
+        <div class="ch-title">
+          <h3>線形システムの状態空間表現</h3>
+          <div class="en">State-Space Representation</div>
+        </div>
+      </div>
+      <div class="ch-body">
+        <p>
+          現代制御の出発点は、システムの内部状態を陽にとらえる<strong>状態空間表現</strong>である。これにより、伝達関数（外部記述）では見えなかったシステムの内部構造を解析できるようになる。
+        </p>
+
+        <h4>状態方程式と出力方程式 <span class="en">State & Output Equations</span></h4>
+        <p>$n$ 個の状態変数からなる<strong>状態ベクトル</strong> $\mathbf{x}(t) \in \mathbb{R}^n$、$m$ 個の入力からなる<strong>入力ベクトル</strong> $\mathbf{u}(t) \in \mathbb{R}^m$、$r$ 個の出力からなる<strong>出力ベクトル</strong> $\mathbf{y}(t) \in \mathbb{R}^r$ を用いて：</p>
+        <div class="eq">
+          $$\begin{aligned}
+          \dot{\mathbf{x}} &= A\mathbf{x} + B\mathbf{u} \\
+          \mathbf{y} &= C\mathbf{x} + D\mathbf{u}
+          \end{aligned}$$
+          <span class="eqlabel">(11.6)</span>
+        </div>
+        <p>ここで $A \in \mathbb{R}^{n\times n}, B \in \mathbb{R}^{n\times m}, C \in \mathbb{R}^{r\times n}, D \in \mathbb{R}^{r\times m}$。これらが定数行列のとき<strong>線形時不変システム</strong>である。</p>
+
+        <div class="diagram">
+          <svg viewBox="0 0 700 220" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="arr2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="#14243d"/>
+              </marker>
+            </defs>
+            <!-- D feedforward -->
+            <rect x="280" y="20" width="50" height="36" class="blk-fill" stroke="#14243d" stroke-width="1.5"/>
+            <text x="305" y="44" text-anchor="middle" class="blk-text">D</text>
+            <line x1="60" y1="38" x2="280" y2="38" class="blk-arrow" marker-end="url(#arr2)"/>
+            <line x1="60" y1="38" x2="60" y2="120" class="blk-arrow"/>
+            <text x="30" y="42" class="blk-text">u(t)</text>
+            <!-- B -->
+            <rect x="100" y="100" width="50" height="40" class="blk-fill" stroke="#14243d" stroke-width="1.5"/>
+            <text x="125" y="125" text-anchor="middle" class="blk-text">B</text>
+            <line x1="60" y1="120" x2="100" y2="120" class="blk-arrow" marker-end="url(#arr2)"/>
+            <!-- summing 1 -->
+            <circle cx="200" cy="120" r="15" class="blk-summing"/>
+            <text x="195" y="116" class="blk-text" font-size="14">+</text>
+            <text x="190" y="138" class="blk-text" font-size="14">+</text>
+            <line x1="150" y1="120" x2="185" y2="120" class="blk-arrow" marker-end="url(#arr2)"/>
+            <!-- integrator -->
+            <rect x="245" y="100" width="60" height="40" class="blk-fill" stroke="#14243d" stroke-width="1.5"/>
+            <text x="275" y="125" text-anchor="middle" class="blk-text">∫</text>
+            <line x1="215" y1="120" x2="245" y2="120" class="blk-arrow" marker-end="url(#arr2)"/>
+            <text x="220" y="112" class="blk-text-mono">ẋ</text>
+            <!-- x state -->
+            <line x1="305" y1="120" x2="430" y2="120" class="blk-arrow"/>
+            <text x="350" y="112" class="blk-text">x(t)</text>
+            <!-- C -->
+            <rect x="430" y="100" width="50" height="40" class="blk-fill" stroke="#14243d" stroke-width="1.5"/>
+            <text x="455" y="125" text-anchor="middle" class="blk-text">C</text>
+            <line x1="430" y1="120" x2="430" y2="120" class="blk-arrow" marker-end="url(#arr2)"/>
+            <!-- summing 2 -->
+            <circle cx="540" cy="120" r="15" class="blk-summing"/>
+            <text x="536" y="116" class="blk-text" font-size="14">+</text>
+            <text x="532" y="138" class="blk-text" font-size="14">+</text>
+            <line x1="480" y1="120" x2="525" y2="120" class="blk-arrow" marker-end="url(#arr2)"/>
+            <line x1="330" y1="38" x2="540" y2="38" class="blk-arrow"/>
+            <line x1="540" y1="38" x2="540" y2="105" class="blk-arrow" marker-end="url(#arr2)"/>
+            <line x1="555" y1="120" x2="660" y2="120" class="blk-arrow" marker-end="url(#arr2)"/>
+            <text x="600" y="112" class="blk-text">y(t)</text>
+            <!-- A feedback -->
+            <rect x="245" y="170" width="60" height="36" class="blk-fill" stroke="#14243d" stroke-width="1.5"/>
+            <text x="275" y="193" text-anchor="middle" class="blk-text">A</text>
+            <line x1="370" y1="120" x2="370" y2="188" class="blk-arrow"/>
+            <line x1="370" y1="188" x2="305" y2="188" class="blk-arrow" marker-end="url(#arr2)"/>
+            <line x1="245" y1="188" x2="200" y2="188" class="blk-arrow"/>
+            <line x1="200" y1="188" x2="200" y2="135" class="blk-arrow" marker-end="url(#arr2)"/>
+          </svg>
+          <div class="diagram-caption"><span class="figno">FIG. 11–1</span>状態変数線図 ── 状態空間表現の標準ブロック構成</div>
+        </div>
+
+        <h4>伝達関数表現との関係 <span class="en">Connection to Transfer Function</span></h4>
+        <p>状態空間表現から伝達関数を導くと：</p>
+        <div class="eq">
+          $$G(s) = C(sI - A)^{-1}B + D = \frac{C\, \text{adj}(sI-A)\, B}{|sI-A|} + D$$
+          <span class="eqlabel">(11.11)</span>
+        </div>
+        <div class="callout modern-theorem">
+          <div class="callout-label">Key Insight</div>
+          <p>行列 $A$ の特性多項式 $|sI-A|$ は伝達関数の<strong>分母多項式と一致</strong>する。すなわち、システムの極（特性根）は<strong>行列 $A$ の固有値</strong>であり、安定性は $A$ のみで決まる。<strong>$A$ がシステム最重要の特性</strong>を握っているのである。</p>
+        </div>
+
+        <h4>正準形 <span class="en">Canonical Forms</span></h4>
+        <p>同一の伝達関数に対して状態空間表現は<strong>一意ではない</strong>。代表的な3形式：</p>
+        <ul>
+          <li><strong>可制御正準形：</strong>$A$ が下記のコンパニオン形（最下行に係数）。極配置に便利。</li>
+          <li><strong>可観測正準形：</strong>$A$ がコンパニオン形（最右列に係数）。オブザーバ設計に便利。</li>
+          <li><strong>対角正準形（Jordan形）：</strong>$A$ が対角行列（極が固有値として直接現れる）。モード解析に便利。</li>
+        </ul>
+      </div>
+    </article>
+
+    <!-- ===== Chapter 12: Response (Modern) ===== -->
+    <article class="chapter modern" id="ch12">
+      <div class="chapter-head">
+        <div class="ch-num"><small>CHAPTER 12</small>12</div>
+        <div class="ch-title">
+          <h3>システムの応答と安定性</h3>
+          <div class="en">Response · State Transition & Asymptotic Stability</div>
+        </div>
+      </div>
+      <div class="ch-body">
+        <p>
+          状態方程式 $\dot{\mathbf{x}} = A\mathbf{x} + B\mathbf{u}$ の解は、線形性により<strong>零入力応答</strong>と<strong>零状態応答</strong>の和で表される。
+        </p>
+
+        <div class="eq">
+          $$\mathbf{x}(t) = e^{At}\mathbf{x}(0) + \int_{0}^{t} e^{A(t-\tau)} B\mathbf{u}(\tau)\, d\tau$$
+          <span class="eqlabel">(12.2)</span>
+        </div>
+
+        <h4>状態遷移行列 <span class="en">State Transition Matrix</span></h4>
+        <p>$e^{At}$ は<strong>状態遷移行列</strong>と呼ばれ、Taylor展開により定義される：</p>
+        <div class="eq">
+          $$e^{At} = I + At + \tfrac{1}{2!} A^2 t^2 + \cdots + \tfrac{1}{n!}A^n t^n + \cdots$$
+          <span class="eqlabel">(12.3)</span>
+        </div>
+        <p>主要な性質： $e^{A(t_1+t_2)} = e^{At_1}e^{At_2}$、 $(e^{At})^{-1} = e^{-At}$、 $e^{At} = \mathcal{L}^{-1}[(sI-A)^{-1}]$</p>
+
+        <h4>モード展開 <span class="en">Modal Decomposition</span></h4>
+        <p>$A$ の固有値 $\lambda_i$ と固有ベクトル $\phi_i$（$i=1,\ldots,n$）から、固有値が相異なる場合：</p>
+        <div class="eq">
+          $$\mathbf{x}(t) = \phi_1 e^{\lambda_1 t} z_1(0) + \phi_2 e^{\lambda_2 t} z_2(0) + \cdots + \phi_n e^{\lambda_n t} z_n(0)$$
+          <span class="eqlabel">(12.15)</span>
+        </div>
+        <p>各項を<strong>モード</strong>といい、システム応答は固有値で支配される複数のモードの重ね合わせとして理解できる。</p>
+
+        <div class="callout modern-theorem">
+          <div class="callout-label">Asymptotic Stability</div>
+          <p><strong>定理：</strong>線形時不変な自由システム $\dot{\mathbf{x}} = A\mathbf{x}$ が（大域的）<strong>漸近安定</strong>であるための必要十分条件は、行列 $A$ のすべての固有値の実部が負である（複素平面の開左半面に存在する）ことである。</p>
+          <p>これは古典制御の安定条件「すべての極の実部が負」と完全に対応する。状態空間でも安定性の本質は変わらない。</p>
+        </div>
+
+        <h4>相似変換 <span class="en">Similarity Transformation</span></h4>
+        <p>正則行列 $T$ を用いて $\bar{\mathbf{x}} = T\mathbf{x}$ と座標変換すると：</p>
+        <div class="eq">
+          $$\bar A = TAT^{-1},\quad \bar B = TB,\quad \bar C = CT^{-1}$$
+          <span class="eqlabel">(12.20)</span>
+        </div>
+        <p>この変換でシステムの<strong>極（固有値）も伝達関数も零点も不変</strong>。状態変数の取り方が異なるだけで、入出力関係は同一である。</p>
+      </div>
+    </article>
+
+    <!-- ===== Chapter 13: Controllability/Observability ===== -->
+    <article class="chapter modern" id="ch13">
+      <div class="chapter-head">
+        <div class="ch-num"><small>CHAPTER 13</small>13</div>
+        <div class="ch-title">
+          <h3>可制御性・可観測性</h3>
+          <div class="en">Controllability & Observability · Kalman's pillars</div>
+        </div>
+      </div>
+      <div class="ch-body">
+        <p>
+          現代制御理論の最も独創的な貢献は、システムの<strong>制御可能性</strong>と<strong>観測可能性</strong>を構造的特性として明確化したことである。これらはR. E. Kalmanにより1960年頃に体系化された。
+        </p>
+
+        <h4>可制御性 <span class="en">Controllability</span></h4>
+        <p>「適切な入力を加えれば、有限時間内に任意の状態から任意の状態へ移動できるか」が可制御性である。</p>
+        <div class="callout modern-theorem">
+          <div class="callout-label">Controllability Theorem</div>
+          <p>線形時不変システムが可制御であるための必要十分条件は、<strong>可制御行列</strong></p>
+          <div class="eq">
+            $$M_C = \begin{bmatrix} B & AB & A^2B & \cdots & A^{n-1}B \end{bmatrix}$$
+            <span class="eqlabel">(13.2)</span>
+          </div>
+          <p>がフルランクをもつこと、すなわち $\text{rank}\, M_C = n$ である。</p>
+        </div>
+
+        <h4>可観測性 <span class="en">Observability</span></h4>
+        <p>「有限時間の入出力データから、初期状態を一意に決定できるか」が可観測性である。</p>
+        <div class="callout modern-theorem">
+          <div class="callout-label">Observability Theorem</div>
+          <p>システムが可観測であるための必要十分条件は、<strong>可観測行列</strong></p>
+          <div class="eq">
+            $$M_O = \begin{bmatrix} C \\ CA \\ CA^2 \\ \vdots \\ CA^{n-1} \end{bmatrix}$$
+            <span class="eqlabel">(13.20)</span>
+          </div>
+          <p>がフルランクをもつこと、すなわち $\text{rank}\, M_O = n$ である。</p>
+        </div>
+
+        <h4>双対定理 <span class="en">Duality Theorem</span></h4>
+        <p>2つのシステム $(A, B, C)$ と $(A^T, C^T, B^T)$ について：</p>
+        <ul>
+          <li>$(A, B)$ が可制御 $\iff$ $(A^T, B^T)$ が可観測</li>
+          <li>$(A, C)$ が可観測 $\iff$ $(A^T, C^T)$ が可制御</li>
+        </ul>
+        <p>制御可能性と観測可能性は<strong>互いに双対</strong>な概念である。これはあらゆる定理を半分にしてくれる美しい構造である。</p>
+
+        <h4>極零相殺と最小実現 <span class="en">Pole-Zero Cancellation & Minimal Realization</span></h4>
+        <p>
+          可制御でないあるいは可観測でないシステムでは、伝達関数の分母多項式と分子多項式が<strong>共通因子をもち、約分</strong>される。これを<strong>極零相殺</strong>という。
+          言い換えると、伝達関数表現は状態変数表現のうち<strong>可制御かつ可観測な部分のみ</strong>を表している。
+          状態ベクトルの次元が最小となる実現を<strong>最小実現</strong>といい、必ず可制御かつ可観測である。
+        </p>
+      </div>
+    </article>
+
+    <!-- ===== Chapter 14: State Feedback ===== -->
+    <article class="chapter modern" id="ch14">
+      <div class="chapter-head">
+        <div class="ch-num"><small>CHAPTER 14</small>14</div>
+        <div class="ch-title">
+          <h3>状態フィードバック制御と極配置</h3>
+          <div class="en">State Feedback · Pole Placement</div>
+        </div>
+      </div>
+      <div class="ch-body">
+        <p>
+          状態変数 $\mathbf{x}$ がすべて観測できるとき、状態に比例した入力を加える<strong>状態フィードバック制御則</strong> $\mathbf{u} = -\mathbf{f}\mathbf{x} + v$ を導入する。
+        </p>
+        <div class="eq">
+          $$\dot{\mathbf{x}} = (A - \mathbf{b}\mathbf{f})\mathbf{x} + \mathbf{b}v$$
+          <span class="eqlabel">(14.4)</span>
+        </div>
+        <p>閉ループ系の極は行列 $A - \mathbf{b}\mathbf{f}$ の固有値となる。フィードバックゲイン $\mathbf{f}$ を調整することで、<strong>閉ループ系の極を希望する位置に配置</strong>できる。これを<strong>極配置</strong>という。</p>
+
+        <div class="callout modern-theorem">
+          <div class="callout-label">Pole Placement Theorem</div>
+          <p><strong>定理：</strong>状態フィードバック制御則によって任意の極配置が可能であるための必要十分条件は、システムが<strong>可制御である</strong>ことである。</p>
+        </div>
+
+        <h4>設計手順 <span class="en">Design Procedure</span></h4>
+        <ol>
+          <li>システムを可制御正準形 $\bar A_C, \bar{\mathbf{b}}_C$ に変換（変換行列 $T_C = (M_C L)^{-1}$）</li>
+          <li>望ましい極 $\mu_1, \mu_2, \ldots, \mu_n$ から望ましい特性方程式 $(s-\mu_1)(s-\mu_2)\cdots(s-\mu_n) = 0$ を展開</li>
+          <li>可制御正準形における閉ループ特性方程式と望ましい特性方程式の<strong>係数比較</strong>でフィードバックゲイン $\bar{\mathbf{f}}_C$ を求める</li>
+          <li>もとの系のゲインに $\mathbf{f} = \bar{\mathbf{f}}_C T_C$ で戻す</li>
+        </ol>
+
+        <p>
+          この手法により、開ループでは不安定なシステムでも閉ループで安定化でき、また安定であっても応答性を望ましい位置に改善できる。これは古典制御では達成困難だった<strong>多入力系での極の任意配置</strong>を可能にする現代制御の真骨頂である。
+        </p>
+      </div>
+    </article>
+
+    <!-- ===== Chapter 15: Observer ===== -->
+    <article class="chapter modern" id="ch15">
+      <div class="chapter-head">
+        <div class="ch-num"><small>CHAPTER 15</small>15</div>
+        <div class="ch-title">
+          <h3>オブザーバ ── 状態の推定</h3>
+          <div class="en">State Observer · estimating what you cannot measure</div>
+        </div>
+      </div>
+      <div class="ch-body">
+        <p>
+          状態フィードバックには<strong>すべての状態変数の値が必要</strong>である。しかし実機ではセンサで観測できるのは出力のみで、すべての状態は観測できない。そこで<strong>オブザーバ（状態観測器）</strong>を構成し、入出力からシステム内部の状態を推定する。
+        </p>
+
+        <h4>オブザーバの構成 <span class="en">Observer Equation</span></h4>
+        <p>状態の推定値を $\hat{\mathbf{x}}$ とし、推定システムを以下のように構成する：</p>
+        <div class="eq">
+          $$\dot{\hat{\mathbf{x}}} = A\hat{\mathbf{x}} + B\mathbf{u} + G(\mathbf{y} - \hat{\mathbf{y}}),\quad \hat{\mathbf{y}} = C\hat{\mathbf{x}}$$
+          <span class="eqlabel">(15.6)</span>
+        </div>
+        <p>推定誤差 $\mathbf{e} = \mathbf{x} - \hat{\mathbf{x}}$ は</p>
+        <div class="eq">
+          $$\dot{\mathbf{e}} = (A - GC)\mathbf{e}$$
+          <span class="eqlabel">(15.7)</span>
+        </div>
+        <p>に従い、$A - GC$ の固有値の実部がすべて負となるよう<strong>オブザーバゲイン $G$</strong> を選べば、$\mathbf{e} \to 0$ で推定値が真値に収束する。</p>
+
+        <div class="callout modern-theorem">
+          <div class="callout-label">Observer Theorem</div>
+          <p><strong>定理：</strong>オブザーバを任意の極配置で構成できるための必要十分条件は、システムが<strong>可観測である</strong>ことである。これは状態フィードバック（可制御性）と双対な関係にある。</p>
+        </div>
+
+        <div class="diagram">
+          <svg viewBox="0 0 720 320" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="arr-obs" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="#14243d"/>
+              </marker>
+            </defs>
+
+            <!-- ── PLANT (top half) ── -->
+            <rect x="60" y="50" width="600" height="100" rx="3" fill="rgba(31, 58, 95, 0.05)" stroke="#1f3a5f" stroke-width="0.8" stroke-dasharray="4,3"/>
+            <text x="68" y="44" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#1f3a5f" font-weight="700">PLANT (実システム)</text>
+
+            <!-- input u -->
+            <line x1="20" y1="100" x2="100" y2="100" stroke="#14243d" stroke-width="1.4" marker-end="url(#arr-obs)"/>
+            <text x="60" y="93" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="13" fill="#14243d" font-weight="600">u</text>
+
+            <!-- Plant block: x_dot = Ax + Bu, y = Cx -->
+            <rect x="100" y="80" width="180" height="40" fill="#faf6ec" stroke="#14243d" stroke-width="1.4"/>
+            <text x="190" y="105" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="13" fill="#14243d">$\dot{x} = Ax + Bu$, &nbsp; $y = Cx$</text>
+
+            <!-- Output y -->
+            <line x1="280" y1="100" x2="380" y2="100" stroke="#14243d" stroke-width="1.4" marker-end="url(#arr-obs)"/>
+            <text x="320" y="93" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="13" fill="#14243d" font-weight="600">y</text>
+
+            <!-- Branch from y to summing junction below -->
+            <line x1="345" y1="100" x2="345" y2="200" stroke="#14243d" stroke-width="1.4"/>
+            <line x1="345" y1="200" x2="365" y2="200" stroke="#14243d" stroke-width="1.4" marker-end="url(#arr-obs)"/>
+
+            <!-- ── OBSERVER (bottom half) ── -->
+            <rect x="60" y="180" width="600" height="120" rx="3" fill="rgba(107, 54, 54, 0.05)" stroke="#6b3636" stroke-width="0.8" stroke-dasharray="4,3"/>
+            <text x="68" y="174" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#6b3636" font-weight="700">OBSERVER (推定器)</text>
+
+            <!-- branch u → observer (down from input line) -->
+            <line x1="60" y1="100" x2="60" y2="240" stroke="#14243d" stroke-width="1.4"/>
+            <line x1="60" y1="240" x2="100" y2="240" stroke="#14243d" stroke-width="1.4" marker-end="url(#arr-obs)"/>
+
+            <!-- Observer block: x_hat_dot = A x_hat + B u + G(y - y_hat) -->
+            <rect x="100" y="220" width="200" height="40" fill="#faf6ec" stroke="#6b3636" stroke-width="1.4"/>
+            <text x="200" y="245" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="13" fill="#6b3636">$\dot{\hat{x}} = A\hat{x} + Bu + G(y - \hat{y})$</text>
+
+            <!-- x_hat output -->
+            <line x1="300" y1="240" x2="660" y2="240" stroke="#14243d" stroke-width="1.4" marker-end="url(#arr-obs)"/>
+            <text x="640" y="232" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="14" fill="#14243d" font-weight="700">$\hat{x}$</text>
+
+            <!-- y_hat = C x_hat (small block extracting y_hat) -->
+            <line x1="540" y1="240" x2="540" y2="200" stroke="#14243d" stroke-width="1.2"/>
+            <rect x="490" y="190" width="50" height="20" fill="#faf6ec" stroke="#14243d" stroke-width="1.2"/>
+            <text x="515" y="204" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="12" fill="#14243d">C</text>
+            <line x1="490" y1="200" x2="430" y2="200" stroke="#14243d" stroke-width="1.4" marker-end="url(#arr-obs)"/>
+            <text x="455" y="194" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="12" fill="#14243d" font-weight="600">$\hat{y}$</text>
+
+            <!-- Summing junction: y - y_hat -->
+            <circle cx="380" cy="200" r="13" fill="#fff" stroke="#14243d" stroke-width="1.4"/>
+            <text x="376" y="195" font-family="Cormorant Garamond" font-style="italic" font-size="13" fill="#14243d" font-weight="700">+</text>
+            <text x="365" y="208" font-family="Cormorant Garamond" font-style="italic" font-size="13" fill="#14243d" font-weight="700">−</text>
+            <line x1="393" y1="200" x2="430" y2="200" stroke="#14243d" stroke-width="1"/>
+
+            <!-- e = y - y_hat going UP and through G to observer correction -->
+            <line x1="367" y1="200" x2="320" y2="200" stroke="#14243d" stroke-width="1.4" marker-end="url(#arr-obs)"/>
+            <text x="335" y="194" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="12" fill="#c1462b" font-weight="700">$y - \hat{y}$</text>
+            <text x="335" y="216" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="10" fill="#666">推定誤差</text>
+          </svg>
+          <div class="diagram-caption"><span class="figno">FIG. 15–1</span>オブザーバの構成 ── 同じ入力 $u$ をモデルに通し、出力差 $y-\hat{y}$ を $G$ でフィードバックして推定値を補正</div>
+        </div>
+
+        <h4>最小次元オブザーバ <span class="en">Reduced-Order Observer</span></h4>
+        <p>
+          出力で直接観測できる $r$ 個の状態は推定する必要がない。Gopinath（1971）の方法により、観測できない $n-r$ 次元のみを推定する<strong>最小次元オブザーバ</strong>を構成できる。これは計算量を削減し、実装上有利である。
+        </p>
+
+        <h4>分離定理 ── オブザーバとフィードバックの併合 <span class="en">Separation Principle</span></h4>
+        <p>オブザーバの推定値 $\hat{\mathbf{x}}$ を用いて状態フィードバック $\mathbf{u} = -F\hat{\mathbf{x}} + v$ を実装するとき、閉ループ系の特性多項式は</p>
+        <div class="eq">
+          $$|sI - A + BF|\cdot|sI - A + GC|$$
+          <span class="eqlabel">(15.41)</span>
+        </div>
+        <p>と分解される。すなわち、状態フィードバックの極とオブザーバの極が<strong>独立</strong>に決まる。</p>
+
+        <div class="callout modern-theorem">
+          <div class="callout-label">Separation Principle</div>
+          <p><strong>分離定理：</strong>オブザーバを用いたフィードバック制御系において、フィードバックゲイン $F$ とオブザーバゲイン $G$ はそれぞれ<strong>分離して独立に設計</strong>できる。</p>
+          <p>実用上、オブザーバの極をフィードバック系の極よりも<strong>左半面の遠く（高速）</strong>に配置するのが定石。状態推定の収束が制御の収束より速い方が好ましいためである。</p>
+        </div>
+      </div>
+    </article>
+
+    <!-- ===== Chapter 16: Servo ===== -->
+    <article class="chapter modern" id="ch16">
+      <div class="chapter-head">
+        <div class="ch-num"><small>CHAPTER 16</small>16</div>
+        <div class="ch-title">
+          <h3>サーボ系</h3>
+          <div class="en">Servo Systems · tracking moving targets</div>
+        </div>
+      </div>
+      <div class="ch-body">
+        <p>
+          状態フィードバック制御の本来の目的は、ずれた状態を $\mathbf{0}$ に戻すことであった。これを<strong>レギュレータ</strong>という。一方、変化する目標値に出力を追従させるのが<strong>サーボ系</strong>である。航空機の高度・方位制御はまさにサーボ系として設計される。
+        </p>
+
+        <h4>定常偏差の問題 <span class="en">The Steady-State Error Problem</span></h4>
+        <p>外乱 $\mathbf{d}$ を含むシステムに単純な状態フィードバック $\mathbf{u} = -F\mathbf{x} + K\mathbf{e}$ （$\mathbf{e} = \mathbf{r} - \mathbf{y}$）を適用すると、フィードバックゲイン $K$ が非常に大きくない限り出力に<strong>定常偏差</strong>が残ってしまう。</p>
+
+        <h4>積分器の追加 ── 内部モデル原理の適用 <span class="en">Adding Integrators</span></h4>
+        <p>誤差の積分項を制御則に加える：</p>
+        <div class="eq">
+          $$\mathbf{u}(t) = -F\mathbf{x}(t) + K\!\int \mathbf{e}(t)\,dt = -F\mathbf{x}(t) + K\mathbf{z}(t),\quad \dot{\mathbf{z}} = \mathbf{e}$$
+          <span class="eqlabel">(16.10–12)</span>
+        </div>
+
+        <h4>拡大系によるゲイン設計 <span class="en">Augmented System</span></h4>
+        <p>状態 $\mathbf{x}$ と積分変数 $\mathbf{z}$ を合わせた<strong>拡大系</strong>を考える：</p>
+        <div class="eq">
+          $$\frac{d}{dt}\!\begin{bmatrix} \mathbf{x} \\ \mathbf{z} \end{bmatrix} = \begin{bmatrix} A & 0 \\ -C & 0 \end{bmatrix}\!\begin{bmatrix} \mathbf{x} \\ \mathbf{z} \end{bmatrix} + \begin{bmatrix} B \\ 0 \end{bmatrix}\mathbf{u} + \begin{bmatrix} \mathbf{d} \\ \mathbf{r} \end{bmatrix}$$
+          <span class="eqlabel">(16.17)</span>
+        </div>
+        <p>この拡大系に状態フィードバック $\mathbf{u} = -[F\,\, -K]\!\begin{bmatrix}\mathbf{x}\\\mathbf{z}\end{bmatrix}$ を適用すれば、極配置法を活用してフィードバックゲインを決定できる。</p>
+        <div class="callout modern-theorem">
+          <div class="callout-label">Augmented System Controllability</div>
+          <p>拡大系が可制御である条件は、もとのシステム $(A, B)$ が可制御で、かつ</p>
+          <div class="eq">
+            $$\text{rank}\!\begin{bmatrix} A & B \\ -C & 0 \end{bmatrix} = n + m$$
+            <span class="eqlabel">(16.21)</span>
+          </div>
+          <p>これが成り立てば、外乱の有無にかかわらず<strong>定常偏差ゼロ</strong>のサーボ系を構成できる。</p>
+        </div>
+      </div>
+    </article>
+
+    <!-- ===== Chapter 17: Optimal Regulator ===== -->
+    <article class="chapter modern" id="ch17">
+      <div class="chapter-head">
+        <div class="ch-num"><small>CHAPTER 17</small>17</div>
+        <div class="ch-title">
+          <h3>最適レギュレータ</h3>
+          <div class="en">Optimal Regulator · LQR & Riccati</div>
+        </div>
+      </div>
+      <div class="ch-body">
+        <p>
+          極配置による状態フィードバック設計には、<strong>適切な極をどこに置くべきか</strong>という難問が残る。応答を速くするため極を左に置きすぎるとフィードバックゲインが大きくなり、入力（操舵量）が過大になる。
+          多入力系では極を指定してもゲインが一意に決まらない。これらの問題に答えるのが<strong>最適レギュレータ</strong>（LQR: Linear Quadratic Regulator）である。
+        </p>
+
+        <h4>評価関数の最小化 <span class="en">The Cost Function</span></h4>
+        <p>状態と入力の二次形式評価関数を導入：</p>
+        <div class="eq">
+          $$J = \int_{0}^{\infty} \big( \mathbf{x}^T(t) Q \mathbf{x}(t) + \mathbf{u}^T(t) R \mathbf{u}(t) \big)\, dt$$
+          <span class="eqlabel">(17.2)</span>
+        </div>
+        <p>$Q$ は半正定対称、$R$ は正定対称。$Q$ の重みが状態の偏差を、$R$ の重みが入力の大きさを抑制する。<strong>$Q$ と $R$ の比</strong>が応答性と省エネのトレードオフを決める設計パラメータとなる。</p>
+
+        <h4>最適制御則 <span class="en">Optimal Control Law</span></h4>
+        <p>評価関数 $J$ を最小化する最適制御は、驚くべきことに<strong>状態フィードバック</strong>の形で得られる：</p>
+        <div class="eq">
+          $$\mathbf{u}^*(t) = -R^{-1} B^T P\, \mathbf{x}(t)$$
+          <span class="eqlabel">(17.3)</span>
+        </div>
+        <p>ここで $P$ は<strong>リカッティ代数方程式（Riccati equation）</strong>の正定対称解：</p>
+        <div class="eq">
+          $$P A + A^T P - P B R^{-1} B^T P + Q = 0$$
+          <span class="eqlabel">(17.4)</span>
+        </div>
+        <p>このとき評価関数の最小値は $J_{\min} = \mathbf{x}^T(0)\,P\,\mathbf{x}(0)$ となる。</p>
+
+        <div class="callout modern-theorem">
+          <div class="callout-label">Stability Guarantee</div>
+          <p><strong>最適レギュレータによる閉ループ系は必ず安定であることが保証されている。</strong>これはリアプノフの定理から、$V(\mathbf{x}) = \mathbf{x}^T P \mathbf{x}$ をリアプノフ関数として証明できる。</p>
+        </div>
+
+        <h4>驚異的なロバスト性 ── 円条件 <span class="en">Robustness · The Circle Condition</span></h4>
+        <p>スカラー入力の場合、リカッティ方程式から導かれる関係：</p>
+        <div class="eq">
+          $$|1 + KG(j\omega)| \geq 1$$
+          <span class="eqlabel">(17.24)</span>
+        </div>
+        <p>これは一巡伝達関数 $KG(j\omega)$ のナイキスト線図が、<strong>点 $(-1, 0)$ を中心とする半径1の円内を通らない</strong>ことを意味する。</p>
+        <div class="callout modern-theorem">
+          <div class="callout-label">LQR Robustness</div>
+          <p>最適レギュレータは以下のロバスト性を持つ：</p>
+          <ul>
+            <li><strong>ゲイン余裕：$\infty$</strong> ── ゲインを何倍にしても安定</li>
+            <li><strong>位相余裕：60°以上</strong></li>
+          </ul>
+          <p>これは古典制御の経験則「位相余裕40〜60°」をはるかに超える、特筆すべき安定性である。最適制御が産業界で広く採用される所以はここにある。</p>
+        </div>
+
+        <h4>有本-Potter法によるリカッティ方程式の解法 <span class="en">Arimoto-Potter Method</span></h4>
+        <p>ハミルトン行列</p>
+        <div class="eq">
+          $$H = \begin{bmatrix} A & -BR^{-1}B^T \\ -Q & -A^T \end{bmatrix}$$
+          <span class="eqlabel">(17.25)</span>
+        </div>
+        <p>の<strong>実部が負の固有値</strong>に対応する固有ベクトル $\begin{bmatrix} \mathbf{v}_i \\ \mathbf{w}_i \end{bmatrix}$ から、$P = [\mathbf{w}_1, \ldots, \mathbf{w}_n][\mathbf{v}_1, \ldots, \mathbf{v}_n]^{-1}$ で求められる。これはハミルトン行列の<strong>安定固有空間</strong>がリカッティ方程式の解を与えるという深遠な事実を反映している。</p>
+
+        <p style="margin-top: 32px; font-style: italic; color: var(--ink-soft); border-top: 1px solid var(--rule); padding-top: 24px;">
+          ── ここに、ワットの遠心調速器から始まった制御理論の旅は、二次形式評価関数の最小化解として導かれる優美な状態フィードバックに到達する。LQRはアポロ計画の月着陸船をはじめ、現代の航空機・宇宙機の姿勢制御に広く用いられている。
+        </p>
+      </div>
+    </article>
+
+  </div>
+</section>
+
+<!-- ============== SUMMARY ============== -->
+<section class="part" id="summary" style="background: var(--paper-deep);">
+  <div class="part-header">
+    <div class="part-num">III<span class="pp">Synthesis</span></div>
+    <div class="part-title">
+      <h2>古典と現代を繋ぐ</h2>
+      <div class="en">Synthesis · the two worlds reunited</div>
+    </div>
+  </div>
+
+  <div class="chapters">
+    <article class="chapter" style="--accent: var(--gold);">
+      <div class="chapter-head">
+        <div class="ch-num"><small>SYNTHESIS</small>★</div>
+        <div class="ch-title">
+          <h3>二つの理論の対比と接点</h3>
+          <div class="en">Reconciling Classical and Modern</div>
+        </div>
+      </div>
+      <div class="ch-body">
+        <p>
+          古典制御と現代制御は別の理論ではなく、同じシステムを異なる角度から眺めたものである。それぞれの強みは状況によって異なり、実務では両者を併用することが多い。
+        </p>
+
+        <h4>表現と視点の対応 <span class="en">Mappings</span></h4>
+        <table>
+          <thead><tr><th>概念</th><th>古典制御（s領域）</th><th>現代制御（t領域）</th></tr></thead>
+          <tbody>
+            <tr><td>表現</td><td>伝達関数 $G(s)$</td><td>状態方程式 $\dot{\mathbf{x}} = A\mathbf{x} + B\mathbf{u}$</td></tr>
+            <tr><td>システム規模</td><td>SISO中心</td><td>MIMO自然</td></tr>
+            <tr><td>極</td><td>分母多項式 $=0$ の根</td><td>行列 $A$ の固有値</td></tr>
+            <tr><td>安定条件</td><td>すべての極の実部 $<0$</td><td>$A$ のすべての固有値の実部 $<0$</td></tr>
+            <tr><td>解析手法</td><td>ナイキスト、ボード、根軌跡</td><td>固有値解析、リアプノフ、リカッティ</td></tr>
+            <tr><td>主要設計法</td><td>PID制御、ループ整形</td><td>極配置、LQR、$H_\infty$</td></tr>
+            <tr><td>追従性確保</td><td>制御系の形（積分要素の数）</td><td>拡大系＋積分器</td></tr>
+            <tr><td>視覚化</td><td>ボード線図・ナイキスト線図</td><td>状態軌道・固有値プロット</td></tr>
+          </tbody>
+        </table>
+
+        <h4>本講義の論理的流れ <span class="en">Lecture Map</span></h4>
+        <div class="diagram">
+          <svg viewBox="0 0 720 320" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="arr3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="#2a3a55"/>
+              </marker>
+            </defs>
+            <!-- Title row -->
+            <text x="180" y="22" text-anchor="middle" font-family="Playfair Display" font-style="italic" font-size="16" fill="#1f3a5f">Classical · 古典制御</text>
+            <text x="540" y="22" text-anchor="middle" font-family="Playfair Display" font-style="italic" font-size="16" fill="#6b3636">Modern · 現代制御</text>
+            <line x1="360" y1="40" x2="360" y2="300" stroke="#b8a988" stroke-width="0.7" stroke-dasharray="3 4"/>
+
+            <!-- Classical chain -->
+            <g>
+              <rect x="60" y="50" width="240" height="36" fill="#f4ede0" stroke="#1f3a5f" stroke-width="1.2"/>
+              <text x="180" y="74" text-anchor="middle" font-family="Noto Serif JP" font-size="13" fill="#14243d">11. 序論 / ラプラス変換 (12)</text>
+
+              <rect x="60" y="100" width="240" height="36" fill="#f4ede0" stroke="#1f3a5f" stroke-width="1.2"/>
+              <text x="180" y="124" text-anchor="middle" font-family="Noto Serif JP" font-size="13" fill="#14243d">13. 伝達関数 / 14. 応答 / 15. 周波数</text>
+
+              <rect x="60" y="150" width="240" height="36" fill="#f4ede0" stroke="#1f3a5f" stroke-width="1.2"/>
+              <text x="180" y="174" text-anchor="middle" font-family="Noto Serif JP" font-size="13" fill="#14243d">16. 制御方式 / 17. 安定性</text>
+
+              <rect x="60" y="200" width="240" height="36" fill="#f4ede0" stroke="#1f3a5f" stroke-width="1.2"/>
+              <text x="180" y="224" text-anchor="middle" font-family="Noto Serif JP" font-size="13" fill="#14243d">18. 追従性 / 19. PID 制御</text>
+
+              <line x1="180" y1="86" x2="180" y2="100" class="blk-arrow" marker-end="url(#arr3)"/>
+              <line x1="180" y1="136" x2="180" y2="150" class="blk-arrow" marker-end="url(#arr3)"/>
+              <line x1="180" y1="186" x2="180" y2="200" class="blk-arrow" marker-end="url(#arr3)"/>
+            </g>
+
+            <!-- Modern chain -->
+            <g>
+              <rect x="420" y="50" width="240" height="36" fill="#f4ede0" stroke="#6b3636" stroke-width="1.2"/>
+              <text x="540" y="74" text-anchor="middle" font-family="Noto Serif JP" font-size="13" fill="#14243d">21. 序論 / 22. 状態空間表現</text>
+
+              <rect x="420" y="100" width="240" height="36" fill="#f4ede0" stroke="#6b3636" stroke-width="1.2"/>
+              <text x="540" y="124" text-anchor="middle" font-family="Noto Serif JP" font-size="13" fill="#14243d">23. 応答・安定性</text>
+
+              <rect x="420" y="150" width="240" height="36" fill="#f4ede0" stroke="#6b3636" stroke-width="1.2"/>
+              <text x="540" y="174" text-anchor="middle" font-family="Noto Serif JP" font-size="13" fill="#14243d">24. 可制御性・可観測性</text>
+
+              <rect x="420" y="200" width="240" height="36" fill="#f4ede0" stroke="#6b3636" stroke-width="1.2"/>
+              <text x="540" y="224" text-anchor="middle" font-family="Noto Serif JP" font-size="13" fill="#14243d">25. 状態フィードバック / 26. オブザーバ</text>
+
+              <rect x="420" y="250" width="240" height="36" fill="#f4ede0" stroke="#6b3636" stroke-width="1.2"/>
+              <text x="540" y="274" text-anchor="middle" font-family="Noto Serif JP" font-size="13" fill="#14243d">27. サーボ系 / 28. 最適レギュレータ</text>
+
+              <line x1="540" y1="86" x2="540" y2="100" class="blk-arrow" marker-end="url(#arr3)"/>
+              <line x1="540" y1="136" x2="540" y2="150" class="blk-arrow" marker-end="url(#arr3)"/>
+              <line x1="540" y1="186" x2="540" y2="200" class="blk-arrow" marker-end="url(#arr3)"/>
+              <line x1="540" y1="236" x2="540" y2="250" class="blk-arrow" marker-end="url(#arr3)"/>
+            </g>
+
+            <!-- Bridges -->
+            <line x1="300" y1="68" x2="420" y2="68" stroke="#b08d3c" stroke-width="0.8" stroke-dasharray="3 3"/>
+            <text x="360" y="62" text-anchor="middle" font-family="JetBrains Mono" font-size="9" fill="#b08d3c" letter-spacing="2">EXTEND</text>
+
+            <line x1="300" y1="218" x2="420" y2="270" stroke="#b08d3c" stroke-width="0.8" stroke-dasharray="3 3"/>
+            <text x="360" y="248" text-anchor="middle" font-family="JetBrains Mono" font-size="9" fill="#b08d3c" letter-spacing="2">GENERALIZE</text>
+          </svg>
+          <div class="diagram-caption"><span class="figno">FIG. ★–1</span>17章にわたる本講義の論理構造</div>
+        </div>
+
+        <h4>航空機制御における実務的視点 <span class="en">Aircraft Control in Practice</span></h4>
+        <p>航空機の自動操縦設計では、両理論を場面に応じて使い分ける：</p>
+        <ul>
+          <li><strong>個別ループ（縦・横）の設計</strong>：古典制御による直感的なPID調整、ボード線図によるループ整形</li>
+          <li><strong>多軸統合制御（CCV、フライ・バイ・ワイヤ）</strong>：現代制御による状態フィードバック、LQR</li>
+          <li><strong>不確かさへの対応</strong>：ポスト現代制御の $H_\infty$、ロバスト制御、適応制御</li>
+          <li><strong>ナビゲーション・誘導</strong>：カルマンフィルタ（オブザーバの確率論的拡張）</li>
+        </ul>
+
+        <p style="margin-top: 28px; font-style: italic; color: var(--ink-soft);">
+          18世紀の蒸気機関を支えた遠心調速器、第二次大戦中のV-2ロケットを誘導したジャイロスコープ、月へ降りたアポロのデジタル制御、そしてフライ・バイ・ワイヤ機の操縦システム ── それぞれの時代に応じて適切な理論が応用されてきた。
+          現代の航空機エンジニアにとって、古典制御の物理的直感と現代制御の数学的厳密さは、ともに欠くべからざる両輪である。
+        </p>
+      </div>
+    </article>
+  </div>
+</section>
+
+<!-- ============== FOOTER ============== -->
+<footer>
+  <div class="end-mark">— Fin —</div>
+  <div class="credits">
+    <p>本資料は土屋武司教授による航空機自動制御の講義資料（2016–2022年）を基に、内容の理解を助けるために再構成・解説したものです。</p>
+    <p style="margin-top: 16px;">図版・数式は原典の主要な内容を表現したもので、すべての詳細は原PDF資料を参照してください。</p>
+    <p style="margin-top: 24px;" class="name">Aircraft Automatic Control · Lecture Companion</p>
+  </div>
+</footer>
+
+</body>
+</html>
