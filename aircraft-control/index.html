@@ -1326,10 +1326,105 @@ MathJax = {
         <h4>① Routh-Hurwitz の安定判別法 <span class="en">Algebraic Test</span></h4>
         <p>特性方程式 $a_0 s^n + a_1 s^{n-1} + \cdots + a_n = 0$ に対し：</p>
         <ul>
-          <li><strong>Routh の方法：</strong>係数がすべて同符号で欠けがなく、<strong>Routh表の第1列がすべて同符号</strong>であれば安定。</li>
-          <li><strong>Hurwitz の方法：</strong>すべての<strong>Hurwitz行列式</strong>が正であれば安定。</li>
+          <li><strong>Routh の方法：</strong>係数がすべて同符号で欠けがなく、<strong>Routh表の第1列がすべて同符号</strong>であれば安定。第1列の<strong>符号変化の回数</strong>がそのまま<strong>不安定極（右半面の極）の個数</strong>に等しい。</li>
+          <li><strong>Hurwitz の方法：</strong>係数から作る<strong>Hurwitz 行列の主小行列式</strong>がすべて正であれば安定。</li>
         </ul>
         <p>1875年に懸賞論文として出されたMaxwellの未解決問題を、同級生のE. J. Routhが1877年に解決した歴史的成果である。</p>
+
+        <h5>Routh 表の作り方と例 <span class="en">Routh Array · Worked Examples</span></h5>
+        <p>$n$ 次の特性方程式 $a_0 s^n + a_1 s^{n-1} + \cdots + a_n = 0$ に対し、最初の2行を係数を交互に並べて作り、3行目以降は2×2 の行列式の比で計算する：</p>
+        <div class="eq">
+          $$\begin{array}{c|ccc}
+          s^n & a_0 & a_2 & a_4 \cdots \\
+          s^{n-1} & a_1 & a_3 & a_5 \cdots \\
+          s^{n-2} & b_1 & b_2 & \cdots \\
+          \vdots & \vdots & \vdots
+          \end{array}, \qquad
+          b_1 = \frac{a_1 a_2 - a_0 a_3}{a_1},\quad
+          b_2 = \frac{a_1 a_4 - a_0 a_5}{a_1},\quad \cdots$$
+        </div>
+
+        <div class="two-col">
+          <div class="col-card classical">
+            <h5>例 1：安定な系</h5>
+            <p>$s^3 + 6s^2 + 11s + 6 = 0$（$=(s+1)(s+2)(s+3)$）の Routh 表：</p>
+            <table>
+              <thead><tr><th></th><th class="num">第1列</th><th class="num">第2列</th></tr></thead>
+              <tbody>
+                <tr><td class="num">$s^3$</td><td class="num">1</td><td class="num">11</td></tr>
+                <tr><td class="num">$s^2$</td><td class="num">6</td><td class="num">6</td></tr>
+                <tr><td class="num">$s^1$</td><td class="num">$\frac{6\cdot11-1\cdot6}{6}=10$</td><td class="num">0</td></tr>
+                <tr><td class="num">$s^0$</td><td class="num">$\frac{10\cdot6-6\cdot0}{10}=6$</td><td class="num">0</td></tr>
+              </tbody>
+            </table>
+            <p>第1列：$1,\,6,\,10,\,6$ ── すべて正、符号変化なし。<strong>安定</strong>。</p>
+          </div>
+
+          <div class="col-card classical">
+            <h5>例 2：不安定な系</h5>
+            <p>$s^4 + 2s^3 + 3s^2 + 4s + 5 = 0$ の Routh 表：</p>
+            <table>
+              <thead><tr><th></th><th class="num">第1列</th><th class="num">第2列</th></tr></thead>
+              <tbody>
+                <tr><td class="num">$s^4$</td><td class="num">1</td><td class="num">3</td></tr>
+                <tr><td class="num">$s^3$</td><td class="num">2</td><td class="num">4</td></tr>
+                <tr><td class="num">$s^2$</td><td class="num">$\frac{2\cdot3-1\cdot4}{2}=1$</td><td class="num">5</td></tr>
+                <tr><td class="num">$s^1$</td><td class="num">$\frac{1\cdot4-2\cdot5}{1}=-6$</td><td class="num">0</td></tr>
+                <tr><td class="num">$s^0$</td><td class="num">$\frac{-6\cdot5-1\cdot0}{-6}=5$</td><td class="num">0</td></tr>
+              </tbody>
+            </table>
+            <p>第1列：$1,\,2,\,1,\,-6,\,5$ ── $1\to-6$ と $-6\to5$ で<strong>符号変化2回</strong>、よって<strong>右半面に極が2つ</strong>、不安定。</p>
+          </div>
+        </div>
+
+        <h5>Hurwitz 行列と例 <span class="en">Hurwitz Determinants · Worked Example</span></h5>
+        <p>同じ特性方程式に対し、$n \times n$ の<strong>Hurwitz 行列</strong>を以下のように構成する（$k > n$ の係数は 0）：</p>
+        <div class="eq">
+          $$H = \begin{bmatrix}
+          a_1 & a_3 & a_5 & \cdots \\
+          a_0 & a_2 & a_4 & \cdots \\
+          0   & a_1 & a_3 & \cdots \\
+          0   & a_0 & a_2 & \cdots \\
+          \vdots & \vdots & \vdots & \ddots
+          \end{bmatrix}$$
+        </div>
+        <p>左上から順に取った主小行列式 $H_1, H_2, \ldots, H_n$ がすべて<strong>正</strong>であれば安定。</p>
+
+        <div class="two-col">
+          <div class="col-card classical">
+            <h5>例：3次系の Hurwitz 判定</h5>
+            <p>$s^3 + 6s^2 + 11s + 6 = 0$（$a_0=1,\,a_1=6,\,a_2=11,\,a_3=6$）に対する Hurwitz 行列：</p>
+            <div class="eq">
+              $$H = \begin{bmatrix} 6 & 6 & 0 \\ 1 & 11 & 0 \\ 0 & 6 & 6 \end{bmatrix}$$
+            </div>
+            <ul>
+              <li>$H_1 = 6 &gt; 0$ ✓</li>
+              <li>$H_2 = \begin{vmatrix} 6 & 6 \\ 1 & 11 \end{vmatrix} = 6\cdot 11 - 6\cdot 1 = 60 &gt; 0$ ✓</li>
+              <li>$H_3 = \det H = 6\cdot H_2 = 360 &gt; 0$ ✓</li>
+            </ul>
+            <p>すべて正なので<strong>安定</strong>。Routh の結果と一致。</p>
+          </div>
+
+          <div class="col-card classical">
+            <h5>例：不安定な3次系</h5>
+            <p>$s^3 + s^2 + s + 6 = 0$ の Hurwitz 行列：</p>
+            <div class="eq">
+              $$H = \begin{bmatrix} 1 & 6 & 0 \\ 1 & 1 & 0 \\ 0 & 1 & 6 \end{bmatrix}$$
+            </div>
+            <ul>
+              <li>$H_1 = 1 &gt; 0$ ✓</li>
+              <li>$H_2 = 1\cdot 1 - 6\cdot 1 = -5 &lt; 0$ ✗</li>
+            </ul>
+            <p>$H_2$ が負の時点で<strong>不安定</strong>と判定できる（残りの計算は不要）。</p>
+          </div>
+        </div>
+
+        <div class="callout">
+          <div class="callout-label">3次系の便利な公式</div>
+          <p>$s^3 + a_1 s^2 + a_2 s + a_3 = 0$ では、Hurwitz の安定条件は
+          $$a_1 &gt; 0,\quad a_3 &gt; 0,\quad a_1 a_2 &gt; a_3$$
+          の3つに帰着する。$a_1 a_2 = a_3$ が<strong>安定限界</strong>（純虚数極の発生条件）に相当する。</p>
+        </div>
 
         <h4>② 根軌跡法 <span class="en">Root Locus</span></h4>
         <p>
@@ -2003,81 +2098,59 @@ MathJax = {
         </div>
 
         <div class="diagram">
-          <svg viewBox="0 0 720 340" xmlns="http://www.w3.org/2000/svg">
+          <svg viewBox="0 0 720 290" xmlns="http://www.w3.org/2000/svg">
             <defs>
               <marker id="arr-obs" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
                 <path d="M 0 0 L 10 5 L 0 10 z" fill="#14243d"/>
               </marker>
-              <marker id="arr-obs-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
-                <path d="M 0 0 L 10 5 L 0 10 z" fill="#c1462b"/>
-              </marker>
             </defs>
 
             <!-- Background panels -->
-            <rect x="20" y="40" width="680" height="115" rx="6" fill="rgba(31, 58, 95, 0.04)" stroke="#1f3a5f" stroke-width="0.7" stroke-dasharray="3,3"/>
-            <rect x="20" y="180" width="680" height="135" rx="6" fill="rgba(107, 54, 54, 0.04)" stroke="#6b3636" stroke-width="0.7" stroke-dasharray="3,3"/>
+            <rect x="20" y="35" width="680" height="100" rx="6" fill="rgba(31, 58, 95, 0.04)" stroke="#1f3a5f" stroke-width="0.7" stroke-dasharray="3,3"/>
+            <rect x="20" y="160" width="680" height="115" rx="6" fill="rgba(107, 54, 54, 0.04)" stroke="#6b3636" stroke-width="0.7" stroke-dasharray="3,3"/>
 
-            <!-- Section labels (upper-left of each panel) -->
-            <text x="32" y="32" font-family="JetBrains Mono" font-size="10.5" fill="#1f3a5f" letter-spacing="1.5" font-weight="700">PLANT · 実プラント</text>
-            <text x="32" y="172" font-family="JetBrains Mono" font-size="10.5" fill="#6b3636" letter-spacing="1.5" font-weight="700">OBSERVER · 状態推定器</text>
+            <!-- Section labels -->
+            <text x="32" y="27" font-family="JetBrains Mono" font-size="10.5" fill="#1f3a5f" letter-spacing="1.5" font-weight="700">PLANT · 実プラント (内部状態 x は未知)</text>
+            <text x="32" y="152" font-family="JetBrains Mono" font-size="10.5" fill="#6b3636" letter-spacing="1.5" font-weight="700">OBSERVER · 推定器 (内部に推定状態 x̂)</text>
 
-            <!-- ── Input u (left) ── -->
-            <line x1="20" y1="248" x2="105" y2="248" stroke="#14243d" stroke-width="1.6" marker-end="url(#arr-obs)"/>
-            <text x="62" y="240" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="16" fill="#14243d" font-weight="700">u</text>
+            <!-- u arrives from far left -->
+            <line x1="20" y1="218" x2="100" y2="218" stroke="#14243d" stroke-width="1.6"/>
+            <text x="60" y="210" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="16" fill="#14243d" font-weight="700">u</text>
+            <text x="60" y="232" text-anchor="middle" font-family="Noto Serif JP" font-size="10" fill="#666">制御入力</text>
 
-            <!-- Branch point (u splits up to plant, continues right to observer) -->
-            <circle cx="85" cy="248" r="3.5" fill="#14243d"/>
-            <line x1="85" y1="248" x2="85" y2="95" stroke="#14243d" stroke-width="1.6"/>
-            <line x1="85" y1="95" x2="195" y2="95" stroke="#14243d" stroke-width="1.6" marker-end="url(#arr-obs)"/>
+            <!-- u branches up to plant and continues to observer -->
+            <circle cx="100" cy="218" r="3.5" fill="#14243d"/>
+            <line x1="100" y1="218" x2="100" y2="80" stroke="#14243d" stroke-width="1.6"/>
+            <line x1="100" y1="80" x2="220" y2="80" stroke="#14243d" stroke-width="1.6" marker-end="url(#arr-obs)"/>
+            <line x1="100" y1="218" x2="220" y2="218" stroke="#14243d" stroke-width="1.6" marker-end="url(#arr-obs)"/>
 
             <!-- Plant block -->
-            <rect x="195" y="65" width="280" height="60" rx="5" fill="#fff" stroke="#1f3a5f" stroke-width="1.8"/>
-            <text x="335" y="91" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="15" fill="#14243d">$\dot{x} = A\,x + B\,u$</text>
-            <text x="335" y="113" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="15" fill="#14243d">$y = C\,x$</text>
+            <rect x="220" y="55" width="280" height="60" rx="5" fill="#fff" stroke="#1f3a5f" stroke-width="1.8"/>
+            <text x="360" y="80" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="15" fill="#14243d">$\dot{x} = A\,x + B\,u$</text>
+            <text x="360" y="103" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="15" fill="#14243d">$y = C\,x$</text>
 
-            <!-- Plant output y -->
-            <line x1="475" y1="95" x2="600" y2="95" stroke="#14243d" stroke-width="1.6"/>
-            <text x="535" y="87" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="16" fill="#14243d" font-weight="700">y</text>
-
-            <!-- y goes down to summing junction -->
-            <line x1="600" y1="95" x2="600" y2="234" stroke="#14243d" stroke-width="1.6" marker-end="url(#arr-obs)"/>
-
-            <!-- Summing junction (y − ŷ) -->
-            <circle cx="600" cy="248" r="14" fill="#fff" stroke="#14243d" stroke-width="1.6"/>
-            <text x="595" y="244" font-family="Cormorant Garamond" font-style="italic" font-size="12" fill="#14243d" font-weight="700">+</text>
-            <text x="582" y="252" font-family="Cormorant Garamond" font-style="italic" font-size="12" fill="#14243d" font-weight="700">−</text>
-
-            <!-- e = y − ŷ goes left into observer block -->
-            <line x1="586" y1="248" x2="475" y2="248" stroke="#c1462b" stroke-width="1.8" marker-end="url(#arr-obs-r)"/>
-            <text x="528" y="240" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="14" fill="#c1462b" font-weight="700">$e = y - \hat{y}$</text>
-            <text x="528" y="263" text-anchor="middle" font-family="Noto Serif JP" font-size="10" fill="#c1462b">推定誤差</text>
+            <!-- Plant output y goes right then down into observer -->
+            <line x1="500" y1="80" x2="640" y2="80" stroke="#14243d" stroke-width="1.6"/>
+            <text x="570" y="72" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="16" fill="#14243d" font-weight="700">y</text>
+            <text x="600" y="98" text-anchor="middle" font-family="Noto Serif JP" font-size="10" fill="#666">(観測できる出力)</text>
+            <line x1="640" y1="80" x2="640" y2="200" stroke="#14243d" stroke-width="1.6"/>
+            <line x1="640" y1="200" x2="500" y2="200" stroke="#14243d" stroke-width="1.6" marker-end="url(#arr-obs)"/>
 
             <!-- Observer block -->
-            <rect x="195" y="218" width="280" height="68" rx="5" fill="#fff" stroke="#6b3636" stroke-width="1.8"/>
-            <text x="335" y="248" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="15" fill="#14243d">$\dot{\hat{x}} = A\,\hat{x} + B\,u + G\,e$</text>
-            <text x="335" y="272" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="15" fill="#14243d">$\hat{y} = C\,\hat{x}$</text>
+            <rect x="220" y="180" width="280" height="80" rx="5" fill="#fff" stroke="#6b3636" stroke-width="1.8"/>
+            <text x="360" y="208" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="15" fill="#14243d">$\dot{\hat{x}} = A\,\hat{x} + B\,u + G\,(y - C\hat{x})$</text>
+            <text x="360" y="240" text-anchor="middle" font-family="Noto Serif JP" font-size="11" fill="#6b3636" font-weight="600">同じ A, B, C を内部に持つ「複製モデル」</text>
+            <text x="360" y="255" text-anchor="middle" font-family="Noto Serif JP" font-size="10" fill="#666">出力差 $y - C\hat{x}$ を $G$ で帰還して補正</text>
 
-            <!-- u into observer from left -->
-            <line x1="105" y1="248" x2="195" y2="248" stroke="#14243d" stroke-width="1.6" marker-end="url(#arr-obs)"/>
+            <!-- y label arriving at observer top -->
+            <text x="488" y="194" text-anchor="end" font-family="Cormorant Garamond" font-style="italic" font-size="13" fill="#14243d">y</text>
 
-            <!-- x̂ output (right) -->
-            <line x1="475" y1="270" x2="700" y2="270" stroke="#14243d" stroke-width="1.6" marker-end="url(#arr-obs)"/>
-            <text x="680" y="262" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="16" fill="#14243d" font-weight="700">$\hat{x}$</text>
-
-            <!-- ŷ tap (from observer's ŷ output, fed UP to summing junction) -->
-            <line x1="475" y1="270" x2="475" y2="270" stroke="none"/>
-            <!-- We'll show ŷ originating just above x̂ output -->
-            <line x1="475" y1="248" x2="475" y2="248" stroke="none"/>
-            <!-- Pull ŷ from the observer right-edge midpoint and send up to the summing junction -->
-            <line x1="475" y1="232" x2="540" y2="232" stroke="#14243d" stroke-width="1.6"/>
-            <text x="510" y="225" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="14" fill="#14243d" font-weight="700">$\hat{y}$</text>
-            <line x1="540" y1="232" x2="540" y2="262" stroke="#14243d" stroke-width="1.6"/>
-            <line x1="540" y1="262" x2="586" y2="262" stroke="#14243d" stroke-width="1.6" marker-end="url(#arr-obs)"/>
-
-            <!-- Caption note inside diagram -->
-            <text x="370" y="332" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#666">同じ入力 $u$ をモデルに通し、出力差 $y - \hat{y}$ を $G$ で取り込むことで推定値を真値に収束させる</text>
+            <!-- x̂ output -->
+            <line x1="500" y1="240" x2="700" y2="240" stroke="#14243d" stroke-width="1.6" marker-end="url(#arr-obs)"/>
+            <text x="680" y="232" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="16" fill="#14243d" font-weight="700">$\hat{x}$</text>
+            <text x="630" y="258" text-anchor="middle" font-family="Noto Serif JP" font-size="10" fill="#666">(状態推定値)</text>
           </svg>
-          <div class="diagram-caption"><span class="figno">FIG. 15–1</span>オブザーバの構成 ── プラントとモデル（推定器）が同じ $u$ を入力し、出力差 $e = y - \hat{y}$ を補正項として状態推定値 $\hat{x}$ を更新</div>
+          <div class="diagram-caption"><span class="figno">FIG. 15–1</span>オブザーバの構成 ── プラントと同じ $A, B, C$ を内部に持つ「複製モデル」に同じ入力 $u$ と観測出力 $y$ を与え、出力差 $y - C\hat{x}$ を補正項として推定値 $\hat{x}$ を更新する</div>
         </div>
 
         <h4>最小次元オブザーバ <span class="en">Reduced-Order Observer</span></h4>
