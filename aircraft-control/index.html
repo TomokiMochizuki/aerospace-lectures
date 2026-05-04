@@ -517,6 +517,103 @@ MathJax = {
   .tag.accent { background: var(--accent); }
   .tag.gold { background: var(--gold); }
 
+  /* ===== Table of Contents ===== */
+  .toc {
+    padding: 90px 60px 60px;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+  .toc-header {
+    text-align: center;
+    margin-bottom: 56px;
+    padding-bottom: 28px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .toc-eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.32em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  .toc-title {
+    font-family: 'Playfair Display', 'Noto Serif JP', serif;
+    font-weight: 700;
+    font-size: clamp(26px, 4vw, 38px);
+    color: var(--ink);
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+  }
+  .toc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 60px;
+  }
+  .toc-col {
+    border-top: 2px solid;
+    padding-top: 28px;
+  }
+  .toc-classical { border-color: var(--classical); }
+  .toc-modern { border-color: var(--modern); }
+  .toc-part-label {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+  .toc-rom {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-weight: 900;
+    font-size: 36px;
+    line-height: 1;
+  }
+  .toc-classical .toc-rom { color: var(--classical); }
+  .toc-modern .toc-rom { color: var(--modern); }
+  .toc-part-name {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+  }
+  .toc-list {
+    list-style: none;
+    counter-reset: toc;
+  }
+  .toc-list li { margin: 0; }
+  .toc-list a {
+    display: grid;
+    grid-template-columns: 36px 1fr;
+    gap: 14px;
+    align-items: baseline;
+    padding: 10px 4px;
+    text-decoration: none;
+    color: var(--ink);
+    border-bottom: 1px dashed rgba(184,169,136,0.5);
+    transition: background 0.15s, color 0.15s, padding-left 0.15s;
+  }
+  .toc-list a:hover {
+    background: rgba(193,70,43,0.04);
+    color: var(--accent);
+    padding-left: 10px;
+  }
+  .toc-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--ink-soft);
+    text-align: right;
+    font-weight: 500;
+  }
+  .toc-classical .toc-list a:hover .toc-num { color: var(--classical); }
+  .toc-modern .toc-list a:hover .toc-num { color: var(--modern); }
+  .toc-text {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 14.5px;
+    font-weight: 500;
+  }
+
   /* SVG diagram styles */
   .blk-fill { fill: var(--paper); }
   .blk-stroke { stroke: var(--ink); stroke-width: 1.5; fill: none; }
@@ -532,6 +629,8 @@ MathJax = {
     .hero { grid-template-columns: 1fr; padding: 110px 24px 60px; }
     .hero-right { display: none; }
     .hero h1 { font-size: 44px; }
+    .toc { padding: 60px 24px; }
+    .toc-grid { grid-template-columns: 1fr; gap: 36px; }
     section.part { padding: 80px 20px; }
     .part-header { grid-template-columns: 1fr; gap: 20px; }
     .part-num { font-size: 100px; }
@@ -550,6 +649,7 @@ MathJax = {
   <div class="brand"><strong>AeroControl</strong><span class="dot">·</span><em>講義資料</em></div>
   <nav>
     <a href="#hero">序</a>
+    <a href="#toc">目次</a>
     <a href="#part-classical">古典制御</a>
     <a href="#part-modern">現代制御</a>
     <a href="#summary">まとめ</a>
@@ -616,6 +716,45 @@ MathJax = {
       <!-- equation hint -->
       <text x="270" y="490" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#2a3a55" letter-spacing="2">ẋ = Ax + Bu</text>
     </svg>
+  </div>
+</section>
+
+<!-- ============== TABLE OF CONTENTS ============== -->
+<section class="toc" id="toc">
+  <div class="toc-header">
+    <div class="toc-eyebrow">Contents · 目次</div>
+    <h2 class="toc-title">17 章で辿る制御理論</h2>
+  </div>
+
+  <div class="toc-grid">
+    <div class="toc-col toc-classical">
+      <div class="toc-part-label"><span class="toc-rom">I</span><span class="toc-part-name">古典制御 · Classical</span></div>
+      <ol class="toc-list">
+        <li><a href="#ch1"><span class="toc-num">1</span><span class="toc-text">序論 ── 制御とは何か</span></a></li>
+        <li><a href="#ch2"><span class="toc-num">2</span><span class="toc-text">ラプラス変換</span></a></li>
+        <li><a href="#ch3"><span class="toc-num">3</span><span class="toc-text">伝達関数</span></a></li>
+        <li><a href="#ch4"><span class="toc-num">4</span><span class="toc-text">過渡応答と定常応答</span></a></li>
+        <li><a href="#ch5"><span class="toc-num">5</span><span class="toc-text">周波数応答</span></a></li>
+        <li><a href="#ch6"><span class="toc-num">6</span><span class="toc-text">制御方式の比較</span></a></li>
+        <li><a href="#ch7"><span class="toc-num">7</span><span class="toc-text">制御系の安定性</span></a></li>
+        <li><a href="#ch8"><span class="toc-num">8</span><span class="toc-text">追従性</span></a></li>
+        <li><a href="#ch9"><span class="toc-num">9</span><span class="toc-text">PID 制御による制御系設計</span></a></li>
+      </ol>
+    </div>
+
+    <div class="toc-col toc-modern">
+      <div class="toc-part-label"><span class="toc-rom">II</span><span class="toc-part-name">現代制御 · Modern</span></div>
+      <ol class="toc-list">
+        <li><a href="#ch10"><span class="toc-num">10</span><span class="toc-text">序論 ── 状態空間モデル</span></a></li>
+        <li><a href="#ch11"><span class="toc-num">11</span><span class="toc-text">状態方程式</span></a></li>
+        <li><a href="#ch12"><span class="toc-num">12</span><span class="toc-text">状態応答と固有値</span></a></li>
+        <li><a href="#ch13"><span class="toc-num">13</span><span class="toc-text">可制御性・可観測性</span></a></li>
+        <li><a href="#ch14"><span class="toc-num">14</span><span class="toc-text">状態フィードバック・極配置</span></a></li>
+        <li><a href="#ch15"><span class="toc-num">15</span><span class="toc-text">オブザーバ ── 状態推定</span></a></li>
+        <li><a href="#ch16"><span class="toc-num">16</span><span class="toc-text">サーボ系</span></a></li>
+        <li><a href="#ch17"><span class="toc-num">17</span><span class="toc-text">最適レギュレータ</span></a></li>
+      </ol>
+    </div>
   </div>
 </section>
 
@@ -1864,68 +2003,81 @@ MathJax = {
         </div>
 
         <div class="diagram">
-          <svg viewBox="0 0 720 320" xmlns="http://www.w3.org/2000/svg">
+          <svg viewBox="0 0 720 340" xmlns="http://www.w3.org/2000/svg">
             <defs>
               <marker id="arr-obs" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
                 <path d="M 0 0 L 10 5 L 0 10 z" fill="#14243d"/>
               </marker>
+              <marker id="arr-obs-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="#c1462b"/>
+              </marker>
             </defs>
 
-            <!-- ── PLANT (top half) ── -->
-            <rect x="60" y="50" width="600" height="100" rx="3" fill="rgba(31, 58, 95, 0.05)" stroke="#1f3a5f" stroke-width="0.8" stroke-dasharray="4,3"/>
-            <text x="68" y="44" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#1f3a5f" font-weight="700">PLANT (実システム)</text>
+            <!-- Background panels -->
+            <rect x="20" y="40" width="680" height="115" rx="6" fill="rgba(31, 58, 95, 0.04)" stroke="#1f3a5f" stroke-width="0.7" stroke-dasharray="3,3"/>
+            <rect x="20" y="180" width="680" height="135" rx="6" fill="rgba(107, 54, 54, 0.04)" stroke="#6b3636" stroke-width="0.7" stroke-dasharray="3,3"/>
 
-            <!-- input u -->
-            <line x1="20" y1="100" x2="100" y2="100" stroke="#14243d" stroke-width="1.4" marker-end="url(#arr-obs)"/>
-            <text x="60" y="93" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="13" fill="#14243d" font-weight="600">u</text>
+            <!-- Section labels (upper-left of each panel) -->
+            <text x="32" y="32" font-family="JetBrains Mono" font-size="10.5" fill="#1f3a5f" letter-spacing="1.5" font-weight="700">PLANT · 実プラント</text>
+            <text x="32" y="172" font-family="JetBrains Mono" font-size="10.5" fill="#6b3636" letter-spacing="1.5" font-weight="700">OBSERVER · 状態推定器</text>
 
-            <!-- Plant block: x_dot = Ax + Bu, y = Cx -->
-            <rect x="100" y="80" width="180" height="40" fill="#faf6ec" stroke="#14243d" stroke-width="1.4"/>
-            <text x="190" y="105" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="13" fill="#14243d">$\dot{x} = Ax + Bu$, &nbsp; $y = Cx$</text>
+            <!-- ── Input u (left) ── -->
+            <line x1="20" y1="248" x2="105" y2="248" stroke="#14243d" stroke-width="1.6" marker-end="url(#arr-obs)"/>
+            <text x="62" y="240" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="16" fill="#14243d" font-weight="700">u</text>
 
-            <!-- Output y -->
-            <line x1="280" y1="100" x2="380" y2="100" stroke="#14243d" stroke-width="1.4" marker-end="url(#arr-obs)"/>
-            <text x="320" y="93" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="13" fill="#14243d" font-weight="600">y</text>
+            <!-- Branch point (u splits up to plant, continues right to observer) -->
+            <circle cx="85" cy="248" r="3.5" fill="#14243d"/>
+            <line x1="85" y1="248" x2="85" y2="95" stroke="#14243d" stroke-width="1.6"/>
+            <line x1="85" y1="95" x2="195" y2="95" stroke="#14243d" stroke-width="1.6" marker-end="url(#arr-obs)"/>
 
-            <!-- Branch from y to summing junction below -->
-            <line x1="345" y1="100" x2="345" y2="200" stroke="#14243d" stroke-width="1.4"/>
-            <line x1="345" y1="200" x2="365" y2="200" stroke="#14243d" stroke-width="1.4" marker-end="url(#arr-obs)"/>
+            <!-- Plant block -->
+            <rect x="195" y="65" width="280" height="60" rx="5" fill="#fff" stroke="#1f3a5f" stroke-width="1.8"/>
+            <text x="335" y="91" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="15" fill="#14243d">$\dot{x} = A\,x + B\,u$</text>
+            <text x="335" y="113" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="15" fill="#14243d">$y = C\,x$</text>
 
-            <!-- ── OBSERVER (bottom half) ── -->
-            <rect x="60" y="180" width="600" height="120" rx="3" fill="rgba(107, 54, 54, 0.05)" stroke="#6b3636" stroke-width="0.8" stroke-dasharray="4,3"/>
-            <text x="68" y="174" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#6b3636" font-weight="700">OBSERVER (推定器)</text>
+            <!-- Plant output y -->
+            <line x1="475" y1="95" x2="600" y2="95" stroke="#14243d" stroke-width="1.6"/>
+            <text x="535" y="87" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="16" fill="#14243d" font-weight="700">y</text>
 
-            <!-- branch u → observer (down from input line) -->
-            <line x1="60" y1="100" x2="60" y2="240" stroke="#14243d" stroke-width="1.4"/>
-            <line x1="60" y1="240" x2="100" y2="240" stroke="#14243d" stroke-width="1.4" marker-end="url(#arr-obs)"/>
+            <!-- y goes down to summing junction -->
+            <line x1="600" y1="95" x2="600" y2="234" stroke="#14243d" stroke-width="1.6" marker-end="url(#arr-obs)"/>
 
-            <!-- Observer block: x_hat_dot = A x_hat + B u + G(y - y_hat) -->
-            <rect x="100" y="220" width="200" height="40" fill="#faf6ec" stroke="#6b3636" stroke-width="1.4"/>
-            <text x="200" y="245" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="13" fill="#6b3636">$\dot{\hat{x}} = A\hat{x} + Bu + G(y - \hat{y})$</text>
+            <!-- Summing junction (y − ŷ) -->
+            <circle cx="600" cy="248" r="14" fill="#fff" stroke="#14243d" stroke-width="1.6"/>
+            <text x="595" y="244" font-family="Cormorant Garamond" font-style="italic" font-size="12" fill="#14243d" font-weight="700">+</text>
+            <text x="582" y="252" font-family="Cormorant Garamond" font-style="italic" font-size="12" fill="#14243d" font-weight="700">−</text>
 
-            <!-- x_hat output -->
-            <line x1="300" y1="240" x2="660" y2="240" stroke="#14243d" stroke-width="1.4" marker-end="url(#arr-obs)"/>
-            <text x="640" y="232" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="14" fill="#14243d" font-weight="700">$\hat{x}$</text>
+            <!-- e = y − ŷ goes left into observer block -->
+            <line x1="586" y1="248" x2="475" y2="248" stroke="#c1462b" stroke-width="1.8" marker-end="url(#arr-obs-r)"/>
+            <text x="528" y="240" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="14" fill="#c1462b" font-weight="700">$e = y - \hat{y}$</text>
+            <text x="528" y="263" text-anchor="middle" font-family="Noto Serif JP" font-size="10" fill="#c1462b">推定誤差</text>
 
-            <!-- y_hat = C x_hat (small block extracting y_hat) -->
-            <line x1="540" y1="240" x2="540" y2="200" stroke="#14243d" stroke-width="1.2"/>
-            <rect x="490" y="190" width="50" height="20" fill="#faf6ec" stroke="#14243d" stroke-width="1.2"/>
-            <text x="515" y="204" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="12" fill="#14243d">C</text>
-            <line x1="490" y1="200" x2="430" y2="200" stroke="#14243d" stroke-width="1.4" marker-end="url(#arr-obs)"/>
-            <text x="455" y="194" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="12" fill="#14243d" font-weight="600">$\hat{y}$</text>
+            <!-- Observer block -->
+            <rect x="195" y="218" width="280" height="68" rx="5" fill="#fff" stroke="#6b3636" stroke-width="1.8"/>
+            <text x="335" y="248" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="15" fill="#14243d">$\dot{\hat{x}} = A\,\hat{x} + B\,u + G\,e$</text>
+            <text x="335" y="272" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="15" fill="#14243d">$\hat{y} = C\,\hat{x}$</text>
 
-            <!-- Summing junction: y - y_hat -->
-            <circle cx="380" cy="200" r="13" fill="#fff" stroke="#14243d" stroke-width="1.4"/>
-            <text x="376" y="195" font-family="Cormorant Garamond" font-style="italic" font-size="13" fill="#14243d" font-weight="700">+</text>
-            <text x="365" y="208" font-family="Cormorant Garamond" font-style="italic" font-size="13" fill="#14243d" font-weight="700">−</text>
-            <line x1="393" y1="200" x2="430" y2="200" stroke="#14243d" stroke-width="1"/>
+            <!-- u into observer from left -->
+            <line x1="105" y1="248" x2="195" y2="248" stroke="#14243d" stroke-width="1.6" marker-end="url(#arr-obs)"/>
 
-            <!-- e = y - y_hat going UP and through G to observer correction -->
-            <line x1="367" y1="200" x2="320" y2="200" stroke="#14243d" stroke-width="1.4" marker-end="url(#arr-obs)"/>
-            <text x="335" y="194" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="12" fill="#c1462b" font-weight="700">$y - \hat{y}$</text>
-            <text x="335" y="216" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="10" fill="#666">推定誤差</text>
+            <!-- x̂ output (right) -->
+            <line x1="475" y1="270" x2="700" y2="270" stroke="#14243d" stroke-width="1.6" marker-end="url(#arr-obs)"/>
+            <text x="680" y="262" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="16" fill="#14243d" font-weight="700">$\hat{x}$</text>
+
+            <!-- ŷ tap (from observer's ŷ output, fed UP to summing junction) -->
+            <line x1="475" y1="270" x2="475" y2="270" stroke="none"/>
+            <!-- We'll show ŷ originating just above x̂ output -->
+            <line x1="475" y1="248" x2="475" y2="248" stroke="none"/>
+            <!-- Pull ŷ from the observer right-edge midpoint and send up to the summing junction -->
+            <line x1="475" y1="232" x2="540" y2="232" stroke="#14243d" stroke-width="1.6"/>
+            <text x="510" y="225" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="14" fill="#14243d" font-weight="700">$\hat{y}$</text>
+            <line x1="540" y1="232" x2="540" y2="262" stroke="#14243d" stroke-width="1.6"/>
+            <line x1="540" y1="262" x2="586" y2="262" stroke="#14243d" stroke-width="1.6" marker-end="url(#arr-obs)"/>
+
+            <!-- Caption note inside diagram -->
+            <text x="370" y="332" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#666">同じ入力 $u$ をモデルに通し、出力差 $y - \hat{y}$ を $G$ で取り込むことで推定値を真値に収束させる</text>
           </svg>
-          <div class="diagram-caption"><span class="figno">FIG. 15–1</span>オブザーバの構成 ── 同じ入力 $u$ をモデルに通し、出力差 $y-\hat{y}$ を $G$ でフィードバックして推定値を補正</div>
+          <div class="diagram-caption"><span class="figno">FIG. 15–1</span>オブザーバの構成 ── プラントとモデル（推定器）が同じ $u$ を入力し、出力差 $e = y - \hat{y}$ を補正項として状態推定値 $\hat{x}$ を更新</div>
         </div>
 
         <h4>最小次元オブザーバ <span class="en">Reduced-Order Observer</span></h4>
