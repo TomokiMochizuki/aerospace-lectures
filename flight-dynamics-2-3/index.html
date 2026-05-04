@@ -102,6 +102,16 @@ body {
 }
 .topbar nav a:hover { opacity: 1; color: var(--runway); border-bottom-color: var(--runway); }
 
+.topbar nav a.back-home {
+  border: 1px solid var(--runway);
+  color: var(--runway);
+  opacity: 1;
+  padding: 0.25rem 0.6rem;
+  margin-right: 0.5rem;
+  letter-spacing: 0.08em;
+}
+.topbar nav a.back-home:hover { background: var(--runway); color: var(--navy); }
+
 .menu-toggle { display: none; background: none; border: 1px solid var(--cream); color: var(--cream); padding: 0.25rem 0.6rem; font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; cursor: pointer; }
 
 @media (max-width: 900px) {
@@ -580,18 +590,59 @@ ol.steps li::before {
   margin-top: 0.75rem;
 }
 
-/* ─── Footer ──────────────────────────────────────────── */
-footer {
+/* ─── Site footer (unified across lectures) ────────────── */
+.site-footer {
   background: var(--navy);
   color: var(--cream);
-  padding: 3rem 2rem;
+  padding: 4rem 2rem 2.5rem;
   text-align: center;
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 0.8rem;
-  letter-spacing: 0.05em;
   border-top: 3px solid var(--runway);
 }
-footer .credits { margin-top: 1rem; opacity: 0.6; font-size: 0.72rem; }
+.site-footer .footer-inner { max-width: 720px; margin: 0 auto; }
+.site-footer .footer-back {
+  display: inline-block;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.78rem;
+  color: var(--runway);
+  text-decoration: none;
+  letter-spacing: 0.12em;
+  border: 1px solid var(--runway);
+  padding: 0.6rem 1.4rem;
+  margin-bottom: 2rem;
+  transition: background 0.2s, color 0.2s;
+}
+.site-footer .footer-back:hover { background: var(--runway); color: var(--navy); }
+.site-footer .footer-rule {
+  width: 60px; height: 1px;
+  background: var(--runway);
+  margin: 0 auto 1.5rem;
+  opacity: 0.5;
+}
+.site-footer .footer-mark {
+  font-family: 'Cormorant Garamond', 'Noto Serif JP', serif;
+  font-style: italic;
+  font-size: 1.4rem;
+  color: var(--cream);
+  margin-bottom: 1rem;
+}
+.site-footer .footer-credits {
+  font-family: 'Noto Serif JP', serif;
+  font-size: 0.85rem;
+  opacity: 0.7;
+  line-height: 1.8;
+  margin-bottom: 1.5rem;
+}
+.site-footer .footer-meta {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  opacity: 0.55;
+}
+.site-footer .footer-meta a {
+  color: var(--runway);
+  text-decoration: none;
+  border-bottom: 1px dotted var(--runway);
+}
 
 /* ─── Slide nav arrows ────────────────────────────────── */
 .slide-nav {
@@ -634,6 +685,7 @@ mjx-container { max-width: 100%; overflow-x: auto; overflow-y: hidden; }
   </div>
   <button class="menu-toggle" onclick="document.getElementById('topnav').classList.toggle('open')">MENU</button>
   <nav id="topnav">
+    <a href="../" class="back-home">← 講義一覧</a>
     <a href="#cover">表紙</a>
     <a href="#toc">目次</a>
     <a href="#sec1">運動方程式</a>
@@ -3041,11 +3093,18 @@ mjx-container { max-width: 100%; overflow-x: auto; overflow-y: hidden; }
 </main>
 
 <!-- ═══════════════ FOOTER ═══════════════ -->
-<footer>
-  <div>AIRCRAFT FLIGHT DYNAMICS II &amp; III &nbsp;·&nbsp; LECTURE NOTES SUMMARY</div>
-  <div class="credits">
-    Based on lecture materials by Prof. Takeshi Tsuchiya, The University of Tokyo &nbsp;·&nbsp;<br>
-    Reference: 航空機力学入門（東大出版会） &nbsp;·&nbsp; Compiled for educational use
+<footer class="site-footer">
+  <div class="footer-inner">
+    <a class="footer-back" href="../">← 講義一覧へ戻る</a>
+    <div class="footer-rule"></div>
+    <div class="footer-mark">Aircraft Flight Dynamics II &amp; III</div>
+    <p class="footer-credits">
+      土屋武司教授（東京大学）の講義資料および『航空機力学入門』（東大出版会）を基に、内容理解の補助として要約・再構成したものです。
+    </p>
+    <p class="footer-meta">
+      © 2026 Tomoki Mochizuki ·
+      <a href="https://github.com/TomokiMochizuki/aerospace-lectures" target="_blank" rel="noopener">GitHub</a>
+    </p>
   </div>
 </footer>
 

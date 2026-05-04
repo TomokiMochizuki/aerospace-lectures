@@ -75,6 +75,22 @@ MathJax = {
   }
   .topbar nav a:hover { color: var(--accent); border-bottom-color: var(--accent); }
 
+  .topbar nav a.back-home {
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    padding: 4px 12px;
+    margin-right: 6px;
+    letter-spacing: 0.08em;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    border-bottom: 1px solid var(--accent);
+    transition: background 0.2s, color 0.2s;
+  }
+  .topbar nav a.back-home:hover {
+    background: var(--accent);
+    color: var(--paper);
+  }
+
   /* ===== Hero / Cover ===== */
   .hero {
     min-height: 100vh;
@@ -475,31 +491,58 @@ MathJax = {
   #part-classical { background: linear-gradient(180deg, var(--paper) 0%, #efe6d2 100%); }
   #part-modern { background: linear-gradient(180deg, #efe6d2 0%, var(--paper-warm) 100%); }
 
-  /* Footer */
-  footer {
+  /* Site footer (unified across lectures) */
+  .site-footer {
     background: var(--ink);
     color: var(--paper);
-    padding: 80px 60px 40px;
+    padding: 4rem 2rem 2.5rem;
     text-align: center;
+    border-top: 3px solid var(--accent);
   }
-  footer .end-mark {
-    font-family: 'Playfair Display', serif;
+  .site-footer .footer-inner { max-width: 720px; margin: 0 auto; }
+  .site-footer .footer-back {
+    display: inline-block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12.5px;
+    color: var(--accent-soft);
+    text-decoration: none;
+    letter-spacing: 0.12em;
+    border: 1px solid var(--accent-soft);
+    padding: 10px 22px;
+    margin-bottom: 32px;
+    transition: background 0.2s, color 0.2s;
+  }
+  .site-footer .footer-back:hover { background: var(--accent-soft); color: var(--ink); }
+  .site-footer .footer-rule {
+    width: 60px; height: 1px;
+    background: var(--accent-soft);
+    margin: 0 auto 24px;
+    opacity: 0.5;
+  }
+  .site-footer .footer-mark {
+    font-family: 'Playfair Display', 'Noto Serif JP', serif;
     font-style: italic;
-    font-size: 32px;
-    margin-bottom: 24px;
+    font-size: 24px;
+    color: var(--paper);
+    margin-bottom: 16px;
   }
-  footer .credits {
-    font-size: 13px;
+  .site-footer .footer-credits {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 13.5px;
     opacity: 0.7;
     line-height: 1.8;
-    max-width: 600px;
-    margin: 0 auto;
+    margin-bottom: 24px;
   }
-  footer .credits .name {
-    font-family: 'Playfair Display', serif;
-    font-style: italic;
-    font-size: 16px;
+  .site-footer .footer-meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11.5px;
+    letter-spacing: 0.08em;
+    opacity: 0.55;
+  }
+  .site-footer .footer-meta a {
     color: var(--accent-soft);
+    text-decoration: none;
+    border-bottom: 1px dotted var(--accent-soft);
   }
 
   /* Concept tag */
@@ -648,6 +691,7 @@ MathJax = {
 <div class="topbar">
   <div class="brand"><strong>AeroControl</strong><span class="dot">·</span><em>講義資料</em></div>
   <nav>
+    <a href="../" class="back-home">← 講義一覧</a>
     <a href="#hero">序</a>
     <a href="#toc">目次</a>
     <a href="#part-classical">古典制御</a>
@@ -2415,12 +2459,18 @@ MathJax = {
 </section>
 
 <!-- ============== FOOTER ============== -->
-<footer>
-  <div class="end-mark">— Fin —</div>
-  <div class="credits">
-    <p>本資料は土屋武司教授による航空機自動制御の講義資料（2016–2022年）を基に、内容の理解を助けるために再構成・解説したものです。</p>
-    <p style="margin-top: 16px;">図版・数式は原典の主要な内容を表現したもので、すべての詳細は原PDF資料を参照してください。</p>
-    <p style="margin-top: 24px;" class="name">Aircraft Automatic Control · Lecture Companion</p>
+<footer class="site-footer">
+  <div class="footer-inner">
+    <a class="footer-back" href="../">← 講義一覧へ戻る</a>
+    <div class="footer-rule"></div>
+    <div class="footer-mark">Aircraft Automatic Control I &amp; II</div>
+    <p class="footer-credits">
+      土屋武司教授（東京大学）の航空宇宙自動制御 第一・第二の講義資料を基に、内容理解の補助として要約・再構成したものです。詳細は原資料を参照してください。
+    </p>
+    <p class="footer-meta">
+      © 2026 Tomoki Mochizuki ·
+      <a href="https://github.com/TomokiMochizuki/aerospace-lectures" target="_blank" rel="noopener">GitHub</a>
+    </p>
   </div>
 </footer>
 
