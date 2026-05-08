@@ -798,6 +798,12 @@ MathJax = {
         <marker id="hArr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
           <path d="M 0 0 L 10 5 L 0 10 z" fill="#336b6b"/>
         </marker>
+        <marker id="hArrW" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#b45309"/>
+        </marker>
+        <marker id="hArrG" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#047857"/>
+        </marker>
       </defs>
       <circle cx="270" cy="270" r="240" fill="none" stroke="#b8a988" stroke-width="0.5" stroke-dasharray="2 4"/>
       <circle cx="270" cy="270" r="180" fill="none" stroke="#b8a988" stroke-width="0.5"/>
@@ -835,15 +841,32 @@ MathJax = {
         <text x="270" y="454" text-anchor="middle" font-size="12">y<tspan baseline-shift="-3" font-size="9">k</tspan>, φ<tspan baseline-shift="-3" font-size="9">k</tspan></text>
         <text x="270" y="472" text-anchor="middle" font-size="10" fill="#2a3a55">incoming data</text>
 
-        <!-- arrows -->
-        <line x1="345" y1="195" x2="380" y2="270" stroke="#336b6b" stroke-width="1.4" marker-end="url(#hArr)"/>
-        <line x1="345" y1="345" x2="380" y2="290" stroke="#336b6b" stroke-width="1.4" stroke-dasharray="0" marker-end="url(#hArr)"/>
-        <line x1="170" y1="270" x2="195" y2="270" stroke="#336b6b" stroke-width="1.4" marker-end="url(#hArr)"/>
-        <line x1="270" y1="110" x2="270" y2="240" stroke="#b45309" stroke-width="1.4" stroke-dasharray="3 3" marker-end="url(#hArr)"/>
-        <line x1="270" y1="430" x2="270" y2="300" stroke="#047857" stroke-width="1.4" marker-end="url(#hArr)"/>
+        <!-- arrows: each starts/ends on a box edge -->
 
-        <!-- Loop arrow back -->
-        <path d="M 195 285 Q 100 360 105 295" fill="none" stroke="#1f4646" stroke-width="1" stroke-dasharray="4 3"/>
+        <!-- Innovation box → Update box (carries e_k) -->
+        <line x1="370" y1="207" x2="345" y2="252" stroke="#336b6b" stroke-width="1.4" marker-end="url(#hArr)"/>
+        <text x="350" y="232" font-family="JetBrains Mono" font-size="10" fill="#336b6b" font-style="normal">e<tspan baseline-shift="-3" font-size="8">k</tspan></text>
+
+        <!-- Gain box → Update box (carries K_k) -->
+        <line x1="370" y1="333" x2="345" y2="288" stroke="#336b6b" stroke-width="1.4" marker-end="url(#hArr)"/>
+        <text x="350" y="320" font-family="JetBrains Mono" font-size="10" fill="#336b6b" font-style="normal">K<tspan baseline-shift="-3" font-size="8">k</tspan></text>
+
+        <!-- Covariance box → Update box (provides P_{k-1}) -->
+        <line x1="170" y1="262" x2="195" y2="262" stroke="#336b6b" stroke-width="1.4" marker-end="url(#hArr)"/>
+        <text x="173" y="258" font-family="JetBrains Mono" font-size="9" fill="#336b6b" font-style="normal">P<tspan baseline-shift="-3" font-size="7">k−1</tspan></text>
+
+        <!-- Update box → Covariance box (returns P_k) -->
+        <line x1="195" y1="282" x2="170" y2="282" stroke="#336b6b" stroke-width="1.4" marker-end="url(#hArr)"/>
+        <text x="173" y="296" font-family="JetBrains Mono" font-size="9" fill="#336b6b" font-style="normal">P<tspan baseline-shift="-3" font-size="7">k</tspan></text>
+
+        <!-- NIS supervisor → Update box (modulates λ) -->
+        <line x1="270" y1="110" x2="270" y2="240" stroke="#b45309" stroke-width="1.4" stroke-dasharray="3 3" marker-end="url(#hArrW)"/>
+        <text x="278" y="180" font-family="JetBrains Mono" font-size="10" fill="#b45309" font-style="normal">λ</text>
+
+        <!-- Incoming data → Update box -->
+        <line x1="270" y1="430" x2="270" y2="300" stroke="#047857" stroke-width="1.4" marker-end="url(#hArrG)"/>
+        <text x="278" y="372" font-family="JetBrains Mono" font-size="10" fill="#047857" font-style="normal">y<tspan baseline-shift="-3" font-size="8">k</tspan>, φ<tspan baseline-shift="-3" font-size="8">k</tspan></text>
+
       </g>
 
       <text x="270" y="525" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#2a3a55" letter-spacing="2">Recursive Least Squares · structure</text>
