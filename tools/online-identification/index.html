@@ -490,6 +490,86 @@ MathJax = {
   .method-card .pros::before { content: '⊕ 利点 '; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--good); letter-spacing: 0.1em; }
   .method-card .cons::before { content: '⊖ 注意 '; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--warn); letter-spacing: 0.1em; }
 
+  /* ===== Inline citations ===== */
+  .cite {
+    display: inline-block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    text-decoration: none;
+    padding: 1px 5px;
+    margin: 0 1px;
+    border-radius: 2px;
+    background: rgba(51,107,107,0.08);
+    border: 1px solid rgba(51,107,107,0.18);
+    transition: background 0.15s, color 0.15s;
+    vertical-align: 1px;
+  }
+  .cite:hover { background: var(--accent); color: var(--paper); }
+
+  /* "References:" trailing line at the end of an algorithm/section */
+  .ref-line {
+    margin: 14px 0 26px;
+    padding: 10px 14px;
+    background: rgba(51,107,107,0.04);
+    border-left: 2px solid var(--accent);
+    font-size: 13px;
+    font-family: 'Cormorant Garamond', 'Noto Serif JP', serif;
+    color: var(--ink-soft);
+    line-height: 1.6;
+  }
+  .ref-line .ref-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-right: 10px;
+    font-weight: 500;
+  }
+
+  /* References list section */
+  .references-list {
+    list-style: none;
+    counter-reset: refn;
+    margin: 24px 0;
+    padding: 0;
+  }
+  .references-list li {
+    counter-increment: refn;
+    padding: 12px 0 12px 56px;
+    position: relative;
+    border-bottom: 1px dashed rgba(184,169,136,0.5);
+    font-family: 'Noto Serif JP', 'Cormorant Garamond', serif;
+    font-size: 14px;
+    line-height: 1.7;
+    color: var(--ink-soft);
+  }
+  .references-list li::before {
+    content: '[' counter(refn) ']';
+    position: absolute;
+    left: 0; top: 12px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--accent);
+    font-weight: 700;
+    width: 44px;
+    text-align: right;
+    padding-right: 8px;
+  }
+  .references-list li:target {
+    background: rgba(51,107,107,0.08);
+    padding-left: 60px;
+    padding-right: 14px;
+    transition: background 0.3s, padding-left 0.3s;
+  }
+  .references-list em {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    color: var(--ink);
+  }
+  .references-list .author { color: var(--ink); font-weight: 500; }
+
   /* ===== Decision flow box ===== */
   .flow {
     background: var(--paper);
@@ -688,6 +768,7 @@ MathJax = {
     <a href="#part-algo">アルゴリズム</a>
     <a href="#part-eval">評価</a>
     <a href="#part-decide">判断フロー</a>
+    <a href="#part-refs">参考文献</a>
   </nav>
 </div>
 
@@ -791,6 +872,7 @@ MathJax = {
     <a href="#algo-adaptive"><span class="toc-num">3.8</span><span class="toc-text">Adaptive Observer / DNN-EKF</span></a>
     <a href="#part-eval"><span class="toc-num">4</span><span class="toc-text">評価観点・実験セット</span></a>
     <a href="#part-decide"><span class="toc-num">5</span><span class="toc-text">判断フロー・まとめ</span></a>
+    <a href="#part-refs"><span class="toc-num">6</span><span class="toc-text">参考文献</span></a>
   </div>
 </section>
 
@@ -980,6 +1062,14 @@ MathJax = {
       対策: covariance trace 監視、effective rank 計算、または<strong>励振信号の付加</strong>（dither）。</p>
     </div>
 
+    <p class="ref-line">
+      <span class="ref-label">References</span>
+      Plackett の逐次最小二乗 <a href="#ref1" class="cite">1</a>;
+      Ljung &amp; Söderström の標準教科書 <a href="#ref2" class="cite">2</a>;
+      Haykin <em>Adaptive Filter Theory</em> <a href="#ref3" class="cite">3</a>;
+      Goodwin &amp; Sin の適応制御 <a href="#ref4" class="cite">4</a>。
+    </p>
+
     <!-- ─── 3.2 Norm-space RLS ─── -->
     <h3 id="algo-norm">3.2 Norm-space RLS<span class="en">RLS in Scale-Normalized Space</span></h3>
 
@@ -1011,12 +1101,39 @@ MathJax = {
     <p>本質は A1 と同じだが、<strong>大きい $s_k$ のデータが情報行列を圧倒する問題が解消</strong>される。
     $s_k = 1$ のときは A1 に退化する。</p>
 
+    <p class="ref-line">
+      <span class="ref-label">References</span>
+      正規化 RLS そのものに単一の起源論文はないが、Ljung &amp; Söderström <a href="#ref2" class="cite">2</a> および Haykin <a href="#ref3" class="cite">3</a> でスケール正規化を伴う逐次回帰の取扱いがまとめられている。
+    </p>
+
     <!-- ─── 3.3 NIS-triggered VRF ─── -->
     <h3 id="algo-vrf">3.3 NIS-Triggered Variable Forgetting RLS<span class="en">VRF-RLS · model-mismatch detector</span></h3>
 
     <p>常時 $\lambda &lt; 1$ で運用すると、収束したパラメータも揺らぎ続ける。
     そこで<strong>通常時は $\lambda = 1$ を維持</strong>し、モデルが説明できない継続的なイノベーション増大を検出したときだけ $\lambda$ を下げる。
     検出量は<strong>正規化イノベーション二乗 (NIS)</strong>：$\nu_k = e_k^2 / S_k$ のスカラー版（多次元なら $\mathrm{NIS}_k = \mathbf{e}_k^\top \mathbf{S}_k^{-1}\mathbf{e}_k$）。</p>
+
+    <div class="callout">
+      <div class="callout-label">Aside · EWMA とは</div>
+      <p>
+        <strong>EWMA (Exponentially Weighted Moving Average, 指数加重移動平均)</strong> は、過去の観測値を <em>指数的に減衰する重み</em> で平均する方法。
+        スカラー量 $z_k$ に対して、
+        $$\bar{z}_k = (1-\alpha)\,\bar{z}_{k-1} + \alpha\, z_k$$
+        と再帰的に更新するだけで、過去 $\sim 1/\alpha$ サンプル分を重み付け平均した値が得られる
+        （古いサンプルほど寄与が指数的に小さくなる）。
+      </p>
+      <ul style="margin-bottom:0;">
+        <li>$\alpha$ が小さい (例: $0.01$) → <strong>長い時定数</strong>。約 100 サンプル分の平均と同じ振舞い。
+            ノイズに強いが、新しい変化を捉えるのが遅い。</li>
+        <li>$\alpha$ が大きい (例: $0.3$) → <strong>短い時定数</strong>。
+            応答は速いが、単発のスパイクで誤発火しやすい。</li>
+        <li>「過去全部の単純平均」ではなく、$\alpha$ で<em>記憶の長さ</em>を 1 つのスカラーで調整できるのが利点。実装は加算と乗算 1 回ずつで済む。</li>
+      </ul>
+      <p style="margin-top:10px;margin-bottom:0;">
+        本アルゴリズムでは $z_k = \mathrm{NIS}_k$ の EWMA を取って、ノイズ単発の異常値で VRF が誤発火しないようにしている。
+        $\alpha = 0.05$ あたりが標準的な出発点（実効ウィンドウ $\approx 20$ サンプル）。
+      </p>
+    </div>
 
     <div class="algo">
       <div class="algo-head"><span><span class="algo-no">A3</span>NIS-Triggered VRF-RLS</span><span>$O(d^2)$</span></div>
@@ -1056,6 +1173,14 @@ MathJax = {
       <div class="callout-label">Risk · 過剰忘却</div>
       <p>$\tau$ を低く設定すると<strong>常時発火</strong>状態になり、収束した係数が暴れる。実装時は $\tau$ を保守的（例: $\tau = 4$ ── $2\sigma$ 相当）に設定し、まず<strong>特徴量設計の改善で NIS 増大の根を断つ</strong>べき。</p>
     </div>
+
+    <p class="ref-line">
+      <span class="ref-label">References</span>
+      可変忘却係数のオリジナル: Fortescue, Kershenbaum &amp; Ydstie <a href="#ref5" class="cite">5</a>;
+      ロバスト VFF-RLS: Paleologu, Benesty &amp; Ciochină <a href="#ref6" class="cite">6</a>;
+      NIS (Normalized Innovation Squared) と一致性検定: Bar-Shalom, Li &amp; Kirubarajan <a href="#ref7" class="cite">7</a>;
+      適応 Kalman filter におけるイノベーション監視の古典: Mehra <a href="#ref8" class="cite">8</a>。
+    </p>
 
     <!-- ─── 3.4 PCA-RLS / PLS-RLS ─── -->
     <h3 id="algo-pca">3.4 PCA-RLS / PLS-RLS<span class="en">Latent-Mode Regression</span></h3>
@@ -1108,6 +1233,13 @@ MathJax = {
       <li>$\mathbf{W}$ は固定するのが安定。<strong>online PCA</strong> もあるが、本来は事前データで決めて運用中は固定する方が解釈しやすい。</li>
     </ul>
 
+    <p class="ref-line">
+      <span class="ref-label">References</span>
+      PLS のチュートリアル: Geladi &amp; Kowalski <a href="#ref11" class="cite">11</a>;
+      Recursive PLS の体系化: Qin <a href="#ref9" class="cite">9</a>;
+      指数加重 Recursive PLS: Dayal &amp; MacGregor <a href="#ref10" class="cite">10</a>。
+    </p>
+
     <!-- ─── 3.5 Block-wise RLS ─── -->
     <h3 id="algo-block">3.5 Block-Wise RLS / Scheduled Forgetting<span class="en">Time-constant Decoupling</span></h3>
 
@@ -1141,6 +1273,13 @@ MathJax = {
 
     <p><strong>典型的な選択:</strong> $\lambda_b = 1.0$ (バイアスは定数として推定)、$\lambda_e = 0.99$ (環境項はゆっくり追従)、$\lambda_t = 0.95$ (過渡項は高速追従)。
     これにより、観測だけでは分離困難な成分にも<strong>物理的事前知識を時定数として注入</strong>できる。</p>
+
+    <p class="ref-line">
+      <span class="ref-label">References</span>
+      ベクトル忘却係数: Saelid &amp; Foss <a href="#ref13" class="cite">13</a>;
+      情報行列分解に基づく方向性忘却: Cao &amp; Schwartz <a href="#ref12" class="cite">12</a>;
+      Recursive forgetting algorithms 一般論: Parkum, Poulsen &amp; Holst <a href="#ref14" class="cite">14</a>。
+    </p>
 
     <!-- ─── 3.6 Kernel RLS ─── -->
     <h3 id="algo-kernel">3.6 Kernel RLS with ALD Sparsification<span class="en">KRLS-ALD · Engel et al., 2004</span></h3>
@@ -1181,8 +1320,18 @@ MathJax = {
     <ul>
       <li>$\nu$ が大きいほど辞書が小さく、計算量が抑えられるが表現力が落ちる。$\nu$ は<strong>kernel scale 依存</strong>で決まるため、normalize した特徴量に対する経験則として $\nu \sim 0.001 k_{\max}$ などから始める。</li>
       <li>典型的なカーネル: <em>Gaussian RBF</em> $k(\mathbf{x},\mathbf{x}') = \exp(-\|\mathbf{x}-\mathbf{x}'\|^2/2\sigma^2)$, <em>Matérn</em>, <em>Polynomial</em>。</li>
-      <li>関連手法: <strong>Sparse GP (FITC, VFE)</strong>, <strong>Random Fourier Features</strong>, <strong>Nystrom approximation</strong>。</li>
+      <li>関連手法: <strong>Sparse GP (FITC, VFE)</strong>, <strong>Random Fourier Features</strong>, <strong>Nyström approximation</strong>。</li>
     </ul>
+
+    <p class="ref-line">
+      <span class="ref-label">References</span>
+      KRLS-ALD のオリジナル: Engel, Mannor &amp; Meir <a href="#ref15" class="cite">15</a>;
+      時変回帰への拡張 (KRLS-T): Van Vaerenbergh, Lázaro-Gredilla &amp; Santamaría <a href="#ref17" class="cite">17</a>;
+      総説: Liu, Príncipe &amp; Haykin <em>Kernel Adaptive Filtering</em> <a href="#ref16" class="cite">16</a>。
+      Sparse GP: Snelson &amp; Ghahramani (FITC) <a href="#ref18" class="cite">18</a>, Titsias (VFE) <a href="#ref19" class="cite">19</a>, Csató &amp; Opper (online sparse GP) <a href="#ref20" class="cite">20</a>。
+      Random Fourier Features: Rahimi &amp; Recht <a href="#ref21" class="cite">21</a>;
+      Nyström: Williams &amp; Seeger <a href="#ref22" class="cite">22</a>。
+    </p>
 
     <!-- ─── 3.7 Last-Layer RLS ─── -->
     <h3 id="algo-lastlayer">3.7 Fixed Backbone + Last-Layer RLS<span class="en">Hybrid NN · RLS</span></h3>
@@ -1209,6 +1358,13 @@ MathJax = {
       <li>RLS のおかげで<strong>少数サンプルでの収束</strong>が保証され、SGD オンライン学習の不安定性を回避できる。</li>
       <li>関連: <strong>Online Linear Probing</strong>, <strong>Bayesian Last Layer (BLL)</strong>, <strong>Meta-learning + RLS</strong>。</li>
     </ul>
+
+    <p class="ref-line">
+      <span class="ref-label">References</span>
+      Bayesian last-layer の Bayesian Optimization 応用: Snoek <em>et al.</em> <a href="#ref23" class="cite">23</a>;
+      Neural-linear bandit (last-layer Bayesian regression): Riquelme, Tucker &amp; Snoek <a href="#ref24" class="cite">24</a>;
+      Latent Derivative BLL: Watson <em>et al.</em> <a href="#ref25" class="cite">25</a>。
+    </p>
 
     <!-- ─── 3.8 Adaptive Observer ─── -->
     <h3 id="algo-adaptive">3.8 Adaptive Observer / DNN-EKF<span class="en">Coupled State + Parameter Estimation</span></h3>
@@ -1256,6 +1412,14 @@ MathJax = {
       <p>状態とパラメータを同時推定するには<strong>persistence of excitation (PE)</strong> 条件 ── 入力と状態軌道が「すべての方向で励振される」 ── が必要。
       静止飛行や定常巡航のように軌道情報が乏しい場合、$\boldsymbol{\theta}$ が観測から分離できず、<strong>$P_\theta$ が縮まらない</strong>。診断には Jacobian の特異値や<strong>FIM (Fisher Information Matrix)</strong> 解析が有効。</p>
     </div>
+
+    <p class="ref-line">
+      <span class="ref-label">References</span>
+      Dual EKF の標準的取扱い: Wan &amp; Nelson (in Haykin, ed.) <a href="#ref26" class="cite">26</a>;
+      KalmanNet: Revach <em>et al.</em> <a href="#ref27" class="cite">27</a>;
+      Robust Adaptive Control / 適応オブザーバ理論: Ioannou &amp; Sun <a href="#ref28" class="cite">28</a>;
+      適応 Kalman filter のイノベーションベース手法の古典: Mehra <a href="#ref8" class="cite">8</a>。
+    </p>
 
   </div>
 </section>
@@ -1388,6 +1552,220 @@ MathJax = {
       <p>「シンプルなモデルが説明できる範囲を最大化する」ことが、オンライン同定の<strong>第一原理</strong>である。
       複雑な手法は、シンプルなモデルの限界が <em>定量的に</em> 示されたときに初めて投入する価値がある。
       手法を増やすほど、診断とチューニングの工数が二次関数的に増えることを忘れない。</p>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============== PART 6: REFERENCES ============== -->
+<section class="part" id="part-refs" style="background: var(--paper-warm);">
+  <div class="part-header">
+    <div class="part-num">6<span class="pp">References</span></div>
+    <div class="part-title">
+      <h2>参考文献</h2>
+      <div class="en">References &amp; Further Reading</div>
+    </div>
+  </div>
+
+  <p class="part-intro">
+    各アルゴリズムの起源論文・標準教科書・関連する研究を一覧化する。クリックで本文中の引用箇所を辿れる。
+    全網羅ではないが、各手法を実装・拡張する際の最初の出発点として十分な精度のリストを目指している。
+  </p>
+
+  <div class="content">
+
+    <h3>RLS · 逐次最小二乗（古典・教科書）<span class="en">Foundations</span></h3>
+    <ol class="references-list">
+      <li id="ref1">
+        <span class="author">R. L. Plackett</span>, &ldquo;Some theorems in least squares,&rdquo;
+        <em>Biometrika</em>, vol. 37, no. 1/2, pp. 149–157, 1950.
+        <br><span style="color:var(--ink-soft);font-size:12.5px;">Sherman–Morrison 形式での最小二乗の逐次更新を初めて系統化した古典。</span>
+      </li>
+      <li id="ref2">
+        <span class="author">L. Ljung and T. Söderström</span>,
+        <em>Theory and Practice of Recursive Identification</em>. MIT Press, 1983.
+        <br><span style="color:var(--ink-soft);font-size:12.5px;">RLS、忘却係数、識別性、安定性を含む標準教科書。</span>
+      </li>
+      <li id="ref3">
+        <span class="author">S. Haykin</span>, <em>Adaptive Filter Theory</em>, 4th ed. Prentice Hall, 2002.
+        <br><span style="color:var(--ink-soft);font-size:12.5px;">RLS / NLMS / Kalman の信号処理視点での網羅的解説。</span>
+      </li>
+      <li id="ref4">
+        <span class="author">G. C. Goodwin and K. S. Sin</span>,
+        <em>Adaptive Filtering, Prediction and Control</em>. Prentice Hall, 1984.
+        <br><span style="color:var(--ink-soft);font-size:12.5px;">適応制御の文脈で逐次推定を体系化。識別性条件の取扱いが詳しい。</span>
+      </li>
+    </ol>
+
+    <h3>VRF / VFF · 可変忘却係数<span class="en">Variable Forgetting</span></h3>
+    <ol class="references-list" start="5" style="counter-reset: refn 4;">
+      <li id="ref5">
+        <span class="author">T. R. Fortescue, L. S. Kershenbaum, and B. E. Ydstie</span>,
+        &ldquo;Implementation of self-tuning regulators with variable forgetting factors,&rdquo;
+        <em>Automatica</em>, vol. 17, no. 6, pp. 831–835, 1981.
+        <br><span style="color:var(--ink-soft);font-size:12.5px;">VFF-RLS の代表的なオリジナル定式化。情報量に応じた $\lambda$ 設計。</span>
+      </li>
+      <li id="ref6">
+        <span class="author">C. Paleologu, J. Benesty, and S. Ciochină</span>,
+        &ldquo;A robust variable forgetting factor recursive least-squares algorithm for system identification,&rdquo;
+        <em>IEEE Signal Processing Letters</em>, vol. 15, pp. 597–600, 2008.
+        <br><span style="color:var(--ink-soft);font-size:12.5px;">イノベーション統計に基づく実装容易な robust VFF-RLS。</span>
+      </li>
+      <li id="ref7">
+        <span class="author">Y. Bar-Shalom, X.-R. Li, and T. Kirubarajan</span>,
+        <em>Estimation with Applications to Tracking and Navigation</em>. Wiley, 2001.
+        <br><span style="color:var(--ink-soft);font-size:12.5px;">NIS (Normalized Innovation Squared) と一致性検定の標準的解説。</span>
+      </li>
+      <li id="ref8">
+        <span class="author">R. K. Mehra</span>,
+        &ldquo;On the identification of variances and adaptive Kalman filtering,&rdquo;
+        <em>IEEE Transactions on Automatic Control</em>, vol. 15, no. 2, pp. 175–184, 1970.
+        <br><span style="color:var(--ink-soft);font-size:12.5px;">適応 Kalman filter においてイノベーションから $Q, R$ を同定する古典。</span>
+      </li>
+    </ol>
+
+    <h3>PCA-RLS / PLS-RLS · 低次元潜在モード<span class="en">Latent-Space Recursive Regression</span></h3>
+    <ol class="references-list" start="9" style="counter-reset: refn 8;">
+      <li id="ref9">
+        <span class="author">S. J. Qin</span>,
+        &ldquo;Recursive PLS algorithms for adaptive data modeling,&rdquo;
+        <em>Computers &amp; Chemical Engineering</em>, vol. 22, no. 4–5, pp. 503–514, 1998.
+        <br><span style="color:var(--ink-soft);font-size:12.5px;">Recursive PLS の体系化。プロセス監視で広く参照される。</span>
+      </li>
+      <li id="ref10">
+        <span class="author">B. S. Dayal and J. F. MacGregor</span>,
+        &ldquo;Recursive exponentially weighted PLS and its applications to adaptive control and prediction,&rdquo;
+        <em>Journal of Process Control</em>, vol. 7, no. 3, pp. 169–179, 1997.
+        <br><span style="color:var(--ink-soft);font-size:12.5px;">指数加重忘却付き PLS。RLS の PLS 版と理解できる。</span>
+      </li>
+      <li id="ref11">
+        <span class="author">P. Geladi and B. R. Kowalski</span>,
+        &ldquo;Partial least-squares regression: a tutorial,&rdquo;
+        <em>Analytica Chimica Acta</em>, vol. 185, pp. 1–17, 1986.
+        <br><span style="color:var(--ink-soft);font-size:12.5px;">NIPALS アルゴリズム含む PLS の入門資料。</span>
+      </li>
+    </ol>
+
+    <h3>ブロック忘却 · 方向性忘却<span class="en">Vector / Directional Forgetting</span></h3>
+    <ol class="references-list" start="12" style="counter-reset: refn 11;">
+      <li id="ref12">
+        <span class="author">L. Cao and H. M. Schwartz</span>,
+        &ldquo;A directional forgetting algorithm based on the decomposition of the information matrix,&rdquo;
+        <em>Automatica</em>, vol. 36, no. 11, pp. 1725–1731, 2000.
+        <br><span style="color:var(--ink-soft);font-size:12.5px;">情報行列を分解して、励振されている方向は忘却せず、励振されていない方向だけ縮める手法。</span>
+      </li>
+      <li id="ref13">
+        <span class="author">S. Saelid and B. Foss</span>,
+        &ldquo;Adaptive controllers with a vector variable forgetting factor,&rdquo;
+        in <em>Proc. 22nd IEEE Conference on Decision and Control (CDC)</em>, 1983, pp. 1488–1494.
+        <br><span style="color:var(--ink-soft);font-size:12.5px;">パラメータごとに異なる忘却係数を割り当てるベクトル忘却。</span>
+      </li>
+      <li id="ref14">
+        <span class="author">J. E. Parkum, N. K. Poulsen, and J. Holst</span>,
+        &ldquo;Recursive forgetting algorithms,&rdquo;
+        <em>International Journal of Control</em>, vol. 55, no. 1, pp. 109–128, 1992.
+        <br><span style="color:var(--ink-soft);font-size:12.5px;">忘却機構の一般理論と各種アルゴリズムの統一的記述。</span>
+      </li>
+    </ol>
+
+    <h3>カーネル RLS · スパース GP<span class="en">Kernel Methods · Sparse GP</span></h3>
+    <ol class="references-list" start="15" style="counter-reset: refn 14;">
+      <li id="ref15">
+        <span class="author">Y. Engel, S. Mannor, and R. Meir</span>,
+        &ldquo;The kernel recursive least-squares algorithm,&rdquo;
+        <em>IEEE Transactions on Signal Processing</em>, vol. 52, no. 8, pp. 2275–2285, 2004.
+        <br><span style="color:var(--ink-soft);font-size:12.5px;">KRLS-ALD のオリジナル論文。本文 A7 はこの実装に準拠。</span>
+      </li>
+      <li id="ref16">
+        <span class="author">W. Liu, J. C. Príncipe, and S. Haykin</span>,
+        <em>Kernel Adaptive Filtering: A Comprehensive Introduction</em>. Wiley, 2010.
+        <br><span style="color:var(--ink-soft);font-size:12.5px;">KLMS, KRLS, KAPA など全カーネル適応フィルタの教科書。</span>
+      </li>
+      <li id="ref17">
+        <span class="author">S. Van Vaerenbergh, M. Lázaro-Gredilla, and I. Santamaría</span>,
+        &ldquo;Kernel recursive least-squares tracker for time-varying regression,&rdquo;
+        <em>IEEE Trans. Neural Networks and Learning Systems</em>, vol. 23, no. 8, pp. 1313–1326, 2012.
+        <br><span style="color:var(--ink-soft);font-size:12.5px;">KRLS-T。時変係数を確率的に追跡する拡張。</span>
+      </li>
+      <li id="ref18">
+        <span class="author">E. Snelson and Z. Ghahramani</span>,
+        &ldquo;Sparse Gaussian processes using pseudo-inputs,&rdquo;
+        in <em>Advances in Neural Information Processing Systems (NIPS)</em>, 2006, pp. 1257–1264.
+        <br><span style="color:var(--ink-soft);font-size:12.5px;">FITC sparse GP。pseudo-input による近似。</span>
+      </li>
+      <li id="ref19">
+        <span class="author">M. K. Titsias</span>,
+        &ldquo;Variational learning of inducing variables in sparse Gaussian processes,&rdquo;
+        in <em>AISTATS</em>, 2009.
+        <br><span style="color:var(--ink-soft);font-size:12.5px;">VFE による変分スパース GP。inducing point の学習を変分下界で正当化。</span>
+      </li>
+      <li id="ref20">
+        <span class="author">L. Csató and M. Opper</span>,
+        &ldquo;Sparse on-line Gaussian processes,&rdquo;
+        <em>Neural Computation</em>, vol. 14, no. 3, pp. 641–668, 2002.
+        <br><span style="color:var(--ink-soft);font-size:12.5px;">オンライン環境での sparse GP の標準的アプローチ。</span>
+      </li>
+      <li id="ref21">
+        <span class="author">A. Rahimi and B. Recht</span>,
+        &ldquo;Random features for large-scale kernel machines,&rdquo;
+        in <em>NIPS</em>, 2007.
+        <br><span style="color:var(--ink-soft);font-size:12.5px;">Random Fourier Features。カーネルを陽に低次元線形特徴に変換し、線形 RLS に帰着できる。</span>
+      </li>
+      <li id="ref22">
+        <span class="author">C. K. I. Williams and M. Seeger</span>,
+        &ldquo;Using the Nyström method to speed up kernel machines,&rdquo;
+        in <em>NIPS</em>, 2001.
+        <br><span style="color:var(--ink-soft);font-size:12.5px;">Nyström approximation。カーネル行列の低ランク近似。</span>
+      </li>
+    </ol>
+
+    <h3>NN backbone + Last-layer 推定<span class="en">Neural Linear / Bayesian Last Layer</span></h3>
+    <ol class="references-list" start="23" style="counter-reset: refn 22;">
+      <li id="ref23">
+        <span class="author">J. Snoek, O. Rippel, K. Swersky, R. Kiros, N. Satish, N. Sundaram, M. Patwary, Prabhat, and R. P. Adams</span>,
+        &ldquo;Scalable Bayesian optimization using deep neural networks,&rdquo;
+        in <em>ICML</em>, 2015.
+        <br><span style="color:var(--ink-soft);font-size:12.5px;">事前学習 NN + 最終線形層での Bayesian 推論を BO に応用。Last-layer RLS の発想に近い。</span>
+      </li>
+      <li id="ref24">
+        <span class="author">C. Riquelme, G. Tucker, and J. Snoek</span>,
+        &ldquo;Deep Bayesian bandits showdown: An empirical comparison of Bayesian deep networks for Thompson sampling,&rdquo;
+        in <em>ICLR</em>, 2018.
+        <br><span style="color:var(--ink-soft);font-size:12.5px;">Neural-linear bandit。最終層を線形 Bayesian で扱うのが安定で強い、という比較結果。</span>
+      </li>
+      <li id="ref25">
+        <span class="author">J. Watson, J. Lin, P. Klink, J. Pajarinen, and J. Peters</span>,
+        &ldquo;Latent derivative Bayesian last layer networks,&rdquo;
+        in <em>AISTATS</em>, 2021.
+        <br><span style="color:var(--ink-soft);font-size:12.5px;">BLL の不確実性推定を改善する手法。</span>
+      </li>
+    </ol>
+
+    <h3>適応オブザーバ · DNN-EKF · KalmanNet<span class="en">Coupled State+Parameter Estimation</span></h3>
+    <ol class="references-list" start="26" style="counter-reset: refn 25;">
+      <li id="ref26">
+        <span class="author">E. A. Wan and A. T. Nelson</span>,
+        &ldquo;Dual extended Kalman filter methods,&rdquo;
+        in <em>Kalman Filtering and Neural Networks</em>, S. Haykin, Ed. Wiley, 2001, pp. 123–173.
+        <br><span style="color:var(--ink-soft);font-size:12.5px;">Dual EKF (状態・パラメータを別 EKF で推定) の代表的解説。</span>
+      </li>
+      <li id="ref27">
+        <span class="author">G. Revach, N. Shlezinger, X. Ni, A. L. López Escoriza, R. J. G. van Sloun, and Y. C. Eldar</span>,
+        &ldquo;KalmanNet: Neural network aided Kalman filtering for partially known dynamics,&rdquo;
+        <em>IEEE Trans. Signal Processing</em>, vol. 70, pp. 1532–1547, 2022.
+        <br><span style="color:var(--ink-soft);font-size:12.5px;">KF のゲインを RNN で学習する近年の代表例。EKF と DNN の融合。</span>
+      </li>
+      <li id="ref28">
+        <span class="author">P. A. Ioannou and J. Sun</span>,
+        <em>Robust Adaptive Control</em>. Prentice Hall, 1996.
+        <br><span style="color:var(--ink-soft);font-size:12.5px;">適応オブザーバ・パラメータ収束・PE 条件の理論的取扱い。</span>
+      </li>
+    </ol>
+
+    <div class="callout tip">
+      <div class="callout-label">Note · 文献の使い方</div>
+      <p>本ページは「すべての論文を読む」ための網羅リストではなく、各手法の<strong>最初の一冊／一本</strong>として頼りになる文献を選んでいる。
+      実装と性能の比較は、まず代表的な実装（例: <code>scikit-learn</code> の <code>PLSRegression</code>、<code>filterpy</code> の Kalman、<code>pymc</code> の sparse GP など）で再現してから、必要に応じて元論文に当たるのが効率的。</p>
     </div>
 
   </div>
