@@ -4,8 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex, nofollow">
-<title>航空宇宙工学 講義ノート</title>
-<meta name="description" content="航空宇宙工学関連の講義資料をまとめた個人サイト。">
+<title>航空宇宙工学 講義ノート &amp; ツール</title>
+<meta name="description" content="航空宇宙工学関連の講義資料と、関連する解析ツールをまとめた個人サイト。">
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -22,6 +22,8 @@
   --ink: #1a1a1a;
   --ink-2: #2a2a2a;
   --runway: #d97757;
+  --teal: #336b6b;       /* tools accent */
+  --teal-2: #1f4646;
   --rule: #c9b896;
   --rule-2: #ddc9a3;
 }
@@ -226,6 +228,47 @@ h1.title {
   color: var(--rule);
 }
 
+/* === Tools section variant === */
+.tools-block {
+  margin-top: 24px;
+}
+
+.tool-card::before {
+  background: var(--teal) !important;
+  opacity: 0.85;
+}
+
+.tool-card .lecture-tag {
+  color: var(--teal);
+}
+
+.tool-card .lecture-meta .arrow {
+  color: var(--teal);
+}
+
+.tool-card:hover {
+  border-color: var(--teal-2);
+}
+
+.section-label.tools {
+  color: var(--teal-2);
+}
+
+.section-label.tools::after {
+  background: var(--teal);
+  opacity: 0.4;
+}
+
+.section-intro {
+  font-family: 'Noto Serif JP', serif;
+  font-size: 0.95rem;
+  color: var(--ink-2);
+  opacity: 0.8;
+  max-width: 720px;
+  margin: -8px 0 28px;
+  line-height: 1.7;
+}
+
 footer {
   border-top: 1px solid var(--rule);
   padding-top: 32px;
@@ -257,12 +300,14 @@ footer a {
 <div class="container">
 
 <header class="hero">
-  <div class="eyebrow">Aerospace Engineering · Lecture Notes</div>
-  <h1 class="title">航空宇宙工学 講義ノート</h1>
-  <p class="subtitle">大学講義の内容を、ブラウザで閲覧しやすい形にまとめた個人用アーカイブです。</p>
+  <div class="eyebrow">Aerospace Engineering · Notes &amp; Tools</div>
+  <h1 class="title">航空宇宙工学 講義ノート &amp; ツール</h1>
+  <p class="subtitle">大学講義の内容と、関連する解析ツールをブラウザで閲覧しやすい形にまとめた個人用アーカイブです。</p>
 </header>
 
-<div class="section-label">Lectures</div>
+<!-- ================ LECTURES ================ -->
+<div class="section-label">Lectures · 講義</div>
+<p class="section-intro">大学講義の内容を要約・再構成したもの。各講義は単一 HTML ページとして自己完結し、目次から章にジャンプできます。</p>
 
 <div class="lecture-grid">
 
@@ -304,6 +349,36 @@ footer a {
     <h2 class="lecture-title">（次の講義）</h2>
     <div class="lecture-title-en">To be added</div>
     <p class="lecture-desc">今後ここに別の講義ノートを追加していきます。</p>
+    <div class="lecture-meta">
+      <span>—</span>
+      <span class="arrow">·</span>
+    </div>
+  </div>
+
+</div>
+
+<!-- ================ TOOLS ================ -->
+<div class="section-label tools">Tools · 解析ツール</div>
+<p class="section-intro">講義とは別の、特定トピックを比較・整理するための独立資料。手法選定や設計判断の際の参考用にまとめています。</p>
+
+<div class="lecture-grid tools-block">
+
+  <a href="./tools/online-identification/" class="lecture-card tool-card">
+    <div class="lecture-tag">Online ID · 比較整理</div>
+    <h2 class="lecture-title">オンライン同定手法 比較整理</h2>
+    <div class="lecture-title-en">Online Identification Methods Compared</div>
+    <p class="lecture-desc">RLS / 忘却係数 RLS / NIS-triggered VRF / PCA・PLS-RLS / Block-wise RLS / Kernel RLS / Last-layer RLS / 拡張状態 EKF ── 9 つのアルゴリズムを擬似コード付きで比較。</p>
+    <div class="lecture-meta">
+      <span>9 algorithms</span>
+      <span class="arrow">→</span>
+    </div>
+  </a>
+
+  <div class="lecture-card upcoming">
+    <div class="lecture-tag">Coming soon</div>
+    <h2 class="lecture-title">（次のツール）</h2>
+    <div class="lecture-title-en">To be added</div>
+    <p class="lecture-desc">必要が出てきた時に新しい比較整理を追加します。</p>
     <div class="lecture-meta">
       <span>—</span>
       <span class="arrow">·</span>

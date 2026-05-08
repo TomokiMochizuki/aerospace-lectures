@@ -1,0 +1,1413 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Online Identification Methods — オンライン同定手法 比較整理</title>
+<meta name="description" content="逐次補正・オンライン同定手法（RLS、VRF、PCA/PLS-RLS、カーネルRLS、適応オブザーバ等）の数式とアルゴリズム比較。">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400;500;700&family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=JetBrains+Mono:wght@400;500;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+
+<script>
+MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$','$$'],['\\[','\\]']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+
+<style>
+  :root {
+    --ink: #14243d;
+    --ink-soft: #2a3a55;
+    --paper: #f4ede0;
+    --paper-warm: #ebe2cf;
+    --paper-deep: #ddd0b3;
+    --rule: #b8a988;
+    --accent: #336b6b;          /* tools accent — teal (different from lectures) */
+    --accent-soft: #4f8a8a;
+    --accent-deep: #1f4646;
+    --gold: #b08d3c;
+    --warn: #b45309;
+    --risk: #b91c1c;
+    --good: #047857;
+    --algo-bg: #1a2438;
+    --algo-fg: #e5ecf6;
+    --shadow: 0 1px 0 rgba(20,36,61,0.06), 0 8px 30px rgba(20,36,61,0.06);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; scroll-padding-top: 70px; }
+  body {
+    font-family: 'Noto Serif JP', 'Cormorant Garamond', serif;
+    color: var(--ink);
+    background: var(--paper);
+    font-weight: 400;
+    line-height: 1.85;
+    font-feature-settings: "palt";
+    background-image:
+      radial-gradient(circle at 20% 12%, rgba(51,107,107,0.05) 0, transparent 40%),
+      radial-gradient(circle at 80% 70%, rgba(31,58,95,0.05) 0, transparent 40%),
+      repeating-linear-gradient(0deg, transparent 0, transparent 39px, rgba(184,169,136,0.07) 39px, rgba(184,169,136,0.07) 40px);
+  }
+
+  /* ===== Top Navigation Bar ===== */
+  .topbar {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    background: rgba(244,237,224,0.94);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--rule);
+    padding: 14px 32px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .topbar .brand {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 18px;
+    color: var(--ink);
+    letter-spacing: 0.02em;
+  }
+  .topbar .brand strong { font-weight: 900; font-style: normal; letter-spacing: -0.01em; }
+  .topbar .brand .dot { color: var(--accent); margin: 0 6px; }
+  .topbar .brand .kind {
+    font-family: 'JetBrains Mono', monospace;
+    font-style: normal;
+    font-size: 10px;
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    padding: 2px 7px;
+    margin-left: 10px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+  }
+  .topbar nav { display: flex; gap: 22px; font-size: 13px; }
+  .topbar nav a {
+    color: var(--ink-soft); text-decoration: none;
+    border-bottom: 1px solid transparent;
+    transition: border-color 0.2s, color 0.2s;
+    padding-bottom: 2px;
+    font-family: 'Cormorant Garamond', 'Noto Serif JP', serif;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+  }
+  .topbar nav a:hover { color: var(--accent); border-bottom-color: var(--accent); }
+  .topbar nav a.back-home {
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    padding: 4px 12px;
+    margin-right: 6px;
+    letter-spacing: 0.08em;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    border-bottom: 1px solid var(--accent);
+    transition: background 0.2s, color 0.2s;
+  }
+  .topbar nav a.back-home:hover { background: var(--accent); color: var(--paper); }
+
+  /* ===== Hero ===== */
+  .hero {
+    min-height: 90vh;
+    padding: 130px 60px 80px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 60px;
+    align-items: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: 60px; right: -200px;
+    width: 700px; height: 700px;
+    border: 1px solid var(--rule);
+    border-radius: 50%;
+    opacity: 0.5;
+    pointer-events: none;
+  }
+  .hero::after {
+    content: '';
+    position: absolute;
+    top: 160px; right: -100px;
+    width: 500px; height: 500px;
+    border: 1px solid var(--rule);
+    border-radius: 50%;
+    opacity: 0.5;
+    pointer-events: none;
+  }
+  .hero-left { position: relative; z-index: 2; }
+  .hero .meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.3em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 28px;
+    display: flex; align-items: center; gap: 14px;
+  }
+  .hero .meta::before { content: ''; width: 50px; height: 1px; background: var(--accent); }
+  .hero h1 {
+    font-family: 'Playfair Display', 'Noto Serif JP', serif;
+    font-size: clamp(40px, 5.2vw, 76px);
+    line-height: 1.0;
+    font-weight: 900;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    margin-bottom: 24px;
+  }
+  .hero h1 .em {
+    font-style: italic; font-weight: 400;
+    color: var(--accent);
+    display: block;
+    font-size: 0.7em;
+    margin-top: 8px;
+    letter-spacing: 0.01em;
+  }
+  .hero h1 .jp {
+    display: block;
+    font-family: 'Noto Serif JP', serif;
+    font-size: 0.32em;
+    font-weight: 500;
+    color: var(--ink-soft);
+    margin-top: 22px;
+    letter-spacing: 0.05em;
+  }
+  .hero .lede {
+    font-size: 16px;
+    line-height: 1.95;
+    color: var(--ink-soft);
+    max-width: 520px;
+    margin-top: 24px;
+    font-weight: 400;
+  }
+  .hero .stats {
+    display: flex; gap: 34px;
+    margin-top: 44px;
+    padding-top: 28px;
+    border-top: 1px solid var(--rule);
+    max-width: 520px;
+  }
+  .hero .stat .num {
+    font-family: 'Playfair Display', serif;
+    font-size: 32px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1;
+  }
+  .hero .stat .lbl {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    color: var(--ink-soft);
+    text-transform: uppercase;
+    margin-top: 8px;
+  }
+  .hero-right { position: relative; z-index: 1; }
+  .schematic { width: 100%; max-width: 540px; margin-left: auto; display: block; }
+
+  /* ===== Section Layouts ===== */
+  section.part {
+    padding: 100px 60px;
+    position: relative;
+  }
+  .part-header {
+    max-width: 1200px; margin: 0 auto 50px;
+    display: grid; grid-template-columns: 1fr 2fr; gap: 60px;
+    align-items: end;
+    border-bottom: 2px solid var(--ink);
+    padding-bottom: 36px;
+  }
+  .part-num {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-weight: 400;
+    font-size: 180px;
+    line-height: 0.8;
+    color: var(--ink);
+    letter-spacing: -0.04em;
+  }
+  .part-num .pp {
+    font-size: 16px;
+    font-style: normal;
+    letter-spacing: 0.3em;
+    display: block;
+    color: var(--accent);
+    margin-bottom: 16px;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 500;
+  }
+  .part-title h2 {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 36px;
+    line-height: 1.2;
+    font-weight: 700;
+    margin-bottom: 14px;
+  }
+  .part-title .en {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 20px;
+    color: var(--ink-soft);
+    font-weight: 400;
+  }
+  .part-intro {
+    max-width: 880px;
+    margin: 0 auto 50px;
+    font-size: 16px;
+    line-height: 2;
+    color: var(--ink-soft);
+  }
+  .part-intro::first-letter {
+    font-family: 'Playfair Display', serif;
+    font-size: 56px;
+    font-weight: 900;
+    float: left;
+    line-height: 0.85;
+    margin: 6px 12px 0 0;
+    color: var(--accent);
+  }
+
+  /* ===== Body content ===== */
+  .content { max-width: 1080px; margin: 0 auto; }
+  .content p { margin-bottom: 16px; font-size: 16px; }
+  .content h3 {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 26px;
+    font-weight: 700;
+    margin: 56px 0 18px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--rule);
+    color: var(--ink);
+  }
+  .content h3 .en {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-weight: 400;
+    color: var(--ink-soft);
+    font-size: 0.7em;
+    margin-left: 12px;
+  }
+  .content h4 {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 18px;
+    font-weight: 700;
+    margin: 32px 0 14px;
+    color: var(--ink);
+    padding-left: 14px;
+    border-left: 3px solid var(--accent);
+    line-height: 1.5;
+  }
+  .content h4 .en {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-weight: 400;
+    color: var(--ink-soft);
+    font-size: 0.85em;
+    margin-left: 8px;
+  }
+  .content ul, .content ol { padding-left: 24px; margin: 12px 0 18px; }
+  .content li { margin-bottom: 8px; line-height: 1.85; font-size: 16px; }
+  .content strong {
+    color: var(--ink);
+    font-weight: 700;
+    background: linear-gradient(to top, rgba(51,107,107,0.18) 0%, rgba(51,107,107,0.18) 35%, transparent 35%);
+    padding: 0 2px;
+  }
+
+  /* ===== Equations ===== */
+  .eq {
+    margin: 18px 0;
+    padding: 16px 24px;
+    background: rgba(20,36,61,0.025);
+    border-radius: 2px;
+    text-align: center;
+    overflow-x: auto;
+    border-top: 1px solid rgba(184,169,136,0.5);
+    border-bottom: 1px solid rgba(184,169,136,0.5);
+  }
+  .eq .eqlabel {
+    float: right;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-soft);
+    margin-top: 8px;
+  }
+
+  /* ===== Callouts ===== */
+  .callout {
+    margin: 24px 0;
+    padding: 22px 26px;
+    background: var(--paper);
+    border-left: 4px solid var(--gold);
+    position: relative;
+  }
+  .callout.theorem { border-left-color: var(--accent-deep); }
+  .callout.warn { border-left-color: var(--warn); }
+  .callout.risk { border-left-color: var(--risk); }
+  .callout.tip  { border-left-color: var(--good); }
+  .callout-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--gold);
+    font-weight: 500;
+    margin-bottom: 8px;
+  }
+  .callout.theorem .callout-label { color: var(--accent-deep); }
+  .callout.warn .callout-label { color: var(--warn); }
+  .callout.risk .callout-label { color: var(--risk); }
+  .callout.tip  .callout-label { color: var(--good); }
+  .callout p:last-child { margin-bottom: 0; }
+
+  /* ===== Algorithm box ===== */
+  .algo {
+    background: var(--algo-bg);
+    color: var(--algo-fg);
+    border-radius: 4px;
+    padding: 0;
+    margin: 28px 0;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    line-height: 1.75;
+    box-shadow: 0 8px 24px rgba(20,36,61,0.18);
+    overflow: hidden;
+  }
+  .algo-head {
+    background: var(--accent-deep);
+    color: var(--paper);
+    padding: 10px 22px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+  .algo-head .algo-no {
+    background: var(--gold);
+    color: var(--ink);
+    padding: 2px 9px;
+    border-radius: 3px;
+    margin-right: 12px;
+    letter-spacing: 0.15em;
+    font-weight: 700;
+  }
+  .algo-body {
+    padding: 18px 26px;
+    overflow-x: auto;
+  }
+  .algo-body .kw    { color: #82aaff; font-weight: 500; }
+  .algo-body .lit   { color: #ffcb6b; }
+  .algo-body .com   { color: #8a9aab; font-style: italic; }
+  .algo-body .var   { color: #c3e88d; }
+  .algo-body .hl    { background: rgba(255,203,107,0.12); padding: 1px 4px; border-radius: 2px; }
+
+  /* ===== Tables ===== */
+  .content table {
+    width: 100%; border-collapse: collapse;
+    margin: 22px 0;
+    font-size: 14px;
+    background: var(--paper);
+  }
+  .content th, .content td {
+    text-align: left;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--rule);
+    vertical-align: top;
+  }
+  .content th {
+    background: var(--ink); color: var(--paper);
+    font-weight: 500;
+    font-family: 'Noto Serif JP', serif;
+    letter-spacing: 0.02em;
+    border-bottom: none;
+  }
+  .content tbody tr:nth-child(even) td { background: rgba(184,169,136,0.10); }
+  .content td.num, .content th.num { text-align: center; font-family: 'JetBrains Mono', monospace; }
+
+  /* ===== Tags ===== */
+  .tag {
+    display: inline-block;
+    padding: 3px 10px;
+    background: var(--ink);
+    color: var(--paper);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    margin: 0 4px 4px 0;
+    text-transform: uppercase;
+  }
+  .tag.accent { background: var(--accent); }
+  .tag.gold   { background: var(--gold); }
+  .tag.good   { background: var(--good); }
+  .tag.warn   { background: var(--warn); color: var(--paper); }
+  .tag.risk   { background: var(--risk); }
+
+  /* ===== Method cards (3.x section) ===== */
+  .method-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 22px;
+    margin: 30px 0;
+  }
+  .method-card {
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--accent);
+    padding: 24px 26px;
+    box-shadow: var(--shadow);
+  }
+  .method-card.alt { border-top-color: var(--gold); }
+  .method-card.warn-c { border-top-color: var(--warn); }
+  .method-card h5 {
+    font-family: 'Playfair Display', serif;
+    font-size: 19px;
+    font-weight: 700;
+    margin-bottom: 6px;
+    color: var(--ink);
+  }
+  .method-card .small-meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    margin-bottom: 12px;
+  }
+  .method-card p { font-size: 14.5px; margin-bottom: 12px; }
+  .method-card .pros, .method-card .cons {
+    font-size: 13px; line-height: 1.7;
+    margin-top: 8px;
+    padding: 8px 12px;
+    border-radius: 3px;
+  }
+  .method-card .pros { background: rgba(4,120,87,0.06); border-left: 3px solid var(--good); }
+  .method-card .cons { background: rgba(180,83,9,0.06); border-left: 3px solid var(--warn); }
+  .method-card .pros::before { content: '⊕ 利点 '; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--good); letter-spacing: 0.1em; }
+  .method-card .cons::before { content: '⊖ 注意 '; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--warn); letter-spacing: 0.1em; }
+
+  /* ===== Decision flow box ===== */
+  .flow {
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    padding: 28px 32px;
+    margin: 24px 0;
+    font-family: 'Noto Serif JP', serif;
+    font-size: 14.5px;
+    line-height: 1.85;
+  }
+  .flow .step {
+    margin-bottom: 18px;
+    padding-left: 56px;
+    position: relative;
+  }
+  .flow .step:last-child { margin-bottom: 0; }
+  .flow .step::before {
+    content: counter(flowstep);
+    counter-increment: flowstep;
+    position: absolute;
+    left: 0; top: 2px;
+    width: 36px; height: 36px;
+    background: var(--accent);
+    color: var(--paper);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .flow { counter-reset: flowstep; }
+  .flow .step strong { font-weight: 700; }
+  .flow .step .branch {
+    margin-top: 6px;
+    padding: 4px 12px;
+    font-size: 13px;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--ink-soft);
+  }
+  .flow .step .branch.yes::before { content: '→ Yes: '; color: var(--good); font-weight: 700; }
+  .flow .step .branch.no::before  { content: '→ No: ';  color: var(--warn); font-weight: 700; }
+
+  /* ===== Section bg variants ===== */
+  #part-setup    { background: var(--paper); }
+  #part-formul   { background: linear-gradient(180deg, var(--paper) 0%, #efe6d2 100%); }
+  #part-algo     { background: var(--paper-warm); }
+  #part-eval     { background: linear-gradient(180deg, var(--paper-warm) 0%, var(--paper) 100%); }
+  #part-decide   { background: var(--paper); }
+
+  /* ===== TOC ===== */
+  .toc {
+    padding: 80px 60px 40px;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+  .toc-header {
+    text-align: center;
+    margin-bottom: 44px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .toc-eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.32em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 14px;
+  }
+  .toc-title {
+    font-family: 'Playfair Display', 'Noto Serif JP', serif;
+    font-weight: 700;
+    font-size: clamp(24px, 3.6vw, 34px);
+    color: var(--ink);
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+  }
+  .toc-list-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 16px 28px;
+    border-top: 2px solid var(--accent);
+    padding-top: 24px;
+  }
+  .toc-list-grid a {
+    display: grid;
+    grid-template-columns: 36px 1fr;
+    gap: 12px;
+    align-items: baseline;
+    padding: 8px 4px;
+    text-decoration: none;
+    color: var(--ink);
+    border-bottom: 1px dashed rgba(184,169,136,0.5);
+    transition: background 0.15s, color 0.15s, padding-left 0.15s;
+  }
+  .toc-list-grid a:hover { background: rgba(51,107,107,0.06); color: var(--accent); padding-left: 10px; }
+  .toc-list-grid .toc-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--ink-soft);
+    text-align: right;
+    font-weight: 500;
+  }
+  .toc-list-grid .toc-text {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 14.5px;
+    font-weight: 500;
+  }
+
+  /* ===== Footer ===== */
+  .site-footer {
+    background: var(--ink);
+    color: var(--paper);
+    padding: 4rem 2rem 2.5rem;
+    text-align: center;
+    border-top: 3px solid var(--accent);
+  }
+  .site-footer .footer-inner { max-width: 720px; margin: 0 auto; }
+  .site-footer .footer-back {
+    display: inline-block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12.5px;
+    color: var(--accent-soft);
+    text-decoration: none;
+    letter-spacing: 0.12em;
+    border: 1px solid var(--accent-soft);
+    padding: 10px 22px;
+    margin-bottom: 32px;
+    transition: background 0.2s, color 0.2s;
+  }
+  .site-footer .footer-back:hover { background: var(--accent-soft); color: var(--ink); }
+  .site-footer .footer-rule {
+    width: 60px; height: 1px;
+    background: var(--accent-soft);
+    margin: 0 auto 24px;
+    opacity: 0.5;
+  }
+  .site-footer .footer-mark {
+    font-family: 'Playfair Display', 'Noto Serif JP', serif;
+    font-style: italic;
+    font-size: 22px;
+    color: var(--paper);
+    margin-bottom: 16px;
+  }
+  .site-footer .footer-credits {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 13.5px;
+    opacity: 0.7;
+    line-height: 1.8;
+    margin-bottom: 24px;
+  }
+  .site-footer .footer-meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11.5px;
+    letter-spacing: 0.08em;
+    opacity: 0.55;
+  }
+  .site-footer .footer-meta a {
+    color: var(--accent-soft);
+    text-decoration: none;
+    border-bottom: 1px dotted var(--accent-soft);
+  }
+
+  /* ===== Responsive ===== */
+  @media (max-width: 900px) {
+    .topbar { padding: 12px 18px; }
+    .topbar nav { display: none; }
+    .hero { grid-template-columns: 1fr; padding: 110px 22px 60px; min-height: auto; }
+    .hero-right { display: none; }
+    .hero h1 { font-size: 38px; }
+    .toc { padding: 50px 22px; }
+    section.part { padding: 70px 20px; }
+    .part-header { grid-template-columns: 1fr; gap: 18px; }
+    .part-num { font-size: 90px; }
+    .method-grid { grid-template-columns: 1fr; }
+    .algo-body { padding: 14px 18px; font-size: 11.5px; }
+    .flow .step { padding-left: 46px; }
+    .flow .step::before { width: 30px; height: 30px; font-size: 11px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============== TOP NAV ============== -->
+<div class="topbar">
+  <div class="brand"><strong>Online ID</strong><span class="dot">·</span><em>methods compared</em><span class="kind">Tool</span></div>
+  <nav>
+    <a href="../../" class="back-home">← トップへ</a>
+    <a href="#hero">序</a>
+    <a href="#toc">目次</a>
+    <a href="#part-setup">問題設定</a>
+    <a href="#part-formul">数式モデル</a>
+    <a href="#part-algo">アルゴリズム</a>
+    <a href="#part-eval">評価</a>
+    <a href="#part-decide">判断フロー</a>
+  </nav>
+</div>
+
+<!-- ============== HERO ============== -->
+<section class="hero" id="hero">
+  <div class="hero-left">
+    <div class="meta">Tool · Online Identification Methods</div>
+    <h1>
+      Identify,<br>
+      <span class="em">recursively.</span>
+      <span class="jp">逐次補正・オンライン同定手法 比較整理</span>
+    </h1>
+    <p class="lede">
+      物理モデル推定器の系統誤差を、参照値が逐次得られる環境で補正するための手法群を比較する。
+      RLS と忘却係数、可変忘却 (VRF/VFF)、低次元化 (PCA/PLS-RLS)、ブロック分割、カーネル化、学習特徴抽出、適応オブザーバ ── それぞれの数式・<strong>具体アルゴリズム</strong>・利点と注意点を整理する。
+    </p>
+    <div class="stats">
+      <div class="stat"><div class="num">9</div><div class="lbl">Algorithms</div></div>
+      <div class="stat"><div class="num">RLS</div><div class="lbl">Backbone</div></div>
+      <div class="stat"><div class="num">λ → 1</div><div class="lbl">Goal</div></div>
+    </div>
+  </div>
+  <div class="hero-right">
+    <!-- decorative recursive update schematic -->
+    <svg class="schematic" viewBox="0 0 540 540" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="hArr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#336b6b"/>
+        </marker>
+      </defs>
+      <circle cx="270" cy="270" r="240" fill="none" stroke="#b8a988" stroke-width="0.5" stroke-dasharray="2 4"/>
+      <circle cx="270" cy="270" r="180" fill="none" stroke="#b8a988" stroke-width="0.5"/>
+      <circle cx="270" cy="270" r="120" fill="none" stroke="#b8a988" stroke-width="0.5" stroke-dasharray="1 3"/>
+
+      <!-- Loop around center: theta_{k-1} -> + Kk e_k -> theta_k -->
+      <g font-family="Playfair Display" font-style="italic" fill="#14243d">
+        <!-- Update box -->
+        <rect x="195" y="240" width="150" height="60" fill="#f4ede0" stroke="#1f4646" stroke-width="2"/>
+        <text x="270" y="266" text-anchor="middle" font-size="14">θ<tspan baseline-shift="-3" font-size="10">k</tspan> = θ<tspan baseline-shift="-3" font-size="10">k−1</tspan> + K<tspan baseline-shift="-3" font-size="10">k</tspan> e<tspan baseline-shift="-3" font-size="10">k</tspan></text>
+        <text x="270" y="288" text-anchor="middle" font-size="11" fill="#2a3a55">RLS update</text>
+
+        <!-- Innovation box (top-right) -->
+        <rect x="370" y="170" width="130" height="50" fill="#f4ede0" stroke="#336b6b" stroke-width="1.5"/>
+        <text x="435" y="195" text-anchor="middle" font-size="12">e<tspan baseline-shift="-3" font-size="9">k</tspan> = y<tspan baseline-shift="-3" font-size="9">k</tspan> − φ<tspan baseline-shift="-3" font-size="9">k</tspan>ᵀθ<tspan baseline-shift="-3" font-size="9">k−1</tspan></text>
+        <text x="435" y="212" text-anchor="middle" font-size="10" fill="#2a3a55">innovation</text>
+
+        <!-- Gain box (bottom-right) -->
+        <rect x="370" y="320" width="130" height="50" fill="#f4ede0" stroke="#336b6b" stroke-width="1.5"/>
+        <text x="435" y="345" text-anchor="middle" font-size="12">K<tspan baseline-shift="-3" font-size="9">k</tspan> = P<tspan baseline-shift="-3" font-size="9">k−1</tspan>φ<tspan baseline-shift="-3" font-size="9">k</tspan> / S<tspan baseline-shift="-3" font-size="9">k</tspan></text>
+        <text x="435" y="362" text-anchor="middle" font-size="10" fill="#2a3a55">Kalman gain</text>
+
+        <!-- Covariance box (left) -->
+        <rect x="40" y="245" width="130" height="50" fill="#f4ede0" stroke="#336b6b" stroke-width="1.5"/>
+        <text x="105" y="270" text-anchor="middle" font-size="12">P<tspan baseline-shift="-3" font-size="9">k</tspan> = (1/λ)(I − K<tspan baseline-shift="-3" font-size="9">k</tspan>φ<tspan baseline-shift="-3" font-size="9">k</tspan>ᵀ)P<tspan baseline-shift="-3" font-size="9">k−1</tspan></text>
+        <text x="105" y="287" text-anchor="middle" font-size="10" fill="#2a3a55">P update</text>
+
+        <!-- VRF supervisor (top) -->
+        <rect x="195" y="60" width="150" height="50" fill="#fff4e6" stroke="#b45309" stroke-width="1.5"/>
+        <text x="270" y="84" text-anchor="middle" font-size="12">NIS supervisor</text>
+        <text x="270" y="102" text-anchor="middle" font-size="10" fill="#2a3a55">λ ← f(NIS)</text>
+
+        <!-- Sensor / data input (bottom) -->
+        <rect x="195" y="430" width="150" height="50" fill="#eafaf3" stroke="#047857" stroke-width="1.5"/>
+        <text x="270" y="454" text-anchor="middle" font-size="12">y<tspan baseline-shift="-3" font-size="9">k</tspan>, φ<tspan baseline-shift="-3" font-size="9">k</tspan></text>
+        <text x="270" y="472" text-anchor="middle" font-size="10" fill="#2a3a55">incoming data</text>
+
+        <!-- arrows -->
+        <line x1="345" y1="195" x2="380" y2="270" stroke="#336b6b" stroke-width="1.4" marker-end="url(#hArr)"/>
+        <line x1="345" y1="345" x2="380" y2="290" stroke="#336b6b" stroke-width="1.4" stroke-dasharray="0" marker-end="url(#hArr)"/>
+        <line x1="170" y1="270" x2="195" y2="270" stroke="#336b6b" stroke-width="1.4" marker-end="url(#hArr)"/>
+        <line x1="270" y1="110" x2="270" y2="240" stroke="#b45309" stroke-width="1.4" stroke-dasharray="3 3" marker-end="url(#hArr)"/>
+        <line x1="270" y1="430" x2="270" y2="300" stroke="#047857" stroke-width="1.4" marker-end="url(#hArr)"/>
+
+        <!-- Loop arrow back -->
+        <path d="M 195 285 Q 100 360 105 295" fill="none" stroke="#1f4646" stroke-width="1" stroke-dasharray="4 3"/>
+      </g>
+
+      <text x="270" y="525" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#2a3a55" letter-spacing="2">Recursive Least Squares · structure</text>
+    </svg>
+  </div>
+</section>
+
+<!-- ============== TOC ============== -->
+<section class="toc" id="toc">
+  <div class="toc-header">
+    <div class="toc-eyebrow">Contents · 目次</div>
+    <h2 class="toc-title">9 つのオンライン同定手法を比較する</h2>
+  </div>
+
+  <div class="toc-list-grid">
+    <a href="#part-setup"><span class="toc-num">1</span><span class="toc-text">問題設定の一般形</span></a>
+    <a href="#part-formul"><span class="toc-num">2</span><span class="toc-text">数式モデルの比較</span></a>
+    <a href="#part-algo"><span class="toc-num">3</span><span class="toc-text">アルゴリズム詳細</span></a>
+    <a href="#algo-rls"><span class="toc-num">3.1</span><span class="toc-text">Standard / Forgetting RLS</span></a>
+    <a href="#algo-norm"><span class="toc-num">3.2</span><span class="toc-text">Norm-space RLS</span></a>
+    <a href="#algo-vrf"><span class="toc-num">3.3</span><span class="toc-text">NIS-triggered VRF-RLS</span></a>
+    <a href="#algo-pca"><span class="toc-num">3.4</span><span class="toc-text">PCA-RLS / PLS-RLS</span></a>
+    <a href="#algo-block"><span class="toc-num">3.5</span><span class="toc-text">Block-wise RLS</span></a>
+    <a href="#algo-kernel"><span class="toc-num">3.6</span><span class="toc-text">Kernel RLS (KRLS-ALD)</span></a>
+    <a href="#algo-lastlayer"><span class="toc-num">3.7</span><span class="toc-text">Fixed Backbone + Last-Layer RLS</span></a>
+    <a href="#algo-adaptive"><span class="toc-num">3.8</span><span class="toc-text">Adaptive Observer / DNN-EKF</span></a>
+    <a href="#part-eval"><span class="toc-num">4</span><span class="toc-text">評価観点・実験セット</span></a>
+    <a href="#part-decide"><span class="toc-num">5</span><span class="toc-text">判断フロー・まとめ</span></a>
+  </div>
+</section>
+
+<!-- ============== PART 1: PROBLEM SETUP ============== -->
+<section class="part" id="part-setup">
+  <div class="part-header">
+    <div class="part-num">1<span class="pp">Setup</span></div>
+    <div class="part-title">
+      <h2>問題設定の一般形</h2>
+      <div class="en">Problem Formulation</div>
+    </div>
+  </div>
+
+  <p class="part-intro">
+    物理モデルベースの推定器が出力する推定値には、センサ外部パラメータ、構造変形、環境条件、経年変化などに由来する系統誤差が残ることがある。
+    本資料では、特定のミッション名や計測量に依存しない一般形で、そうした残差をオンラインで補正する手法群を比較する。
+  </p>
+
+  <div class="content">
+
+    <h3>1.1 残差の定義<span class="en">Residual Definition</span></h3>
+    <p>時刻 $k$ における高精度参照値 $y_k^{\mathrm{ref}}$ と物理モデル予測 $y_k^{\mathrm{model}}$ について、補正対象の残差を</p>
+    <div class="eq">
+      $$e_k = y_k^{\mathrm{ref}} - y_k^{\mathrm{model}}$$
+      <span class="eqlabel">(1.1)</span>
+    </div>
+    <p>と定義する。多くの工学システムでは、この残差は<strong>距離・スケール・負荷・速度・温度・照明条件など運用条件に依存して増減</strong>する。</p>
+
+    <h3>1.2 線形モデルの一般形<span class="en">Linear Residual Model</span></h3>
+    <p>残差を環境特徴量 $\boldsymbol{\phi}(\mathbf{x}_k) \in \mathbb{R}^d$ の線形結合として表現する：</p>
+    <div class="eq">
+      $$e_k = \theta_b + s_k\,\boldsymbol{\phi}(\mathbf{x}_k)^\top \boldsymbol{\theta}_c + \varepsilon_k$$
+      <span class="eqlabel">(1.2)</span>
+    </div>
+    <ul>
+      <li>$s_k$ : 距離・スケール・負荷など、条件依存の<strong>スケール量</strong></li>
+      <li>$\boldsymbol{\phi}(\mathbf{x}_k)$ : 環境特徴量ベクトル（温度、姿勢、太陽角、SNR 等）</li>
+      <li>$\theta_b$ : スケール非依存の<strong>バイアス</strong></li>
+      <li>$\boldsymbol{\theta}_c$ : 環境依存係数ベクトル</li>
+      <li>$\varepsilon_k$ : 観測ノイズ</li>
+    </ul>
+
+    <div class="callout tip">
+      <div class="callout-label">Design Stance · 設計方針</div>
+      <p>外部条件が変化したから忘却するのではなく、<strong>まず外部条件特徴量で残差変化を説明できるモデルを構築する</strong>こと。
+      忘却係数の適応は通常動作ではなく、モデルミスマッチ検出時の<strong>安全機構</strong>として位置づけるのが望ましい。</p>
+    </div>
+
+    <h3>1.3 スケール正規化<span class="en">Scale Normalization</span></h3>
+    <p>(1.2) を $s_k$ で割って正規化空間で学習することがしばしば有利である。両辺を $s_k$ で除すと：</p>
+    <div class="eq">
+      $$\tilde{y}_k \equiv \frac{e_k}{s_k} = \frac{\theta_b}{s_k} + \boldsymbol{\phi}(\mathbf{x}_k)^\top \boldsymbol{\theta}_c + \tilde{\varepsilon}_k$$
+      <span class="eqlabel">(1.3)</span>
+    </div>
+    <p>正規化空間では：</p>
+    <ul>
+      <li>スケールが大きい条件のデータが情報行列を支配しにくくなる（条件汎化性向上）</li>
+      <li>$\boldsymbol{\theta}_c$ の学習がスケール変動から切り離される（数値安定性向上）</li>
+      <li>バイアス $\theta_b$ を表現するには $1/s_k$ を特徴量に追加する</li>
+    </ul>
+
+  </div>
+</section>
+
+<!-- ============== PART 2: FORMULATIONS ============== -->
+<section class="part" id="part-formul">
+  <div class="part-header">
+    <div class="part-num">2<span class="pp">Formulations</span></div>
+    <div class="part-title">
+      <h2>数式モデルの比較</h2>
+      <div class="en">Mathematical Models · raw vs normalized</div>
+    </div>
+  </div>
+
+  <p class="part-intro">
+    最初に決めるべきは、<strong>raw residual を学習するか、normalized residual を学習するか</strong>である。
+    オフライン正規化回帰が環境変化をよく説明できる場合、オンライン版も同じ正規化空間で $\lambda = 1$ を基本とする方が筋が良い。
+  </p>
+
+  <div class="content">
+
+    <h3>2.1 比較対象となる手法群<span class="en">Method Catalog</span></h3>
+    <table>
+      <thead>
+        <tr>
+          <th>カテゴリ</th>
+          <th>代表的手法</th>
+          <th>学習ターゲット</th>
+          <th>位置づけ</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>オフライン正規化回帰</td><td>Batch / Ridge regression</td><td>scale-normalized residual</td><td>オンライン手法の基準性能。十分汎化できれば忘却不要。</td></tr>
+        <tr><td>オフライン raw 回帰</td><td>Raw batch regression</td><td>raw residual</td><td>正規化との比較対象。</td></tr>
+        <tr><td>逐次最小二乗</td><td>RLS</td><td>raw or normalized</td><td>Batch 回帰のオンライン化。</td></tr>
+        <tr><td>可変忘却 RLS</td><td>VRF-RLS / VFF-RLS</td><td>residual</td><td>非定常性への対応。過剰忘却に注意。</td></tr>
+        <tr><td>低次元環境モード回帰</td><td>PCA-RLS / PLS-RLS</td><td>normalized residual</td><td>共線性・識別性不足への対策。</td></tr>
+        <tr><td>ブロック別適応</td><td>Block-wise RLS / scheduled forgetting</td><td>residual</td><td>物理的時定数の違いを利用した安定化。</td></tr>
+        <tr><td>非線形逐次回帰</td><td>Kernel RLS / sparse GP</td><td>residual</td><td>RLS で残る系統誤差の非線形拡張。</td></tr>
+        <tr><td>学習特徴抽出 + 線形逐次更新</td><td>Fixed backbone + last-layer RLS</td><td>residual</td><td>NN 等で特徴抽出、最後の線形層のみオンライン更新。</td></tr>
+        <tr><td>同一閉ループ型学習フィルタ</td><td>KalmanNet / DNN-EKF / adaptive observer</td><td>state or residual</td><td>状態推定器と学習器を同一ループ内で結合。</td></tr>
+      </tbody>
+    </table>
+
+    <h3>2.2 三つの典型モデル<span class="en">Three Canonical Models</span></h3>
+
+    <div class="method-grid">
+      <div class="method-card">
+        <h5>(M1) Raw residual model</h5>
+        <div class="small-meta">scale-dependent · 物理的に分かりやすい</div>
+        <p>残差を直接学習する。スケールはモデル内に明示的に取り込む。</p>
+        <div class="eq">$$e_k = \theta_b + s_k\,\boldsymbol{\phi}_k^\top\boldsymbol{\theta}_c + \varepsilon_k$$</div>
+        <div class="cons">スケールが大きい条件のデータが情報行列を支配し、条件偏った学習になりやすい。</div>
+      </div>
+
+      <div class="method-card alt">
+        <h5>(M2) Normalized model · scale-free bias</h5>
+        <div class="small-meta">scale-independent θ_c · 推奨</div>
+        <p>$\tilde{y}_k = e_k/s_k$ で正規化。バイアスはスケール非依存。</p>
+        <div class="eq">$$\tilde{y}_k = \theta_b\cdot\tfrac{1}{s_k} + \boldsymbol{\phi}_k^\top\boldsymbol{\theta}_c + \tilde{\varepsilon}_k$$</div>
+        <div class="pros">スケール汎化性が高く、$\lambda = 1$ 運用を目指しやすい。</div>
+      </div>
+
+      <div class="method-card alt">
+        <h5>(M3) Normalized model · scale-proportional bias</h5>
+        <div class="small-meta">simpler, but assumption matters</div>
+        <p>バイアスもスケール比例とみなす。定数項をそのまま正規化空間に置く。</p>
+        <div class="eq">$$\tilde{y}_k = \theta_{b,s} + \boldsymbol{\phi}_k^\top\boldsymbol{\theta}_c + \tilde{\varepsilon}_k$$</div>
+        <div class="cons">仮定の妥当性は現場データで検証必須。M2 と並べて比較するのが安全。</div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============== PART 3: ALGORITHMS ============== -->
+<section class="part" id="part-algo">
+  <div class="part-header">
+    <div class="part-num">3<span class="pp">Algorithms</span></div>
+    <div class="part-title">
+      <h2>アルゴリズム詳細</h2>
+      <div class="en">Algorithms · pseudocode &amp; implementation notes</div>
+    </div>
+  </div>
+
+  <p class="part-intro">
+    本章では各手法のアルゴリズムを擬似コード形式で示す。実装上の数値安定化テクニック（行列正定値性、UD 分解、ヤコビ計算）にも言及する。
+    記号は共通：$\boldsymbol{\theta}_k \in \mathbb{R}^d$ は推定パラメータ、$\mathbf{P}_k \in \mathbb{R}^{d\times d}$ は誤差共分散、$\boldsymbol{\phi}_k$ は特徴量ベクトル、$y_k$ はスカラー観測（多次元観測の場合は適宜行列形に拡張）。
+  </p>
+
+  <div class="content">
+
+    <!-- ─── 3.1 Standard RLS ─── -->
+    <h3 id="algo-rls">3.1 Standard / Forgetting RLS<span class="en">Recursive Least Squares</span></h3>
+
+    <p><strong>ねらい.</strong> Batch 最小二乗 $\hat{\boldsymbol{\theta}} = \arg\min_\theta \sum_k \lambda^{N-k}(y_k - \boldsymbol{\phi}_k^\top\boldsymbol{\theta})^2$ を、$\mathbf{P}_k = (\sum_k \lambda^{N-k}\boldsymbol{\phi}_k\boldsymbol{\phi}_k^\top)^{-1}$ の<strong>逐次更新</strong>として再構成する。Sherman–Morrison の公式 $(\mathbf{A} + \mathbf{u}\mathbf{v}^\top)^{-1} = \mathbf{A}^{-1} - \frac{\mathbf{A}^{-1}\mathbf{u}\mathbf{v}^\top\mathbf{A}^{-1}}{1+\mathbf{v}^\top\mathbf{A}^{-1}\mathbf{u}}$ を用いる。</p>
+
+    <div class="algo">
+      <div class="algo-head"><span><span class="algo-no">A1</span>Forgetting-Factor RLS</span><span>$O(d^2)$ per step</span></div>
+      <div class="algo-body"><pre><span class="kw">Input</span>:  forgetting factor λ ∈ (0, 1],   ridge δ &gt; 0,  initial guess θ₀ (or zero)
+<span class="kw">Init</span>:   θ ← θ₀,   P ← (1/δ)·I       <span class="com"># P large = weak prior</span>
+
+<span class="kw">For</span> k = 1, 2, ... <span class="kw">do</span>
+    receive (φ_k, y_k)
+    <span class="var">S_k</span>     ← λ + φ_kᵀ P φ_k                        <span class="com"># innovation variance</span>
+    <span class="var">K_k</span>     ← P φ_k / S_k                            <span class="com"># Kalman gain</span>
+    <span class="var">e_k</span>     ← y_k − φ_kᵀ θ                          <span class="com"># innovation (a-priori)</span>
+    θ       ← θ + K_k · e_k                          <span class="com"># parameter update</span>
+    P       ← (P − K_k φ_kᵀ P) / λ                   <span class="com"># covariance update</span>
+    <span class="hl">P       ← (P + Pᵀ) / 2</span>                          <span class="com"># symmetrize (numerical)</span>
+<span class="kw">End for</span>
+
+<span class="kw">Predict</span>: ŷ_k = φ_kᵀ θ
+</pre></div>
+    </div>
+
+    <h4>挙動と特徴<span class="en">Behavior</span></h4>
+    <ul>
+      <li><strong>$\lambda = 1$</strong> ── 全データを等重みで使う「逐次 Batch 解」。係数は $k\to\infty$ で真値に収束（識別性条件下）。</li>
+      <li><strong>$\lambda &lt; 1$</strong> ── 過去データを指数減衰で忘却。実効ウィンドウ長 $N_{\mathrm{eff}} \approx 1/(1-\lambda)$。例: $\lambda = 0.99 \Rightarrow N_{\mathrm{eff}} \approx 100$。</li>
+      <li>$\mathbf{P}$ が時とともに発散しないように、<strong>正則化項 $\delta\mathbf{I}$</strong> や <strong>UD 分解</strong>、<strong>covariance resetting</strong> が実装上有効。</li>
+    </ul>
+
+    <div class="callout warn">
+      <div class="callout-label">Caveat · 識別性</div>
+      <p>$\boldsymbol{\phi}_k$ が <strong>persistently exciting (PE)</strong> でないと、$\mathbf{P}$ の特定方向が縮まらず、その方向の係数は更新されない。<br>
+      対策: covariance trace 監視、effective rank 計算、または<strong>励振信号の付加</strong>（dither）。</p>
+    </div>
+
+    <!-- ─── 3.2 Norm-space RLS ─── -->
+    <h3 id="algo-norm">3.2 Norm-space RLS<span class="en">RLS in Scale-Normalized Space</span></h3>
+
+    <p>(M2) モデルを RLS で実装する。学習時は正規化空間で更新し、予測時には予測値をスケール $s_k$ で掛け戻して raw 補正量に変換する。</p>
+
+    <div class="algo">
+      <div class="algo-head"><span><span class="algo-no">A2</span>Norm-space RLS (M2 model)</span><span>$O(d^2)$</span></div>
+      <div class="algo-body"><pre><span class="kw">Input</span>:  λ, δ;  feature builder φ̃(·);  scale function s(·)
+<span class="kw">Init</span>:   θ ← 0,  P ← (1/δ)·I
+
+<span class="kw">For</span> k = 1, 2, ... <span class="kw">do</span>
+    receive (raw residual e_k, scale s_k, env feature x_k)
+    <span class="var">φ̃_k</span>   ← [<span class="lit">1/s_k</span>;  φ(x_k)]                       <span class="com"># 1/s_k for scale-free bias</span>
+    <span class="var">ỹ_k</span>   ← e_k / s_k                              <span class="com"># normalize residual</span>
+    <span class="var">S_k</span>    ← λ + φ̃_kᵀ P φ̃_k
+    <span class="var">K_k</span>    ← P φ̃_k / S_k
+    <span class="var">ε̃_k</span>   ← ỹ_k − φ̃_kᵀ θ
+    θ      ← θ + K_k · ε̃_k
+    P      ← (P − K_k φ̃_kᵀ P) / λ
+    P      ← (P + Pᵀ) / 2
+<span class="kw">End for</span>
+
+<span class="kw">Predict</span>:
+    ỹ̂_k = φ̃_kᵀ θ              <span class="com"># normalized prediction</span>
+    correction_k = s_k · ỹ̂_k    <span class="com"># back to raw scale</span>
+</pre></div>
+    </div>
+
+    <p>本質は A1 と同じだが、<strong>大きい $s_k$ のデータが情報行列を圧倒する問題が解消</strong>される。
+    $s_k = 1$ のときは A1 に退化する。</p>
+
+    <!-- ─── 3.3 NIS-triggered VRF ─── -->
+    <h3 id="algo-vrf">3.3 NIS-Triggered Variable Forgetting RLS<span class="en">VRF-RLS · model-mismatch detector</span></h3>
+
+    <p>常時 $\lambda &lt; 1$ で運用すると、収束したパラメータも揺らぎ続ける。
+    そこで<strong>通常時は $\lambda = 1$ を維持</strong>し、モデルが説明できない継続的なイノベーション増大を検出したときだけ $\lambda$ を下げる。
+    検出量は<strong>正規化イノベーション二乗 (NIS)</strong>：$\nu_k = e_k^2 / S_k$ のスカラー版（多次元なら $\mathrm{NIS}_k = \mathbf{e}_k^\top \mathbf{S}_k^{-1}\mathbf{e}_k$）。</p>
+
+    <div class="algo">
+      <div class="algo-head"><span><span class="algo-no">A3</span>NIS-Triggered VRF-RLS</span><span>$O(d^2)$</span></div>
+      <div class="algo-body"><pre><span class="kw">Input</span>:  λ_max = 1,   λ_min ∈ (0, 1)   <span class="com"># typical λ_min ≈ 0.95</span>
+        EWMA gain α ∈ (0, 1),   threshold τ &gt; 1
+        recovery rate γ ∈ (0, 1)
+<span class="kw">Init</span>:   θ ← 0,   P ← (1/δ)·I,   λ ← λ_max,   NIS_ma ← 1
+
+<span class="kw">For</span> k = 1, 2, ... <span class="kw">do</span>
+    <span class="var">S_k</span>      ← λ + φ_kᵀ P φ_k
+    <span class="var">e_k</span>      ← y_k − φ_kᵀ θ
+    <span class="var">NIS_k</span>    ← e_k² / S_k                                   <span class="com"># χ²-like statistic</span>
+    NIS_ma   ← (1 − α)·NIS_ma + α·NIS_k                    <span class="com"># EWMA</span>
+
+    <span class="kw">If</span> <span class="hl">NIS_ma &gt; τ</span> <span class="kw">then</span>                                  <span class="com"># model-mismatch detected</span>
+        λ ← max(λ_min, λ − Δλ)                             <span class="com"># aggressively forget</span>
+    <span class="kw">Else</span>
+        λ ← min(λ_max, λ + γ·(λ_max − λ))                  <span class="com"># slowly recover to 1</span>
+    <span class="kw">End if</span>
+
+    <span class="var">K_k</span>      ← P φ_k / S_k
+    θ        ← θ + K_k · e_k
+    P        ← (P − K_k φ_kᵀ P) / λ
+<span class="kw">End for</span>
+
+<span class="kw">Logging</span>: store {λ_k, NIS_k, NIS_ma} <span class="com"># post-mortem health check</span>
+</pre></div>
+    </div>
+
+    <ul>
+      <li><strong>EWMA</strong> によりノイズ単発による誤発火を抑制。</li>
+      <li>$\lambda_{\min}$ と $\tau$ の組合せが系の<strong>応答性 vs 安定性</strong> の主要トレードオフ。</li>
+      <li>診断ログとして $\lambda_k$, $\mathrm{NIS}_{\mathrm{ma}}$ を残せば、運用後に「VRF が発火していたか」が即時可視化できる。</li>
+    </ul>
+
+    <div class="callout risk">
+      <div class="callout-label">Risk · 過剰忘却</div>
+      <p>$\tau$ を低く設定すると<strong>常時発火</strong>状態になり、収束した係数が暴れる。実装時は $\tau$ を保守的（例: $\tau = 4$ ── $2\sigma$ 相当）に設定し、まず<strong>特徴量設計の改善で NIS 増大の根を断つ</strong>べき。</p>
+    </div>
+
+    <!-- ─── 3.4 PCA-RLS / PLS-RLS ─── -->
+    <h3 id="algo-pca">3.4 PCA-RLS / PLS-RLS<span class="en">Latent-Mode Regression</span></h3>
+
+    <p>環境特徴量 $\boldsymbol{\phi}\in\mathbb{R}^d$ が高次元（数十～数百）で<strong>共線性</strong>を持つ場合、情報行列が悪条件になり RLS が不安定化する。
+    そこで<strong>低次元潜在モード</strong> $\mathbf{z}\in\mathbb{R}^r$（$r\ll d$）への射影を介する。</p>
+
+    <h4>PCA-RLS の原理<span class="en">Principal Component Analysis</span></h4>
+    <p>事前データから経験共分散 $\mathbf{C} = \frac{1}{N}\sum_k(\mathbf{x}_k-\bar{\mathbf{x}})(\mathbf{x}_k-\bar{\mathbf{x}})^\top$ を求め、固有分解 $\mathbf{C} = \mathbf{V}\boldsymbol{\Lambda}\mathbf{V}^\top$。
+    上位 $r$ 個の固有ベクトルを並べた $\mathbf{W} = [\mathbf{v}_1,\ldots,\mathbf{v}_r]$ が射影行列。$\mathbf{W}$ は<strong>残差を見ずに分散最大方向</strong>を取る。</p>
+
+    <h4>PLS-RLS の原理<span class="en">Partial Least Squares</span></h4>
+    <p>PCA は「分散最大」だが残差と無関係な方向を拾う恐れがある。<strong>PLS</strong> は「<em>残差と相関最大</em>な方向」を NIPALS アルゴリズムで反復抽出する：</p>
+
+    <div class="algo">
+      <div class="algo-head"><span><span class="algo-no">A4</span>NIPALS PLS (offline component extraction)</span><span>$O(N d r)$</span></div>
+      <div class="algo-body"><pre><span class="kw">Input</span>:  centered (X ∈ ℝ^{N×d}, y ∈ ℝ^N),   #components r
+<span class="kw">Init</span>:   E ← X,   f ← y,   W ← [],   T ← []
+
+<span class="kw">For</span> j = 1, ..., r <span class="kw">do</span>
+    w_j ← Eᵀ f / ‖Eᵀ f‖                  <span class="com"># weight = correlation direction</span>
+    t_j ← E w_j                           <span class="com"># latent score</span>
+    p_j ← Eᵀ t_j / (t_jᵀ t_j)             <span class="com"># X-loading</span>
+    q_j ← (fᵀ t_j) / (t_jᵀ t_j)           <span class="com"># y-loading (scalar)</span>
+    E   ← E − t_j p_jᵀ                    <span class="com"># deflate X</span>
+    f   ← f − q_j t_j                     <span class="com"># deflate y</span>
+    append (w_j, p_j, q_j) to (W, P, q)
+<span class="kw">End for</span>
+
+<span class="kw">Output</span>:  projection W* = W (PᵀW)^{-1}    <span class="com"># s.t. z = W*ᵀ x</span>
+</pre></div>
+    </div>
+
+    <div class="algo">
+      <div class="algo-head"><span><span class="algo-no">A5</span>PCA/PLS + RLS (online phase)</span><span>$O(r^2)$ per step</span></div>
+      <div class="algo-body"><pre><span class="kw">Offline</span>: compute W (r ≪ d) by PCA or PLS on training data
+<span class="kw">Init</span>:   θ ← 0 ∈ ℝ^{r+1},   P ← (1/δ)·I ∈ ℝ^{(r+1)×(r+1)}
+
+<span class="kw">For</span> k = 1, 2, ... <span class="kw">do</span>
+    z_k    ← Wᵀ (x_k − x̄)                <span class="com"># project to latent space</span>
+    φ̄_k    ← [1; z_k]                     <span class="com"># bias + r modes</span>
+    ỹ_k    ← e_k / s_k
+    apply A1 with (φ̄_k, ỹ_k)
+<span class="kw">End for</span>
+</pre></div>
+    </div>
+
+    <ul>
+      <li><strong>$r$ の選び方</strong>: PCA なら累積寄与率 95% 程度 / Scree plot のエルボー / PLS なら cross-validated MSE が最小となる $r$。</li>
+      <li>$\mathbf{W}$ は固定するのが安定。<strong>online PCA</strong> もあるが、本来は事前データで決めて運用中は固定する方が解釈しやすい。</li>
+    </ul>
+
+    <!-- ─── 3.5 Block-wise RLS ─── -->
+    <h3 id="algo-block">3.5 Block-Wise RLS / Scheduled Forgetting<span class="en">Time-constant Decoupling</span></h3>
+
+    <p>パラメータベクトルを物理的に意味のある<strong>ブロック</strong>に分割し、ブロックごとに異なる忘却係数を割り当てる。
+    バイアスは「ほぼ定数」なので忘却を弱く、過渡項は「速く動く」ので忘却を強くする ── というように物理的時定数を反映させる。</p>
+
+    <div class="eq">
+      $$\boldsymbol{\theta} = \begin{bmatrix}\boldsymbol{\theta}_{\mathrm{bias}}\\ \boldsymbol{\theta}_{\mathrm{env}}\\ \boldsymbol{\theta}_{\mathrm{trans}}\end{bmatrix},\quad \boldsymbol{\Lambda} = \mathrm{diag}(\lambda_b\mathbf{I}, \lambda_e\mathbf{I}, \lambda_t\mathbf{I})$$
+      <span class="eqlabel">(3.1)</span>
+    </div>
+
+    <p>共分散更新は<strong>ブロック対角忘却行列</strong> $\mathbf{D} = \mathrm{diag}(\sqrt{1/\lambda_b}\mathbf{I},\ldots)$ を介して</p>
+
+    <div class="algo">
+      <div class="algo-head"><span><span class="algo-no">A6</span>Block-wise RLS (per-block forgetting)</span><span>$O(d^2)$</span></div>
+      <div class="algo-body"><pre><span class="kw">Input</span>:  block sizes (d_b, d_e, d_t),   λ_b, λ_e, λ_t   <span class="com"># typically λ_b &gt; λ_e &gt; λ_t</span>
+<span class="kw">Init</span>:   θ ← 0,   P ← (1/δ)·I,   D ← diag(1/√λ_b · I_{d_b}, ..., 1/√λ_t · I_{d_t})
+
+<span class="kw">For</span> k = 1, 2, ... <span class="kw">do</span>
+    P     ← D · P · D                                 <span class="com"># inflate per block before update</span>
+    P     ← (P + Pᵀ) / 2
+    S_k   ← 1 + φ_kᵀ P φ_k                            <span class="com"># note: λ already absorbed</span>
+    K_k   ← P φ_k / S_k
+    e_k   ← y_k − φ_kᵀ θ
+    θ     ← θ + K_k · e_k
+    P     ← P − K_k φ_kᵀ P
+    P     ← (P + Pᵀ) / 2
+<span class="kw">End for</span>
+</pre></div>
+    </div>
+
+    <p><strong>典型的な選択:</strong> $\lambda_b = 1.0$ (バイアスは定数として推定)、$\lambda_e = 0.99$ (環境項はゆっくり追従)、$\lambda_t = 0.95$ (過渡項は高速追従)。
+    これにより、観測だけでは分離困難な成分にも<strong>物理的事前知識を時定数として注入</strong>できる。</p>
+
+    <!-- ─── 3.6 Kernel RLS ─── -->
+    <h3 id="algo-kernel">3.6 Kernel RLS with ALD Sparsification<span class="en">KRLS-ALD · Engel et al., 2004</span></h3>
+
+    <p>線形特徴量で表現できない非線形写像を扱うには、$\boldsymbol{\phi}_k$ を再生核ヒルベルト空間 (RKHS) のカーネル特徴量に置換する：
+    $f(\mathbf{x}) = \sum_i \alpha_i k(\mathbf{x}, \mathbf{x}_i)$。
+    しかし naïve に全データ点を辞書に持つと $O(N^2)$ で計算量が破綻する。
+    <strong>Approximate Linear Dependence (ALD) sparsification</strong> により、辞書に追加するか既存基底の線形結合で表現するかを判定する。</p>
+
+    <div class="algo">
+      <div class="algo-head"><span><span class="algo-no">A7</span>KRLS-ALD</span><span>$O(m^2)$, $m$ = dict size</span></div>
+      <div class="algo-body"><pre><span class="kw">Input</span>:  kernel k(·,·);   ALD threshold ν &gt; 0;   regularizer ε
+<span class="kw">Init</span>:   dictionary D ← {x₁};   K ← [k(x₁,x₁)];   K_inv ← [1/k(x₁,x₁)]
+        α ← [y₁ / k(x₁,x₁)];   P ← [1]
+
+<span class="kw">For</span> k = 2, 3, ... <span class="kw">do</span>
+    receive (x_k, y_k)
+    <span class="var">k_k</span>    ← [k(x_k, x_j) for x_j ∈ D]            <span class="com"># vector ∈ ℝ^m</span>
+    <span class="var">a_k</span>    ← K_inv · k_k                            <span class="com"># projection coeffs</span>
+    <span class="var">δ_k</span>    ← k(x_k, x_k) − k_kᵀ a_k                 <span class="com"># ALD residual</span>
+
+    <span class="kw">If</span> <span class="hl">δ_k &gt; ν</span> <span class="kw">then</span>                              <span class="com"># add to dictionary</span>
+        D       ← D ∪ {x_k}
+        update K, K_inv via block-matrix formula  <span class="com"># O(m²) update</span>
+        α       ← [α; 0];  α_new ← α + (1/δ_k)(y_k − k_kᵀ α)·[−a_k; 1]
+        update P (size grows by 1)
+    <span class="kw">Else</span>                                              <span class="com"># reduced update, dict fixed</span>
+        q_k     ← P a_k / (1 + a_kᵀ P a_k)
+        P       ← P − q_k a_kᵀ P
+        α       ← α + K_inv · q_k · (y_k − k_kᵀ α)
+    <span class="kw">End if</span>
+<span class="kw">End for</span>
+
+<span class="kw">Predict</span>: ŷ(x) = ∑_{j: x_j ∈ D} α_j k(x, x_j)
+</pre></div>
+    </div>
+
+    <ul>
+      <li>$\nu$ が大きいほど辞書が小さく、計算量が抑えられるが表現力が落ちる。$\nu$ は<strong>kernel scale 依存</strong>で決まるため、normalize した特徴量に対する経験則として $\nu \sim 0.001 k_{\max}$ などから始める。</li>
+      <li>典型的なカーネル: <em>Gaussian RBF</em> $k(\mathbf{x},\mathbf{x}') = \exp(-\|\mathbf{x}-\mathbf{x}'\|^2/2\sigma^2)$, <em>Matérn</em>, <em>Polynomial</em>。</li>
+      <li>関連手法: <strong>Sparse GP (FITC, VFE)</strong>, <strong>Random Fourier Features</strong>, <strong>Nystrom approximation</strong>。</li>
+    </ul>
+
+    <!-- ─── 3.7 Last-Layer RLS ─── -->
+    <h3 id="algo-lastlayer">3.7 Fixed Backbone + Last-Layer RLS<span class="en">Hybrid NN · RLS</span></h3>
+
+    <p>事前学習済み NN を「特徴抽出器」として固定し、<strong>最終線形層のみオンライン RLS</strong> で更新する。全層オンライン学習より：(i) 計算量が低く (ii) catastrophic forgetting を起こしにくい。</p>
+
+    <div class="algo">
+      <div class="algo-head"><span><span class="algo-no">A8</span>Fixed Backbone + Last-Layer RLS</span><span>$O(d^2)$ + 1 NN forward</span></div>
+      <div class="algo-body"><pre><span class="kw">Pre-trained</span>: backbone f_θ̄ : ℝ^{n_in} → ℝ^d   <span class="com"># weights θ̄ frozen</span>
+<span class="kw">Init</span>:        head w ← w₀ (or pre-trained linear),  P ← (1/δ)·I
+
+<span class="kw">For</span> k = 1, 2, ... <span class="kw">do</span>
+    receive (input u_k, target y_k)
+    <span class="var">φ_k</span>    ← f_θ̄(u_k)                          <span class="com"># forward pass, no grad</span>
+    apply A1 (or A2/A3) with (φ_k, y_k) on (w, P)
+<span class="kw">End for</span>
+
+<span class="kw">Predict</span>: ŷ(u) = wᵀ f_θ̄(u)
+</pre></div>
+    </div>
+
+    <ul>
+      <li>backbone $f_{\bar\theta}$ は<strong>関連タスクで事前学習</strong>されている前提（ImageNet 系、自己教師あり学習、シミュレーションでの大規模学習）。</li>
+      <li>RLS のおかげで<strong>少数サンプルでの収束</strong>が保証され、SGD オンライン学習の不安定性を回避できる。</li>
+      <li>関連: <strong>Online Linear Probing</strong>, <strong>Bayesian Last Layer (BLL)</strong>, <strong>Meta-learning + RLS</strong>。</li>
+    </ul>
+
+    <!-- ─── 3.8 Adaptive Observer ─── -->
+    <h3 id="algo-adaptive">3.8 Adaptive Observer / DNN-EKF<span class="en">Coupled State + Parameter Estimation</span></h3>
+
+    <p>状態 $\mathbf{x}_k$ も同時に推定する場合、状態と未知パラメータを連結した拡張状態 $\boldsymbol{\xi}_k = [\mathbf{x}_k; \boldsymbol{\theta}_k]$ に対する EKF となる。</p>
+
+    <div class="eq">
+      $$\boldsymbol{\xi}_{k+1} = \begin{bmatrix}\mathbf{f}(\mathbf{x}_k, \mathbf{u}_k; \boldsymbol{\theta}_k)\\ \boldsymbol{\theta}_k\end{bmatrix} + \begin{bmatrix}\mathbf{w}_k^x\\ \mathbf{w}_k^\theta\end{bmatrix},\qquad y_k = h(\mathbf{x}_k; \boldsymbol{\theta}_k) + v_k$$
+      <span class="eqlabel">(3.2)</span>
+    </div>
+
+    <div class="algo">
+      <div class="algo-head"><span><span class="algo-no">A9</span>Augmented-State EKF (adaptive observer)</span><span>$O((n_x + d)^3)$</span></div>
+      <div class="algo-body"><pre><span class="kw">Input</span>:  process noise covariance Q = diag(Q_x, Q_θ),  measurement R
+        Q_θ small but &gt; 0  <span class="com"># allow slow parameter drift</span>
+<span class="kw">Init</span>:   ξ ← [x₀; θ₀];   P ← diag(P_x, P_θ)
+
+<span class="kw">For</span> k = 1, 2, ... <span class="kw">do</span>
+    <span class="com"># --- Predict ---</span>
+    F_k    ← ∂f/∂ξ |_{ξ_{k-1}}                       <span class="com"># Jacobian, includes ∂f/∂θ</span>
+    ξ⁻     ← [f(x_{k-1}, u_{k-1}; θ_{k-1});  θ_{k-1}]
+    P⁻     ← F_k P F_kᵀ + Q
+
+    <span class="com"># --- Update ---</span>
+    H_k    ← ∂h/∂ξ |_{ξ⁻}                            <span class="com"># includes ∂h/∂θ</span>
+    S_k    ← H_k P⁻ H_kᵀ + R
+    K_k    ← P⁻ H_kᵀ S_k⁻¹
+    e_k    ← y_k − h(x⁻; θ⁻)
+    ξ      ← ξ⁻ + K_k · e_k
+    P      ← (I − K_k H_k) P⁻
+    P      ← (P + Pᵀ) / 2
+<span class="kw">End for</span>
+</pre></div>
+    </div>
+
+    <h4>派生形<span class="en">Variants</span></h4>
+    <ul>
+      <li><strong>DNN-EKF</strong> ── $f, h$ を NN で表現し、Jacobian は autograd で計算。</li>
+      <li><strong>KalmanNet</strong> ── EKF の<em>ゲイン</em> $\mathbf{K}_k$ そのものを RNN に学習させ、$Q, R$ の調整を不要にする。状態予測・更新の枠組みは EKF を踏襲。</li>
+      <li><strong>Dual EKF</strong> ── 状態とパラメータを別々の EKF で推定し、相互に他方を「外生入力」として扱う。$Q_\theta$ の影響が状態側に直接伝わらず、安定化することがある。</li>
+    </ul>
+
+    <div class="callout warn">
+      <div class="callout-label">Caveat · 識別性と PE 条件</div>
+      <p>状態とパラメータを同時推定するには<strong>persistence of excitation (PE)</strong> 条件 ── 入力と状態軌道が「すべての方向で励振される」 ── が必要。
+      静止飛行や定常巡航のように軌道情報が乏しい場合、$\boldsymbol{\theta}$ が観測から分離できず、<strong>$P_\theta$ が縮まらない</strong>。診断には Jacobian の特異値や<strong>FIM (Fisher Information Matrix)</strong> 解析が有効。</p>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============== PART 4: EVAL ============== -->
+<section class="part" id="part-eval">
+  <div class="part-header">
+    <div class="part-num">4<span class="pp">Evaluation</span></div>
+    <div class="part-title">
+      <h2>評価観点・実験セット</h2>
+      <div class="en">Evaluation Axes &amp; Recommended Experiment Set</div>
+    </div>
+  </div>
+
+  <p class="part-intro">
+    どの評価軸で何を見るか、そして比較実験をどの順序で組むと知見が積み上がるか。
+    最終的に欲しいのは「正しい λ ・正しい特徴量・正しい複雑度」の三つ。それぞれを切り分けるための実験設計を示す。
+  </p>
+
+  <div class="content">
+
+    <h3>4.1 評価軸<span class="en">Evaluation Axes</span></h3>
+    <table>
+      <thead>
+        <tr><th>評価軸</th><th>見るべき指標</th><th>意図</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>全体精度</td><td>RMSE, MAE, peak error</td><td>補正性能の基本比較。</td></tr>
+        <tr><td>条件変化時の追従</td><td>transient RMSE, settling time</td><td>環境条件が大きく変わる区間での追従性。</td></tr>
+        <tr><td>定常時安定性</td><td>steady RMSE, $\mathrm{Var}(\boldsymbol{\theta})$</td><td>不要な係数揺れやノイズ追従の検出。</td></tr>
+        <tr><td>汎化性</td><td>unseen-condition RMSE</td><td>学習していないスケール・環境条件で破綻しないか。</td></tr>
+        <tr><td>識別性</td><td>$\mathrm{cond}(\mathbf{P}^{-1})$, effective rank, $\mathrm{tr}(\mathbf{P})$</td><td>パラメータが十分励起されているか。</td></tr>
+        <tr><td>VRF の健全性</td><td>$\lambda_k$, $\mathrm{NIS}_k$, $\mathrm{NIS}_{\mathrm{ma}}$</td><td>VRF が常時発火していないか、異常時だけ動いているか。</td></tr>
+        <tr><td>実装性</td><td>計算量、メモリ、チューニングパラメータ数</td><td>リアルタイム実装に耐えるか。</td></tr>
+      </tbody>
+    </table>
+
+    <h3>4.2 実験比較の推奨順序<span class="en">Recommended Order of Experiments</span></h3>
+    <table>
+      <thead>
+        <tr><th class="num">優先度</th><th>手法</th><th>比較目的</th><th>期待される知見</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="num">1</td><td>Offline normalized batch (M2)</td><td>基準性能</td><td>環境特徴量だけでどこまで説明できるか。</td></tr>
+        <tr><td class="num">2</td><td>Norm-space RLS, $\lambda = 1$ (A2)</td><td>逐次 Batch 化の検証</td><td>忘却なしで Batch に近づけるか。</td></tr>
+        <tr><td class="num">3</td><td>Norm-space RLS with prior (A2 + Batch init)</td><td>初期追従性</td><td>事前 Batch 解を初期値にする効果。</td></tr>
+        <tr><td class="num">4</td><td>Norm-space VRF (A3)</td><td>モデルミスマッチ対応</td><td>通常時 $\lambda = 1$ を保ちつつ、未知条件だけ適応できるか。</td></tr>
+        <tr><td class="num">5</td><td>Raw RLS (A1) / Hybrid</td><td>正規化の効果確認</td><td>スケール正規化の有無による汎化性差。</td></tr>
+        <tr><td class="num">6</td><td>PCA-RLS / PLS-RLS (A4+A5)</td><td>高次元特徴量対策</td><td>低次元環境モードで識別性が改善するか。</td></tr>
+        <tr><td class="num">7</td><td>Block-wise RLS (A6)</td><td>物理時定数の分離</td><td>バイアス・環境依存成分を安定に分けられるか。</td></tr>
+        <tr><td class="num">8</td><td>Kernel RLS (A7)</td><td>非線形拡張</td><td>線形モデルで残る系統誤差を吸収できるか。</td></tr>
+        <tr><td class="num">9</td><td>Last-layer RLS (A8) / Adaptive Observer (A9)</td><td>学習特徴 / 状態同時推定</td><td>線形回帰では限界の領域でアップサイドがあるか。</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout tip">
+      <div class="callout-label">Insight · 実験設計の勘所</div>
+      <p>1 → 2 でほぼ同等の精度が出れば、<strong>もう RLS 化は完了</strong>。3 → 4 に進む前に、まず <strong>(1) 特徴量設計</strong> と <strong>(2) スケール正規化</strong> を再検証すべき。
+      VRF やカーネル化は「特徴量設計が尽きた後」に投入するのが鉄則 ── 順番を逆にすると複雑な実装で精度を取り戻すコスパの悪い学習になる。</p>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============== PART 5: DECISION FLOW ============== -->
+<section class="part" id="part-decide">
+  <div class="part-header">
+    <div class="part-num">5<span class="pp">Decision</span></div>
+    <div class="part-title">
+      <h2>判断フローとまとめ</h2>
+      <div class="en">Decision Flow &amp; Closing Notes</div>
+    </div>
+  </div>
+
+  <p class="part-intro">
+    現場で「どの手法を試すか」を決めるための判断フロー。基本は<strong>シンプルなところから始め、不足が定量化されてから複雑化</strong>する。
+  </p>
+
+  <div class="content">
+
+    <h3>5.1 判断フロー<span class="en">Decision Flow</span></h3>
+
+    <div class="flow">
+      <div class="step">
+        <strong>Offline normalized batch (M2) が良い精度を出すか？</strong>
+        <div class="branch yes">まず Norm-space RLS, $\lambda = 1$ (A2) を試す</div>
+        <div class="branch no">特徴量設計、非線形モデル、低次元化を検討（特徴量が悪いまま RLS 化しても改善しない）</div>
+      </div>
+      <div class="step">
+        <strong>Norm-space RLS, $\lambda = 1$ が Batch に近いか？</strong>
+        <div class="branch yes">VRF は<em>保険扱い</em>にする ── 通常時は発火させない設計</div>
+        <div class="branch no">初期値、特徴量、正規化、ノイズ重みを確認</div>
+      </div>
+      <div class="step">
+        <strong>環境条件変化時だけ悪化するか？</strong>
+        <div class="branch yes">特徴量不足、遅れモード、PLS / PCA を検討</div>
+        <div class="branch no">バイアスドリフトまたは外れ値を疑う</div>
+      </div>
+      <div class="step">
+        <strong>NIS が継続的に悪化するか？</strong>
+        <div class="branch yes">model-mismatch-triggered VRF (A3) を発火させる</div>
+        <div class="branch no">$\lambda = 1$ を維持</div>
+      </div>
+      <div class="step">
+        <strong>パラメータが収束しないか？</strong>
+        <div class="branch yes">情報行列、相関、effective rank を確認 ── 励振信号や PLS 圧縮を検討</div>
+        <div class="branch no">現行モデルで十分</div>
+      </div>
+    </div>
+
+    <h3>5.2 まとめ<span class="en">Summary</span></h3>
+
+    <p>
+      最初に比較すべき軸は、<strong>raw residual を学習するか、normalized residual を学習するか</strong>である。
+      オフライン正規化回帰が環境変化をよく説明できる場合、オンライン版も同じ正規化空間で $\lambda = 1$ を基本とする方が筋が良い。
+    </p>
+    <p>
+      VRF は、環境変化そのものに反応して忘却する機構ではなく、<strong>環境特徴量モデルが説明できない継続的なモデルミスマッチを検出したときだけ使う</strong>のが望ましい。
+      診断ログ ($\lambda_k$, $\mathrm{NIS}_{\mathrm{ma}}$) を残しておくことで、運用後に「いつ、どれだけ忘却が発火していたか」を即座に検証できる。
+    </p>
+    <p>
+      その上で、高次元特徴量による識別性不足が問題になる場合は <strong>PCA / PLS による低次元環境モード化</strong>、
+      あるいはバイアスと環境依存項を分離するため <strong>ブロック別 RLS による物理時定数分離</strong> を追加する。
+      非線形が支配的なら<strong>カーネル RLS</strong>、特徴量自体を学習したい場合は<strong>事前学習 NN backbone + last-layer RLS</strong>、
+      状態と同時にパラメータを推定したい場合は<strong>拡張状態 EKF</strong>というように、必要が出てきた段階で順に投入する。
+    </p>
+
+    <div class="callout theorem">
+      <div class="callout-label">Closing Principle</div>
+      <p>「シンプルなモデルが説明できる範囲を最大化する」ことが、オンライン同定の<strong>第一原理</strong>である。
+      複雑な手法は、シンプルなモデルの限界が <em>定量的に</em> 示されたときに初めて投入する価値がある。
+      手法を増やすほど、診断とチューニングの工数が二次関数的に増えることを忘れない。</p>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============== FOOTER ============== -->
+<footer class="site-footer">
+  <div class="footer-inner">
+    <a class="footer-back" href="../../">← トップへ戻る</a>
+    <div class="footer-rule"></div>
+    <div class="footer-mark">Online Identification Methods</div>
+    <p class="footer-credits">
+      逐次補正・オンライン同定手法の比較整理ツール。物理モデル誤差をオンラインで補正する場面での手法選定の参考資料として作成しています。
+    </p>
+    <p class="footer-meta">
+      © 2026 Tomoki Mochizuki ·
+      <a href="https://github.com/TomokiMochizuki/aerospace-lectures" target="_blank" rel="noopener">GitHub</a>
+    </p>
+  </div>
+</footer>
+
+</body>
+</html>

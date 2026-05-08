@@ -1,6 +1,6 @@
-# Aerospace Lectures
+# Aerospace Lectures &amp; Tools
 
-航空宇宙工学の大学講義ノートを、ブラウザで閲覧しやすい単一 HTML サイトにまとめた個人用アーカイブです。
+航空宇宙工学の大学講義ノートと、関連する解析ツールを、ブラウザで閲覧しやすい単一 HTML サイトにまとめた個人用アーカイブです。
 
 🌐 **公開サイト:** https://tomokimochizuki.github.io/aerospace-lectures/
 
@@ -17,6 +17,16 @@
 | **基礎振動論** (Foundations of Vibration Theory) | 1 自由度の自由・強制・減衰振動から、多自由度系の固有振動モード・動吸振器・モード解析、自励振動（フラッター）、Mathieu 方程式によるパラメータ励振まで | [`vibration-theory/`](./vibration-theory/) |
 
 今後、別の航空宇宙関連講義のノートを順次追加予定。
+
+---
+
+## 解析ツール (講義とは別系統)
+
+特定のトピックを比較・整理するための独立資料。トップページからは「Tools」セクションに分けて動線を区別している。
+
+| ツール | 内容 | リンク |
+|--------|------|------|
+| **オンライン同定手法 比較整理** (Online Identification Methods Compared) | RLS / 忘却 RLS / NIS-triggered VRF / PCA・PLS-RLS / Block-wise RLS / Kernel RLS / Last-layer RLS / 拡張状態 EKF を擬似コード付きで比較 | [`tools/online-identification/`](./tools/online-identification/) |
 
 ---
 
@@ -41,8 +51,11 @@
 │   └── index.html              # 航空機力学第二・第三
 ├── aircraft-control/
 │   └── index.html              # 航空宇宙自動制御 第一・第二
-└── vibration-theory/
-    └── index.html              # 基礎振動論
+├── vibration-theory/
+│   └── index.html              # 基礎振動論
+└── tools/
+    └── online-identification/
+        └── index.html          # オンライン同定手法 比較整理
 ```
 
 新しい講義を追加するときは:
