@@ -1,0 +1,1666 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>基礎振動論 — Foundations of Vibration Theory</title>
+<meta name="description" content="基礎振動論の講義資料：1自由度系、多自由度系、固有振動モード、動吸振器、自励振動、パラメータ励振まで。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400;500;700&family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=JetBrains+Mono:wght@400;500&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<script>
+MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$','$$'],['\\[','\\]']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+<style>
+  :root {
+    --ink: #14243d;
+    --ink-soft: #2a3a55;
+    --paper: #f4ede0;
+    --paper-warm: #ebe2cf;
+    --paper-deep: #ddd0b3;
+    --rule: #b8a988;
+    --accent: #2d6a8f;          /* deep oscilloscope blue */
+    --accent-soft: #4f8aaf;
+    --gold: #b08d3c;
+    --teal: #336b6b;
+    --resonance: #c1462b;       /* warm red — for resonance / instability */
+    --damp: #1f3a5f;            /* deep navy — for damped/stable */
+    --shadow: 0 1px 0 rgba(20,36,61,0.06), 0 8px 30px rgba(20,36,61,0.06);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; scroll-padding-top: 70px; }
+  body {
+    font-family: 'Noto Serif JP', 'Cormorant Garamond', serif;
+    color: var(--ink);
+    background: var(--paper);
+    font-weight: 400;
+    line-height: 1.85;
+    font-feature-settings: "palt";
+    background-image:
+      radial-gradient(circle at 20% 12%, rgba(45,106,143,0.05) 0, transparent 40%),
+      radial-gradient(circle at 80% 70%, rgba(31,58,95,0.05) 0, transparent 40%),
+      repeating-linear-gradient(0deg, transparent 0, transparent 39px, rgba(184,169,136,0.07) 39px, rgba(184,169,136,0.07) 40px);
+  }
+
+  /* ===== Top Navigation Bar ===== */
+  .topbar {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    background: rgba(244,237,224,0.94);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--rule);
+    padding: 14px 32px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .topbar .brand {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 18px;
+    color: var(--ink);
+    letter-spacing: 0.02em;
+  }
+  .topbar .brand strong { font-weight: 900; font-style: normal; letter-spacing: -0.01em; }
+  .topbar .brand .dot { color: var(--accent); margin: 0 6px; }
+  .topbar nav { display: flex; gap: 28px; font-size: 13px; }
+  .topbar nav a {
+    color: var(--ink-soft); text-decoration: none;
+    border-bottom: 1px solid transparent;
+    transition: border-color 0.2s, color 0.2s;
+    padding-bottom: 2px;
+    font-family: 'Cormorant Garamond', 'Noto Serif JP', serif;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+  }
+  .topbar nav a:hover { color: var(--accent); border-bottom-color: var(--accent); }
+  .topbar nav a.back-home {
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    padding: 4px 12px;
+    margin-right: 6px;
+    letter-spacing: 0.08em;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    border-bottom: 1px solid var(--accent);
+    transition: background 0.2s, color 0.2s;
+  }
+  .topbar nav a.back-home:hover { background: var(--accent); color: var(--paper); }
+
+  /* ===== Hero ===== */
+  .hero {
+    min-height: 100vh;
+    padding: 140px 60px 80px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 60px;
+    align-items: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: 80px; right: -200px;
+    width: 700px; height: 700px;
+    border: 1px solid var(--rule);
+    border-radius: 50%;
+    opacity: 0.5;
+    pointer-events: none;
+  }
+  .hero::after {
+    content: '';
+    position: absolute;
+    top: 180px; right: -100px;
+    width: 500px; height: 500px;
+    border: 1px solid var(--rule);
+    border-radius: 50%;
+    opacity: 0.5;
+    pointer-events: none;
+  }
+  .hero-left { position: relative; z-index: 2; }
+  .hero .meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.3em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 32px;
+    display: flex; align-items: center; gap: 14px;
+  }
+  .hero .meta::before { content: ''; width: 50px; height: 1px; background: var(--accent); }
+  .hero h1 {
+    font-family: 'Playfair Display', 'Noto Serif JP', serif;
+    font-size: clamp(48px, 6vw, 88px);
+    line-height: 0.95;
+    font-weight: 900;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    margin-bottom: 24px;
+  }
+  .hero h1 .em {
+    font-style: italic; font-weight: 400;
+    color: var(--accent);
+    display: block;
+    font-size: 0.7em;
+    margin-top: 8px;
+    letter-spacing: 0.01em;
+  }
+  .hero h1 .jp {
+    display: block;
+    font-family: 'Noto Serif JP', serif;
+    font-size: 0.32em;
+    font-weight: 500;
+    color: var(--ink-soft);
+    margin-top: 22px;
+    letter-spacing: 0.05em;
+  }
+  .hero .lede {
+    font-size: 16px;
+    line-height: 1.95;
+    color: var(--ink-soft);
+    max-width: 480px;
+    margin-top: 28px;
+    font-weight: 400;
+  }
+  .hero .stats {
+    display: flex; gap: 40px;
+    margin-top: 56px;
+    padding-top: 32px;
+    border-top: 1px solid var(--rule);
+    max-width: 480px;
+  }
+  .hero .stat .num {
+    font-family: 'Playfair Display', serif;
+    font-size: 38px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1;
+  }
+  .hero .stat .lbl {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    color: var(--ink-soft);
+    text-transform: uppercase;
+    margin-top: 8px;
+  }
+  .hero-right { position: relative; z-index: 1; }
+  .schematic { width: 100%; max-width: 540px; margin-left: auto; display: block; }
+
+  /* ===== Section Layouts ===== */
+  section.part {
+    padding: 120px 60px;
+    position: relative;
+  }
+  .part-header {
+    max-width: 1200px; margin: 0 auto 60px;
+    display: grid; grid-template-columns: 1fr 2fr; gap: 60px;
+    align-items: end;
+    border-bottom: 2px solid var(--ink);
+    padding-bottom: 40px;
+  }
+  .part-num {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-weight: 400;
+    font-size: 200px;
+    line-height: 0.8;
+    color: var(--ink);
+    letter-spacing: -0.04em;
+  }
+  .part-num .pp {
+    font-size: 18px;
+    font-style: normal;
+    letter-spacing: 0.3em;
+    display: block;
+    color: var(--accent);
+    margin-bottom: 20px;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 500;
+  }
+  .part-title h2 {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 42px;
+    line-height: 1.2;
+    font-weight: 700;
+    margin-bottom: 16px;
+  }
+  .part-title .en {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 22px;
+    color: var(--ink-soft);
+    font-weight: 400;
+  }
+  .part-intro {
+    max-width: 800px;
+    margin: 0 auto 60px;
+    font-size: 17px;
+    line-height: 2;
+    color: var(--ink-soft);
+  }
+  .part-intro::first-letter {
+    font-family: 'Playfair Display', serif;
+    font-size: 64px;
+    font-weight: 900;
+    float: left;
+    line-height: 0.85;
+    margin: 6px 12px 0 0;
+    color: var(--accent);
+  }
+
+  /* ===== Chapter Cards ===== */
+  .chapters { max-width: 1200px; margin: 0 auto; }
+  .chapter {
+    background: var(--paper-warm);
+    border: 1px solid var(--rule);
+    margin-bottom: 56px;
+    padding: 56px 64px;
+    position: relative;
+    box-shadow: var(--shadow);
+  }
+  .chapter::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; width: 5px; height: 100%;
+    background: var(--accent);
+  }
+  .chapter.intro::before { background: var(--gold); }
+  .chapter.sdof::before { background: var(--accent); }
+  .chapter.mdof::before { background: var(--damp); }
+  .chapter.self::before { background: var(--resonance); }
+
+  .chapter-head {
+    display: grid;
+    grid-template-columns: 110px 1fr;
+    gap: 32px;
+    align-items: start;
+    margin-bottom: 32px;
+    padding-bottom: 28px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .ch-num {
+    font-family: 'Playfair Display', serif;
+    font-size: 80px;
+    font-weight: 900;
+    line-height: 0.8;
+    color: var(--ink);
+    letter-spacing: -0.04em;
+  }
+  .ch-num small {
+    display: block;
+    font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 500;
+    color: var(--accent);
+    letter-spacing: 0.2em;
+    margin-bottom: 8px;
+  }
+  .chapter.self .ch-num small { color: var(--resonance); }
+  .chapter.mdof .ch-num small { color: var(--damp); }
+  .chapter.intro .ch-num small { color: var(--gold); }
+  .ch-title h3 {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 1.25;
+    margin-bottom: 8px;
+    letter-spacing: 0.01em;
+  }
+  .ch-title .en {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    color: var(--ink-soft);
+    font-size: 18px;
+    font-weight: 400;
+  }
+  .ch-body { font-size: 16px; }
+  .ch-body p { margin-bottom: 16px; }
+  .ch-body h4 {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 18px;
+    font-weight: 700;
+    margin: 32px 0 14px;
+    color: var(--ink);
+    padding-left: 14px;
+    border-left: 3px solid var(--accent);
+    line-height: 1.5;
+  }
+  .ch-body h4 .en {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-weight: 400;
+    color: var(--ink-soft);
+    font-size: 0.85em;
+    margin-left: 8px;
+  }
+  .ch-body ul, .ch-body ol { padding-left: 24px; margin: 12px 0 18px; }
+  .ch-body li { margin-bottom: 8px; line-height: 1.85; }
+  .ch-body strong {
+    color: var(--ink);
+    font-weight: 700;
+    background: linear-gradient(to top, rgba(45,106,143,0.18) 0%, rgba(45,106,143,0.18) 35%, transparent 35%);
+    padding: 0 2px;
+  }
+
+  /* Callout boxes */
+  .callout {
+    margin: 24px 0;
+    padding: 24px 28px;
+    background: var(--paper);
+    border-left: 4px solid var(--gold);
+    position: relative;
+  }
+  .callout.theorem { border-left-color: var(--damp); }
+  .callout.warn { border-left-color: var(--resonance); }
+  .callout-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--gold);
+    font-weight: 500;
+    margin-bottom: 8px;
+  }
+  .callout.theorem .callout-label { color: var(--damp); }
+  .callout.warn .callout-label { color: var(--resonance); }
+  .callout p:last-child { margin-bottom: 0; }
+
+  /* Equations */
+  .eq {
+    margin: 20px 0;
+    padding: 18px 28px;
+    background: rgba(20,36,61,0.025);
+    border-radius: 2px;
+    text-align: center;
+    overflow-x: auto;
+    border-top: 1px solid rgba(184,169,136,0.5);
+    border-bottom: 1px solid rgba(184,169,136,0.5);
+  }
+  .eq .eqlabel {
+    float: right;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-soft);
+    margin-top: 8px;
+  }
+
+  /* Tables */
+  .ch-body table {
+    width: 100%; border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 14px;
+  }
+  .ch-body th, .ch-body td {
+    text-align: left;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .ch-body th {
+    background: var(--ink); color: var(--paper);
+    font-weight: 500;
+    font-family: 'Noto Serif JP', serif;
+    letter-spacing: 0.02em;
+  }
+  .ch-body td.num, .ch-body th.num { text-align: center; font-family: 'JetBrains Mono', monospace; }
+
+  /* Diagrams */
+  .diagram {
+    margin: 32px auto;
+    text-align: center;
+    padding: 24px;
+    background: var(--paper);
+    border: 1px solid var(--rule);
+  }
+  .diagram svg { max-width: 100%; height: auto; }
+  .diagram-caption {
+    font-family: 'Cormorant Garamond', 'Noto Serif JP', serif;
+    font-style: italic;
+    font-size: 14px;
+    color: var(--ink-soft);
+    margin-top: 12px;
+    letter-spacing: 0.03em;
+  }
+  .diagram-caption .figno {
+    font-family: 'JetBrains Mono', monospace;
+    font-style: normal;
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 0.15em;
+    margin-right: 10px;
+  }
+
+  /* Two-column */
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 28px;
+    margin: 24px 0;
+  }
+  .col-card {
+    padding: 22px 26px;
+    background: var(--paper);
+    border-top: 3px solid var(--ink);
+  }
+  .col-card.damp { border-top-color: var(--damp); }
+  .col-card.warn { border-top-color: var(--resonance); }
+  .col-card h5 {
+    font-size: 14px;
+    font-family: 'JetBrains Mono', monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--accent);
+    margin-bottom: 12px;
+    font-weight: 500;
+  }
+
+  /* Concept tag */
+  .tag {
+    display: inline-block;
+    padding: 3px 10px;
+    background: var(--ink);
+    color: var(--paper);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    margin: 0 4px 4px 0;
+    text-transform: uppercase;
+  }
+  .tag.accent { background: var(--accent); }
+  .tag.gold { background: var(--gold); }
+  .tag.warn { background: var(--resonance); }
+
+  /* Part divider */
+  .part-divider {
+    text-align: center;
+    padding: 60px 60px 0;
+  }
+  .part-divider .ornament {
+    display: inline-flex;
+    align-items: center;
+    gap: 16px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.3em;
+    color: var(--accent);
+    text-transform: uppercase;
+  }
+  .part-divider .ornament::before,
+  .part-divider .ornament::after {
+    content: ''; width: 80px; height: 1px; background: var(--accent);
+  }
+
+  /* Section background variants */
+  #part-intro { background: linear-gradient(180deg, var(--paper) 0%, #efe6d2 100%); }
+  #part-sdof  { background: var(--paper); }
+  #part-mdof  { background: linear-gradient(180deg, #efe6d2 0%, var(--paper-warm) 100%); }
+  #part-self  { background: var(--paper-warm); }
+
+  /* TOC */
+  .toc {
+    padding: 90px 60px 60px;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+  .toc-header {
+    text-align: center;
+    margin-bottom: 56px;
+    padding-bottom: 28px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .toc-eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.32em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  .toc-title {
+    font-family: 'Playfair Display', 'Noto Serif JP', serif;
+    font-weight: 700;
+    font-size: clamp(26px, 4vw, 38px);
+    color: var(--ink);
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+  }
+  .toc-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 36px 60px;
+  }
+  .toc-col {
+    border-top: 2px solid;
+    padding-top: 28px;
+  }
+  .toc-col.c-intro { border-color: var(--gold); }
+  .toc-col.c-sdof  { border-color: var(--accent); }
+  .toc-col.c-mdof  { border-color: var(--damp); }
+  .toc-col.c-self  { border-color: var(--resonance); }
+  .toc-part-label {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+  .toc-rom {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-weight: 900;
+    font-size: 30px;
+    line-height: 1;
+    color: var(--ink);
+  }
+  .toc-col.c-intro .toc-rom { color: var(--gold); }
+  .toc-col.c-sdof  .toc-rom { color: var(--accent); }
+  .toc-col.c-mdof  .toc-rom { color: var(--damp); }
+  .toc-col.c-self  .toc-rom { color: var(--resonance); }
+  .toc-part-name {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+  }
+  .toc-list { list-style: none; }
+  .toc-list li { margin: 0; }
+  .toc-list a {
+    display: grid;
+    grid-template-columns: 36px 1fr;
+    gap: 14px;
+    align-items: baseline;
+    padding: 8px 4px;
+    text-decoration: none;
+    color: var(--ink);
+    border-bottom: 1px dashed rgba(184,169,136,0.5);
+    transition: background 0.15s, color 0.15s, padding-left 0.15s;
+  }
+  .toc-list a:hover {
+    background: rgba(45,106,143,0.06);
+    color: var(--accent);
+    padding-left: 10px;
+  }
+  .toc-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--ink-soft);
+    text-align: right;
+    font-weight: 500;
+  }
+  .toc-text {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 14.5px;
+    font-weight: 500;
+  }
+
+  /* Site footer (unified) */
+  .site-footer {
+    background: var(--ink);
+    color: var(--paper);
+    padding: 4rem 2rem 2.5rem;
+    text-align: center;
+    border-top: 3px solid var(--accent);
+  }
+  .site-footer .footer-inner { max-width: 720px; margin: 0 auto; }
+  .site-footer .footer-back {
+    display: inline-block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12.5px;
+    color: var(--accent-soft);
+    text-decoration: none;
+    letter-spacing: 0.12em;
+    border: 1px solid var(--accent-soft);
+    padding: 10px 22px;
+    margin-bottom: 32px;
+    transition: background 0.2s, color 0.2s;
+  }
+  .site-footer .footer-back:hover { background: var(--accent-soft); color: var(--ink); }
+  .site-footer .footer-rule {
+    width: 60px; height: 1px;
+    background: var(--accent-soft);
+    margin: 0 auto 24px;
+    opacity: 0.5;
+  }
+  .site-footer .footer-mark {
+    font-family: 'Playfair Display', 'Noto Serif JP', serif;
+    font-style: italic;
+    font-size: 24px;
+    color: var(--paper);
+    margin-bottom: 16px;
+  }
+  .site-footer .footer-credits {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 13.5px;
+    opacity: 0.7;
+    line-height: 1.8;
+    margin-bottom: 24px;
+  }
+  .site-footer .footer-meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11.5px;
+    letter-spacing: 0.08em;
+    opacity: 0.55;
+  }
+  .site-footer .footer-meta a {
+    color: var(--accent-soft);
+    text-decoration: none;
+    border-bottom: 1px dotted var(--accent-soft);
+  }
+
+  /* SVG diagram common styles */
+  .blk-fill { fill: var(--paper); }
+  .blk-stroke { stroke: var(--ink); stroke-width: 1.5; fill: none; }
+  .blk-text { font-family: 'Noto Serif JP', serif; font-size: 14px; fill: var(--ink); }
+  .blk-text-mono { font-family: 'JetBrains Mono', monospace; font-size: 12px; fill: var(--ink-soft); }
+  .blk-arrow { stroke: var(--ink); stroke-width: 1.5; fill: none; }
+
+  /* Responsive */
+  @media (max-width: 900px) {
+    .topbar { padding: 12px 20px; }
+    .topbar nav { display: none; }
+    .hero { grid-template-columns: 1fr; padding: 110px 24px 60px; }
+    .hero-right { display: none; }
+    .hero h1 { font-size: 44px; }
+    .toc { padding: 60px 24px; }
+    .toc-grid { grid-template-columns: 1fr; gap: 36px; }
+    section.part { padding: 80px 20px; }
+    .part-header { grid-template-columns: 1fr; gap: 20px; }
+    .part-num { font-size: 100px; }
+    .chapter { padding: 32px 24px; }
+    .chapter-head { grid-template-columns: 1fr; gap: 12px; }
+    .ch-num { font-size: 56px; }
+    .ch-title h3 { font-size: 24px; }
+    .two-col { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============== TOP NAV ============== -->
+<div class="topbar">
+  <div class="brand"><strong>Vibration</strong><span class="dot">·</span><em>講義資料</em></div>
+  <nav>
+    <a href="../" class="back-home">← 講義一覧</a>
+    <a href="#hero">序</a>
+    <a href="#toc">目次</a>
+    <a href="#part-intro">序論</a>
+    <a href="#part-sdof">1 自由度</a>
+    <a href="#part-mdof">多自由度</a>
+    <a href="#part-self">自励振動</a>
+  </nav>
+</div>
+
+<!-- ============== HERO ============== -->
+<section class="hero" id="hero">
+  <div class="hero-left">
+    <div class="meta">Lecture Series · Foundations of Vibration</div>
+    <h1>
+      Resonance,<br>
+      <span class="em">contained.</span>
+      <span class="jp">基礎振動論 ── 振動の数理と工学的応用</span>
+    </h1>
+    <p class="lede">
+      ばねと質量という最も簡単な力学モデルから、多自由度系の固有振動モード、動吸振器、フラッターやパラメータ励振まで。
+      航空宇宙工学において避けて通れない振動現象を、線形系の枠組みで体系的に学ぶ講義資料の解説版である。
+    </p>
+    <div class="stats">
+      <div class="stat"><div class="num">04</div><div class="lbl">Chapters</div></div>
+      <div class="stat"><div class="num">ω<sub>n</sub></div><div class="lbl">Eigenfreq.</div></div>
+      <div class="stat"><div class="num">ζ</div><div class="lbl">Damping</div></div>
+    </div>
+  </div>
+  <div class="hero-right">
+    <!-- Decorative spring-mass and waveform schematic -->
+    <svg class="schematic" viewBox="0 0 540 540" xmlns="http://www.w3.org/2000/svg">
+      <!-- Concentric rings -->
+      <circle cx="270" cy="270" r="240" fill="none" stroke="#b8a988" stroke-width="0.5" stroke-dasharray="2 4"/>
+      <circle cx="270" cy="270" r="180" fill="none" stroke="#b8a988" stroke-width="0.5"/>
+      <circle cx="270" cy="270" r="120" fill="none" stroke="#b8a988" stroke-width="0.5" stroke-dasharray="1 3"/>
+      <!-- Compass tick marks -->
+      <g stroke="#14243d" stroke-width="1">
+        <line x1="270" y1="20" x2="270" y2="40"/>
+        <line x1="270" y1="500" x2="270" y2="520"/>
+        <line x1="20"  y1="270" x2="40"  y2="270"/>
+        <line x1="500" y1="270" x2="520" y2="270"/>
+      </g>
+      <text x="20"  y="14"  font-family="JetBrains Mono" font-size="10" fill="#14243d" letter-spacing="2">x(t)</text>
+      <text x="500" y="535" text-anchor="end" font-family="JetBrains Mono" font-size="10" fill="#14243d" letter-spacing="2">t →</text>
+
+      <!-- Waveform: damped sinusoid through center -->
+      <path d="M 40 270
+               Q 65 180, 90 270 T 140 270
+               Q 165 200, 190 270 T 240 270
+               Q 265 220, 290 270 T 340 270
+               Q 365 240, 390 270 T 440 270
+               Q 465 255, 490 270" fill="none" stroke="#2d6a8f" stroke-width="2"/>
+      <!-- Envelope curves (decaying) -->
+      <path d="M 40 180 Q 270 240, 490 268" fill="none" stroke="#c1462b" stroke-width="0.8" stroke-dasharray="4 4"/>
+      <path d="M 40 360 Q 270 300, 490 272" fill="none" stroke="#c1462b" stroke-width="0.8" stroke-dasharray="4 4"/>
+
+      <!-- Spring-mass model overlay (centered slightly above) -->
+      <g transform="translate(140 100)">
+        <!-- wall hatching -->
+        <line x1="0"  y1="-10" x2="0"  y2="50" stroke="#14243d" stroke-width="2"/>
+        <g stroke="#14243d" stroke-width="0.8">
+          <line x1="-8" y1="-8" x2="0"  y2="0"/>
+          <line x1="-8" y1="0"  x2="0"  y2="8"/>
+          <line x1="-8" y1="8"  x2="0"  y2="16"/>
+          <line x1="-8" y1="16" x2="0"  y2="24"/>
+          <line x1="-8" y1="24" x2="0"  y2="32"/>
+          <line x1="-8" y1="32" x2="0"  y2="40"/>
+          <line x1="-8" y1="40" x2="0"  y2="48"/>
+        </g>
+        <!-- Spring zigzag -->
+        <polyline points="0,12 12,4 24,20 36,4 48,20 60,4 72,20 84,12" fill="none" stroke="#14243d" stroke-width="1.5"/>
+        <!-- Dashpot -->
+        <line x1="0" y1="34" x2="40" y2="34" stroke="#14243d" stroke-width="1.5"/>
+        <rect x="40" y="28" width="22" height="12" fill="none" stroke="#14243d" stroke-width="1.3"/>
+        <line x1="58" y1="34" x2="84" y2="34" stroke="#14243d" stroke-width="1.5"/>
+        <!-- Mass -->
+        <rect x="84" y="0" width="46" height="40" fill="#f4ede0" stroke="#14243d" stroke-width="1.7"/>
+        <text x="107" y="26" text-anchor="middle" font-family="Playfair Display" font-style="italic" font-size="18" fill="#14243d">m</text>
+        <text x="42" y="-2"  text-anchor="middle" font-family="Playfair Display" font-style="italic" font-size="13" fill="#2d6a8f">k</text>
+        <text x="48" y="56"  text-anchor="middle" font-family="Playfair Display" font-style="italic" font-size="13" fill="#2d6a8f">c</text>
+        <!-- Force arrow -->
+        <line x1="130" y1="20" x2="170" y2="20" stroke="#c1462b" stroke-width="1.4" marker-end="url(#harr)"/>
+        <text x="180" y="24" font-family="Playfair Display" font-style="italic" font-size="14" fill="#c1462b">F(t)</text>
+      </g>
+
+      <!-- Annotations -->
+      <text x="60"  y="160" font-family="Playfair Display" font-style="italic" font-size="14" fill="#c1462b">envelope e<tspan baseline-shift="6" font-size="10">−ζω<tspan baseline-shift="-3" font-size="8">n</tspan>t</tspan></text>
+      <text x="380" y="335" font-family="Playfair Display" font-style="italic" font-size="14" fill="#2d6a8f">sin(ω<tspan baseline-shift="-3" font-size="9">d</tspan>t)</text>
+      <!-- Equation hint -->
+      <text x="270" y="490" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#2a3a55" letter-spacing="2">m ẍ + c ẋ + k x = F(t)</text>
+
+      <defs>
+        <marker id="harr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#c1462b"/>
+        </marker>
+      </defs>
+    </svg>
+  </div>
+</section>
+
+<!-- ============== TOC ============== -->
+<section class="toc" id="toc">
+  <div class="toc-header">
+    <div class="toc-eyebrow">Contents · 目次</div>
+    <h2 class="toc-title">4 章で辿る基礎振動論</h2>
+  </div>
+
+  <div class="toc-grid">
+    <div class="toc-col c-intro">
+      <div class="toc-part-label"><span class="toc-rom">0</span><span class="toc-part-name">序論 · Introduction</span></div>
+      <ul class="toc-list">
+        <li><a href="#ch0"><span class="toc-num">0</span><span class="toc-text">振動と調和運動・フーリエ展開</span></a></li>
+      </ul>
+    </div>
+
+    <div class="toc-col c-sdof">
+      <div class="toc-part-label"><span class="toc-rom">1</span><span class="toc-part-name">1 自由度系 · SDOF</span></div>
+      <ul class="toc-list">
+        <li><a href="#ch1"><span class="toc-num">1</span><span class="toc-text">1 自由度の振動 ── 自由・強制・減衰</span></a></li>
+      </ul>
+    </div>
+
+    <div class="toc-col c-mdof">
+      <div class="toc-part-label"><span class="toc-rom">2</span><span class="toc-part-name">多自由度系 · MDOF</span></div>
+      <ul class="toc-list">
+        <li><a href="#ch2"><span class="toc-num">2</span><span class="toc-text">多自由度の振動・固有モード・動吸振器</span></a></li>
+      </ul>
+    </div>
+
+    <div class="toc-col c-self">
+      <div class="toc-part-label"><span class="toc-rom">5</span><span class="toc-part-name">自励・パラメータ励振</span></div>
+      <ul class="toc-list">
+        <li><a href="#ch5"><span class="toc-num">5</span><span class="toc-text">自励振動・フラッター・パラメータ励振</span></a></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============== PART 0: INTRODUCTION ============== -->
+<div class="part-divider"><span class="ornament">Volume Zero · 振動の言葉</span></div>
+
+<section class="part" id="part-intro">
+  <div class="part-header">
+    <div class="part-num">0<span class="pp">Prologue</span></div>
+    <div class="part-title">
+      <h2>序論 ── 振動とは何か</h2>
+      <div class="en">Introduction · Periodic Motion & Harmonic Analysis</div>
+    </div>
+  </div>
+
+  <p class="part-intro">
+    振動とは、物体やある状態が時間とともに変化し、平衡の状態を中心として繰り返して変動する現象である。
+    最も単純な周期的運動である<strong>調和運動</strong>を出発点として、複雑な周期運動はフーリエ級数によって
+    調和振動の重ね合わせに分解できる。航空宇宙推進系では、回転軸の振れ回り、流体関連振動（フラッター・サージ・カルマン渦）、
+    空力騒音といった工学的に重要な振動現象が幅広く現れる。
+  </p>
+
+  <div class="chapters">
+    <article class="chapter intro" id="ch0">
+      <div class="chapter-head">
+        <div class="ch-num"><small>CHAPTER 0</small>0</div>
+        <div class="ch-title">
+          <h3>振動と調和運動</h3>
+          <div class="en">Vibration & Harmonic Motion</div>
+        </div>
+      </div>
+      <div class="ch-body">
+        <p>
+          周期的な運動とは、ある決まった時間 $T$ を隔てて繰り返す運動のことである。$T$ を<strong>周期</strong>（sec）、
+          $f = 1/T$ を<strong>振動数</strong>（Hz）、$\omega = 2\pi f$ を<strong>角振動数</strong>（rad/sec）と呼ぶ。
+        </p>
+
+        <h4>調和運動 <span class="en">Harmonic Motion</span></h4>
+        <p>最も単純な周期的運動は、変位 $x$ が正弦関数で表される<strong>調和運動</strong>である：</p>
+        <div class="eq">
+          $$x(t) = x_0 \sin\omega t$$
+          <span class="eqlabel">(0.1)</span>
+        </div>
+        <p>$x_0$ を<strong>振幅</strong>と呼ぶ。周期的な運動は <em>周期関数</em>・<em>回転するベクトル</em>・<em>複素数</em> のいずれの形でも表現できる。</p>
+
+        <h4>調和振動による仕事 <span class="en">Work Done by Harmonic Force</span></h4>
+        <p>変位 $x = x_0\sin\omega t$ に対して力 $P = P_0 \sin(\omega t + \phi)$（位相差 $\phi$）が働くとき、1 周期 $T_0 = 2\pi/\omega$ の間に力がなす仕事は</p>
+        <div class="eq">
+          $$W = \int_0^{T_0} P\frac{dx}{dt} dt = \pi P_0 x_0 \sin\phi$$
+          <span class="eqlabel">(0.2)</span>
+        </div>
+        <p>位相差が $0$ または $\pi$ なら仕事は $0$、$\phi = \pi/2$ で最大となる。減衰や自励振動の議論で繰り返し現れる重要な関係である。</p>
+
+        <h4>非調和周期運動とフーリエ級数 <span class="en">Fourier Series</span></h4>
+        <p>非調和的な周期運動 $f(t)$ は、<strong>フーリエ級数</strong>として無限個の調和振動の重ね合わせで表せる：</p>
+        <div class="eq">
+          $$f(t) = A_0 + \sum_{n=1}^{\infty} A_n \sin(n\omega t + \phi_n)$$
+          <span class="eqlabel">(0.3)</span>
+        </div>
+        <p>$n=1$ の項を<strong>基本波（fundamental）</strong>、$n \geq 2$ を <strong>第 $n$ 高調波</strong>と呼ぶ。
+        係数は $\sin/\cos$ 形式に展開して</p>
+        <div class="eq">
+          $$a_n = \frac{\omega}{\pi}\int_0^{2\pi/\omega} f(t)\sin n\omega t\, dt,\quad b_n = \frac{\omega}{\pi}\int_0^{2\pi/\omega} f(t)\cos n\omega t\, dt$$
+          <span class="eqlabel">(0.4)</span>
+        </div>
+
+        <div class="diagram">
+          <svg viewBox="0 0 720 280" xmlns="http://www.w3.org/2000/svg">
+            <!-- Three example waveforms: sine, sawtooth, damped -->
+            <g font-family="Cormorant Garamond" font-style="italic" font-size="13" fill="#14243d">
+              <!-- Sine -->
+              <line x1="40" y1="60" x2="240" y2="60" stroke="#888" stroke-width="0.6"/>
+              <path d="M 40 60 Q 65 30, 90 60 T 140 60 T 190 60 T 240 60" fill="none" stroke="#2d6a8f" stroke-width="1.8"/>
+              <text x="140" y="22" text-anchor="middle">正弦波 / Sinusoid</text>
+
+              <!-- Sawtooth -->
+              <line x1="270" y1="60" x2="470" y2="60" stroke="#888" stroke-width="0.6"/>
+              <path d="M 270 60 L 310 30 L 310 60 L 350 30 L 350 60 L 390 30 L 390 60 L 430 30 L 430 60 L 470 30" fill="none" stroke="#b08d3c" stroke-width="1.8"/>
+              <text x="370" y="22" text-anchor="middle">のこぎり波 / Sawtooth</text>
+
+              <!-- Damped -->
+              <line x1="500" y1="60" x2="700" y2="60" stroke="#888" stroke-width="0.6"/>
+              <path d="M 500 60 Q 515 25, 530 60 Q 545 35, 560 60 Q 575 42, 590 60 Q 605 48, 620 60 Q 635 53, 650 60 Q 665 56, 680 60 L 700 60" fill="none" stroke="#c1462b" stroke-width="1.8"/>
+              <text x="600" y="22" text-anchor="middle">減衰振動 / Damped</text>
+            </g>
+
+            <!-- Square wave Fourier visual -->
+            <g font-family="Cormorant Garamond" font-style="italic" font-size="13" fill="#14243d">
+              <text x="360" y="115" text-anchor="middle">フーリエ級数による近似 / Fourier Approximation of a Square Wave</text>
+
+              <!-- baseline -->
+              <line x1="60" y1="200" x2="660" y2="200" stroke="#888" stroke-width="0.6"/>
+
+              <!-- Square wave (target) -->
+              <path d="M 60 230 L 180 230 L 180 170 L 300 170 L 300 230 L 420 230 L 420 170 L 540 170 L 540 230 L 660 230" fill="none" stroke="#14243d" stroke-width="1.4" stroke-dasharray="4 3"/>
+
+              <!-- 1st harmonic -->
+              <path d="M 60 200 Q 90 175, 120 200 T 180 200 T 240 200 T 300 200 T 360 200 T 420 200 T 480 200 T 540 200 T 600 200 T 660 200" fill="none" stroke="#b08d3c" stroke-width="1.2" opacity="0.6"/>
+
+              <!-- approximation up to 5th harmonic -->
+              <path d="M 60 200 L 70 188 L 80 178 L 90 173 L 100 172 L 115 174 L 125 174 L 140 173 L 150 173 L 165 174 L 175 175 L 185 178 L 195 184 L 205 192 L 215 200 L 225 208 L 235 216 L 245 222 L 255 226 L 270 226 L 285 226 L 300 226 L 315 226 L 330 226 L 345 226 L 360 222 L 375 216 L 390 208 L 405 200 L 420 192 L 435 184 L 450 178 L 465 175 L 480 174 L 495 173 L 510 173 L 525 174 L 540 174 L 555 174 L 570 178 L 585 184 L 600 192 L 615 200 L 630 208 L 645 216 L 660 222" fill="none" stroke="#2d6a8f" stroke-width="1.8"/>
+
+              <text x="200" y="160" font-size="10" fill="#b08d3c">基本波 (n=1)</text>
+              <text x="430" y="240" font-size="10" fill="#2d6a8f">部分和 (n=1,3,5,…)</text>
+              <text x="50"  y="265" font-size="10" fill="#14243d">点線：矩形波（極限）</text>
+            </g>
+          </svg>
+          <div class="diagram-caption"><span class="figno">FIG. 0–1</span>様々な周期波形と、フーリエ級数による矩形波の近似</div>
+        </div>
+
+        <h4>振動の運動方程式（一般形） <span class="en">Equation of Motion</span></h4>
+        <p>1 自由度系の運動方程式は、慣性力・減衰力・復元力・励振力のつり合いとして次のように書ける：</p>
+        <div class="eq">
+          $$\underbrace{m\ddot x}_{\text{慣性力}} + \underbrace{c\dot x}_{\text{減衰力}} + \underbrace{kx}_{\text{復元力}} = \underbrace{P_0\sin\omega t}_{\text{励振力}}$$
+          <span class="eqlabel">(0.5)</span>
+        </div>
+        <p>本講義の主役となる方程式である。第 1 章ではこの方程式の振る舞いを系統的に分析する。</p>
+
+        <h4>航空宇宙推進系における振動 <span class="en">Aerospace Applications</span></h4>
+        <ul>
+          <li><strong>回転機械：</strong>回転軸の振れ回り、ディスク振動。タービン・コンプレッサ全般で問題となる。</li>
+          <li><strong>流体関連振動：</strong>サージ、フラッター、強制振動（ロータリーストールなど）、スロッシング、カルマン渦。
+              流れに誘起される変動空気力と構造振動の干渉により発生する。</li>
+          <li><strong>空力騒音 (noise)：</strong>ファン騒音、ジェット騒音などの低減化。</li>
+        </ul>
+
+        <div class="callout">
+          <div class="callout-label">Why It Matters</div>
+          <p>定量的に予測できれば最適設計に貢献し、性能向上が見込める。逆に対策を誤ると、共振による疲労破壊や自励振動による発散など、致命的な事故につながる。<strong>振動を理解すること</strong>は、機械を設計する者にとっての必須教養である。</p>
+        </div>
+      </div>
+    </article>
+  </div>
+</section>
+
+<!-- ============== PART 1: SDOF ============== -->
+<div class="part-divider"><span class="ornament">Volume One · 1 自由度系の世界</span></div>
+
+<section class="part" id="part-sdof">
+  <div class="part-header">
+    <div class="part-num">1<span class="pp">Single DOF</span></div>
+    <div class="part-title">
+      <h2>1 自由度の振動</h2>
+      <div class="en">Single Degree-of-Freedom Vibration</div>
+    </div>
+  </div>
+
+  <p class="part-intro">
+    系の位置を規定するのに必要な独立変数の数を<strong>自由度</strong>と呼ぶ。剛体 1 個には並進 3 + 回転 3 の合計 6 自由度がある。
+    本章ではそのうち 1 つの変位 $x$ だけで状態を記述できる最も基本的な系を扱い、減衰の有無、強制振動の有無の組合せで 4 つの典型的なケースを順に分析する。
+    複雑な系も、固有モードに分解すれば結局この 1 自由度系の重ね合わせに帰着する。
+  </p>
+
+  <div class="chapters">
+    <article class="chapter sdof" id="ch1">
+      <div class="chapter-head">
+        <div class="ch-num"><small>CHAPTER 1</small>1</div>
+        <div class="ch-title">
+          <h3>1 自由度の振動</h3>
+          <div class="en">SDOF · the canonical four cases</div>
+        </div>
+      </div>
+      <div class="ch-body">
+        <p>
+          機械や構造物のような、弾性や抵抗を伴う相互結合された質量群から成る系を、等価な<strong>質量・ばね・ダッシュポット</strong>の組合せに置き換えたものを<strong>力学モデル (dynamic model)</strong> と呼ぶ。
+          本質的な振動現象を少ない計算量で説明するための強力な抽象化である。
+        </p>
+
+        <div class="diagram">
+          <svg viewBox="0 0 600 220" xmlns="http://www.w3.org/2000/svg">
+            <!-- Wall -->
+            <line x1="50" y1="40" x2="50" y2="180" stroke="#14243d" stroke-width="2.2"/>
+            <g stroke="#14243d" stroke-width="0.8">
+              <line x1="42" y1="40" x2="50" y2="48"/>
+              <line x1="42" y1="60" x2="50" y2="68"/>
+              <line x1="42" y1="80" x2="50" y2="88"/>
+              <line x1="42" y1="100" x2="50" y2="108"/>
+              <line x1="42" y1="120" x2="50" y2="128"/>
+              <line x1="42" y1="140" x2="50" y2="148"/>
+              <line x1="42" y1="160" x2="50" y2="168"/>
+            </g>
+
+            <!-- Spring (top) -->
+            <polyline points="50,80 80,70 100,90 120,70 140,90 160,70 180,90 200,80 240,80" fill="none" stroke="#14243d" stroke-width="1.6"/>
+            <text x="120" y="58" text-anchor="middle" font-family="Playfair Display" font-style="italic" font-size="18" fill="#2d6a8f">k</text>
+
+            <!-- Dashpot (bottom) -->
+            <line x1="50" y1="140" x2="100" y2="140" stroke="#14243d" stroke-width="1.6"/>
+            <rect x="100" y="128" width="36" height="24" fill="#f4ede0" stroke="#14243d" stroke-width="1.4"/>
+            <line x1="115" y1="128" x2="115" y2="152" stroke="#14243d" stroke-width="1.4"/>
+            <line x1="136" y1="140" x2="240" y2="140" stroke="#14243d" stroke-width="1.6"/>
+            <text x="120" y="170" text-anchor="middle" font-family="Playfair Display" font-style="italic" font-size="18" fill="#2d6a8f">c</text>
+
+            <!-- Mass -->
+            <rect x="240" y="55" width="100" height="110" fill="#ebe2cf" stroke="#14243d" stroke-width="2"/>
+            <text x="290" y="118" text-anchor="middle" font-family="Playfair Display" font-style="italic" font-size="32" fill="#14243d">m</text>
+
+            <!-- Force arrow -->
+            <line x1="350" y1="110" x2="430" y2="110" stroke="#c1462b" stroke-width="2" marker-end="url(#chArr)"/>
+            <text x="445" y="115" font-family="Playfair Display" font-style="italic" font-size="18" fill="#c1462b">F(t) = P₀ sin ωt</text>
+
+            <!-- Coordinate -->
+            <line x1="290" y1="180" x2="290" y2="200" stroke="#14243d" stroke-width="1"/>
+            <line x1="290" y1="200" x2="370" y2="200" stroke="#14243d" stroke-width="1" marker-end="url(#chArr2)"/>
+            <text x="370" y="215" font-family="Playfair Display" font-style="italic" font-size="14" fill="#14243d">x(t)</text>
+
+            <defs>
+              <marker id="chArr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="#c1462b"/>
+              </marker>
+              <marker id="chArr2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="#14243d"/>
+              </marker>
+            </defs>
+          </svg>
+          <div class="diagram-caption"><span class="figno">FIG. 1–1</span>1 自由度減衰強制振動系（質量・ばね・ダッシュポット）</div>
+        </div>
+
+        <p>運動方程式は (0.5) 式の通り、$m\ddot x + c\dot x + k x = P_0\sin\omega t$。減衰 $c$ と励振 $P_0$ の有無で <strong>4 つのケース</strong> に分類できる。</p>
+
+        <!-- ─── 1.1 減衰のない自由振動 ─── -->
+        <h4>1.1　減衰のない自由振動 <span class="en">Undamped Free Vibration</span></h4>
+        <div class="eq">$$m\ddot x + kx = 0 \quad\Longrightarrow\quad x(t) = c_1\sin\omega_n t + c_2\cos\omega_n t$$ <span class="eqlabel">(1.1)</span></div>
+        <p>解は単振動。<strong>固有円振動数 (natural circular frequency)</strong> は $c$ や励振に依らず、質量とばね定数のみで決まる：</p>
+        <div class="eq">$$\omega_n = \sqrt{\frac{k}{m}},\qquad f_n = \frac{\omega_n}{2\pi}$$ <span class="eqlabel">(1.2)</span></div>
+
+        <div class="callout">
+          <div class="callout-label">Energy Method · エネルギー法</div>
+          <p>運動エネルギー最大値 $K_{\max} = \tfrac{1}{2}m\omega^2 x_0^2$ と弾性エネルギー最大値 $U_{\max} = \tfrac{1}{2}k x_0^2$ を等置することで、微分方程式を解かずに $\omega^2 = k/m$ が得られる。
+          複雑な分布系に対して、たわみ形を仮定して固有振動数の良い近似値を得る<strong>レーリー法</strong>の出発点である（→ Ch.2）。</p>
+        </div>
+
+        <!-- ─── 1.2 粘性減衰がある場合の自由振動 ─── -->
+        <h4>1.2　粘性減衰のある自由振動 <span class="en">Damped Free Vibration</span></h4>
+        <div class="eq">$$m\ddot x + c\dot x + k x = 0$$ <span class="eqlabel">(1.3)</span></div>
+        <p>$x = e^{st}$ を仮定すると特性方程式 $ms^2 + cs + k = 0$、解は</p>
+        <div class="eq">$$s_{1,2} = -\frac{c}{2m} \pm \sqrt{\left(\frac{c}{2m}\right)^2 - \frac{k}{m}}$$ <span class="eqlabel">(1.4)</span></div>
+        <p>判別式の符号、すなわち減衰の大きさによって挙動が 3 つに分岐する。$c$ が <strong>臨界減衰係数</strong> $c_c = 2\sqrt{mk} = 2m\omega_n$ に等しいときが境界となる。<strong>減衰比</strong>を $\zeta = c/c_c$ で定義する：</p>
+
+        <table>
+          <thead><tr><th class="num">ケース</th><th>挙動</th><th>解の形</th></tr></thead>
+          <tbody>
+            <tr><td class="num">$\zeta &gt; 1$<br>(過減衰)</td><td>振動せず単調に減衰。粘性が大きすぎる。</td><td class="num">$x = A e^{s_1 t} + B e^{s_2 t}$（$s_{1,2}$ は実数）</td></tr>
+            <tr><td class="num">$\zeta = 1$<br>(臨界減衰)</td><td>振動寸前で最も速く減衰。</td><td class="num">$x = (A + Bt) e^{-\omega_n t}$</td></tr>
+            <tr><td class="num">$\zeta &lt; 1$<br>(減衰振動)</td><td>振幅が指数的に減衰しながら振動。</td><td class="num">$x = e^{-\zeta\omega_n t}(c_1\cos q t + c_2\sin q t)$</td></tr>
+          </tbody>
+        </table>
+        <p>減衰がある場合の固有円振動数 $q$ は、非減衰時と比較して</p>
+        <div class="eq">$$q = \sqrt{\frac{k}{m} - \left(\frac{c}{2m}\right)^2} = \omega_n\sqrt{1 - \zeta^2}$$ <span class="eqlabel">(1.5)</span></div>
+        <p>$c \approx 0$ では $q \approx \omega_n$ となり、固有振動数は減衰の無いときとほぼ同じである。</p>
+
+        <div class="diagram">
+          <svg viewBox="0 0 720 280" xmlns="http://www.w3.org/2000/svg">
+            <!-- Axes -->
+            <line x1="60" y1="140" x2="700" y2="140" stroke="#14243d" stroke-width="1.2"/>
+            <line x1="60" y1="20"  x2="60"  y2="270" stroke="#14243d" stroke-width="1.2"/>
+            <text x="700" y="158" text-anchor="end" font-family="Cormorant Garamond" font-style="italic" font-size="13" fill="#14243d">t</text>
+            <text x="44"  y="28"  font-family="Cormorant Garamond" font-style="italic" font-size="13" fill="#14243d">x</text>
+
+            <!-- ζ > 1 over-damped: monotonic decay -->
+            <path d="M 60 80 Q 200 130, 700 140" fill="none" stroke="#1f3a5f" stroke-width="2"/>
+            <text x="300" y="115" font-family="Cormorant Garamond" font-style="italic" font-size="13" fill="#1f3a5f">ζ &gt; 1　過減衰</text>
+
+            <!-- ζ = 1 critical -->
+            <path d="M 60 80 Q 130 105, 200 130 Q 350 142, 700 140" fill="none" stroke="#336b6b" stroke-width="2"/>
+            <text x="240" y="148" font-family="Cormorant Garamond" font-style="italic" font-size="13" fill="#336b6b">ζ = 1　臨界減衰</text>
+
+            <!-- ζ < 1 under-damped: damped sinusoid -->
+            <path d="M 60 80
+                     Q 100 0, 130 140
+                     Q 160 230, 200 140
+                     Q 240 70, 270 140
+                     Q 300 195, 340 140
+                     Q 380 105, 410 140
+                     Q 440 165, 480 140
+                     Q 510 130, 540 140
+                     L 700 140" fill="none" stroke="#c1462b" stroke-width="2"/>
+            <text x="450" y="100" font-family="Cormorant Garamond" font-style="italic" font-size="13" fill="#c1462b">ζ &lt; 1　減衰振動</text>
+
+            <!-- Envelope -->
+            <path d="M 60 80 Q 250 110, 700 140" fill="none" stroke="#c1462b" stroke-width="0.8" stroke-dasharray="3 3"/>
+            <path d="M 60 200 Q 250 170, 700 140" fill="none" stroke="#c1462b" stroke-width="0.8" stroke-dasharray="3 3"/>
+            <text x="80" y="74" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#c1462b">±A e<tspan baseline-shift="6" font-size="9">−ζω<tspan baseline-shift="-3" font-size="7">n</tspan>t</tspan></text>
+          </svg>
+          <div class="diagram-caption"><span class="figno">FIG. 1–2</span>粘性減衰自由振動 ── 減衰比 $\zeta$ による応答の分岐</div>
+        </div>
+
+        <!-- ─── 1.3 減衰のない強制振動 ─── -->
+        <h4>1.3　減衰のない強制振動 <span class="en">Undamped Forced Vibration</span></h4>
+        <div class="eq">$$m\ddot x + kx = P_0\sin\omega t$$ <span class="eqlabel">(1.6)</span></div>
+        <p>一般解は同次解（自由振動）と特解（強制振動）の和：</p>
+        <div class="eq">$$x = c_1\sin\omega_n t + c_2\cos\omega_n t + \frac{P_0/k}{1 - (\omega/\omega_n)^2}\sin\omega t$$ <span class="eqlabel">(1.7)</span></div>
+        <p>分母の $P_0/k \equiv x_{\text{st}}$ は、一定荷重 $P_0$ を受けるばねの<strong>静的たわみ</strong>。特解の振幅倍率は</p>
+        <div class="eq">$$\frac{x}{x_{\text{st}}} = \frac{1}{1 - (\omega/\omega_n)^2}\sin\omega t$$ <span class="eqlabel">(1.8)</span></div>
+
+        <div class="callout warn">
+          <div class="callout-label">Resonance · 共振</div>
+          <p>$\omega \to \omega_n$ で振幅は<strong>発散</strong>する。これが<strong>共振</strong>である。実機では減衰や非線形性により有限値となるが、それでも構造破壊や疲労寿命短縮の主因となる。
+          $\omega/\omega_n \gg 1$ では振幅 $\to 0$ となり、これは<strong>非常に弱いばねによる防振</strong>の原理である。</p>
+        </div>
+
+        <!-- ─── 1.4 粘性減衰のある強制振動 ─── -->
+        <h4>1.4　粘性減衰のある強制振動 <span class="en">Damped Forced Vibration</span></h4>
+        <p>同次解（減衰自由振動）は時間とともに消えるので、定常状態の特解 $x = x_0\sin(\omega t - \phi)$ に注目する：</p>
+        <div class="eq">
+          $$\frac{x_0}{x_{\text{st}}} = \frac{1}{\sqrt{\left[1-\left(\dfrac{\omega}{\omega_n}\right)^2\right]^2 + \left(2\zeta\dfrac{\omega}{\omega_n}\right)^2}}$$
+          <span class="eqlabel">(1.9)</span>
+        </div>
+        <div class="eq">
+          $$\tan\phi = \frac{2\zeta(\omega/\omega_n)}{1 - (\omega/\omega_n)^2}$$
+          <span class="eqlabel">(1.10)</span>
+        </div>
+
+        <div class="diagram">
+          <svg viewBox="0 0 720 320" xmlns="http://www.w3.org/2000/svg">
+            <!-- Axes -->
+            <line x1="60" y1="280" x2="680" y2="280" stroke="#14243d" stroke-width="1.2"/>
+            <line x1="60" y1="20"  x2="60"  y2="290" stroke="#14243d" stroke-width="1.2"/>
+
+            <!-- ω/ωn = 1 marker -->
+            <line x1="266" y1="20" x2="266" y2="280" stroke="#888" stroke-dasharray="3 3" stroke-width="0.6"/>
+            <text x="266" y="295" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#666">1</text>
+            <text x="370" y="295" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#666">2</text>
+            <text x="474" y="295" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#666">3</text>
+            <text x="380" y="312" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="13" fill="#14243d">ω/ωₙ</text>
+
+            <!-- ζ = 0.05 (sharp peak) -->
+            <path d="M 60 220 L 90 218 L 120 215 L 150 209 L 180 199 L 210 178 L 230 145 L 250 90 L 266 50 L 282 90 L 302 145 L 322 195 L 350 222 L 400 244 L 450 257 L 500 263 L 550 268 L 600 272 L 680 275" fill="none" stroke="#c1462b" stroke-width="2"/>
+            <text x="240" y="62" font-family="Cormorant Garamond" font-style="italic" font-size="12" fill="#c1462b">ζ = 0.05</text>
+
+            <!-- ζ = 0.2 -->
+            <path d="M 60 220 L 90 217 L 120 213 L 150 207 L 180 197 L 210 183 L 240 158 L 266 130 L 290 130 L 320 165 L 350 200 L 400 235 L 450 252 L 500 261 L 550 267 L 600 271 L 680 275" fill="none" stroke="#b08d3c" stroke-width="2"/>
+            <text x="290" y="120" font-family="Cormorant Garamond" font-style="italic" font-size="12" fill="#b08d3c">ζ = 0.2</text>
+
+            <!-- ζ = 0.5 -->
+            <path d="M 60 220 L 90 218 L 120 217 L 150 215 L 180 211 L 210 207 L 240 200 L 266 195 L 290 198 L 320 210 L 350 222 L 400 240 L 450 253 L 500 261 L 550 267 L 600 271 L 680 275" fill="none" stroke="#336b6b" stroke-width="2"/>
+            <text x="170" y="200" font-family="Cormorant Garamond" font-style="italic" font-size="12" fill="#336b6b">ζ = 0.5</text>
+
+            <!-- ζ = 1.0 -->
+            <path d="M 60 220 L 90 220 L 120 220 L 150 220 L 180 220 L 210 220 L 240 222 L 266 225 L 290 230 L 320 238 L 350 246 L 400 257 L 450 264 L 500 269 L 550 272 L 600 274 L 680 276" fill="none" stroke="#1f3a5f" stroke-width="2"/>
+            <text x="120" y="232" font-family="Cormorant Garamond" font-style="italic" font-size="12" fill="#1f3a5f">ζ = 1.0</text>
+
+            <!-- y axis labels -->
+            <text x="50" y="220" text-anchor="end" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#666">1</text>
+            <text x="50" y="160" text-anchor="end" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#666">2</text>
+            <text x="50" y="100" text-anchor="end" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#666">3</text>
+            <text x="20" y="155" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="13" fill="#14243d" transform="rotate(-90, 20, 155)">x₀ / xₛₜ</text>
+          </svg>
+          <div class="diagram-caption"><span class="figno">FIG. 1–3</span>粘性減衰系強制振動の振幅倍率曲線（共振曲線）</div>
+        </div>
+
+        <ul>
+          <li>減衰があれば、強制振動の振幅は有限。曲線のピークは $\omega/\omega_n = 1$ より<strong>少し小さい点</strong>で起こる。</li>
+          <li>減衰がない場合、位相変化は $\omega = \omega_n$ で <strong>0 → π への階段状ジャンプ</strong>。減衰のある場合は連続的に変化する。</li>
+          <li>$\omega \ll \omega_n$ では励振力とほぼ同位相。$\omega \gg \omega_n$ では位相は $\pi$（逆位相）に近づく。</li>
+        </ul>
+
+        <h4>応用：振動絶縁（防振） <span class="en">Vibration Isolation</span></h4>
+        <p>機械が外乱として支持台に伝える力の大きさを抑える設計問題。<strong>伝達率 (transmissibility)</strong> $T_R$ は</p>
+        <div class="eq">
+          $$T_R = \sqrt{\frac{1 + (2\zeta\,\omega/\omega_n)^2}{\left[1-(\omega/\omega_n)^2\right]^2 + (2\zeta\,\omega/\omega_n)^2}}$$
+          <span class="eqlabel">(1.11)</span>
+        </div>
+
+        <div class="callout theorem">
+          <div class="callout-label">Design Insight</div>
+          <ul style="margin-bottom:0;">
+            <li>$\omega/\omega_n &gt; \sqrt{2}$ で $T_R &lt; 1$ ── ばね支持が振動力の伝達を抑える領域。<strong>減衰はむしろ伝達率を悪化させる</strong>。</li>
+            <li>$\omega/\omega_n &lt; \sqrt{2}$ ではばね支持が増幅器となり、$\omega = \omega_n$ で発散。<strong>この領域では減衰が必須</strong>。</li>
+            <li>実用上はばね定数を非常に小さく取り（$\omega_n \ll \omega$）、共振点を起動・停止時にしか通過しないように設計する。</li>
+          </ul>
+        </div>
+      </div>
+    </article>
+  </div>
+</section>
+
+<!-- ============== PART 2: MDOF ============== -->
+<div class="part-divider"><span class="ornament">Volume Two · 多自由度系へ</span></div>
+
+<section class="part" id="part-mdof">
+  <div class="part-header">
+    <div class="part-num">2<span class="pp">Multi DOF</span></div>
+    <div class="part-title">
+      <h2>多自由度の振動</h2>
+      <div class="en">Multi-Degree-of-Freedom Systems</div>
+    </div>
+  </div>
+
+  <p class="part-intro">
+    実機の構造はほとんど常に多自由度系である。$n$ 個の自由度を持つ系には $n$ 個の<strong>固有振動モード</strong>があり、
+    任意の振動はそれらの線形結合として表される。質量・剛性・減衰を行列形式で扱えば、1 自由度系の議論が驚くほど自然に拡張される。
+    本章では 2 自由度系の例として動吸振器の設計を扱い、続いて一般 $n$ 自由度系の固有モード理論、影響係数法、そして固有振動数の近似推算法（レーリー法）まで進む。
+  </p>
+
+  <div class="chapters">
+    <article class="chapter mdof" id="ch2">
+      <div class="chapter-head">
+        <div class="ch-num"><small>CHAPTER 2</small>2</div>
+        <div class="ch-title">
+          <h3>多自由度の振動</h3>
+          <div class="en">MDOF · modes & modal matrices</div>
+        </div>
+      </div>
+      <div class="ch-body">
+
+        <!-- ─── 2.1 2 自由度 ─── -->
+        <h4>2.1　2 自由度系の自由振動 <span class="en">2-DOF Free Vibration</span></h4>
+        <p>図のように壁の間に 2 質量 $m_1, m_2$ がばね $k_1, k_2, k_3$ で繋がれた系を考える。運動方程式は</p>
+        <div class="eq">
+          $$m_1\ddot x_1 + (k_1+k_3)x_1 - k_3 x_2 = 0,\quad m_2\ddot x_2 + (k_2+k_3)x_2 - k_3 x_1 = 0$$
+          <span class="eqlabel">(2.1)</span>
+        </div>
+
+        <div class="diagram">
+          <svg viewBox="0 0 720 160" xmlns="http://www.w3.org/2000/svg">
+            <!-- Left wall -->
+            <line x1="40" y1="40" x2="40" y2="120" stroke="#14243d" stroke-width="2"/>
+            <g stroke="#14243d" stroke-width="0.7">
+              <line x1="32" y1="48" x2="40" y2="56"/>
+              <line x1="32" y1="64" x2="40" y2="72"/>
+              <line x1="32" y1="80" x2="40" y2="88"/>
+              <line x1="32" y1="96" x2="40" y2="104"/>
+              <line x1="32" y1="112" x2="40" y2="120"/>
+            </g>
+
+            <!-- k1 spring -->
+            <polyline points="40,80 60,72 80,88 100,72 120,88 140,72 160,88 180,80" fill="none" stroke="#14243d" stroke-width="1.4"/>
+            <text x="105" y="65" text-anchor="middle" font-family="Playfair Display" font-style="italic" font-size="14" fill="#2d6a8f">k₁</text>
+
+            <!-- m1 -->
+            <circle cx="220" cy="80" r="34" fill="#ebe2cf" stroke="#14243d" stroke-width="1.6"/>
+            <text x="220" y="86" text-anchor="middle" font-family="Playfair Display" font-style="italic" font-size="22" fill="#14243d">m₁</text>
+
+            <!-- k3 spring -->
+            <polyline points="254,80 280,72 300,88 320,72 340,88 360,72 380,88 406,80" fill="none" stroke="#14243d" stroke-width="1.4"/>
+            <text x="330" y="65" text-anchor="middle" font-family="Playfair Display" font-style="italic" font-size="14" fill="#2d6a8f">k₃</text>
+
+            <!-- m2 -->
+            <circle cx="440" cy="80" r="34" fill="#ebe2cf" stroke="#14243d" stroke-width="1.6"/>
+            <text x="440" y="86" text-anchor="middle" font-family="Playfair Display" font-style="italic" font-size="22" fill="#14243d">m₂</text>
+
+            <!-- k2 spring -->
+            <polyline points="474,80 500,72 520,88 540,72 560,88 580,72 600,88 620,80" fill="none" stroke="#14243d" stroke-width="1.4"/>
+            <text x="547" y="65" text-anchor="middle" font-family="Playfair Display" font-style="italic" font-size="14" fill="#2d6a8f">k₂</text>
+
+            <!-- right wall -->
+            <line x1="620" y1="40" x2="620" y2="120" stroke="#14243d" stroke-width="2"/>
+            <g stroke="#14243d" stroke-width="0.7">
+              <line x1="620" y1="48" x2="628" y2="40"/>
+              <line x1="620" y1="64" x2="628" y2="56"/>
+              <line x1="620" y1="80" x2="628" y2="72"/>
+              <line x1="620" y1="96" x2="628" y2="88"/>
+              <line x1="620" y1="112" x2="628" y2="104"/>
+            </g>
+
+            <!-- coordinates -->
+            <line x1="220" y1="120" x2="220" y2="138" stroke="#14243d" stroke-width="1"/>
+            <line x1="220" y1="138" x2="260" y2="138" stroke="#14243d" stroke-width="1" marker-end="url(#mArr)"/>
+            <text x="266" y="143" font-family="Playfair Display" font-style="italic" font-size="13" fill="#14243d">x₁</text>
+            <line x1="440" y1="120" x2="440" y2="138" stroke="#14243d" stroke-width="1"/>
+            <line x1="440" y1="138" x2="480" y2="138" stroke="#14243d" stroke-width="1" marker-end="url(#mArr)"/>
+            <text x="486" y="143" font-family="Playfair Display" font-style="italic" font-size="13" fill="#14243d">x₂</text>
+
+            <defs>
+              <marker id="mArr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="#14243d"/>
+              </marker>
+            </defs>
+          </svg>
+          <div class="diagram-caption"><span class="figno">FIG. 2–1</span>非減衰 2 自由度系の力学モデル</div>
+        </div>
+
+        <p>$x_i = a_i\sin\omega t$ を代入して整理すると行列方程式：</p>
+        <div class="eq">
+          $$\begin{bmatrix} m_1\omega^2 - (k_1+k_3) & k_3 \\ k_3 & m_2\omega^2 - (k_2+k_3) \end{bmatrix}\begin{bmatrix} a_1 \\ a_2 \end{bmatrix} = \begin{bmatrix} 0 \\ 0 \end{bmatrix}$$
+          <span class="eqlabel">(2.2)</span>
+        </div>
+        <p>非自明解 ($\vec{a} \neq \vec{0}$) を持つには係数行列式 $= 0$、すなわち <strong>振動数方程式 (frequency equation)</strong>：</p>
+        <div class="eq">
+          $$\omega^4 - \omega^2\left(\frac{k_1+k_3}{m_1} + \frac{k_2+k_3}{m_2}\right) + \frac{k_1k_2 + k_2k_3 + k_3k_1}{m_1 m_2} = 0$$
+          <span class="eqlabel">(2.3)</span>
+        </div>
+        <p>$\omega^2$ について 2 次式となり、2 つの正の根 $\omega_1^2, \omega_2^2$ を持つ。各 $\omega_r$ に対応する $(a_1, a_2)$ の比が <strong>r 次の固有振動モード</strong>である。</p>
+
+        <p>対称ケース $k_1 = k_2 = k$, $m_1 = m_2 = m$ の場合：</p>
+        <ul>
+          <li>$\omega_1^2 = k/m$ ── 1 次モード：両質量が<strong>同方向に同振幅</strong>で動く（中央のばねは伸縮しない）</li>
+          <li>$\omega_2^2 = (k+2k_3)/m$ ── 2 次モード：両質量が<strong>逆方向に対称</strong>に動く</li>
+        </ul>
+        <p>実際の振動は、これら 2 つの固有振動モードの線形結合である。</p>
+
+        <div class="callout theorem">
+          <div class="callout-label">Definition · 固有振動モード</div>
+          <p>$n$ 自由度非減衰系 $\mathbf{M}\ddot{\vec q} + \mathbf{K}\vec q = \vec 0$ について、$\vec q = \vec a\,e^{i\omega t}$ を仮定して得られる固有値問題 $(-\omega^2\mathbf{M} + \mathbf{K})\vec a = \vec 0$ の固有値・固有ベクトルの組を、<strong>固有周波数 (natural frequency)</strong> および<strong>固有振動モード (natural mode of vibration)</strong> と呼ぶ。最も低い固有周波数の振動を<strong>基本振動 (fundamental)</strong>、それから順に第 2 振動、第 3 振動 …… と数える。</p>
+        </div>
+
+        <!-- ─── 動吸振器 ─── -->
+        <h4>2.1.x　動吸振器 <span class="en">Dynamic Damper / Vibration Absorber</span></h4>
+        <p>主振動系 ($M, K$) に補助振動系 ($m, k$) を取り付けて、特定の励振振動数で主系の振動を抑える装置。代表的な応用例として、高層ビルの揺れを抑える <strong>TMD (Tuned Mass Damper)</strong> や、回転機械のバランス装置がある。</p>
+
+        <div class="callout">
+          <div class="callout-label">Undamped Absorber · 非減衰型</div>
+          <p>主系に水平加振力 $F_0\sin\omega t$ が働くとき、補助系の固有振動数 $\omega_a = \sqrt{k/m}$ を励振振動数 $\omega$ に等しく合わせれば（$\omega = \omega_a$）、<strong>主質量 $M$ の振幅は $0$</strong> となる。補助質量 $m$ が外力と逆位相に振動して反力を打ち消すからである。質量比 $\mu = m/M$ により振動モードが分離する：</p>
+          <div class="eq">
+            $$\left(\frac{\omega}{\omega_a}\right)^2 = \left(1 + \frac{\mu}{2}\right) \pm \sqrt{\mu + \frac{\mu^2}{4}}$$
+            <span class="eqlabel">(2.4)</span>
+          </div>
+          <p>新たに 2 つの共振振動数が分離して現れるが、設計上の運転点をその間に収めればよい。</p>
+        </div>
+
+        <div class="callout warn">
+          <div class="callout-label">Damped Absorber · 減衰型最適設計</div>
+          <p>実機ではばね・質量・減衰すべてが存在する。減衰比 $c/c_c$、固有振動数比 $f = \omega_a/\Omega_n$、強制振動数比 $g = \omega/\Omega_n$、質量比 $\mu$ をパラメータとして共振曲線を描くと、$c$ の値によらず必ず通過する 2 定点 P, Q が現れる。<strong>最適減衰条件</strong>は次の手順で求まる：</p>
+          <ol style="margin-bottom:0;">
+            <li>質量比 $\mu$ を決める</li>
+            <li>固有振動数比 $f = \dfrac{1}{1+\mu}$ で吸振系をチューニング（点 P, Q が同高に）</li>
+            <li>$g^2$ に関する 2 次方程式 $g^4 - 2g^2 \dfrac{1+f^2+\mu f^2}{2+\mu} + \dfrac{2 f^2}{2+\mu} = 0$ から $g_1, g_2$ を求める</li>
+            <li>停留条件から最適減衰比 $\zeta = \sqrt{\dfrac{3\mu}{8(1+\mu)^3}}$ を採用</li>
+          </ol>
+        </div>
+
+        <!-- ─── 2.2 多自由度 ─── -->
+        <h4>2.2　$n$ 自由度系の行列形式 <span class="en">Matrix Formulation</span></h4>
+        <p>一般化座標ベクトル $\vec q = (q_1, \ldots, q_n)^T$ を用いて、運動方程式は</p>
+        <div class="eq">
+          $$\mathbf{M}\ddot{\vec q} + \mathbf{C}\dot{\vec q} + \mathbf{K}\vec q = \vec f$$
+          <span class="eqlabel">(2.5)</span>
+        </div>
+        <p>$\mathbf{M}$ <strong>質量行列</strong>、$\mathbf{C}$ <strong>減衰行列</strong>、$\mathbf{K}$ <strong>剛性行列</strong>。<strong>作用反作用の法則</strong>が成立する力学系では、これら 3 行列は<strong>対称行列</strong>となる。</p>
+
+        <h4>固有モードの直交性 <span class="en">Orthogonality of Modes</span></h4>
+        <p>$r$ 次・$s$ 次（$r \neq s$）の固有モード $\vec a_r, \vec a_s$ について、</p>
+        <div class="eq">
+          $$\vec a_r^T \mathbf{M}\vec a_s = 0,\qquad \vec a_r^T \mathbf{K}\vec a_s = 0\qquad (r \neq s)$$
+          <span class="eqlabel">(2.6)</span>
+        </div>
+        <p>これは固有値問題 $(-\omega_r^2\mathbf{M}+\mathbf{K})\vec a_r = \vec 0$ と $\mathbf{M}, \mathbf{K}$ の対称性から $-(\omega_s^2 - \omega_r^2)\vec a_s^T\mathbf{M}\vec a_r = 0$ が導かれることに依る。<strong>正規化</strong>として $\vec a_r^T\mathbf{M}\vec a_r = 1$ を採用すると基準座標が定義しやすい。</p>
+
+        <h4>基準座標と非連成化 <span class="en">Modal Decoupling</span></h4>
+        <p>$n$ 個の固有モードベクトルを並べた<strong>モード行列</strong> $\mathbf{A} = [\vec a_1, \vec a_2, \ldots, \vec a_n]$ と<strong>基準座標</strong> $\vec\xi$ で座標変換 $\vec q = \mathbf{A}\vec\xi$ を施すと、直交性により</p>
+        <div class="eq">
+          $$\mathbf{A}^T\mathbf{M}\mathbf{A} = \mathrm{diag}(m_r),\quad \mathbf{A}^T\mathbf{K}\mathbf{A} = \mathrm{diag}(k_r)$$
+          <span class="eqlabel">(2.7)</span>
+        </div>
+        <p>と対角化される。さらに <strong>比例減衰</strong> $\mathbf{C} = \alpha\mathbf{M} + \beta\mathbf{K}$ なら $\mathbf{A}^T\mathbf{C}\mathbf{A}$ も対角化される。
+        この場合、$n$ 連立の運動方程式は<strong>独立した $n$ 本の 1 自由度方程式</strong>に分離される：</p>
+        <div class="eq">
+          $$m_r\ddot\xi_r + c_r\dot\xi_r + k_r\xi_r = f_r,\quad r = 1, \ldots, n$$
+          <span class="eqlabel">(2.8)</span>
+        </div>
+        <p>各方程式は <strong>モード質量・モード剛性・モード減衰・モード外力</strong> をパラメータとする 1 自由度問題となり、第 1 章の議論がそのまま使える。これが <strong>モード解析</strong>の基本原理である。</p>
+
+        <div class="callout">
+          <div class="callout-label">Caveat · 比例減衰仮定の限界</div>
+          <p>現実問題では $\mathbf{C}$ が $\mathbf{M}, \mathbf{K}$ の線形結合で表せる例は少なく、<strong>減衰によるモード間の連成</strong>を厳密には無視できない。比例減衰は実務上の有用な近似であり、減衰が小さいほどよく成り立つ。</p>
+        </div>
+
+        <!-- ─── 影響係数法 ─── -->
+        <h4>2.2.2　影響係数法 <span class="en">Influence Coefficient Method</span></h4>
+        <p>線形の荷重-変位関係が仮定できる系に対し、<strong>影響行列</strong> $\mathbf{A} = \mathbf{K}^{-1}$ を用いた記述が便利：</p>
+        <div class="eq">$$\vec q = \mathbf{A}\vec p,\quad \alpha_{ij} : \text{j 点に単位力を加えたときの i 点の変位}$$ <span class="eqlabel">(2.9)</span></div>
+
+        <div class="callout theorem">
+          <div class="callout-label">Maxwell's Reciprocity · 相反定理</div>
+          <p>$\mathbf{A}$ は<strong>対称行列</strong>。すなわち $\alpha_{ij} = \alpha_{ji}$。これは弾性体の歪みエネルギーが状態変数 $\vec p$ で 2 次形式となり、混合二階偏微分の対称性から導かれる。$\mathbf{K}$ から計算するだけでなく、<strong>実測（単位荷重を順に与えてたわみを測定）</strong>によっても求められる。</p>
+        </div>
+
+        <p>例として、長さ $4l$ の弦に張力 $T$ をかけて等間隔に 3 質量 $m_1 = m_2 = m_3 = m$ を取り付けた系を考える。幾何的に影響係数を求めると</p>
+        <div class="eq">
+          $$\alpha_{11} = \alpha_{33} = \frac{3l}{4T},\quad \alpha_{22} = \frac{l}{T},\quad \alpha_{12} = \alpha_{21} = \alpha_{23} = \alpha_{32} = \frac{l}{2T},\quad \alpha_{13} = \alpha_{31} = \frac{l}{4T}$$
+          <span class="eqlabel">(2.10)</span>
+        </div>
+        <p>振動数関数 $F \equiv T/(m l \omega^2)$ を導入すると、特性方程式 $F^3 - \tfrac{5}{2}F^2 + \tfrac{3}{2}F - \tfrac{1}{4} = 0 \;\Leftrightarrow\; (F - \tfrac{1}{2})(F^2 - 2F + \tfrac{1}{2}) = 0$ より</p>
+        <ul>
+          <li>$F_1 = 1 + \tfrac{1}{\sqrt{2}}$ → $\omega_1^2 = (2-\sqrt{2})\tfrac{T}{ml}$, モード比 $(a_2/a_1, a_3/a_1) = (\sqrt{2}, 1)$</li>
+          <li>$F_2 = \tfrac{1}{2}$ → $\omega_2^2 = 2\tfrac{T}{ml}$, モード比 $(0, -1)$（中央が節）</li>
+          <li>$F_3 = 1 - \tfrac{1}{\sqrt{2}}$ → $\omega_3^2 = (2+\sqrt{2})\tfrac{T}{ml}$, モード比 $(-\sqrt{2}, 1)$</li>
+        </ul>
+
+        <div class="diagram">
+          <svg viewBox="0 0 720 240" xmlns="http://www.w3.org/2000/svg">
+            <g font-family="Cormorant Garamond" font-style="italic" font-size="13" fill="#14243d">
+
+              <!-- Mode 1 -->
+              <text x="120" y="22" text-anchor="middle">第 1 モード（基本振動）</text>
+              <line x1="40" y1="60" x2="200" y2="60" stroke="#888" stroke-width="0.6"/>
+              <path d="M 40 60 Q 80 30, 120 25 Q 160 30, 200 60" fill="none" stroke="#2d6a8f" stroke-width="2"/>
+              <circle cx="80"  cy="42" r="3" fill="#2d6a8f"/>
+              <circle cx="120" cy="25" r="3" fill="#2d6a8f"/>
+              <circle cx="160" cy="42" r="3" fill="#2d6a8f"/>
+              <text x="120" y="80" text-anchor="middle" font-size="11">a₂/a₁ = √2,  a₃/a₁ = 1</text>
+
+              <!-- Mode 2 -->
+              <text x="360" y="22" text-anchor="middle">第 2 モード</text>
+              <line x1="280" y1="60" x2="440" y2="60" stroke="#888" stroke-width="0.6"/>
+              <path d="M 280 60 Q 320 32, 360 60 Q 400 88, 440 60" fill="none" stroke="#b08d3c" stroke-width="2"/>
+              <circle cx="320" cy="44" r="3" fill="#b08d3c"/>
+              <circle cx="360" cy="60" r="3" fill="#b08d3c"/>
+              <circle cx="400" cy="76" r="3" fill="#b08d3c"/>
+              <text x="360" y="80" text-anchor="middle" font-size="11">a₂/a₁ = 0,  a₃/a₁ = −1</text>
+
+              <!-- Mode 3 -->
+              <text x="600" y="22" text-anchor="middle">第 3 モード</text>
+              <line x1="520" y1="60" x2="680" y2="60" stroke="#888" stroke-width="0.6"/>
+              <path d="M 520 60 Q 540 90, 560 80 Q 580 70, 600 60 Q 620 50, 640 40 Q 660 32, 680 60" fill="none" stroke="#c1462b" stroke-width="2"/>
+              <circle cx="560" cy="80" r="3" fill="#c1462b"/>
+              <circle cx="600" cy="60" r="3" fill="#c1462b"/>
+              <circle cx="640" cy="40" r="3" fill="#c1462b"/>
+              <text x="600" y="110" text-anchor="middle" font-size="11">a₂/a₁ = −√2,  a₃/a₁ = 1</text>
+
+              <text x="360" y="180" text-anchor="middle" font-size="13">3 個の質量と弦の系における 3 つの固有振動モード</text>
+              <text x="360" y="205" text-anchor="middle" font-size="11" fill="#666">節（変位 0 の点）の数が モード番号 − 1 だけ増える</text>
+            </g>
+          </svg>
+          <div class="diagram-caption"><span class="figno">FIG. 2–2</span>弦上の 3 質量系の固有振動モード</div>
+        </div>
+
+        <!-- ─── 減衰系 ─── -->
+        <h4>2.2.4　減衰系の自由振動とフルビッツ判別 <span class="en">Damped Free Vibration & Hurwitz Criterion</span></h4>
+        <p>系に粘性減衰が付加されると、解は $\vec x = \vec a\,e^{\lambda t}$ ($\lambda = -p + iq$) の形になる。$p$ は減衰時定数、$q$ は固有振動数。
+        中央質量にのみ減衰 $c$ が働く系では、特性方程式は次の二つの因子に分かれる：</p>
+
+        <ul>
+          <li>第 1 因子から $\omega_{1,2}^2 = 2T/(ml)$, モード $(a_2/a_1, a_3/a_1) = (0, -1)$ ── <strong>中央質量が節</strong>となるモードでは $c$ が仕事をせず、減衰しない！</li>
+          <li>第 2 因子から得られる 4 次方程式は、$\lambda^4 + (c/m)\lambda^3 + 4(T/ml)\lambda^2 + 2(T/ml)(c/m)\lambda + 2(T/ml)^2 = 0$。安定性は数値的に判定する必要がある。</li>
+        </ul>
+
+        <div class="callout theorem">
+          <div class="callout-label">Hurwitz Criterion · フルビッツ判別法</div>
+          <p>実係数代数方程式 $A_n\lambda^n + A_{n-1}\lambda^{n-1} + \cdots + A_1\lambda + A_0 = 0$ の<strong>すべての根の実部が負（系が安定）</strong>となる十分条件は、(i) 全係数 $A_n,\ldots,A_0$ が同符号で正、(ii) フルビッツ行列の<strong>すべての首座小行列式が正</strong>。
+          根の実部が正であれば <strong>$\mathrm{Re}(\lambda) &gt; 0$</strong>、振幅は時間とともに増大し、自励振動となる（→ 第 5 章）。</p>
+        </div>
+
+        <!-- ─── レーリー法 ─── -->
+        <h4>2.2.6　固有振動数の近似推算 ── レーリー法 <span class="en">Rayleigh's Method</span></h4>
+        <p>運動エネルギー最大値とポテンシャルエネルギー最大値を等置するエネルギー法を、たわみ分布 $\vec a$ を仮定することで近似に拡張したもの。<strong>基本振動数のみ</strong>を求めるのに実用的。</p>
+
+        <p>たわみを<strong>自重による静的たわみ</strong>に近似（$\mathbf{K}\vec{\bar a} = \vec m g$）すると、</p>
+        <div class="eq">
+          $$\omega^2 \approx g\,\frac{a_1 + a_2 + \cdots + a_n}{a_1^2 + a_2^2 + \cdots + a_n^2}$$
+          <span class="eqlabel">(2.11)</span>
+        </div>
+
+        <p>前節の例（弦上の 3 質量）で、$a_1 = 3mgl/(2T)$、$a_2 = 2mgl/T$、$a_3 = 3mgl/(2T)$ を代入すると</p>
+        <div class="eq">
+          $$\omega^2 \approx \frac{10}{17}\frac{T}{ml} \approx 0.588\,\frac{T}{ml}$$
+          <span class="eqlabel">(2.12)</span>
+        </div>
+        <p>厳密解 $\omega_1^2 = (2-\sqrt 2)T/(ml) \approx 0.586\,T/(ml)$ との誤差は <strong>$\omega^2$ で 0.4%、$\omega$ で 0.2%</strong>。
+        極めて良い近似である。なお、振動モードや高次の固有振動数まで欲しい場合は<strong>ストドラの逐次計算法</strong>などを用いる。</p>
+      </div>
+    </article>
+  </div>
+</section>
+
+<!-- ============== PART 5: SELF-EXCITED ============== -->
+<div class="part-divider"><span class="ornament">Volume Five · 自励とパラメータ励振</span></div>
+
+<section class="part" id="part-self">
+  <div class="part-header">
+    <div class="part-num">5<span class="pp">Self-Excited</span></div>
+    <div class="part-title">
+      <h2>自励振動・パラメータ励振</h2>
+      <div class="en">Self-Excited & Parametric Excitation</div>
+    </div>
+  </div>
+
+  <p class="part-intro">
+    第 1 章までの強制振動では、加振力は系の運動と無関係な外部入力（非自律系）であった。
+    本章ではそれと対照的な、加振力が運動そのものから生じる<strong>自励振動 (self-excited vibration)</strong> ── 自律系であり、運動が止まれば加振力もなくなる ── と、
+    系のパラメータ自体が時間的に変化する<strong>パラメータ励振 (parametric excitation)</strong> を扱う。
+    フラッター、シミー、ブランコ、Mathieu 方程式 ── 工学的に最も「警戒すべき」振動現象の宝庫である。
+  </p>
+
+  <div class="chapters">
+    <article class="chapter self" id="ch5">
+      <div class="chapter-head">
+        <div class="ch-num"><small>CHAPTER 5</small>5</div>
+        <div class="ch-title">
+          <h3>自励振動・パラメータ励振</h3>
+          <div class="en">Self-excited Oscillation, Flutter & Parametric Excitation</div>
+        </div>
+      </div>
+      <div class="ch-body">
+
+        <!-- ─── 5.1 自励振動 ─── -->
+        <h4>5.1　自励振動とは <span class="en">What is Self-Excited Vibration?</span></h4>
+
+        <div class="two-col">
+          <div class="col-card">
+            <h5>強制振動 (Non-Autonomous)</h5>
+            <p>$m\ddot x + c\dot x + kx = P_0\sin\omega t$<br>
+            加振力は運動と<strong>独立</strong>。共振振動数は外部入力 $\omega$ に依存。</p>
+          </div>
+          <div class="col-card warn">
+            <h5>自励振動 (Autonomous)</h5>
+            <p>$m\ddot x - \eta\dot x + kx = 0\quad (\eta &gt; 0)$<br>
+            加振力は<strong>運動そのもの</strong>から生じる。系の固有振動数で振動する（例外あり）。</p>
+          </div>
+        </div>
+
+        <div class="eq">
+          $$x(t) = e^{\,\eta t / 2m}\bigl(A\cos qt + B\sin qt\bigr)$$
+          <span class="eqlabel">(5.1)</span>
+        </div>
+        <p>$\eta$ が小さければ振動数は減衰のない系の固有振動数にほぼ等しいが、振幅は時間とともに<strong>指数的に増大</strong>する。</p>
+
+        <h4>エネルギー的視点 <span class="en">Energy Perspective</span></h4>
+        <p>抵抗 $R = -\mu\dot x$ がする仕事は $dL = -\mu\dot x^2\,dt$。</p>
+        <ul>
+          <li><strong>$\mu &gt; 0$ (positive damping)</strong> → $dL &lt; 0$。減衰力は系から仕事を奪い、機械エネルギーは熱に変換される。</li>
+          <li><strong>$\mu &lt; 0$ (negative damping)</strong> → $dL &gt; 0$。1 周期の間に系は<strong>正の仕事を受ける</strong>。系のエネルギーは増加し、外部エネルギー源が必要。</li>
+        </ul>
+
+        <div class="callout warn">
+          <div class="callout-label">Limit Cycle · リミットサイクル</div>
+          <p>線形理論上は自励振動の振幅は時間とともに発散する。しかし実機では、振幅が大きくなると<strong>非線形的な減衰機構</strong>が支配的となり、
+          <em>自励機構によるエネルギー入力 = 減衰機構によるエネルギー放出</em> が成立する点で、減衰のない定常状態の自由振動を行う。これを<strong>リミットサイクル</strong>と呼ぶ。フラッター・シミー・ブレーキ鳴きなど、自励振動の現実の振幅はこのリミットサイクルで決まる。</p>
+        </div>
+
+        <!-- ─── 5.2 自励振動の例 ─── -->
+        <h4>5.2.1　例 1 ── 固体摩擦による自励振動 <span class="en">Stick-Slip / Brake Squeal</span></h4>
+        <p>速度 $V$ で動くベルトコンベア上のばね-マス系を考える。相対すべり速度 $v = V - \dot X$、摩擦係数 $\mu(v)$ は速度の関数。質量 $X = X_0 + x$ ($X_0$ は静的釣り合い位置) に対して</p>
+        <div class="eq">
+          $$m\ddot x + \mu'(V) N\,\dot x + kx = 0$$
+          <span class="eqlabel">(5.2)</span>
+        </div>
+
+        <ul>
+          <li>$\mu'(V) &gt; 0$（速度上昇で摩擦増） → 安定</li>
+          <li>$\mu'(V) &lt; 0$（速度上昇で摩擦減） → <strong>不安定（自励振動）</strong></li>
+        </ul>
+        <p>ブレーキ鳴き、車輪のキシミ、地震時の岩盤すべりなどが該当する。粘性的に見える減衰係数が、摩擦特性の傾きで符号反転する点が肝要。</p>
+
+        <h4>5.2.2　例 2 ── 単独翼の失速フラッター <span class="en">Single-Wing Stall Flutter</span></h4>
+        <p>翼が上向きに動くと、相対流れはやや上方から来るように見え、迎角は実効的に減少する：$\alpha = \alpha_0 - \dot X/V$。揚力 $L = \tfrac{1}{2}\rho V^2 C_L(\alpha) A$ をテイラー展開して運動方程式に代入すると</p>
+        <div class="eq">
+          $$m\ddot x + \tfrac{1}{2}\rho V A\, C_L'(\alpha_0)\,\dot x + kx = 0$$
+          <span class="eqlabel">(5.3)</span>
+        </div>
+        <ul>
+          <li>$C_L'(\alpha_0) &gt; 0$（通常迎角域、揚力傾斜は正） → <strong>安定</strong></li>
+          <li>$C_L'(\alpha_0) &lt; 0$（失速近傍、揚力傾斜が負） → <strong>不安定 = 失速フラッター (stall flutter)</strong></li>
+        </ul>
+
+        <div class="callout warn">
+          <div class="callout-label">Aerospace Engineering Caution</div>
+          <p>失速フラッターは構造の固有振動数が<strong>そのまま発散モードの振動数</strong>になる典型例。風洞試験で設計の早い段階から確認しなければならない。<br>
+          より一般的なフラッター（曲げ-ねじりフラッター）は、構造の複数モード間に空気力学的連成が生じることで発生する複雑な現象であり、本講義の応用編で別途扱う。</p>
+        </div>
+
+        <!-- ─── 5.3 パラメータ励振 ─── -->
+        <h4>5.3　パラメータ励振（係数励振） <span class="en">Parametric Excitation</span></h4>
+        <p>運動方程式の<strong>係数自体が時間の関数</strong>となる場合：</p>
+        <div class="eq">
+          $$m(t)\ddot x + c(t)\dot x + k(t)x = 0$$
+          <span class="eqlabel">(5.4)</span>
+        </div>
+        <p>$x = X e^{-\int\alpha(t)dt}$ ($\alpha = c/(2m)$) と変数変換すると、減衰項を吸収して</p>
+        <div class="eq">
+          $$\ddot X + \bigl[\nu^2(t) - \dot\alpha(t) - \alpha^2(t)\bigr]X = 0$$
+          <span class="eqlabel">(5.5)</span>
+        </div>
+        <p>すなわち、$m, c, k$ のいずれが時間の関数でも、すべて<strong>ばね定数 $k$ が時間に依存する場合</strong>に置換できる。</p>
+
+        <h4>例 1 ── 支点が上下振動する振り子 <span class="en">Pendulum with Vertical Support Vibration</span></h4>
+        <p>支点の上下変位を $\eta = -\eta_0\sin\omega t$ とすると、振り子の運動方程式は</p>
+        <div class="eq">
+          $$\ddot\theta + (\omega_0^2 + \varepsilon\sin\omega t)\theta = 0,\quad \omega_0^2 = g/l,\quad \varepsilon = \eta_0\omega^2/l$$
+          <span class="eqlabel">(5.6)</span>
+        </div>
+        <p>$\varepsilon \ll 1$ のとき摂動解 $\theta = \theta_0 + \varepsilon\theta_1 + \cdots$ を仮定して解析すると、$\theta_1$ が <strong>$\omega \to 2\omega_0$ で発散</strong>する。
+        すなわち <strong>励振振動数が系の固有振動数の 2 倍に等しいとき、著しい振動が発生</strong>する。発生する振動の振動数は系の固有振動数 $\omega_0$ である。</p>
+
+        <h4>例 2 ── 長さが周期的に変化する振り子（ブランコ） <span class="en">Pumping a Swing</span></h4>
+        <p>長さ $l = l(t)$ が時間とともに変化する振り子について、エネルギー的に考察すると、振り子が<strong>中央を通過するときに $l$ を短くし、両端で $l$ を長くする</strong>ような変化を 1 周期に 2 回入れると、1 周期間のエネルギー増加は</p>
+        <div class="eq">
+          $$\Delta E = 6 m g \Delta l\,(1 - \cos\alpha) &gt; 0$$
+          <span class="eqlabel">(5.7)</span>
+        </div>
+        <p>常に正となる。これがブランコの「漕ぎ」 ── パラメータ励振により外部からエネルギーが系に注入される代表例である。
+        子供がブランコの<strong>振り子の周期の 1/2</strong> で立ったり屈んだりするのは、まさにこの原理に従っている。</p>
+
+        <h4>例 3 ── 張力が変化する弦／Mathieu 方程式 <span class="en">String with Varying Tension / Mathieu Equation</span></h4>
+        <p>張力 $T(t)$ が時間変化する弦の波動方程式に変数分離 $y(x,t) = X(x)\tau(t)$ を施すと、時間部分は</p>
+        <div class="eq">$$\mu\ddot\tau + \beta^2 T(t)\tau = 0$$ <span class="eqlabel">(5.8)</span></div>
+        <p>一般に次の形を持つ常微分方程式を <strong>Mathieu の方程式</strong>と呼ぶ：</p>
+        <div class="eq">
+          $$m\ddot x + k\bigl(1 + \varepsilon\cos\omega t\bigr)x = 0$$
+          <span class="eqlabel">(5.9)</span>
+        </div>
+        <p>$\varepsilon$（励振の強さ）と $\omega/\omega_0$（励振振動数比）の組合せに対し、解の安定/不安定領域は <strong>Mathieu 安定図 (Strutt diagram)</strong> として詳細に分類されている。$\omega = 2\omega_0/n$ ($n=1,2,\ldots$) を中心に不安定領域（パラメトリック共振）が舌状に現れる。</p>
+
+        <div class="callout">
+          <div class="callout-label">Engineering Examples</div>
+          <ul style="margin-bottom:0;">
+            <li><strong>船の縦揺れ・横揺れ連成</strong>：波周期と船の固有周期が 2:1 で発生する横揺れ転覆</li>
+            <li><strong>ロケットエンジンの POGO 振動</strong>：燃料供給圧力と推力の連成</li>
+            <li><strong>偏心ロータの曲げ振動</strong>：回転速度の周期的変動が剛性として効く</li>
+            <li><strong>長尺構造の波風応答</strong>：橋梁・パイプラインの特定モード励振</li>
+          </ul>
+        </div>
+
+        <!-- ─── まとめ ─── -->
+        <h4>振動現象の分類まとめ <span class="en">Summary · Taxonomy of Vibration</span></h4>
+        <table>
+          <thead><tr><th>分類</th><th>運動方程式の形</th><th>特徴</th><th>典型例</th></tr></thead>
+          <tbody>
+            <tr><td>自由振動</td><td>$m\ddot x + c\dot x + kx = 0$</td><td>初期条件のみで決まる、減衰すれば収束</td><td>振り子、衝撃応答</td></tr>
+            <tr><td>強制振動</td><td>$m\ddot x + c\dot x + kx = F(t)$</td><td>外部入力で駆動、共振に注意</td><td>地震応答、機械加振</td></tr>
+            <tr><td>自励振動</td><td>$m\ddot x - \eta\dot x + kx = 0$</td><td>系自身がエネルギーを汲み上げる</td><td>失速フラッター、シミー、ブレーキ鳴き</td></tr>
+            <tr><td>パラメータ励振</td><td>$m\ddot x + k(t)x = 0$</td><td>係数の時間変化が共振を生む</td><td>ブランコ、Mathieu 方程式系</td></tr>
+          </tbody>
+        </table>
+
+        <div class="callout theorem">
+          <div class="callout-label">Closing Remark</div>
+          <p>振動を「不要なノイズ」として抑制するか、「必要なエネルギー伝達」として活用するかは応用ごとに異なる。
+          ターボ機械では発散モードを完全に避ける必要がある一方、振動コンベアやスピーカーでは特定モードを積極的に励振する。
+          重要なのは、与えられた系がどのカテゴリに属するかを<strong>運動方程式の構造から見抜く</strong>力であり、そのための語彙が本講義で築かれる。</p>
+        </div>
+
+      </div>
+    </article>
+  </div>
+</section>
+
+<!-- ============== FOOTER ============== -->
+<footer class="site-footer">
+  <div class="footer-inner">
+    <a class="footer-back" href="../">← 講義一覧へ戻る</a>
+    <div class="footer-rule"></div>
+    <div class="footer-mark">Foundations of Vibration Theory</div>
+    <p class="footer-credits">
+      姫野武洋教授（東京大学）の基礎振動論（2020 年度）の講義資料を基に、内容理解の補助として要約・再構成したものです。詳細は原資料を参照してください。
+    </p>
+    <p class="footer-meta">
+      © 2026 Tomoki Mochizuki ·
+      <a href="https://github.com/TomokiMochizuki/aerospace-lectures" target="_blank" rel="noopener">GitHub</a>
+    </p>
+  </div>
+</footer>
+
+</body>
+</html>
