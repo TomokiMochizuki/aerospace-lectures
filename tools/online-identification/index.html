@@ -788,7 +788,7 @@ MathJax = {
     <div class="stats">
       <div class="stat"><div class="num">9</div><div class="lbl">Algorithms</div></div>
       <div class="stat"><div class="num">RLS</div><div class="lbl">Backbone</div></div>
-      <div class="stat"><div class="num">λ → 1</div><div class="lbl">Goal</div></div>
+      <div class="stat"><div class="num">λ ≈ 1</div><div class="lbl">Nominal</div></div>
     </div>
   </div>
   <div class="hero-right">
@@ -934,6 +934,14 @@ MathJax = {
       <li>バイアス $\theta_b$ を表現するには $1/s_k$ を特徴量に追加する</li>
     </ul>
 
+    <div class="callout warn">
+      <div class="callout-label">Caveat · 正規化モデルの仮定と限界</div>
+      <p>スケール正規化は<strong>残差がスケール量 $s_k$ にほぼ比例する</strong>という仮定に依存する。
+      この仮定が成り立たない（スケールに比例しない成分が支配的、距離と独立な雑音が大きい、等）場合、$1/s_k$ を特徴量に追加するだけでは捉えきれず、<strong>raw モデルとの混合</strong>や<strong>非線形項の導入</strong>が必要になる。</p>
+      <p>診断方法: $\tilde{y}_k$ vs $1/s_k$ および各特徴量の散布図、$s_k$ で層化した残差分布、raw モデルと normalized モデルの cross-validated MSE 比較。
+      層化分布の形状が大きく異なるなら、単純な $s_k$ 正規化では不足。</p>
+    </div>
+
   </div>
 </section>
 
@@ -949,8 +957,18 @@ MathJax = {
 
   <p class="part-intro">
     最初に決めるべきは、<strong>raw residual を学習するか、normalized residual を学習するか</strong>である。
-    オフライン正規化回帰が環境変化をよく説明できる場合、オンライン版も同じ正規化空間で $\lambda = 1$ を基本とする方が筋が良い。
+    オフライン正規化回帰が環境変化をよく説明できる場合、オンライン版も同じ正規化空間で<strong>名目上 $\lambda \approx 1$</strong> を基本とする方が筋が良い。
   </p>
+
+  <div class="content">
+    <div class="callout warn" style="max-width: 880px; margin: 0 auto 40px;">
+      <div class="callout-label">Caveat · 「λ = 1 が常に正解」ではない</div>
+      <p>本資料は「環境変化が観測可能な特徴量で説明できる範囲なら $\lambda \approx 1$ が望ましい」という<strong>設計思想</strong>に基づいており、
+      これはあらゆる問題に適用できる主張ではない。
+      <strong>真のパラメータが本質的に時間変化する</strong>問題（経年劣化が予測不能、外因が観測不可など）では、$\lambda &lt; 1$ や状態空間モデルの<em>process noise</em> $\mathbf{Q}_\theta &gt; 0$ が本質的に必要となる。
+      $\lambda = 1$ を「目標」として固執するのではなく、「特徴量で説明可能な部分」と「説明不能なドリフト部分」を切り分ける道具として扱うべき。</p>
+    </div>
+  </div>
 
   <div class="content">
 
@@ -974,8 +992,17 @@ MathJax = {
         <tr><td>非線形逐次回帰</td><td>Kernel RLS / sparse GP</td><td>residual</td><td>RLS で残る系統誤差の非線形拡張。</td></tr>
         <tr><td>学習特徴抽出 + 線形逐次更新</td><td>Fixed backbone + last-layer RLS</td><td>residual</td><td>NN 等で特徴抽出、最後の線形層のみオンライン更新。</td></tr>
         <tr><td>同一閉ループ型学習フィルタ</td><td>KalmanNet / DNN-EKF / adaptive observer</td><td>state or residual</td><td>状態推定器と学習器を同一ループ内で結合。</td></tr>
+        <tr><td>窓付き Batch 推定</td><td>Sliding-window LS / Moving Horizon Estimation (MHE)</td><td>residual or state</td><td>RLS より重いが、制約・外れ値処理・非線形モデルを入れやすい。参照値が間欠的・周期的に来る問題に向く。</td></tr>
       </tbody>
     </table>
+
+    <div class="callout">
+      <div class="callout-label">Note · MHE / Sliding-window LS</div>
+      <p>過去 $N$ サンプル分のデータを使って毎ステップ最適化問題を解く方式。RLS が「逐次的な無限ホライズン」なのに対し、MHE は「有限ホライズン Batch を毎ステップ繰り返す」。
+      <strong>制約付き</strong> ($\boldsymbol{\theta}\geq 0$, $\|\boldsymbol{\theta}\|_1 \leq R$ など)、<strong>外れ値ロバスト化</strong> (Huber loss, M-estimator)、<strong>非線形モデル</strong> を素直に取り込める利点がある反面、
+      毎ステップ QP / NLP を解くため計算量が大きい。リアルタイム制約が緩い場合や、参照値が周期的にまとまって入る場合の有力な選択肢。
+      標準的な参考文献は Rao, Rawlings &amp; Mayne <a href="#ref29" class="cite">29</a>。</p>
+    </div>
 
     <h3>2.2 三つの典型モデル<span class="en">Three Canonical Models</span></h3>
 
@@ -1037,8 +1064,8 @@ MathJax = {
 
 <span class="kw">For</span> k = 1, 2, ... <span class="kw">do</span>
     receive (φ_k, y_k)
-    <span class="var">S_k</span>     ← λ + φ_kᵀ P φ_k                        <span class="com"># innovation variance</span>
-    <span class="var">K_k</span>     ← P φ_k / S_k                            <span class="com"># Kalman gain</span>
+    <span class="var">g_k</span>     ← λ + φ_kᵀ P φ_k                        <span class="com"># RLS gain denominator</span>
+    <span class="var">K_k</span>     ← P φ_k / g_k                            <span class="com"># Kalman-form gain</span>
     <span class="var">e_k</span>     ← y_k − φ_kᵀ θ                          <span class="com"># innovation (a-priori)</span>
     θ       ← θ + K_k · e_k                          <span class="com"># parameter update</span>
     P       ← (P − K_k φ_kᵀ P) / λ                   <span class="com"># covariance update</span>
@@ -1047,6 +1074,15 @@ MathJax = {
 
 <span class="kw">Predict</span>: ŷ_k = φ_kᵀ θ
 </pre></div>
+    </div>
+
+    <div class="callout">
+      <div class="callout-label">Notation · 記号の使い分け</div>
+      <p>本資料では、<strong>RLS のゲイン分母</strong>を $g_k = \lambda + \boldsymbol{\phi}_k^\top\mathbf{P}\boldsymbol{\phi}_k$ と書き、
+      A3 (NIS-VRF) で使う<strong>イノベーション分散</strong>を別記号
+      $S_k = R_k + \boldsymbol{\phi}_k^\top\mathbf{P}_{k|k-1}\boldsymbol{\phi}_k$
+      （$R_k$ は観測ノイズ分散）と区別する。
+      標準的な RLS には $R_k$ は明示されないため、両者は同じ形でも<em>意味が異なる</em>点に注意。</p>
     </div>
 
     <h4>挙動と特徴<span class="en">Behavior</span></h4>
@@ -1122,46 +1158,62 @@ MathJax = {
         と再帰的に更新するだけで、過去 $\sim 1/\alpha$ サンプル分を重み付け平均した値が得られる
         （古いサンプルほど寄与が指数的に小さくなる）。
       </p>
+      <p>
+        厳密には EWMA は矩形窓ではなく指数減衰の重み $w_j \propto (1-\alpha)^j$ を使う。
+        この重みの<strong>時定数</strong>はおよそ $\tau \approx 1/\alpha$ サンプル、
+        <strong>半減期</strong>（重みが半分になるラグ）は $\ln 2 / \alpha \approx 0.69/\alpha$ サンプル。
+        したがって「$\sim 1/\alpha$ サンプル分」は<em>厳密な窓長ではなく時定数の目安</em>と理解する。
+      </p>
       <ul style="margin-bottom:0;">
-        <li>$\alpha$ が小さい (例: $0.01$) → <strong>長い時定数</strong>。約 100 サンプル分の平均と同じ振舞い。
-            ノイズに強いが、新しい変化を捉えるのが遅い。</li>
-        <li>$\alpha$ が大きい (例: $0.3$) → <strong>短い時定数</strong>。
-            応答は速いが、単発のスパイクで誤発火しやすい。</li>
-        <li>「過去全部の単純平均」ではなく、$\alpha$ で<em>記憶の長さ</em>を 1 つのスカラーで調整できるのが利点。実装は加算と乗算 1 回ずつで済む。</li>
+        <li>$\alpha = 0.01$ → $\tau \approx 100$ サンプル、半減期 $\approx 69$ サンプル。長期傾向の検出。ノイズに強いが新変化に遅い。</li>
+        <li>$\alpha = 0.05$ → $\tau \approx 20$ サンプル、半減期 $\approx 14$ サンプル。VRF 用の標準的な出発点。</li>
+        <li>$\alpha = 0.3$ → $\tau \approx 3$ サンプル。応答は速いが、単発スパイクで誤発火しやすい。</li>
+        <li>「過去全部の単純平均」ではなく、$\alpha$ ひとつで<em>記憶の長さ</em>を調整できるのが利点。実装は加算と乗算 1 回ずつ。</li>
       </ul>
       <p style="margin-top:10px;margin-bottom:0;">
         本アルゴリズムでは $z_k = \mathrm{NIS}_k$ の EWMA を取って、ノイズ単発の異常値で VRF が誤発火しないようにしている。
-        $\alpha = 0.05$ あたりが標準的な出発点（実効ウィンドウ $\approx 20$ サンプル）。
       </p>
     </div>
 
     <div class="algo">
-      <div class="algo-head"><span><span class="algo-no">A3</span>NIS-Triggered VRF-RLS</span><span>$O(d^2)$</span></div>
-      <div class="algo-body"><pre><span class="kw">Input</span>:  λ_max = 1,   λ_min ∈ (0, 1)   <span class="com"># typical λ_min ≈ 0.95</span>
+      <div class="algo-head"><span><span class="algo-no">A3</span>NIS-Triggered VRF-RLS  ─  detect → decide → update</span><span>$O(d^2)$</span></div>
+      <div class="algo-body"><pre><span class="kw">Input</span>:  λ_max = 1,   λ_min ∈ (0, 1)         <span class="com"># typical λ_min ≈ 0.95</span>
+        observation noise variance R_k         <span class="com"># or constant R</span>
         EWMA gain α ∈ (0, 1),   threshold τ &gt; 1
-        recovery rate γ ∈ (0, 1)
+        forget step Δλ,  recovery rate γ ∈ (0, 1)
 <span class="kw">Init</span>:   θ ← 0,   P ← (1/δ)·I,   λ ← λ_max,   NIS_ma ← 1
 
 <span class="kw">For</span> k = 1, 2, ... <span class="kw">do</span>
-    <span class="var">S_k</span>      ← λ + φ_kᵀ P φ_k
-    <span class="var">e_k</span>      ← y_k − φ_kᵀ θ
-    <span class="var">NIS_k</span>    ← e_k² / S_k                                   <span class="com"># χ²-like statistic</span>
-    NIS_ma   ← (1 − α)·NIS_ma + α·NIS_k                    <span class="com"># EWMA</span>
 
-    <span class="kw">If</span> <span class="hl">NIS_ma &gt; τ</span> <span class="kw">then</span>                                  <span class="com"># model-mismatch detected</span>
-        λ ← max(λ_min, λ − Δλ)                             <span class="com"># aggressively forget</span>
+    <span class="com"># --- Phase 1: detect ---  (use current P, no forgetting yet)</span>
+    <span class="var">e_k</span>     ← y_k − φ_kᵀ θ                          <span class="com"># innovation</span>
+    <span class="var">S_k</span>     ← R_k + φ_kᵀ P φ_k                       <span class="com"># NIS denominator (with R_k)</span>
+    <span class="var">NIS_k</span>   ← e_k² / S_k                              <span class="com"># χ²-like statistic</span>
+    NIS_ma  ← (1 − α)·NIS_ma + α·NIS_k                <span class="com"># EWMA over NIS</span>
+
+    <span class="com"># --- Phase 2: decide λ_k from NIS_ma ---</span>
+    <span class="kw">If</span> <span class="hl">NIS_ma &gt; τ</span> <span class="kw">then</span>                            <span class="com"># model-mismatch detected</span>
+        λ ← max(λ_min, λ − Δλ)                        <span class="com"># aggressively forget</span>
     <span class="kw">Else</span>
-        λ ← min(λ_max, λ + γ·(λ_max − λ))                  <span class="com"># slowly recover to 1</span>
+        λ ← min(λ_max, λ + γ·(λ_max − λ))             <span class="com"># slowly recover to 1</span>
     <span class="kw">End if</span>
 
-    <span class="var">K_k</span>      ← P φ_k / S_k
-    θ        ← θ + K_k · e_k
-    P        ← (P − K_k φ_kᵀ P) / λ
+    <span class="com"># --- Phase 3: apply forgetting and RLS update ---</span>
+    <span class="var">P⁻</span>      ← P / λ                                   <span class="com"># covariance inflation</span>
+    <span class="var">g_k</span>     ← 1 + φ_kᵀ P⁻ φ_k                          <span class="com"># RLS gain denominator (post-inflation)</span>
+    <span class="var">K_k</span>     ← P⁻ φ_k / g_k
+    θ       ← θ + K_k · e_k
+    P       ← P⁻ − K_k φ_kᵀ P⁻
+    P       ← (P + Pᵀ) / 2
+
 <span class="kw">End for</span>
 
 <span class="kw">Logging</span>: store {λ_k, NIS_k, NIS_ma} <span class="com"># post-mortem health check</span>
 </pre></div>
     </div>
+
+    <p>三相分割により、<strong>(i) NIS は λ 適用前の事前共分散で評価される</strong>こと、<strong>(ii) λ の値はその NIS 結果に基づいて決まる</strong>こと、<strong>(iii) 共分散膨張 ($\mathbf{P}/\lambda$) はその後で適用される</strong>こと、が明示される。
+    これにより「検出」と「忘却の適用」が論理的に分離され、コードレビューおよび後解析がしやすくなる。</p>
 
     <ul>
       <li><strong>EWMA</strong> によりノイズ単発による誤発火を抑制。</li>
@@ -1289,8 +1341,14 @@ MathJax = {
     しかし naïve に全データ点を辞書に持つと $O(N^2)$ で計算量が破綻する。
     <strong>Approximate Linear Dependence (ALD) sparsification</strong> により、辞書に追加するか既存基底の線形結合で表現するかを判定する。</p>
 
+    <div class="callout warn">
+      <div class="callout-label">Note · A7 は概念的擬似コード</div>
+      <p>下記 A7 はアルゴリズムの<strong>概念フローを示すための簡略版</strong>であり、辞書追加時の $\mathbf{K}^{-1}$ 更新（block-matrix inverse）や、$\mathbf{P}$ 行列の正確なサイズ拡張、reduced update での $\boldsymbol{\alpha}$ 補正項などは Engel <em>et al.</em> の原論文 <a href="#ref15" class="cite">15</a> の式に従う必要がある。
+      実装時は擬似コードをそのまま写経せず、<a href="#ref15" class="cite">15</a> の式 (16)–(26) または <a href="#ref16" class="cite">16</a> Ch. 4 の擬似コードを参照すること。</p>
+    </div>
+
     <div class="algo">
-      <div class="algo-head"><span><span class="algo-no">A7</span>KRLS-ALD</span><span>$O(m^2)$, $m$ = dict size</span></div>
+      <div class="algo-head"><span><span class="algo-no">A7</span>KRLS-ALD <em>(conceptual)</em></span><span>$O(m^2)$, $m$ = dict size</span></div>
       <div class="algo-body"><pre><span class="kw">Input</span>:  kernel k(·,·);   ALD threshold ν &gt; 0;   regularizer ε
 <span class="kw">Init</span>:   dictionary D ← {x₁};   K ← [k(x₁,x₁)];   K_inv ← [1/k(x₁,x₁)]
         α ← [y₁ / k(x₁,x₁)];   P ← [1]
@@ -1377,7 +1435,7 @@ MathJax = {
     </div>
 
     <div class="algo">
-      <div class="algo-head"><span><span class="algo-no">A9</span>Augmented-State EKF (adaptive observer)</span><span>$O((n_x + d)^3)$</span></div>
+      <div class="algo-head"><span><span class="algo-no">A9</span>Augmented-State EKF (adaptive observer)</span><span>up to $O((n_x + d)^3)$ dense</span></div>
       <div class="algo-body"><pre><span class="kw">Input</span>:  process noise covariance Q = diag(Q_x, Q_θ),  measurement R
         Q_θ small but &gt; 0  <span class="com"># allow slow parameter drift</span>
 <span class="kw">Init</span>:   ξ ← [x₀; θ₀];   P ← diag(P_x, P_θ)
@@ -1406,6 +1464,12 @@ MathJax = {
       <li><strong>KalmanNet</strong> ── EKF の<em>ゲイン</em> $\mathbf{K}_k$ そのものを RNN に学習させ、$Q, R$ の調整を不要にする。状態予測・更新の枠組みは EKF を踏襲。</li>
       <li><strong>Dual EKF</strong> ── 状態とパラメータを別々の EKF で推定し、相互に他方を「外生入力」として扱う。$Q_\theta$ の影響が状態側に直接伝わらず、安定化することがある。</li>
     </ul>
+
+    <div class="callout">
+      <div class="callout-label">Note · 計算量について</div>
+      <p>密行列実装ではおおむね $O((n_x + d)^3)$ まで重くなり得る。実際には、観測次元 $n_y$ が小さい場合のボトルネックは $\mathbf{P}\mathbf{H}^\top \mathbf{S}^{-1}$ の計算（$O((n_x+d)^2 n_y)$）であり、$\mathbf{F}$ や $\mathbf{H}$ に疎構造があればさらに軽くなる。
+      「拡張状態 EKF は次元増加で重くなる」傾向は変わらないが、定数倍と支配項は問題に依存する。</p>
+    </div>
 
     <div class="callout warn">
       <div class="callout-label">Caveat · 識別性と PE 条件</div>
@@ -1520,7 +1584,7 @@ MathJax = {
       </div>
       <div class="step">
         <strong>NIS が継続的に悪化するか？</strong>
-        <div class="branch yes">model-mismatch-triggered VRF (A3) を発火させる</div>
+        <div class="branch yes">model-mismatch-triggered VRF (A3) を発火させる<br>── ただし発火前に下記「VRF 前チェック」を必ず通すこと</div>
         <div class="branch no">$\lambda = 1$ を維持</div>
       </div>
       <div class="step">
@@ -1529,6 +1593,31 @@ MathJax = {
         <div class="branch no">現行モデルで十分</div>
       </div>
     </div>
+
+    <h3>5.1.x VRF を発火する前の事前診断<span class="en">Pre-checks Before Enabling VRF</span></h3>
+
+    <p>NIS_ma が増加して見えたとき、いきなり VRF を有効化する前に以下を確認する。
+    多くの場合、<strong>本当の原因は VRF が解くべき問題ではなく、設計の前段にある</strong>：</p>
+
+    <div class="callout warn">
+      <div class="callout-label">Pre-check Checklist</div>
+      <ul style="margin-bottom:0;">
+        <li><strong>NIS_ma は本当に<em>継続的に</em>上がっているか？</strong>
+            ── 一時的なスパイクなら EWMA の $\alpha$ を下げて誤発火を抑える方が先。</li>
+        <li><strong>$R$（観測ノイズ分散）の設定が小さすぎないか？</strong>
+            ── $R$ を過小評価すると NIS は系統的に大きくなり、VRF が常時発火する。
+            まず実測残差から $R$ を再校正。</li>
+        <li><strong>特徴量スケーリングが適切か？</strong>
+            ── 桁が大きく異なる特徴量があると条件数が悪化し、見かけ上の NIS 増大を招く。
+            標準化（mean–unit-variance）または min–max を適用。</li>
+        <li><strong>$\lambda = 1$ の RLS が Batch 解に近づくか？</strong>
+            ── 近づかないなら問題は時変性ではなく<em>初期値・特徴量・正則化</em>。VRF を有効にしても直らない。</li>
+        <li><strong>イノベーションが特定の入力条件に偏っているか？</strong>
+            ── 偏っているなら、その条件を捉える特徴量が欠けているだけ。VRF より特徴量追加。</li>
+      </ul>
+    </div>
+
+    <p>これら 5 項目で問題が説明できないとき、はじめて VRF を「未モデル化のドリフトに対する保険」として有効化する。逆に、これらを通さずに VRF を投入すると、<strong>本来直すべきモデルの不備が忘却で隠蔽される</strong>。</p>
 
     <h3>5.2 まとめ<span class="en">Summary</span></h3>
 
@@ -1759,6 +1848,21 @@ MathJax = {
         <span class="author">P. A. Ioannou and J. Sun</span>,
         <em>Robust Adaptive Control</em>. Prentice Hall, 1996.
         <br><span style="color:var(--ink-soft);font-size:12.5px;">適応オブザーバ・パラメータ収束・PE 条件の理論的取扱い。</span>
+      </li>
+    </ol>
+
+    <h3>窓付き Batch 推定 / MHE<span class="en">Sliding-window LS &amp; Moving Horizon Estimation</span></h3>
+    <ol class="references-list" start="29" style="counter-reset: refn 28;">
+      <li id="ref29">
+        <span class="author">C. V. Rao, J. B. Rawlings, and D. Q. Mayne</span>,
+        &ldquo;Constrained state estimation for nonlinear discrete-time systems: Stability and moving horizon approximations,&rdquo;
+        <em>IEEE Transactions on Automatic Control</em>, vol. 48, no. 2, pp. 246–258, 2003.
+        <br><span style="color:var(--ink-soft);font-size:12.5px;">MHE の安定性・近似スキームを定式化した代表的論文。</span>
+      </li>
+      <li id="ref30">
+        <span class="author">J. B. Rawlings, D. Q. Mayne, and M. M. Diehl</span>,
+        <em>Model Predictive Control: Theory, Computation, and Design</em>, 2nd ed. Nob Hill, 2017.
+        <br><span style="color:var(--ink-soft);font-size:12.5px;">MPC と並んで MHE の体系的な解説を含む標準教科書。</span>
       </li>
     </ol>
 
