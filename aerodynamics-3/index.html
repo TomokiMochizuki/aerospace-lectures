@@ -377,6 +377,40 @@ MathJax = {
   .callout.note    .callout-label { color: var(--teal); }
   .callout p:last-child { margin-bottom: 0; }
 
+  /* Worked-example callout */
+  .callout.example {
+    border-left-color: var(--accent);
+    background: linear-gradient(90deg, rgba(45,106,143,0.05) 0%, var(--paper) 18%);
+  }
+  .callout.example .callout-label { color: var(--accent); }
+  .callout.example .ex-q,
+  .callout.example .ex-a {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--rule);
+  }
+  .callout.example .ex-q::before {
+    content: '問 ';
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    color: var(--accent);
+    font-weight: 700;
+    margin-right: 6px;
+  }
+  .callout.example .ex-a::before {
+    content: '解 ';
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    color: var(--shock);
+    font-weight: 700;
+    margin-right: 6px;
+  }
+  .callout.example .ex-q { margin-top: 0; padding-top: 0; border-top: none; }
+  .callout.example p { margin-bottom: 10px; }
+  .callout.example p:last-child { margin-bottom: 0; }
+
   /* Equations */
   .eq {
     margin: 20px 0;
@@ -866,6 +900,18 @@ MathJax = {
           </tbody>
         </table>
 
+        <div class="callout example">
+          <div class="callout-label">例題 1.1 · 空気と理想気体の圧縮率</div>
+          <p class="ex-q">
+            標準大気 $p = 1013$ hPa, $T = 300$ K の空気を「理想気体」とみなしたとき等温圧縮率 $\beta_T$ と体膨張率 $\beta = -(1/V)(\partial V/\partial T)_p$ を求めよ。実測値 $\beta_T^\text{air} \approx 1.0\times10^{-5}$ Pa$^{-1}$, $\beta^\text{air} \approx 3\times10^{-3}$ K$^{-1}$ と比較せよ。
+          </p>
+          <div class="ex-a">
+            <p>状態方程式 $pV = nRT$ より $V = nRT/p$。これを微分して</p>
+            <div class="eq">$$\beta_T = -\frac{1}{V}\!\left(\frac{\partial V}{\partial p}\right)_T = -\frac{1}{V}\cdot\!\left(-\frac{nRT}{p^2}\right) = \frac{1}{p}, \qquad \beta = \frac{1}{V}\!\left(\frac{\partial V}{\partial T}\right)_p = \frac{1}{T}$$</div>
+            <p>数値を代入：$\beta_T = 1/(1.013\times 10^5\,\mathrm{Pa}) \approx 9.87\times 10^{-6}$ Pa$^{-1}$, $\beta = 1/300 \approx 3.33\times 10^{-3}$ K$^{-1}$。<em>どちらも実測値とほぼ一致</em> ── 標準大気程度の圧力・温度では空気は理想気体としてよく振る舞う。同じ計算を水でやると $\beta_T \approx 5\times10^{-10}$ Pa$^{-1}$ で約 $10^4$ 倍の差。これが「液体は圧縮性なし」と扱える理由。</p>
+          </div>
+        </div>
+
         <h4>1.2　熱力学の言葉と気体モデル <span class="en">Thermodynamic Setup</span></h4>
         <p>
           圧縮性流体力学は熱力学の言葉を多用する。3 段階の気体モデルを区別する：
@@ -878,6 +924,33 @@ MathJax = {
         <p>
           熱力学第一・第二法則を合体させた式 $T\,ds = dh - dp/\rho$ が頻繁に登場する。空気（2 原子分子）では $\gamma = C_p/C_v = 7/5 = 1.4$, 気体定数 $R = 287.1$ J/(kg·K)。
           <strong>断熱可逆 ⇒ 等エントロピー</strong> ($ds = 0$) は本講義を貫く仮定である。
+        </p>
+
+        <p>
+          $\gamma$ は分子の<strong>内部自由度 $f$</strong> から $\gamma = (f+2)/f$ で決まる。並進 3 自由度のみの単原子 (He, Ar) で $\gamma = 5/3$、並進 + 回転 2 自由度の 2 原子 (空気の主成分 N$_2$, O$_2$) で $\gamma = 7/5$、振動が励起される高温極限で $\gamma \to 9/7$。低温・常温の空気で $\gamma = 1.4$ を採用するのはこのため。
+        </p>
+
+        <h4>1.2′　Maxwell 関係式と圧縮性流れの「便利公式」 <span class="en">Maxwell Relations</span></h4>
+        <p>
+          熱力学の基本式 $du = T\,ds - p\,dv$ ($v = 1/\rho$) と、ルジャンドル変換で得られる $dh = T\,ds + v\,dp$, $df = -s\,dT - p\,dv$, $dg = -s\,dT + v\,dp$ それぞれが完全微分であることから、
+          $\partial^2/\partial x \partial y$ の対称性 $(\partial M/\partial y)_x = (\partial N/\partial x)_y$ が 4 つの<strong>Maxwell 関係式</strong>を生む：
+        </p>
+        <div class="eq">
+          $$\left(\frac{\partial T}{\partial v}\right)_{\!s} = -\!\left(\frac{\partial p}{\partial s}\right)_{\!v},\;\;
+            \left(\frac{\partial T}{\partial p}\right)_{\!s} = \!\left(\frac{\partial v}{\partial s}\right)_{\!p},\;\;
+            \left(\frac{\partial s}{\partial v}\right)_{\!T} = \!\left(\frac{\partial p}{\partial T}\right)_{\!v},\;\;
+            \left(\frac{\partial s}{\partial p}\right)_{\!T} = -\!\left(\frac{\partial v}{\partial T}\right)_{\!p}$$
+          <span class="eqlabel">(1.1b)</span>
+        </div>
+        <p>
+          これと熱量的完全気体 $de = C_v\,dT, dh = C_p\,dT$ を組み合わせると、エントロピー変化が状態量だけで書ける：
+        </p>
+        <div class="eq">
+          $$ds = C_v\,\frac{dT}{T} + R\,\frac{dv}{v} = C_p\,\frac{dT}{T} - R\,\frac{dp}{p} = C_v\,\frac{dp}{p} - C_p\,\frac{d\rho}{\rho}$$
+          <span class="eqlabel">(1.1c)</span>
+        </div>
+        <p>
+          積分すると等エントロピー条件 $p/\rho^\gamma = \text{const.}$ が直ちに得られる ── ポアソンの式。これは「断熱可逆 = エントロピー一定 = $p\rho^{-\gamma}$ 一定」という三位一体の関係で、本講義の至るところで使う。
         </p>
 
         <h4>1.3　保存則：連続・運動量・エネルギー <span class="en">Conservation Laws</span></h4>
@@ -946,9 +1019,24 @@ MathJax = {
 
         <h4>1.7　垂直衝撃波 ── Prandtl の式と Rankine–Hugoniot <span class="en">Normal Shock Wave</span></h4>
         <p>
-          連続的な状態量変化だけでなく、厚さ $\sim 1\,\mu$m（気体の平均自由行程程度）の<strong>不連続面</strong>として垂直衝撃波が現れる。
-          連続・運動量・エネルギー式を上流 1, 下流 2 で結ぶと、まず Prandtl の式
+          連続的な状態量変化だけでなく、厚さ $\sim 1\,\mu$m（気体の平均自由行程程度）の<strong>不連続面</strong>として垂直衝撃波が現れる。衝撃波内部の構造は Navier–Stokes が必要だが、上流 1 と下流 2 だけを結ぶ「ジャンプ条件」は Euler の保存則から求まる：
         </p>
+        <div class="eq">
+          $$\rho_1 u_1 = \rho_2 u_2,\qquad p_1 + \rho_1 u_1^2 = p_2 + \rho_2 u_2^2,\qquad \frac{\gamma}{\gamma-1}\frac{p}{\rho} + \frac{u^2}{2} = \frac{c^2}{\gamma-1} + \frac{u^2}{2} = \text{const.}$$
+          <span class="eqlabel">(1.6b)</span>
+        </div>
+        <p>
+          エネルギー式は<strong>音速の臨界値 $c^{*2} \equiv 2(\gamma-1)/(\gamma+1)\cdot[c^2/(\gamma-1) + u^2/2]$</strong> でも書ける。これが「Prandtl 関係式」を導く鍵。以下の <em>4 ステップ</em> で導出する：
+        </p>
+        <div class="callout note">
+          <div class="callout-label">Prandtl 関係式の導出 4 ステップ</div>
+          <p><strong>(1)</strong> 運動量とエネルギー式を整理：$p_1 - p_2 = \rho_2 u_2^2 - \rho_1 u_1^2$ と $p/\rho = c^2/\gamma$ から $p_1/(\rho_1 u_1) - p_2/(\rho_2 u_2) = u_2 - u_1$ を得る (連続式 $\rho_1 u_1 = \rho_2 u_2$ 利用)。</p>
+          <p><strong>(2)</strong> エネルギー式から $c_i^2 = (\gamma-1)/2 \cdot (c^{*2}(\gamma+1)/(\gamma-1) - u_i^2)$ を $i=1,2$ で代入。両辺整理して</p>
+          <div class="eq" style="font-size:13.5px;">$$\left(\frac{u_1 u_2}{c^{*2}} - 1\right)(u_1 - u_2) = 0$$</div>
+          <p><strong>(3)</strong> $u_1 \neq u_2$ なら（衝撃波の存在）必然的に</p>
+          <div class="eq">$$u_1 u_2 = c^{*2}\quad\Longleftrightarrow\quad M_1^* M_2^* = 1, \;\; M_i^* \equiv u_i / c^*$$</div>
+          <p><strong>(4)</strong> $M^* = M\sqrt{(\gamma+1)/[2 + (\gamma-1)M^2]}$ の関係から $M_1, M_2$ の関係 (1.8) が得られる。</p>
+        </div>
         <div class="eq">$$u_1 u_2 = c^{*2}\;\;\;(M^*_1 M^*_2 = 1)$$ <span class="eqlabel">(1.7)　Prandtl</span></div>
         <p>
           が得られる。これは「衝撃波を通過すると必ず $M_1 \gtrless 1 \Leftrightarrow M_2 \lessgtr 1$」を意味する（後で第二法則から、超音速 → 亜音速のみと判明する）。$M_1$ で表した諸量の比は：
@@ -974,8 +1062,34 @@ MathJax = {
         </div>
         <p>
           $s$ の変化は $M_1^2 - 1$ の <em>3 次</em> ── 弱い衝撃波はほぼ等エントロピー的にふるまう。$s_2 \geq s_1$ から $M_1 \geq 1$、すなわち
-          <strong>衝撃波を横切る変化は超音速 → 亜音速のみ</strong>と確定する。同時に全圧 $p_0$ は必ず減少する。
+          <strong>衝撃波を横切る変化は超音速 → 亜音速のみ</strong>と確定する。同時に全圧 $p_0$ は必ず減少する。全温は不変 ($T_{0,1} = T_{0,2}$, エネルギー保存) なので、エントロピーと全圧の関係 (1.1c) から
         </p>
+        <div class="eq">
+          $$\frac{p_{0,2}}{p_{0,1}} = \!\left[\frac{(\gamma+1)M_1^2}{(\gamma-1)M_1^2 + 2}\right]^{\!\gamma/(\gamma-1)}\!\!\!\left[\frac{\gamma+1}{2\gamma M_1^2 - (\gamma-1)}\right]^{\!1/(\gamma-1)}\!\!\! = \exp\!\left(-\frac{s_2 - s_1}{R}\right)$$
+          <span class="eqlabel">(1.10b)</span>
+        </div>
+        <p>
+          $M_1 = 2$ で $p_{0,2}/p_{0,1} = 0.721$, $M_1 = 3$ で 0.328 ── 強い垂直衝撃波は半分以上の全圧を奪う。風洞・ジェットエンジンの吸気で「いかに垂直 SW を回避するか」がエネルギー効率を直接左右する。
+        </p>
+
+        <div class="callout example">
+          <div class="callout-label">例題 1.2 · M₁ = 2 の垂直衝撃波後の状態</div>
+          <p class="ex-q">
+            $M_1 = 2.0$ の超音速空気流 ($p_1 = 50$ kPa, $T_1 = 220$ K) が垂直衝撃波を横切る。$\gamma = 1.4$ として下流の $M_2, p_2, T_2, \rho_2/\rho_1, p_{0,2}/p_{0,1}$ を求めよ。
+          </p>
+          <div class="ex-a">
+            <p>$M_1^2 = 4$ を (1.8) に代入：</p>
+            <div class="eq">
+              $$\frac{p_2}{p_1} = \frac{2(1.4)(4) - 0.4}{2.4} = \frac{10.8}{2.4} = 4.50,\quad
+                \frac{\rho_2}{\rho_1} = \frac{2.4 \cdot 4}{0.4 \cdot 4 + 2} = \frac{9.6}{3.6} = 2.667$$
+            </div>
+            <p>状態方程式 $T_2/T_1 = (p_2/p_1)/(\rho_2/\rho_1) = 4.50/2.667 = 1.687$。$M_2^2 = (0.4\cdot 4 + 2)/(2.8\cdot 4 - 0.4) = 3.6/10.8 = 0.333$, $M_2 = 0.577$。よって</p>
+            <div class="eq">
+              $$p_2 = 4.50\times 50 = 225\;\text{kPa},\quad T_2 = 1.687\times 220 = 371\;\text{K},\quad M_2 = 0.577$$
+            </div>
+            <p>全圧損失：(1.10b) より $p_{0,2}/p_{0,1} = 0.7209$ で約 $28$ % が失われる。エントロピー上昇 $s_2 - s_1 = -R \ln 0.7209 = 0.327\,R = 93.9$ J/(kg·K)。</p>
+          </div>
+        </div>
 
         <div class="diagram">
           <svg viewBox="0 0 720 240" xmlns="http://www.w3.org/2000/svg">
@@ -1053,6 +1167,29 @@ MathJax = {
           <p>
             垂直衝撃波・Fanno 線・Rayleigh 線は同じ初期点 $(h_1, s_1)$ から出発する。垂直衝撃波は <em>連続・運動量・エネルギー</em> の 3 条件を満たすので両線の<strong>交点</strong>に対応 ── つまり Fanno 線と Rayleigh 線の交点を探せば衝撃波後の状態がそのまま得られる、というのが圧縮性流体の美しい統一性。
           </p>
+        </div>
+
+        <div class="callout warn">
+          <div class="callout-label">Rayleigh 流れの直感に反する事実</div>
+          <p>
+            $T/T^*$ を $M$ で書くと $T/T^* = M^2[(1+\gamma)/(1+\gamma M^2)]^2$。これを $M$ で微分すると、$T$ の極大は $M = 1/\sqrt{\gamma} \approx 0.845$ ($\gamma = 1.4$) で起きる。すなわち <strong>$1/\sqrt{\gamma} &lt; M &lt; 1$ の範囲で加熱すると温度が下がる</strong>。
+            理由：流体は加熱により音速に向かって加速 ($M$ ↑) するが、加速のための運動エネルギー増加が熱入力を上回り、結果として静温が低下する。全温 $T_0$ は加熱で常に増えているのだが、運動エネルギーがそれを上回る速度で増える。
+          </p>
+        </div>
+
+        <div class="callout example">
+          <div class="callout-label">例題 1.3 · Fanno 流れのチョーク長</div>
+          <p class="ex-q">
+            内径 $D = 50$ mm, 摩擦係数 $f = 0.005$ のまっすぐな円管に $M_1 = 0.3$ で空気が流入する。この流れがチョーク (出口で $M = 1$) するまでに必要な管長 $L_\text{max}$ を求めよ。$\gamma = 1.4$。
+          </p>
+          <div class="ex-a">
+            <p>(1.11) に $M = 0.3$ を代入：</p>
+            <div class="eq" style="font-size:13.5px;">
+              $$\frac{4f L_\text{max}}{D} = \frac{1 - 0.09}{1.4 \cdot 0.09} + \frac{2.4}{2.8}\ln\frac{2.4 \cdot 0.09}{0.4 \cdot 0.09 + 2}
+                = 7.222 + 0.857\ln(0.1064) = 7.222 - 1.918 = 5.30$$
+            </div>
+            <p>よって $L_\text{max} = 5.30 \cdot D/(4f) = 5.30 \cdot 0.050/(4 \cdot 0.005) = 13.3$ m。 $M_1 = 0.5$ では $4fL_\text{max}/D = 1.069$ で $L_\text{max} = 2.67$ m ── 入口マッハ数が少し増えるだけでチョーク長は急速に縮む。配管設計で「圧損がチョークを起こさないか」のチェックに直結する。</p>
+          </div>
         </div>
 
       </div>
@@ -1182,6 +1319,38 @@ MathJax = {
           押す問題と引く問題の非対称性は、衝撃波の「集中」と膨張波の「拡散」という波動の本質に直結する。
         </p>
 
+        <div class="callout note">
+          <div class="callout-label">エスケープ速度 $u_{2,\max}$ の物理</div>
+          <p>
+            ピストンを「引く」とき、生成される膨張波内では Riemann 不変量 $u + 2c/(\gamma-1) = 2c_1/(\gamma-1)$ が静止領域から保たれる。
+            真空 ($\rho \to 0, c \to 0$) に達した瞬間の流速は $u_{2,\max} = 2c_1/(\gamma-1)$ ── 空気 ($c_1 = 340$ m/s, $\gamma=1.4$) なら $u_{2,\max} = 1700$ m/s。
+            ピストンをこれより速く引いても流体は追いつけず、ピストン背後に真空が残る。
+            これは<strong>非定常流れに固有の現象</strong>で、定常流では類似物がない。
+          </p>
+        </div>
+
+        <div class="callout example">
+          <div class="callout-label">例題 2.1 · ピストン押し問題と引き問題</div>
+          <p class="ex-q">
+            $p_1 = 101$ kPa, $T_1 = 288$ K の静止空気が満たされた管の中をピストンが速度 $|u_p| = 102$ m/s で動く。
+            (a) 押す場合 ($u_p &gt; 0$) と (b) 引く場合 ($u_p &lt; 0$) の、ピストン直後の圧力 $p_2$ をそれぞれ求めよ。$\gamma = 1.4, R = 287$ J/(kg·K)。
+          </p>
+          <div class="ex-a">
+            <p>$c_1 = \sqrt{\gamma R T_1} = \sqrt{1.4 \cdot 287 \cdot 288} = 340.3$ m/s。よって $u_p/c_1 = 0.300$。</p>
+            <p><strong>(a) 押す場合 (衝撃波):</strong> 衝撃波速度 $u_s$ は (2.7) より $u_s/c_1 = 0.6\cdot 0.3 + \sqrt{1 + 0.36\cdot 0.09} = 0.180 + 1.016 = 1.196$。
+            衝撃波の上流側 Mach 数 $M_s = u_s/c_1 = 1.196$ なので、(1.8) を $M_1 = 1.196$ で評価して</p>
+            <div class="eq">
+              $$\frac{p_2}{p_1} = \frac{2\gamma M_s^2 - (\gamma-1)}{\gamma+1} = \frac{2.8\cdot 1.430 - 0.4}{2.4} = \frac{3.604 - 0.4}{2.4} = 1.502$$
+            </div>
+            <p>よって $p_2 = 1.502\times 101 = 152$ kPa。</p>
+            <p><strong>(b) 引く場合 (膨張波):</strong> Riemann 不変量から $u_p + 2c_2/(\gamma-1) = 2c_1/(\gamma-1)$、すなわち $c_2/c_1 = 1 - (\gamma-1)/2\cdot|u_p|/c_1 = 1 - 0.2\cdot 0.300 = 0.940$。等エントロピーなので $T_2/T_1 = (c_2/c_1)^2 = 0.884$、$p_2/p_1 = (T_2/T_1)^{\gamma/(\gamma-1)} = 0.884^{3.5} = 0.649$。</p>
+            <div class="eq">
+              $$p_2 = 0.649\times 101 = 65.5\;\text{kPa}$$
+            </div>
+            <p>同じ $|u_p|$ でも押す方は <strong>+ 50 % 加圧</strong>、引く方は <strong>− 35 % 減圧</strong>と非対称（衝撃波の集中 vs 膨張波の拡散）。</p>
+          </div>
+        </div>
+
         <h4>2.5　衝撃波管：高圧室と低圧室の薄膜 <span class="en">Shock Tube</span></h4>
         <p>
           中央の薄膜で仕切られた管の左に高圧 (4)・右に低圧 (1) を満たし、薄膜を破る。瞬時に右側へは衝撃波（領域 2 を作る）、左側へは膨張波（領域 3 を作る）が伝播し、両者の間には<strong>接触面</strong>が残る。$p_2 = p_3, u_2 = u_3$ の連立方程式から、膜の圧力比 $p_4/p_1$ と衝撃波の強さ $p_2/p_1$ の関係：
@@ -1191,8 +1360,29 @@ MathJax = {
           <span class="eqlabel">(2.9)</span>
         </div>
         <p>
-          $\gamma_4$ が大きく $M_4$ が小さい気体（$c_4$ が大きい）ほど、同じ膜圧比でも強い衝撃波を作れる ── 駆動気体に He を使うのはそのため。
-          反射衝撃波（領域 5）まで考えれば $p_5 / p_1 \approx h(p_2/p_1)$ で初期圧力の数十倍に達し、<em>非定常だからこそ作れる高圧</em>が短時間だけ実現する。
+          <strong>$c_4$ (駆動側音速) が大きいほど</strong>、同じ膜圧比 $p_4/p_1$ でも強い衝撃波 $p_2/p_1$ を作れる。$c = \sqrt{\gamma R T} = \sqrt{\gamma R_u T/\mathcal{M}}$ で、軽い気体ほど分子量 $\mathcal{M}$ が小さく音速が速い：He ($\mathcal{M} = 4$, $c \sim 1010$ m/s) は空気 ($\mathcal{M} = 28.8$, $c \sim 340$ m/s) の約 3 倍。
+          $p_4/p_1 \to \infty$ の極限で得られる最大衝撃波マッハ数は
+        </p>
+        <div class="eq">
+          $$M_{s,\max} = \frac{c_4}{c_1}\sqrt{\frac{\gamma_4 + 1}{2\gamma_1}} + \sqrt{\!\left(\frac{c_4}{c_1}\right)^{\!2}\!\frac{\gamma_4 + 1}{2\gamma_1} + \frac{\gamma_1 - 1}{\gamma_1 + 1}}$$
+          <span class="eqlabel">(2.9b)</span>
+        </div>
+        <p>
+          He 駆動 ($c_4/c_1 = 3.0$) で $M_{s,\max} = 10.6$、空気駆動 ($c_4/c_1 = 1$) で $M_{s,\max} = 6.16$。航空宇宙の地上試験では、He（さらには H$_2$）を駆動気体として使うことで $M_s &gt; 10$ の極超音速試験条件が短時間 (数 ms) だけ得られる。
+        </p>
+
+        <h4>2.6　反射衝撃波と高エンタルピー領域 <span class="en">Reflected Shock</span></h4>
+        <p>
+          一次衝撃波が低圧室の閉端壁に到達すると、流体は瞬時に静止する条件 $u_5 = 0$ を満たす<strong>反射衝撃波</strong>が左方へ立ち上がる。反射衝撃波の壁基準速度を $u_r$ とすれば、衝撃波座標系で見た上流速度は $u_2 + u_r$, 下流速度は $u_r$ で、垂直衝撃波関係式から
+        </p>
+        <div class="eq">
+          $$\frac{p_5}{p_2} = \frac{(3\gamma - 1)\,(p_2/p_1) - (\gamma - 1)}{(\gamma - 1)\,(p_2/p_1) + (\gamma + 1)},\qquad
+            \frac{p_5}{p_1} = \frac{p_5}{p_2}\cdot\frac{p_2}{p_1}$$
+          <span class="eqlabel">(2.10)</span>
+        </div>
+        <p>
+          $p_2/p_1 = 5$ で $p_5/p_1 \approx 14$, $p_2/p_1 = 10$ で $p_5/p_1 \approx 36$ ── 一次衝撃波の<em>2 倍以上</em>の圧縮が得られる。
+          領域 5 は数 ms の間、$T_5 \sim$ 数千 K, $p_5 \sim$ 数 MPa の<strong>高エンタルピー停滞流</strong>を作り、極超音速風洞や化学反応ダイナミクスの実験場として利用される。
         </p>
 
         <div class="diagram">
@@ -1351,6 +1541,23 @@ MathJax = {
           真空への噴出では $\theta_2 = -130.5^\circ$ が回り込みの限界角で、それ以上は真空が残る。
         </p>
 
+        <div class="callout example">
+          <div class="callout-label">例題 3.1 · Prandtl–Meyer 膨張</div>
+          <p class="ex-q">
+            $M_1 = 2.0, p_1 = 100$ kPa の超音速流が壁の凸角 $\theta = 20^\circ$ を曲がる。下流のマッハ数 $M_2$ と圧力 $p_2$ を求めよ。$\gamma = 1.4$。
+          </p>
+          <div class="ex-a">
+            <p>(3.5) より $\nu(M_1 = 2.0) = \sqrt{6}\tan^{-1}\!\sqrt{0.5} - \tan^{-1}\!\sqrt{3} = 2.449\cdot 35.26^\circ - 60.00^\circ = 86.36^\circ - 60.00^\circ = 26.38^\circ$。
+            (3.6) から $\nu(M_2) = 26.38 + 20.00 = 46.38^\circ$。これを $M_2$ について逆算すると $M_2 = 2.83$ ($\nu(2.83) \approx 46.4^\circ$)。
+            等エントロピーなので (1.3) を比で取って</p>
+            <div class="eq">
+              $$\frac{p_2}{p_1} = \frac{p_2/p_0}{p_1/p_0} = \!\left[\frac{1 + (\gamma-1)/2 \cdot M_1^2}{1 + (\gamma-1)/2 \cdot M_2^2}\right]^{\!\gamma/(\gamma-1)}
+                = \!\left[\frac{1.80}{2.602}\right]^{3.5} = 0.281$$
+            </div>
+            <p>$p_2 = 0.281\times 100 = 28.1$ kPa。膨張で圧力は約 1/4 に下落、マッハ数は 41 % 増加 ── すべて等エントロピー。垂直衝撃波と違い<em>全圧 $p_0$ は不変</em>。</p>
+          </div>
+        </div>
+
         <div class="diagram">
           <svg viewBox="0 0 720 240" xmlns="http://www.w3.org/2000/svg">
             <g font-family="Cormorant Garamond" font-style="italic" font-size="13" fill="#14243d">
@@ -1415,7 +1622,37 @@ MathJax = {
         </ul>
         <p>
           $\theta$ には最大値 $\theta_\text{max}(M_1)$ があり、$\theta &gt; \theta_\text{max}$ では解がなくなる ── 衝撃波は物体から<strong>離脱 (detachment)</strong> し、湾曲した「離脱衝撃波 (bow shock)」になって部分的に強い SW・部分的に弱い SW・部分的に垂直 SW を組み合わせた構造を作る。
+          代表的な値 ($\gamma = 1.4$):
         </p>
+        <table>
+          <thead><tr><th class="num">$M_1$</th><th class="num">$\theta_\text{max}$</th><th class="num">$\beta$ at $\theta_\text{max}$</th><th>備考</th></tr></thead>
+          <tbody>
+            <tr><td class="num">1.5</td><td class="num">$12.1^\circ$</td><td class="num">$66.6^\circ$</td><td>遷音速領域、薄い楔のみ取付き</td></tr>
+            <tr><td class="num">2.0</td><td class="num">$23.0^\circ$</td><td class="num">$64.7^\circ$</td><td>標準的な超音速</td></tr>
+            <tr><td class="num">3.0</td><td class="num">$34.1^\circ$</td><td class="num">$65.2^\circ$</td><td>多くの楔・コーンが取付き</td></tr>
+            <tr><td class="num">$\infty$</td><td class="num">$45.6^\circ$</td><td class="num">$67.8^\circ$</td><td>極超音速極限</td></tr>
+          </tbody>
+        </table>
+        <p>
+          鈍頭物体 (球・弾頭・スペースシャトル先端) は常に $\theta_\text{max}$ を超える「壁角」を持つので、$M_\infty$ にかかわらず必ず<em>離脱衝撃波</em>になる ── これが極超音速空力加熱の主因。
+        </p>
+
+        <div class="callout example">
+          <div class="callout-label">例題 3.2 · 楔まわりの斜め衝撃波</div>
+          <p class="ex-q">
+            $M_1 = 2.0$ の超音速空気流 ($p_1 = 50$ kPa) が頂角 $2\theta = 20^\circ$ の対称楔の上面に当たる。弱い斜め衝撃波の角 $\beta$, 下流マッハ数 $M_2$, 圧力 $p_2$ を求めよ。$\gamma = 1.4$。
+          </p>
+          <div class="ex-a">
+            <p>(3.8) を $M_1 = 2, \theta = 10^\circ$ で数値的に解く。$\theta_\text{max}(M_1=2) = 23^\circ$ より小さいので取付き解が存在。弱い解は $\beta = 39.3^\circ$（強い解は $\beta = 83.7^\circ$ だが境界条件が許さない）。
+            $M_1 \sin\beta = 2.0 \times 0.633 = 1.266$ を (3.7) に代入：</p>
+            <div class="eq">
+              $$\frac{p_2}{p_1} = \frac{2.8\cdot 1.602 - 0.4}{2.4} = \frac{4.087}{2.4} = 1.703,\quad
+                M_2^2 \sin^2(\beta - \theta) = \frac{0.4\cdot 1.602 + 2}{2.8\cdot 1.602 - 0.4} = 0.647$$
+            </div>
+            <p>$\beta - \theta = 29.3^\circ$ より $\sin(\beta-\theta) = 0.490$、$M_2 = \sqrt{0.647}/0.490 = 1.641$。$p_2 = 1.703 \times 50 = 85.2$ kPa。
+            垂直 SW なら $M_1 = 2$ で $p_2/p_1 = 4.50$ だったので、楔は<em>同じ上流マッハ数でも圧力上昇を約 4 割に抑え、超音速を維持する</em>ことができる ── 超音速インテークが斜め衝撃波を多段に使う理由。</p>
+          </div>
+        </div>
 
         <div class="callout note">
           <div class="callout-label">Mach Wave ⊂ Oblique Shock</div>
@@ -1427,15 +1664,21 @@ MathJax = {
 
         <h4>3.6　衝撃波の反射・相殺・交差 <span class="en">Reflection, Cancellation, Intersection</span></h4>
         <p>
-          壁面に当たった斜め衝撃波は、流れを壁条件に適合させるため<strong>反射</strong>する。一般に入射角 $\beta_i$ と反射角 $\beta_r$ は等しくならない（$\beta_i \neq \beta_r$）。
-          $\theta$ が大きくなると反射 SW 下流の流れが壁に平行という条件を満たせなくなり、<strong>マッハ反射</strong>（亜音速のマッハステムが現れる）に切り替わる。
+          壁面に当たった斜め衝撃波は、流れを壁条件に適合させるため<strong>反射</strong>する。光学のスネルの法則のように「入射角 = 反射角」とはならない：入射 SW で流れは壁から離れる方向に $\theta$ だけ偏向するので、反射 SW は壁条件 (流れに平行) を満たすために<em>逆方向</em>に $\theta$ 偏向させる必要がある。
+          反射前のマッハ数 $M_2$ は入射前 $M_1$ より小さいから、同じ偏向角 $\theta$ に対してより大きな衝撃波角が必要 ── したがって <strong>$\beta_r &gt; \beta_i$</strong> となる（光学反射との決定的な違い）。
         </p>
         <p>
-          自由境界面（圧力一定）からの反射では、入射が圧縮なら反射は<strong>膨張</strong>、入射が膨張なら反射は<strong>圧縮</strong>に化ける。
-          A 点から出た膨張波の延長線上の B 点で同じ角だけ壁が曲がっていれば、反射波と新しい波が打ち消し合って下流を一様流に戻せる ── これがノズルの設計手法に直結する<strong>波の相殺</strong>である。
+          $M_2$ における $\theta_\text{max}(M_2) &lt; \theta$ となれば反射 SW がもはや存在できず、<strong>マッハ反射 (Mach reflection)</strong> に切り替わる。壁付近に亜音速のマッハステム (mach stem, ほぼ垂直 SW) と滑り面 (slip line) が現れる三衝撃波構造になる。$M_1 = 2$ で $\theta &gt; 11^\circ$ あたりがマッハ反射への閾値。
         </p>
         <p>
-          異なる強さの 2 つの衝撃波が交差すると、下流に<strong>滑り面 (slip stream)</strong> が生まれ、両側で速度・圧力は一致するが密度・温度は不連続になる。三衝撃波理論・マッハ反射の解析もこの枠組みで行う。
+          <strong>自由境界面 (free boundary, 圧力一定)</strong> では、面の両側で圧力 $p$ が等しくなければならない。入射 SW で $p$ が上がるなら反射波は <em>膨張波</em> として圧力を戻す ── これが「圧縮波の自由境界反射は膨張波」。逆に入射が膨張なら反射は圧縮。これは固定端 (壁、$u_n = 0$) で同符号反射する音波と、自由端 (圧力一定) で逆符号反射する音波の対応関係そのもの。
+        </p>
+        <p>
+          <strong>波の相殺 (cancellation):</strong> A 点から出た膨張マッハ線が壁に当たるとき、もし壁の反射点 B が同じ偏向角 $\Delta\theta$ だけ折れていれば、反射波が新しい壁面によって生成される波と打ち消しあい、下流で一様流に戻せる。
+          これが<strong>特性曲線法によるノズル輪郭設計</strong>の基本：与えられた出口マッハ数を生むために、Prandtl–Meyer の式から必要な壁形状を波の相殺条件と合わせて積み上げる。
+        </p>
+        <p>
+          <strong>衝撃波の交差 (intersection):</strong> 異なる強さの 2 つの斜め衝撃波 ($\theta_a \neq \theta_b$) が交差した点では、下流の各領域 (a′, b′) は同じ圧力 $p_{a'} = p_{b'}$ を持たねばならないが、エントロピー上昇量は SW 強度に依存するので $s_{a'} \neq s_{b'}$。結果として両者を仕切る<strong>滑り面 (slip line, contact discontinuity)</strong> が下流に伸び、両側で $u, p$ は一致するが $\rho, T, s$ は不連続になる。三衝撃波構造の解析、マッハ反射の前後関係、ノズル外ジェットのダイヤモンド構造はすべてこの枠組みで処理される。
         </p>
 
       </div>
@@ -1515,6 +1758,22 @@ MathJax = {
           が亜音速解 ($M&lt;1$, 大きい $p_b/p_0$) と超音速解 ($M&gt;1$, 小さい $p_b/p_0$) の 2 つを与える。$A_\text{exit}/A^* = 2.4$ なら、亜音速側 $p_b/p_0 = 0.958$、超音速側 $0.068$。
         </p>
 
+        <div class="callout example">
+          <div class="callout-label">例題 4.1 · 等エントロピー作動の 2 解</div>
+          <p class="ex-q">
+            出口断面積比 $A_e/A^* = 2.4$, よどみ点圧力 $p_0 = 1.0$ MPa のラバルノズルがある。
+            (a) 全域亜音速で出口に達する作動状態 (b) で背圧 $p_b$ はいくらか。
+            (b) 全域等エントロピーで出口に超音速到達する作動状態 (j) で背圧 $p_b$ はいくらか。
+          </p>
+          <div class="ex-a">
+            <p>(4.2) を $A/A^* = 2.4$ について解くと、亜音速根 $M_e = 0.250$, 超音速根 $M_e = 2.403$ の 2 つが得られる。それぞれを (1.3) に代入：</p>
+            <p><strong>(a) 亜音速作動:</strong> $p_e/p_0 = (1 + 0.2\cdot 0.0625)^{-3.5} = (1.0125)^{-3.5} = 0.9575$。よって $p_b = p_e = 0.958$ MPa。背圧をこれより少しでも下げるとノズル内部の流れが再構成され、(d) チョークまたは SW を含む状態に移行する。</p>
+            <p><strong>(b) 超音速適正膨張:</strong> $p_e/p_0 = (1 + 0.2\cdot 5.774)^{-3.5} = (2.155)^{-3.5} = 0.0684$。よって $p_b = p_e = 0.0684$ MPa $\approx 68$ kPa。
+            $p_b$ がこれと完全に一致して初めて<em>外部にも衝撃波・膨張波が現れない</em>「適正膨張」になる。実際の航空機・ロケットでは飛行高度に応じて $p_b$ (大気圧) が変化するので、適正膨張は飛行包絡線の 1 点でしか達成できない。</p>
+            <p>2 解の比 $0.9575/0.0684 = 14.0$ ── 同じ断面積比でも背圧次第で 14 倍違う作動が可能なところが、ラバルノズルの双性的 (亜音速 ⇔ 超音速) な性格を象徴している。</p>
+          </div>
+        </div>
+
         <div class="diagram">
           <svg viewBox="0 0 720 280" xmlns="http://www.w3.org/2000/svg">
             <g font-family="Cormorant Garamond" font-style="italic" font-size="13" fill="#14243d">
@@ -1561,12 +1820,48 @@ MathJax = {
           として組み立てる。SW の位置（断面積）は、出口圧力 $p_h$ を一致させる条件から逆算できる ── 例題で扱う典型的な圧縮性流体の数値計算だが、各構成要素はすべて第 1〜3 章の道具で求まる。
         </p>
 
+        <div class="callout example">
+          <div class="callout-label">例題 4.2 · 末広部内 SW の位置</div>
+          <p class="ex-q">
+            $A^* = 100$ cm², $A_e = 240.3$ cm² のラバルノズルを $p_0 = 202$ kPa, $T_0 = $ 任意 で運転している。背圧 $p_b = 117.8$ kPa を与えたとき、末広部内のどの断面位置 $A_s$ で垂直衝撃波が立つか。
+          </p>
+          <div class="ex-a">
+            <p>$A_e/A^* = 2.403$。等エントロピー超音速解は $M_e^\text{iso} = 2.403$, $p_e^\text{iso}/p_0 = 0.0684$ → $p_e^\text{iso} = 13.8$ kPa。一方 $p_b/p_0 = 117.8/202 = 0.583$ なのでこれは (g) 末広部 SW 範囲内に入っている。</p>
+            <p><strong>手順:</strong> SW 後は亜音速等エントロピー流が出口まで続く。出口で $p_e = p_b$ となる必要があり、SW 後の全圧 $p_{0,2}$ と出口マッハ数 $M_e^\text{sub}$ から逆算する。</p>
+            <p>SW 後の $A_e/A^*_2 = $ 出口断面積/SW後仮想スロート、つまり $p_b/p_{0,2} = (1 + 0.2 M_e^2)^{-3.5}$ かつ $A_e/A^*_2$ も $M_e$ で与えられる。連立を解くと出口 $M_e^\text{sub} = 0.45$ 付近、$p_{0,2}/p_{0,1} = p_{0,2}/p_0 \approx 0.69$ となる。</p>
+            <p>SW 上流の $M_1$ は $p_{0,2}/p_{0,1} = 0.69$ を (1.10b) で逆解：$M_1 \approx 2.30$。これに対する断面積は $A_s/A^* = 2.193$ より</p>
+            <div class="eq">
+              $$A_s = 2.193\times 100 = 219.3\;\text{cm}^2$$
+            </div>
+            <p>つまりスロートから末広へ広がっていって出口 240.3 cm² の少し手前 (約 91 % 位置) で SW が立つ。背圧を下げていくと SW は出口側へ移動し、$p_b = p_e$ で出口端に到達 → さらに下げると外部斜め SW (i) に移行する。</p>
+          </div>
+        </div>
+
         <h4>4.4　過膨張・不足膨張ジェット <span class="en">Over-/Under-Expanded Jets</span></h4>
         <p>
-          (i) 過膨張ジェットでは出口端から斜め衝撃波が伸び、ノズル外で正常交差・マッハ交差を起こし、特徴的な「ダイヤモンド模様」を作る。
-          (k) 不足膨張ジェットでは膨張波が壁に当たって反射し、圧縮波になって戻ってくる ── これが繰り返されて<strong>バレル衝撃波</strong>と<strong>マッハディスク</strong>（強いほぼ垂直な SW）の周期構造に発展する。
-          ロケットノズルや超音速戦闘機エンジンの排気ジェット可視化でおなじみの絵柄だが、その物理は本章 1.3〜3.6 の道具がそのまま使えている。
+          (i) <strong>過膨張ジェット ($p_e &lt; p_b$)</strong>：ノズル出口で「外気のほうが高圧」なので、流れを減圧 (= 圧縮) する必要がある。出口端の鋭いコーナーから<em>2 本の斜め衝撃波</em>がジェット内に向かって伸び、軸上で交差する。交差点の下流は膨張波の集まり (ダイヤモンドの後半部) になり、これが対称的に繰り返されて「ジェットダイヤモンド」を作る。$p_e/p_b$ がもっと小さいと、軸上に<strong>マッハディスク (Mach disc)</strong>──ほぼ垂直な強い SW──が現れ、その周りを<strong>バレル衝撃波 (barrel shock)</strong> が囲み、滑り面が下流に伸びる三衝撃波構造になる。マッハディスク後は亜音速、滑り面の外側は超音速のまま。
         </p>
+        <p>
+          (k) <strong>不足膨張ジェット ($p_e &gt; p_b$)</strong>：今度は出口で「内気のほうが高圧」なので追加の<em>膨張</em>が必要。出口端から Prandtl–Meyer 膨張扇が外向きに広がる。膨張線が自由境界面 (ジェット外縁) で<em>圧縮波</em>として反射し、軸を越えて反対側の境界に達してまた反射 ── これが交互に圧縮↔膨張を繰り返して特徴的な周期構造 (アステリスク文様) を作る。十分強い不足膨張ではここでもマッハディスクが立つ：「振幅」が大きすぎて等エントロピー的に処理できなくなった結果。
+        </p>
+        <p>
+          ロケット打ち上げ動画で、地上ではノズル出口にいくつもの白い菱形が見え (高度上昇とともに $p_b$ が下がるので過膨張 → 適正 → 不足膨張に推移)、宇宙ではぼんやりとした光輝に変わる ── これらすべての物理は本章 1.3〜3.6 の道具がそのまま使えている。
+        </p>
+
+        <div class="callout note">
+          <div class="callout-label">作動状態と外部ジェット形状の対応</div>
+          <table>
+            <thead><tr><th>背圧</th><th>ノズル内</th><th>出口圧 vs 背圧</th><th>外部ジェット</th></tr></thead>
+            <tbody>
+              <tr><td>$p_b \approx p_0$ (b)</td><td>全域亜音速</td><td>$p_e = p_b$</td><td>滑らかな噴流</td></tr>
+              <tr><td>(d)</td><td>スロートで $M=1$</td><td>$p_e = p_b$</td><td>滑らかな噴流</td></tr>
+              <tr><td>(g, h)</td><td>末広部 / 出口に垂直 SW</td><td>$p_e = p_b$</td><td>滑らかな噴流</td></tr>
+              <tr><td>(i) 過膨張</td><td>等エントロピー超音速</td><td>$p_e &lt; p_b$</td><td>斜め SW → ダイヤモンド / マッハディスク</td></tr>
+              <tr><td>(j) 適正膨張</td><td>等エントロピー超音速</td><td>$p_e = p_b$</td><td>ジェット境界が直線 (ベスト効率)</td></tr>
+              <tr><td>(k) 不足膨張</td><td>等エントロピー超音速</td><td>$p_e &gt; p_b$</td><td>膨張扇 → バレル / アステリスク</td></tr>
+            </tbody>
+          </table>
+        </div>
 
         <h4>4.5　局所平衡仮定 <span class="en">Local Equilibrium</span></h4>
         <p>
