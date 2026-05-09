@@ -550,7 +550,7 @@ MathJax = {
   </div>
 
   <div class="anim-figure">
-    <canvas id="cart-canvas" width="760" height="480"></canvas>
+    <canvas id="cart-canvas" width="760" height="500"></canvas>
     <div class="anim-controls">
       <button id="cart-replay" type="button">▶ 再生 / Replay</button>
       <span id="cart-tlabel" class="anim-tlabel">step = 0</span>
@@ -1086,10 +1086,11 @@ MathJax = {
   if (!canvas) return;
   const ctx = canvas.getContext('2d');
 
-  const W = 760, H = 480;
+  const W = 760, H = 500;
   const dpr = window.devicePixelRatio || 1;
   canvas.width = W * dpr; canvas.height = H * dpr;
   canvas.style.width = W + 'px';
+  canvas.style.height = H + 'px';
   ctx.scale(dpr, dpr);
 
   const N_STEPS = 10;
@@ -1190,13 +1191,13 @@ MathJax = {
     ctx.beginPath(); ctx.arc(cx - 9, yc + 11, 3.5, 0, Math.PI * 2); ctx.fillStyle = '#fdf6e3'; ctx.fill(); ctx.stroke();
     ctx.beginPath(); ctx.arc(cx + 9, yc + 11, 3.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
 
-    /* off-screen indicator */
+    /* off-screen indicator (placed BELOW the track to avoid the cart body) */
     if (Math.abs(x) > POS_RANGE) {
       ctx.fillStyle = color;
       ctx.font = 'bold 11px "JetBrains Mono", monospace';
       ctx.textAlign = x > 0 ? 'right' : 'left';
       ctx.fillText(x > 0 ? '→ ' + x.toFixed(1) + ' m' : x.toFixed(1) + ' m ←',
-        x > 0 ? TRACK_X1 - 4 : TRACK_X0 + 4, yc - 4);
+        x > 0 ? TRACK_X1 - 4 : TRACK_X0 + 4, yc + 32);
     }
   }
 
@@ -1261,17 +1262,17 @@ MathJax = {
     drawTraj(xs_p, '#c1462b', progress);
     drawTraj(xs_s, '#1f3a5f', progress);
 
-    /* legend */
+    /* legend (placed ABOVE the plot to keep it clear of trajectories) */
     ctx.font = '600 12px "Cormorant Garamond", serif';
     ctx.textAlign = 'left';
     ctx.fillStyle = '#c1462b';
-    ctx.fillRect(PLOT_X1 - 200, PLOT_TOP + 6, 16, 3);
+    ctx.fillRect(PLOT_X0 + 10, PLOT_TOP - 22, 16, 3);
     ctx.fillStyle = '#14243d';
-    ctx.fillText('output FB (unstable)', PLOT_X1 - 178, PLOT_TOP + 11);
+    ctx.fillText('output FB (unstable)', PLOT_X0 + 32, PLOT_TOP - 18);
     ctx.fillStyle = '#1f3a5f';
-    ctx.fillRect(PLOT_X1 - 200, PLOT_TOP + 22, 16, 3);
+    ctx.fillRect(PLOT_X0 + 200, PLOT_TOP - 22, 16, 3);
     ctx.fillStyle = '#14243d';
-    ctx.fillText('state FB (stable)', PLOT_X1 - 178, PLOT_TOP + 27);
+    ctx.fillText('state FB (stable)', PLOT_X0 + 222, PLOT_TOP - 18);
   }
 
   function drawTraj(traj, color, progress) {
