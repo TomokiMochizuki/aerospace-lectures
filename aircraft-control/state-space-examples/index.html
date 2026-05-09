@@ -693,10 +693,21 @@ MathJax = {
   </p>
 
   <div class="diagram">
-    <svg viewBox="0 0 520 300" xmlns="http://www.w3.org/2000/svg">
+    <svg viewBox="0 0 520 310" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="arr-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#14243d"/>
+        </marker>
+        <marker id="arr-r-grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#666"/>
+        </marker>
+        <marker id="arr-r-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#1f3a5f"/>
+        </marker>
+      </defs>
+
       <!-- ground / track -->
       <line x1="40" y1="240" x2="480" y2="240" stroke="#14243d" stroke-width="2"/>
-      <!-- ticks on ground -->
       <g stroke="#b8a988" stroke-width="1">
         <line x1="80"  y1="240" x2="80"  y2="248"/>
         <line x1="160" y1="240" x2="160" y2="248"/>
@@ -707,11 +718,13 @@ MathJax = {
 
       <!-- cart -->
       <rect x="220" y="200" width="80" height="40" fill="#fdf6e3" stroke="#1f3a5f" stroke-width="2"/>
-      <!-- wheels -->
       <circle cx="240" cy="248" r="8" fill="#fdf6e3" stroke="#1f3a5f" stroke-width="2"/>
       <circle cx="280" cy="248" r="8" fill="#fdf6e3" stroke="#1f3a5f" stroke-width="2"/>
 
-      <!-- pole (tilted slightly) -->
+      <!-- vertical reference (dashed) -->
+      <line x1="260" y1="200" x2="260" y2="40" stroke="#b8a988" stroke-width="1" stroke-dasharray="4,4"/>
+
+      <!-- pole (tilted to upper-left) -->
       <g transform="translate(260,200) rotate(-12)">
         <line x1="0" y1="0" x2="0" y2="-150" stroke="#c1462b" stroke-width="4"/>
         <circle cx="0" cy="-150" r="10" fill="#c1462b"/>
@@ -720,34 +733,28 @@ MathJax = {
       <!-- pivot -->
       <circle cx="260" cy="200" r="4" fill="#14243d"/>
 
-      <!-- vertical reference -->
-      <line x1="260" y1="200" x2="260" y2="50" stroke="#b8a988" stroke-width="1" stroke-dasharray="4,4"/>
+      <!-- angle arc between vertical and pole -->
+      <path d="M 260,140 A 60,60 0 0,0 247.5,141.3" fill="none" stroke="#c1462b" stroke-width="1.3"/>
+      <!-- θ label inside the wedge (upper-left side) -->
+      <text x="252" y="128" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="20" fill="#c1462b">θ</text>
 
-      <!-- labels -->
-      <text x="290" y="60" font-family="Cormorant Garamond" font-style="italic" font-size="18" fill="#c1462b">θ</text>
-      <text x="280" y="120" font-family="Cormorant Garamond" font-style="italic" font-size="14" fill="#14243d">ℓ</text>
-      <text x="260" y="285" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="14" fill="#14243d">p</text>
-      <line x1="260" y1="265" x2="260" y2="275" stroke="#14243d" stroke-width="1"/>
-      <line x1="40" y1="270" x2="260" y2="270" stroke="#14243d" stroke-width="1" marker-start="url(#arr-l)" marker-end="url(#arr-r)"/>
+      <!-- ℓ label along the pole, on the outer (left) side -->
+      <text x="218" y="140" font-family="Cormorant Garamond" font-style="italic" font-size="18" fill="#14243d">ℓ</text>
 
-      <!-- force arrow -->
-      <line x1="180" y1="220" x2="220" y2="220" stroke="#1f3a5f" stroke-width="2.5" marker-end="url(#arr-r)"/>
-      <text x="195" y="212" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="14" fill="#1f3a5f">u</text>
+      <!-- gravity arrow at pole tip, pointing straight down -->
+      <line x1="228.5" y1="68" x2="228.5" y2="105" stroke="#666" stroke-width="1.5" marker-end="url(#arr-r-grey)"/>
+      <text x="242" y="92" font-family="Cormorant Garamond" font-style="italic" font-size="13" fill="#666">mg</text>
 
-      <!-- gravity arrow -->
-      <g transform="translate(260,200) rotate(-12)">
-        <line x1="0" y1="-150" x2="0" y2="-110" stroke="#666" stroke-width="1.5" marker-end="url(#arr-r)"/>
-      </g>
-      <text x="320" y="80" font-family="Cormorant Garamond" font-style="italic" font-size="13" fill="#666">mg</text>
+      <!-- force arrow on cart (pointing right into cart) -->
+      <line x1="178" y1="220" x2="218" y2="220" stroke="#1f3a5f" stroke-width="2.5" marker-end="url(#arr-r-blue)"/>
+      <text x="198" y="212" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="14" fill="#1f3a5f">u</text>
 
-      <defs>
-        <marker id="arr-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
-          <path d="M 0 0 L 10 5 L 0 10 z" fill="#14243d"/>
-        </marker>
-        <marker id="arr-l" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-          <path d="M 0 0 L 10 5 L 0 10 z" fill="#14243d"/>
-        </marker>
-      </defs>
+      <!-- p dimension arrow (origin → cart center) -->
+      <line x1="40"  y1="265" x2="40"  y2="277" stroke="#14243d" stroke-width="1"/>
+      <line x1="260" y1="265" x2="260" y2="277" stroke="#14243d" stroke-width="1"/>
+      <line x1="40"  y1="271" x2="256" y2="271" stroke="#14243d" stroke-width="1" marker-end="url(#arr-r)"/>
+      <text x="150" y="265" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="14" fill="#14243d">p</text>
+      <text x="40"  y="293" text-anchor="middle" font-family="Cormorant Garamond" font-size="10" fill="#888">0</text>
     </svg>
     <div class="diagram-caption"><span class="figno">FIG. 3.1</span>倒立振子 ── 台車位置 $p$、棒の傾き $\theta$、加える力 $u$、棒の長さ $\ell$</div>
   </div>
