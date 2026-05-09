@@ -483,8 +483,25 @@ MathJax = {
     この例が秀逸なのは、<strong>位置だけを測っていても、その変化から速度を推定できる</strong>点にある。可観測性とオブザーバの説明として、これ以上自然な話はない。
   </p>
 
+  <h3>連続時間の運動方程式 <span class="en">Continuous-time Equation of Motion</span></h3>
+  <p>ニュートンの第二法則そのものから始める。質量 $m$ の台車に水平方向の力 $u$ を加えると</p>
+  <div class="eq">
+    $$m\,\ddot p = u$$
+    <span class="eqlabel">(1.0a)</span>
+  </div>
+  <p>正規化のため以後 $m = 1$ とする。これは <strong>2 階の微分方程式</strong>だが、状態 $x = [\,p,\ \dot p\,]^\top$ を導入すれば <strong>1 階の連立微分方程式</strong>に書き直せる：</p>
+  <div class="eq">
+    $$\dot x = \underbrace{\begin{bmatrix} 0 & 1 \\ 0 & 0 \end{bmatrix}}_{A_c} x + \underbrace{\begin{bmatrix} 0 \\ 1 \end{bmatrix}}_{B_c} u,\qquad y = \begin{bmatrix} 1 & 0 \end{bmatrix} x$$
+    <span class="eqlabel">(1.0b)</span>
+  </div>
+  <p>
+    $A_c$ は典型的な<strong>二重積分器</strong>そのもの ── 入力（力＝加速度）を 1 回積分すれば速度、もう 1 回積分すれば位置になる、ただそれだけの構造である。
+    特性多項式は $\det(sI - A_c) = s^2$、すなわち <strong>$A_c$ の固有値はどちらも $0$</strong>、極は虚軸上の原点に二重に乗る。
+    自然には収束も発散もしない境界状態にあり、フィードバックゲインの選び方ひとつでこの 2 つの極を左半面へ追いやれるかどうか ── これが本例の安定化問題の核心である。
+  </p>
+
   <h3>離散時間モデル <span class="en">Discrete-time State Equation</span></h3>
-  <p>サンプリング時間 $T = 1$ 秒で素朴に離散化すると</p>
+  <p>連続時間モデル (1.0b) をサンプリング時間 $T = 1$ 秒の零次ホールドで離散化すると（具体的には $A_d = e^{A_c T} = \bigl[\begin{smallmatrix}1 & T \\ 0 & 1\end{smallmatrix}\bigr]$、$B_d = \int_0^T e^{A_c s}\, B_c\, ds = [T^2/2,\ T]^\top$）</p>
   <div class="eq">
     $$x_{k+1} = \underbrace{\begin{bmatrix} 1 & 1 \\ 0 & 1 \end{bmatrix}}_{A}\, x_k + \underbrace{\begin{bmatrix} 0.5 \\ 1 \end{bmatrix}}_{B}\, u_k,\qquad y_k = \underbrace{\begin{bmatrix} 1 & 0 \end{bmatrix}}_{C}\, x_k$$
     <span class="eqlabel">(1.1)</span>
@@ -535,6 +552,60 @@ MathJax = {
     $$u_0 = -0.5 \times 0 - 1.2 \times 5 = -6$$
   </div>
   <p>と<strong>きちんとブレーキ</strong>がかかる。閉ループ極は $z = 0.115,\ 0.435$ で両方単位円内、よく減衰した安定系となる。</p>
+
+  <h3>Routh-Hurwitz による安定化条件 <span class="en">Routh-Hurwitz Stabilization Criterion</span></h3>
+  <p>
+    特定のゲイン（$K_p = 0.5$ や $K = [0.5,\ 1.2]$）が安定／不安定だった、と確かめるだけでは物足りない。
+    <strong>どの範囲のゲインなら極が左半面に入るのか</strong> ── これを連続時間モデル (1.0b) 上で
+    Routh-Hurwitz の安定判別法から直接に取り出す。
+  </p>
+
+  <p>状態フィードバック $u = -k_1\, p - k_2\, \dot p$ を (1.0b) に代入すると、閉ループ系の運動方程式は</p>
+  <div class="eq">
+    $$\ddot p + k_2\,\dot p + k_1\, p = 0,\qquad s^2 + k_2\, s + k_1 = 0$$
+  </div>
+  <p>と<strong>バネ-マス-ダンパ</strong>と同型の 2 次系になる ── $k_1$ がバネ定数、$k_2$ が粘性ダンパに相当する。Routh 表は</p>
+
+  <div class="eq">
+    $$\begin{array}{c|cc}
+      s^2 & 1   & k_1 \\
+      s^1 & k_2 & 0   \\
+      s^0 & k_1 &
+    \end{array}$$
+  </div>
+  <p>第 1 列 $\{1,\ k_2,\ k_1\}$ がすべて同符号（正）となる必要十分条件は</p>
+
+  <div class="callout">
+    <div class="callout-label">安定化条件</div>
+    <p>
+      $$\boxed{\,k_1 > 0\quad \text{かつ}\quad k_2 > 0\,}$$
+      位置ゲインと速度ゲインの<strong>両方が正</strong>であることが、台車を漸近安定にするための必要十分条件である。
+      例 (1.3) の数値 $K = [0.5,\ 1.2]$ はこれを満たし、連続時間でも極が $s = -0.6 \pm 0.37 j$ と左半面に入る。
+    </p>
+  </div>
+
+  <p>Routh 表の各行を「ゲインの符号と極の位置」と読みなおすと、安定化／不安定化の境界が代数的にはっきり見える：</p>
+
+  <div class="param-box">
+    <div class="param-row"><span class="param-label" style="color:#4a7c59">$k_1>0,\ k_2>0$</span><span class="param-eq">第 1 列すべて正 → 符号変化 0 回 → <strong>両極が左半面、漸近安定</strong></span></div>
+    <div class="param-row"><span class="param-label" style="color:#c1462b">$k_1<0$（バネが反発）</span><span class="param-eq">第 1 列最終行 $k_1$ が負 → 符号変化 1 回 → <strong>右半面に実数極 1 個、単調発散</strong></span></div>
+    <div class="param-row"><span class="param-label" style="color:#c1462b">$k_2<0$（ダンパが加速器）</span><span class="param-eq">第 1 列中間行 $k_2$ が負 → 符号変化 2 回 → <strong>共役複素極ペアが右半面、振動発散</strong></span></div>
+    <div class="param-row"><span class="param-label" style="color:#888">$k_2=0$（速度 FB 無し）</span><span class="param-eq">$s^1$ 行が消えて Routh 判定が破綻 → 極は $\pm j\sqrt{k_1}$ で<strong>虚軸上、減衰しない持続振動</strong>（漸近安定にならない）</span></div>
+  </div>
+
+  <p>
+    最後の行（$k_2 = 0$）は、出力フィードバック $u = -K_p\, y = -K_p\, p$ そのものである。
+    位置だけを使う P 制御は、特性方程式が $s^2 + K_p = 0$ となり Routh 第 1 列に必ず $0$ が現れる ── すなわち <strong>$K_p$ をどう調節しても漸近安定にできない</strong>という事実が、表の構造そのものに現れている。先ほど離散時間で示した「構造的不安定性」は、連続時間で見ても同じ結論にたどり着く。
+  </p>
+
+  <div class="callout warn">
+    <div class="callout-label">Take-away · 速度ゲインの不可欠さ</div>
+    <p>
+      Routh 第 1 列の中間行は<strong>速度ゲイン $k_2$ そのもの</strong>だ。
+      $k_2 = 0$ なら表は破綻し、$k_2 < 0$ なら符号変化を生む ── どちらの意味でも、<strong>速度フィードバックを欠くと台車は漸近安定にならない</strong>。
+      「位置だけ見ていてはブレーキがかけられない」という直感が、Routh 表の 1 行の符号として代数的にきっちり裏付けられる ── これが古典制御の安定判別法を現代制御の状態フィードバックに重ねて見たときの、最もきれいな例である。
+    </p>
+  </div>
 
   <h3>シミュレーション ── 失敗例と成功例を並べて <span class="en">Side-by-Side Animation</span></h3>
   <p>
