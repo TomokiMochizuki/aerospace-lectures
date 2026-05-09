@@ -228,18 +228,6 @@ h1.title {
   color: var(--rule);
 }
 
-/* === Notes section variant === */
-.notes-block { margin-top: 24px; }
-.note-card::before {
-  background: var(--navy-3) !important;
-  opacity: 0.85;
-}
-.note-card .lecture-tag { color: var(--navy-3); }
-.note-card .lecture-meta .arrow { color: var(--navy-3); }
-.note-card:hover { border-color: var(--navy-2); }
-.section-label.notes { color: var(--navy-2); }
-.section-label.notes::after { background: var(--navy-3); opacity: 0.4; }
-
 /* === Tools section variant === */
 .tools-block {
   margin-top: 24px;
@@ -388,25 +376,6 @@ footer a {
       <span class="arrow">·</span>
     </div>
   </div>
-
-</div>
-
-<!-- ================ COMPANION NOTES ================ -->
-<div class="section-label notes">Companion Notes · 補足ノート</div>
-<p class="section-intro">講義の特定トピックを別角度から掘り下げた小ノート。本編ページからはやや離れた場所からも辿り着けるよう、ここに独立した入口を置いています。</p>
-
-<div class="lecture-grid notes-block">
-
-  <a href="./aircraft-control/state-space-examples/" class="lecture-card note-card">
-    <div class="lecture-tag">State-Space · 4つの古典例</div>
-    <h2 class="lecture-title">状態空間モデルを直感する</h2>
-    <div class="lecture-title-en">Worked Examples — Cart, Car, Pendulum, Drone</div>
-    <p class="lecture-desc">航空機自動制御の現代制御パートに対する副読本。台車・自動車・倒立振子・ドローンの4例を通して、可制御性／可観測性／状態フィードバック／オブザーバの直感を、3本のライブアニメーション付きで養う。</p>
-    <div class="lecture-meta">
-      <span>4 examples · 3 animations</span>
-      <span class="arrow">→</span>
-    </div>
-  </a>
 
 </div>
 
