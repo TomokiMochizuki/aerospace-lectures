@@ -1086,51 +1086,59 @@ MathJax = {
         <p>$(a, e)$ が「軌道のサイズと形」、$(i, \Omega, \omega)$ が「軌道面の向き」、$\theta$ が「軌道上のどこにいるか」を担っている。</p>
 
         <div class="diagram">
-          <svg viewBox="0 0 820 500" xmlns="http://www.w3.org/2000/svg">
+          <svg viewBox="0 0 820 480" xmlns="http://www.w3.org/2000/svg">
             <defs>
               <marker id="oe-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
                 <path d="M 0 0 L 10 5 L 0 10 z" fill="#5a5a6a"/>
               </marker>
-              <marker id="oe-arr-cyan" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="9" markerHeight="9" orient="auto">
-                <path d="M 0 0 L 10 5 L 0 10 z" fill="#3a8aa3"/>
-              </marker>
             </defs>
+
+            <!-- ============================================================
+                 GEOMETRY (everything below is internally consistent):
+                   Earth at (410, 270)
+                   Equator       : rx=320, ry=55  (no rotation)
+                   Orbital plane : rx=300, ry=92.47, rotated -22°
+                                   ⇒ perigee tip falls at (688, 158)
+                                   ⇒ ascending node at (519, 322) lies on
+                                      BOTH ellipses (orbit param t=73.96°,
+                                      equator param α=70°)
+                                   ⇒ descending node at (300, 218)
+                   Satellite     : orbit param t=45° → (631, 251)
+                 ============================================================ -->
 
             <!-- title -->
             <text x="410" y="36" text-anchor="middle" font-family="Noto Serif JP" font-size="20" fill="#14243d" font-weight="600">軌道 6 要素</text>
 
-            <!-- ===== Equatorial reference plane (gray, mostly horizontal) ===== -->
-            <ellipse cx="410" cy="270" rx="340" ry="58" fill="rgba(140,140,150,0.16)" stroke="rgba(120,120,130,0.55)" stroke-width="1"/>
-            <text x="120" y="244" font-family="Noto Serif JP" font-size="14" fill="#5a5a6a" font-weight="500">赤道面</text>
+            <!-- ===== Equatorial reference plane (gray) ===== -->
+            <ellipse cx="410" cy="270" rx="320" ry="55" fill="rgba(150,150,160,0.18)" stroke="rgba(120,120,130,0.65)" stroke-width="1"/>
+            <text x="115" y="252" font-family="Noto Serif JP" font-size="14" fill="#5a5a6a" font-weight="500">赤道面</text>
 
-            <!-- ===== Orbital plane (cyan, tilted; major axis tilted ~22°) ===== -->
-            <g transform="translate(410 270) rotate(22)">
-              <ellipse cx="0" cy="0" rx="320" ry="120" fill="rgba(120,200,220,0.32)" stroke="rgba(70,160,190,0.85)" stroke-width="1.4"/>
+            <!-- ===== Orbital plane (cyan, tilted -22°) ===== -->
+            <g transform="translate(410 270) rotate(-22)">
+              <ellipse cx="0" cy="0" rx="300" ry="92.47" fill="rgba(120,200,220,0.32)" stroke="rgba(70,160,190,0.9)" stroke-width="1.5"/>
             </g>
-            <text x="225" y="475" font-family="Noto Serif JP" font-size="14" fill="#3a8aa3" font-weight="500">軌道面</text>
+            <text x="180" y="430" font-family="Noto Serif JP" font-size="14" fill="#3a8aa3" font-weight="500">軌道面</text>
 
-            <!-- ===== Vernal equinox direction (♈), arrow pointing LEFT ===== -->
+            <!-- ===== Vernal equinox direction (♈), pointing LEFT-DOWN ===== -->
             <line x1="410" y1="270" x2="80" y2="330" stroke="#5a5a6a" stroke-width="1.3" marker-end="url(#oe-arr)"/>
-            <text x="60" y="358" font-family="Noto Serif JP" font-size="13" fill="#14243d" font-weight="500">春分点方向</text>
+            <text x="60" y="350" font-family="Noto Serif JP" font-size="13" fill="#14243d" font-weight="500">春分点方向</text>
 
-            <!-- ===== Earth (small icon at the center / focus) ===== -->
+            <!-- ===== Earth (small globe icon) at the focus ===== -->
             <circle cx="410" cy="270" r="14" fill="#3a6090"/>
             <ellipse cx="410" cy="270" rx="14" ry="9.5" fill="none" stroke="#7ab098" stroke-width="0.8" opacity="0.8"/>
             <path d="M 398 268 Q 410 263 422 267" fill="none" stroke="#7ab098" stroke-width="1.4" opacity="0.85"/>
             <path d="M 400 274 Q 410 277 420 272" fill="none" stroke="#7ab098" stroke-width="1.2" opacity="0.7"/>
 
-            <!-- ===== Ascending node (intersection of equator and orbital plane,
-                 front-bottom). Picked visually at ~(560, 350), on the lower edge
-                 of equator and orbital plane. ===== -->
-            <circle cx="560" cy="352" r="5" fill="#3a8aa3"/>
-            <text x="560" y="376" text-anchor="middle" font-family="Noto Serif JP" font-size="13" fill="#14243d" font-weight="500">昇交点</text>
+            <!-- ===== Ascending node (intersection of equator and orbit, exactly on both) ===== -->
+            <circle cx="519" cy="322" r="5.5" fill="#3a8aa3"/>
+            <text x="519" y="346" text-anchor="middle" font-family="Noto Serif JP" font-size="13" fill="#14243d" font-weight="500">昇交点</text>
 
-            <!-- ===== Perigee on orbital plane (upper-right tip of cyan ellipse) ===== -->
-            <circle cx="703" cy="153" r="5" fill="#3a8aa3"/>
-            <text x="715" y="148" font-family="Noto Serif JP" font-size="13" fill="#14243d" font-weight="500">近地点</text>
+            <!-- ===== Perigee (upper-right tip of orbital ellipse) ===== -->
+            <circle cx="688" cy="158" r="5.5" fill="#3a8aa3"/>
+            <text x="700" y="153" font-family="Noto Serif JP" font-size="13" fill="#14243d" font-weight="500">近地点</text>
 
-            <!-- ===== Satellite (between perigee and current position on orbit) ===== -->
-            <g transform="translate(625 178)">
+            <!-- ===== Satellite (orbit parameter t=45°, between perigee and AN) ===== -->
+            <g transform="translate(631 251)">
               <rect x="-7" y="-5" width="14" height="10" fill="#3a3a3a" stroke="#222" stroke-width="0.8"/>
               <line x1="-13" y1="0" x2="-7" y2="0" stroke="#3a3a3a" stroke-width="2"/>
               <line x1="7"  y1="0" x2="13" y2="0" stroke="#3a3a3a" stroke-width="2"/>
@@ -1138,47 +1146,46 @@ MathJax = {
               <path d="M -3 -13 L 3 -13" stroke="#3a3a3a" stroke-width="1.5"/>
             </g>
 
-            <!-- direction-of-motion arrows on orbit (cyan triangles) -->
-            <polygon points="571,200 553,205 564,217" fill="#3a8aa3"/>
-            <polygon points="335,425 354,430 343,442" fill="#3a8aa3"/>
+            <!-- direction-of-motion arrows on orbit (cyan triangles, prograde) -->
+            <polygon points="585,209 567,212 577,224" fill="#3a8aa3"/>
+            <polygon points="305,393 323,396 314,409" fill="#3a8aa3"/>
 
-            <!-- ===== Line from focus to perigee (dashed, in orbital plane) ===== -->
-            <line x1="410" y1="270" x2="703" y2="153" stroke="#888" stroke-width="0.8" stroke-dasharray="3,3"/>
+            <!-- ===== Reference rays from Earth, dashed ===== -->
+            <line x1="410" y1="270" x2="688" y2="158" stroke="#888" stroke-width="0.9" stroke-dasharray="3,3"/>
+            <line x1="410" y1="270" x2="631" y2="251" stroke="#888" stroke-width="0.9" stroke-dasharray="3,3"/>
+            <line x1="410" y1="270" x2="519" y2="322" stroke="#888" stroke-width="0.9" stroke-dasharray="3,3"/>
 
-            <!-- ===== Line from focus to satellite (radius vector, dashed) ===== -->
-            <line x1="410" y1="270" x2="625" y2="178" stroke="#888" stroke-width="0.8" stroke-dasharray="3,3"/>
+            <!-- ===== Ω: small arc in equatorial plane from ♈ direction to AN direction.
+                 ♈ unit (-0.984, 0.179) → start (360.80, 278.95)
+                 AN unit (0.903, 0.430) → end (455.15, 291.50)
+                 Span ≈ 144° (small arc through the BOTTOM, sweep-flag=1) ===== -->
+            <path d="M 360.80 278.95 A 50 50 0 0 1 455.15 291.50" fill="none" stroke="#5a5a6a" stroke-width="1.4"/>
+            <text x="410" y="338" text-anchor="middle" font-family="Noto Serif JP" font-size="13" fill="#14243d" font-weight="500">昇交点経度 Ω</text>
 
-            <!-- ===== Line of nodes / ascending-node line (focus → AN, dashed) ===== -->
-            <line x1="410" y1="270" x2="560" y2="352" stroke="#888" stroke-width="0.8" stroke-dasharray="3,3"/>
+            <!-- ===== ω: arc from AN direction to perigee direction at radius 70.
+                 AN unit (0.903, 0.430) → start (473.21, 300.10)
+                 Perigee unit (0.928, -0.374) → end (474.96, 243.82)
+                 Span ≈ 47° on the right side of Earth (sweep-flag=0 = CCW) ===== -->
+            <path d="M 473.21 300.10 A 70 70 0 0 0 474.96 243.82" fill="none" stroke="#5a5a6a" stroke-width="1.4"/>
+            <text x="500" y="282" font-family="Noto Serif JP" font-size="13" fill="#14243d" font-weight="500">近点引数 ω</text>
 
-            <!-- ===== Ω: arc in equator from ♈ direction to AN direction ===== -->
-            <!-- ♈ direction: from C, vector (-330, +60) = atan2(60, -330) = 169.7° in math = "lower-left".
-                 AN direction:  vector (+150, +82)  = atan2(82, 150)  = 28.7°  in math = "lower-right".
-                 Arc swept in equatorial plane between them. Use radius 90, sweep counterclockwise (large arc through the bottom-front). -->
-            <path d="M 80 330 A 350 60 0 0 0 560 352" fill="none" stroke="#5a5a6a" stroke-width="0" pointer-events="none"/>
-            <!-- (the equator ellipse already shows this path; we draw the Ω arc as a smaller circular arc near Earth) -->
-            <path d="M 320 290 A 90 90 0 0 0 495 320" fill="none" stroke="#5a5a6a" stroke-width="1.3"/>
-            <text x="370" y="345" font-family="Noto Serif JP" font-size="13" fill="#14243d" font-weight="500">昇交点経度 Ω</text>
+            <!-- ===== i: small arc at AN between equator-tangent and orbit-tangent.
+                 Equator tangent unit at AN: (-0.998, 0.062)  → start (489.06, 323.86)
+                 Orbit   tangent unit at AN: (-0.890, 0.455)  → end   (492.30, 335.65)
+                 Both at radius 30 from AN, span ≈ 23.7° ===== -->
+            <path d="M 489.06 323.86 A 30 30 0 0 0 492.30 335.65" fill="none" stroke="#5a5a6a" stroke-width="1.4"/>
+            <text x="445" y="362" font-family="Noto Serif JP" font-size="13" fill="#14243d" font-weight="500">軌道傾斜角 i</text>
 
-            <!-- ===== ω: arc in orbital plane from AN direction to perigee direction ===== -->
-            <!-- AN direction screen angle from C: atan2(82, 150)=28.7° below +x.
-                 Perigee direction: atan2(-117, 293)=-21.8° (above +x).
-                 Arc spans ~50° going CCW (visually upward through +x). Radius 75. -->
-            <path d="M 476 306 A 75 75 0 0 0 480 209" fill="none" stroke="#5a5a6a" stroke-width="1.3"/>
-            <text x="495" y="252" font-family="Noto Serif JP" font-size="13" fill="#14243d" font-weight="500">近点引数 ω</text>
-
-            <!-- ===== i: small arc at AN between equator and orbital plane ===== -->
-            <path d="M 590 358 A 30 30 0 0 0 597 332" fill="none" stroke="#5a5a6a" stroke-width="1.3"/>
-            <text x="608" y="358" font-family="Noto Serif JP" font-size="13" fill="#14243d" font-weight="500">軌道傾斜角 i</text>
-
-            <!-- ===== ν: arc in orbital plane from perigee direction to satellite direction ===== -->
-            <!-- Perigee dir: -21.8° (above +x). Satellite dir from C: atan2(-92, 215) = -23.2° (above +x).
-                 Hmm those are nearly the same angle. The arc is small. Let me put ν near the satellite. -->
-            <path d="M 668 162 A 60 60 0 0 0 644 192" fill="none" stroke="#5a5a6a" stroke-width="1.3"/>
-            <text x="558" y="135" font-family="Noto Serif JP" font-size="13" fill="#14243d" font-weight="500">真近点(離)角 ν</text>
-            <!-- callout note: only ν changes -->
-            <rect x="555" y="142" width="220" height="22" fill="#fff5b8" stroke="#d6b94d" stroke-width="0.8" rx="2"/>
-            <text x="565" y="158" font-family="Noto Serif JP" font-size="11" fill="#5a4a14">※これだけが常に変わる</text>
+            <!-- ===== ν: arc from perigee direction to satellite direction at radius 90.
+                 Perigee unit (0.928, -0.374)  → start (493.52, 236.34)
+                 Satellite unit (0.996, -0.086) → end (499.64, 262.26)
+                 Span ≈ 17° on the right side ===== -->
+            <path d="M 493.52 236.34 A 90 90 0 0 1 499.64 262.26" fill="none" stroke="#5a5a6a" stroke-width="1.4"/>
+            <text x="540" y="208" font-family="Noto Serif JP" font-size="13" fill="#14243d" font-weight="500">真近点(離)角 ν</text>
+            <line x1="538" y1="216" x2="510" y2="240" stroke="#5a5a6a" stroke-width="0.7"/>
+            <!-- callout: ν is the only one that changes -->
+            <rect x="540" y="170" width="220" height="22" fill="#fff5b8" stroke="#d6b94d" stroke-width="0.8" rx="2"/>
+            <text x="552" y="186" font-family="Noto Serif JP" font-size="11" fill="#5a4a14">※これだけが常に変わる</text>
           </svg>
           <div class="diagram-caption"><span class="figno">FIG. 6.1</span>軌道 6 要素 ── 大きさと形を決める $a, e$、軌道面の向きを定める $i, \Omega, \omega$、軌道上の位相を表す $\nu$（真近点離角）</div>
         </div>
