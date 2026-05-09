@@ -1,0 +1,1908 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>空気力学第二 — Aerodynamics II</title>
+<meta name="description" content="空気力学第二（A・B）の講義資料：流れの諸現象、Navier–Stokes 方程式、渦・循環・ポテンシャル流れ、ジュコフスキー翼と揚力線理論まで。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400;500;700&family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=JetBrains+Mono:wght@400;500&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<script>
+MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$','$$'],['\\[','\\]']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+<style>
+  :root {
+    --ink: #14243d;
+    --ink-soft: #2a3a55;
+    --paper: #f4ede0;
+    --paper-warm: #ebe2cf;
+    --paper-deep: #ddd0b3;
+    --rule: #b8a988;
+    --accent: #2d6a8f;          /* potential-flow blue */
+    --accent-soft: #4f8aaf;
+    --gold: #b08d3c;
+    --teal: #336b6b;            /* viscous teal */
+    --vortex: #c1462b;          /* circulation/vortex red */
+    --damp: #1f3a5f;            /* deep navy — for NS / conservation */
+    --shadow: 0 1px 0 rgba(20,36,61,0.06), 0 8px 30px rgba(20,36,61,0.06);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; scroll-padding-top: 70px; }
+  body {
+    font-family: 'Noto Serif JP', 'Cormorant Garamond', serif;
+    color: var(--ink);
+    background: var(--paper);
+    font-weight: 400;
+    line-height: 1.85;
+    font-feature-settings: "palt";
+    background-image:
+      radial-gradient(circle at 20% 12%, rgba(45,106,143,0.05) 0, transparent 40%),
+      radial-gradient(circle at 80% 70%, rgba(193,70,43,0.04) 0, transparent 40%),
+      repeating-linear-gradient(0deg, transparent 0, transparent 39px, rgba(184,169,136,0.07) 39px, rgba(184,169,136,0.07) 40px);
+  }
+
+  /* ===== Top Navigation Bar ===== */
+  .topbar {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    background: rgba(244,237,224,0.94);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--rule);
+    padding: 14px 32px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .topbar .brand {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 18px;
+    color: var(--ink);
+    letter-spacing: 0.02em;
+  }
+  .topbar .brand strong { font-weight: 900; font-style: normal; letter-spacing: -0.01em; }
+  .topbar .brand .dot { color: var(--accent); margin: 0 6px; }
+  .topbar nav { display: flex; gap: 26px; font-size: 13px; }
+  .topbar nav a {
+    color: var(--ink-soft); text-decoration: none;
+    border-bottom: 1px solid transparent;
+    transition: border-color 0.2s, color 0.2s;
+    padding-bottom: 2px;
+    font-family: 'Cormorant Garamond', 'Noto Serif JP', serif;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+  }
+  .topbar nav a:hover { color: var(--accent); border-bottom-color: var(--accent); }
+  .topbar nav a.back-home {
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    padding: 4px 12px;
+    margin-right: 6px;
+    letter-spacing: 0.08em;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    border-bottom: 1px solid var(--accent);
+    transition: background 0.2s, color 0.2s;
+  }
+  .topbar nav a.back-home:hover { background: var(--accent); color: var(--paper); }
+
+  /* ===== Hero ===== */
+  .hero {
+    min-height: 100vh;
+    padding: 140px 60px 80px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 60px;
+    align-items: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: 80px; right: -200px;
+    width: 700px; height: 700px;
+    border: 1px solid var(--rule);
+    border-radius: 50%;
+    opacity: 0.5;
+    pointer-events: none;
+  }
+  .hero::after {
+    content: '';
+    position: absolute;
+    top: 180px; right: -100px;
+    width: 500px; height: 500px;
+    border: 1px solid var(--rule);
+    border-radius: 50%;
+    opacity: 0.5;
+    pointer-events: none;
+  }
+  .hero-left { position: relative; z-index: 2; }
+  .hero .meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.3em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 32px;
+    display: flex; align-items: center; gap: 14px;
+  }
+  .hero .meta::before { content: ''; width: 50px; height: 1px; background: var(--accent); }
+  .hero h1 {
+    font-family: 'Playfair Display', 'Noto Serif JP', serif;
+    font-size: clamp(46px, 5.6vw, 84px);
+    line-height: 0.98;
+    font-weight: 900;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    margin-bottom: 24px;
+  }
+  .hero h1 .em {
+    font-style: italic; font-weight: 400;
+    color: var(--accent);
+    display: block;
+    font-size: 0.62em;
+    margin-top: 8px;
+    letter-spacing: 0.01em;
+  }
+  .hero h1 .jp {
+    display: block;
+    font-family: 'Noto Serif JP', serif;
+    font-size: 0.30em;
+    font-weight: 500;
+    color: var(--ink-soft);
+    margin-top: 22px;
+    letter-spacing: 0.05em;
+  }
+  .hero .lede {
+    font-size: 16px;
+    line-height: 1.95;
+    color: var(--ink-soft);
+    max-width: 480px;
+    margin-top: 28px;
+    font-weight: 400;
+  }
+  .hero .stats {
+    display: flex; gap: 36px;
+    margin-top: 56px;
+    padding-top: 32px;
+    border-top: 1px solid var(--rule);
+    max-width: 480px;
+  }
+  .hero .stat .num {
+    font-family: 'Playfair Display', serif;
+    font-size: 38px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1;
+  }
+  .hero .stat .lbl {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    color: var(--ink-soft);
+    text-transform: uppercase;
+    margin-top: 8px;
+  }
+  .hero-right { position: relative; z-index: 1; }
+  .schematic { width: 100%; max-width: 540px; margin-left: auto; display: block; }
+
+  /* ===== Section Layouts ===== */
+  section.part {
+    padding: 120px 60px;
+    position: relative;
+  }
+  .part-header {
+    max-width: 1200px; margin: 0 auto 60px;
+    display: grid; grid-template-columns: 1fr 2fr; gap: 60px;
+    align-items: end;
+    border-bottom: 2px solid var(--ink);
+    padding-bottom: 40px;
+  }
+  .part-num {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-weight: 400;
+    font-size: 200px;
+    line-height: 0.8;
+    color: var(--ink);
+    letter-spacing: -0.04em;
+  }
+  .part-num .pp {
+    font-size: 18px;
+    font-style: normal;
+    letter-spacing: 0.3em;
+    display: block;
+    color: var(--accent);
+    margin-bottom: 20px;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 500;
+  }
+  .part-title h2 {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 42px;
+    line-height: 1.2;
+    font-weight: 700;
+    margin-bottom: 16px;
+  }
+  .part-title .en {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 22px;
+    color: var(--ink-soft);
+    font-weight: 400;
+  }
+  .part-intro {
+    max-width: 800px;
+    margin: 0 auto 60px;
+    font-size: 17px;
+    line-height: 2;
+    color: var(--ink-soft);
+  }
+  .part-intro::first-letter {
+    font-family: 'Playfair Display', serif;
+    font-size: 64px;
+    font-weight: 900;
+    float: left;
+    line-height: 0.85;
+    margin: 6px 12px 0 0;
+    color: var(--accent);
+  }
+
+  /* ===== Chapter Cards ===== */
+  .chapters { max-width: 1200px; margin: 0 auto; }
+  .chapter {
+    background: var(--paper-warm);
+    border: 1px solid var(--rule);
+    margin-bottom: 56px;
+    padding: 56px 64px;
+    position: relative;
+    box-shadow: var(--shadow);
+  }
+  .chapter::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; width: 5px; height: 100%;
+    background: var(--accent);
+  }
+  .chapter.viscous::before { background: var(--teal); }
+  .chapter.ns::before      { background: var(--damp); }
+  .chapter.vortex::before  { background: var(--vortex); }
+  .chapter.wing::before    { background: var(--accent); }
+
+  .chapter-head {
+    display: grid;
+    grid-template-columns: 110px 1fr;
+    gap: 32px;
+    align-items: start;
+    margin-bottom: 32px;
+    padding-bottom: 28px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .ch-num {
+    font-family: 'Playfair Display', serif;
+    font-size: 80px;
+    font-weight: 900;
+    line-height: 0.8;
+    color: var(--ink);
+    letter-spacing: -0.04em;
+  }
+  .ch-num small {
+    display: block;
+    font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 500;
+    color: var(--accent);
+    letter-spacing: 0.2em;
+    margin-bottom: 8px;
+  }
+  .chapter.viscous .ch-num small { color: var(--teal); }
+  .chapter.ns      .ch-num small { color: var(--damp); }
+  .chapter.vortex  .ch-num small { color: var(--vortex); }
+  .chapter.wing    .ch-num small { color: var(--accent); }
+  .ch-title h3 {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 1.25;
+    margin-bottom: 8px;
+    letter-spacing: 0.01em;
+  }
+  .ch-title .en {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    color: var(--ink-soft);
+    font-size: 18px;
+    font-weight: 400;
+  }
+  .ch-body { font-size: 16px; }
+  .ch-body p { margin-bottom: 16px; }
+  .ch-body h4 {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 18px;
+    font-weight: 700;
+    margin: 32px 0 14px;
+    color: var(--ink);
+    padding-left: 14px;
+    border-left: 3px solid var(--accent);
+    line-height: 1.5;
+  }
+  .chapter.viscous .ch-body h4 { border-left-color: var(--teal); }
+  .chapter.ns      .ch-body h4 { border-left-color: var(--damp); }
+  .chapter.vortex  .ch-body h4 { border-left-color: var(--vortex); }
+  .ch-body h4 .en {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-weight: 400;
+    color: var(--ink-soft);
+    font-size: 0.85em;
+    margin-left: 8px;
+  }
+  .ch-body ul, .ch-body ol { padding-left: 24px; margin: 12px 0 18px; }
+  .ch-body li { margin-bottom: 8px; line-height: 1.85; }
+  .ch-body strong {
+    color: var(--ink);
+    font-weight: 700;
+    background: linear-gradient(to top, rgba(45,106,143,0.18) 0%, rgba(45,106,143,0.18) 35%, transparent 35%);
+    padding: 0 2px;
+  }
+  .chapter.viscous .ch-body strong { background: linear-gradient(to top, rgba(51,107,107,0.20) 0%, rgba(51,107,107,0.20) 35%, transparent 35%); }
+  .chapter.vortex  .ch-body strong { background: linear-gradient(to top, rgba(193,70,43,0.20) 0%, rgba(193,70,43,0.20) 35%, transparent 35%); }
+
+  /* Callout boxes */
+  .callout {
+    margin: 24px 0;
+    padding: 24px 28px;
+    background: var(--paper);
+    border-left: 4px solid var(--gold);
+    position: relative;
+  }
+  .callout.theorem { border-left-color: var(--damp); }
+  .callout.warn    { border-left-color: var(--vortex); }
+  .callout.note    { border-left-color: var(--teal); }
+  .callout-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--gold);
+    font-weight: 500;
+    margin-bottom: 8px;
+  }
+  .callout.theorem .callout-label { color: var(--damp); }
+  .callout.warn    .callout-label { color: var(--vortex); }
+  .callout.note    .callout-label { color: var(--teal); }
+  .callout p:last-child { margin-bottom: 0; }
+
+  /* Equations */
+  .eq {
+    margin: 20px 0;
+    padding: 18px 28px;
+    background: rgba(20,36,61,0.025);
+    border-radius: 2px;
+    text-align: center;
+    overflow-x: auto;
+    border-top: 1px solid rgba(184,169,136,0.5);
+    border-bottom: 1px solid rgba(184,169,136,0.5);
+  }
+  .eq .eqlabel {
+    float: right;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-soft);
+    margin-top: 8px;
+  }
+
+  /* Tables */
+  .ch-body table {
+    width: 100%; border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 14px;
+  }
+  .ch-body th, .ch-body td {
+    text-align: left;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .ch-body th {
+    background: var(--ink); color: var(--paper);
+    font-weight: 500;
+    font-family: 'Noto Serif JP', serif;
+    letter-spacing: 0.02em;
+  }
+  .ch-body td.num, .ch-body th.num { text-align: center; font-family: 'JetBrains Mono', monospace; }
+
+  /* Diagrams */
+  .diagram {
+    margin: 32px auto;
+    text-align: center;
+    padding: 24px;
+    background: var(--paper);
+    border: 1px solid var(--rule);
+  }
+  .diagram svg { max-width: 100%; height: auto; }
+  .diagram-caption {
+    font-family: 'Cormorant Garamond', 'Noto Serif JP', serif;
+    font-style: italic;
+    font-size: 14px;
+    color: var(--ink-soft);
+    margin-top: 12px;
+    letter-spacing: 0.03em;
+  }
+  .diagram-caption .figno {
+    font-family: 'JetBrains Mono', monospace;
+    font-style: normal;
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 0.15em;
+    margin-right: 10px;
+  }
+
+  /* Two-column */
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 28px;
+    margin: 24px 0;
+  }
+  .col-card {
+    padding: 22px 26px;
+    background: var(--paper);
+    border-top: 3px solid var(--ink);
+  }
+  .col-card.flow { border-top-color: var(--accent); }
+  .col-card.warn { border-top-color: var(--vortex); }
+  .col-card.note { border-top-color: var(--teal); }
+  .col-card h5 {
+    font-size: 14px;
+    font-family: 'JetBrains Mono', monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--accent);
+    margin-bottom: 12px;
+    font-weight: 500;
+  }
+
+  /* Code blocks */
+  pre.code {
+    background: #0e1a2c;
+    color: #e6dfcd;
+    padding: 22px 26px;
+    border-radius: 3px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12.5px;
+    line-height: 1.65;
+    overflow-x: auto;
+    margin: 22px 0;
+    border-left: 3px solid var(--accent);
+  }
+  pre.code .cm  { color: #8aa3b8; }
+  pre.code .kw  { color: #d97757; }
+  pre.code .nm  { color: #c5d2e0; }
+  pre.code .lbl { color: #b8a988; }
+
+  /* Concept tag */
+  .tag {
+    display: inline-block;
+    padding: 3px 10px;
+    background: var(--ink);
+    color: var(--paper);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    margin: 0 4px 4px 0;
+    text-transform: uppercase;
+  }
+  .tag.accent { background: var(--accent); }
+  .tag.gold   { background: var(--gold); }
+  .tag.warn   { background: var(--vortex); }
+  .tag.teal   { background: var(--teal); }
+
+  /* Part divider */
+  .part-divider {
+    text-align: center;
+    padding: 60px 60px 0;
+  }
+  .part-divider .ornament {
+    display: inline-flex;
+    align-items: center;
+    gap: 16px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.3em;
+    color: var(--accent);
+    text-transform: uppercase;
+  }
+  .part-divider .ornament::before,
+  .part-divider .ornament::after {
+    content: ''; width: 80px; height: 1px; background: var(--accent);
+  }
+
+  /* Section background variants */
+  #part-viscous { background: linear-gradient(180deg, var(--paper) 0%, #efe6d2 100%); }
+  #part-ns      { background: var(--paper-warm); }
+  #part-vortex  { background: linear-gradient(180deg, #efe6d2 0%, var(--paper-warm) 100%); }
+  #part-wing    { background: var(--paper); }
+
+  /* TOC */
+  .toc {
+    padding: 90px 60px 60px;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+  .toc-header {
+    text-align: center;
+    margin-bottom: 56px;
+    padding-bottom: 28px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .toc-eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.32em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  .toc-title {
+    font-family: 'Playfair Display', 'Noto Serif JP', serif;
+    font-weight: 700;
+    font-size: clamp(26px, 4vw, 38px);
+    color: var(--ink);
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+  }
+  .toc-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 36px 60px;
+  }
+  .toc-col {
+    border-top: 2px solid;
+    padding-top: 28px;
+  }
+  .toc-col.c-viscous { border-color: var(--teal); }
+  .toc-col.c-ns      { border-color: var(--damp); }
+  .toc-col.c-vortex  { border-color: var(--vortex); }
+  .toc-col.c-wing    { border-color: var(--accent); }
+  .toc-part-label {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+  .toc-rom {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-weight: 900;
+    font-size: 30px;
+    line-height: 1;
+    color: var(--ink);
+  }
+  .toc-col.c-viscous .toc-rom { color: var(--teal); }
+  .toc-col.c-ns      .toc-rom { color: var(--damp); }
+  .toc-col.c-vortex  .toc-rom { color: var(--vortex); }
+  .toc-col.c-wing    .toc-rom { color: var(--accent); }
+  .toc-part-name {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+  }
+  .toc-list { list-style: none; }
+  .toc-list li { margin: 0; }
+  .toc-list a {
+    display: grid;
+    grid-template-columns: 36px 1fr;
+    gap: 14px;
+    align-items: baseline;
+    padding: 8px 4px;
+    text-decoration: none;
+    color: var(--ink);
+    border-bottom: 1px dashed rgba(184,169,136,0.5);
+    transition: background 0.15s, color 0.15s, padding-left 0.15s;
+  }
+  .toc-list a:hover {
+    background: rgba(45,106,143,0.06);
+    color: var(--accent);
+    padding-left: 10px;
+  }
+  .toc-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--ink-soft);
+    text-align: right;
+    font-weight: 500;
+  }
+  .toc-text {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 14.5px;
+    font-weight: 500;
+  }
+
+  /* Site footer (unified) */
+  .site-footer {
+    background: var(--ink);
+    color: var(--paper);
+    padding: 4rem 2rem 2.5rem;
+    text-align: center;
+    border-top: 3px solid var(--accent);
+  }
+  .site-footer .footer-inner { max-width: 720px; margin: 0 auto; }
+  .site-footer .footer-back {
+    display: inline-block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12.5px;
+    color: var(--accent-soft);
+    text-decoration: none;
+    letter-spacing: 0.12em;
+    border: 1px solid var(--accent-soft);
+    padding: 10px 22px;
+    margin-bottom: 32px;
+    transition: background 0.2s, color 0.2s;
+  }
+  .site-footer .footer-back:hover { background: var(--accent-soft); color: var(--ink); }
+  .site-footer .footer-rule {
+    width: 60px; height: 1px;
+    background: var(--accent-soft);
+    margin: 0 auto 24px;
+    opacity: 0.5;
+  }
+  .site-footer .footer-mark {
+    font-family: 'Playfair Display', 'Noto Serif JP', serif;
+    font-style: italic;
+    font-size: 24px;
+    color: var(--paper);
+    margin-bottom: 16px;
+  }
+  .site-footer .footer-credits {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 13.5px;
+    opacity: 0.7;
+    line-height: 1.8;
+    margin-bottom: 24px;
+  }
+  .site-footer .footer-meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11.5px;
+    letter-spacing: 0.08em;
+    opacity: 0.55;
+  }
+  .site-footer .footer-meta a {
+    color: var(--accent-soft);
+    text-decoration: none;
+    border-bottom: 1px dotted var(--accent-soft);
+  }
+
+  /* SVG diagram common styles */
+  .blk-fill   { fill: var(--paper); }
+  .blk-stroke { stroke: var(--ink); stroke-width: 1.5; fill: none; }
+  .blk-text   { font-family: 'Noto Serif JP', serif; font-size: 14px; fill: var(--ink); }
+  .blk-text-mono { font-family: 'JetBrains Mono', monospace; font-size: 12px; fill: var(--ink-soft); }
+  .blk-arrow  { stroke: var(--ink); stroke-width: 1.5; fill: none; }
+
+  /* Responsive */
+  @media (max-width: 900px) {
+    .topbar { padding: 12px 20px; }
+    .topbar nav { display: none; }
+    .hero { grid-template-columns: 1fr; padding: 110px 24px 60px; }
+    .hero-right { display: none; }
+    .hero h1 { font-size: 42px; }
+    .toc { padding: 60px 24px; }
+    .toc-grid { grid-template-columns: 1fr; gap: 36px; }
+    section.part { padding: 80px 20px; }
+    .part-header { grid-template-columns: 1fr; gap: 20px; }
+    .part-num { font-size: 100px; }
+    .chapter { padding: 32px 24px; }
+    .chapter-head { grid-template-columns: 1fr; gap: 12px; }
+    .ch-num { font-size: 56px; }
+    .ch-title h3 { font-size: 24px; }
+    .two-col { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============== TOP NAV ============== -->
+<div class="topbar">
+  <div class="brand"><strong>Aerodynamics II</strong><span class="dot">·</span><em>講義資料</em></div>
+  <nav>
+    <a href="../" class="back-home">← 講義一覧</a>
+    <a href="#hero">序</a>
+    <a href="#toc">目次</a>
+    <a href="#part-viscous">流れと粘性</a>
+    <a href="#part-ns">N–S</a>
+    <a href="#part-vortex">渦・循環</a>
+    <a href="#part-wing">翼理論</a>
+  </nav>
+</div>
+
+<!-- ============== HERO ============== -->
+<section class="hero" id="hero">
+  <div class="hero-left">
+    <div class="meta">Lecture Series · Aerodynamics II · A &amp; B</div>
+    <h1>
+      Lift,<br>
+      <span class="em">from circulation alone.</span>
+      <span class="jp">空気力学第二 ── 粘性・ナビエ–ストークス・ポテンシャル流れ・翼理論</span>
+    </h1>
+    <p class="lede">
+      レーリー問題から始めて粘性が情報を運ぶ仕組みを追い、Navier–Stokes 方程式を保存則として導く。続いて非粘性・非回転に踏み込み、
+      渦・循環・ポテンシャル流れの言葉でジュコフスキー翼の揚力と、有限翼幅から生まれる誘導抵抗を導く。
+    </p>
+    <div class="stats">
+      <div class="stat"><div class="num">04</div><div class="lbl">Chapters</div></div>
+      <div class="stat"><div class="num">Re</div><div class="lbl">Reynolds</div></div>
+      <div class="stat"><div class="num">Γ</div><div class="lbl">Circulation</div></div>
+    </div>
+  </div>
+  <div class="hero-right">
+    <!-- Decorative airfoil + circulation schematic -->
+    <svg class="schematic" viewBox="0 0 540 540" xmlns="http://www.w3.org/2000/svg">
+      <!-- Concentric rings -->
+      <circle cx="270" cy="270" r="240" fill="none" stroke="#b8a988" stroke-width="0.5" stroke-dasharray="2 4"/>
+      <circle cx="270" cy="270" r="180" fill="none" stroke="#b8a988" stroke-width="0.5"/>
+      <circle cx="270" cy="270" r="120" fill="none" stroke="#b8a988" stroke-width="0.5" stroke-dasharray="1 3"/>
+      <!-- Compass tick marks -->
+      <g stroke="#14243d" stroke-width="1">
+        <line x1="270" y1="20"  x2="270" y2="40"/>
+        <line x1="270" y1="500" x2="270" y2="520"/>
+        <line x1="20"  y1="270" x2="40"  y2="270"/>
+        <line x1="500" y1="270" x2="520" y2="270"/>
+      </g>
+      <text x="20"  y="14"  font-family="JetBrains Mono" font-size="10" fill="#14243d" letter-spacing="2">U∞</text>
+      <text x="500" y="535" text-anchor="end" font-family="JetBrains Mono" font-size="10" fill="#14243d" letter-spacing="2">x →</text>
+
+      <!-- Streamlines (curved over airfoil) -->
+      <g fill="none" stroke="#2d6a8f" stroke-width="1.4" opacity="0.85">
+        <path d="M 40 200 Q 200 170, 270 200 T 500 220"/>
+        <path d="M 40 230 Q 200 200, 270 220 T 500 240"/>
+        <path d="M 40 260 Q 200 235, 270 245 T 500 260"/>
+        <path d="M 40 290 Q 200 305, 270 320 T 500 290"/>
+        <path d="M 40 320 Q 200 340, 270 350 T 500 320"/>
+        <path d="M 40 350 Q 200 365, 270 370 T 500 350"/>
+      </g>
+
+      <!-- Airfoil (Joukowski-like silhouette) -->
+      <path d="M 175 270
+               C 195 245, 260 232, 340 252
+               C 380 262, 380 282, 340 290
+               C 260 304, 195 295, 175 270 Z"
+            fill="#ebe2cf" stroke="#14243d" stroke-width="1.7"/>
+
+      <!-- Circulation arrow around airfoil -->
+      <g stroke="#c1462b" stroke-width="1.4" fill="none">
+        <path d="M 330 230 A 90 50 0 1 1 220 240" stroke-dasharray="3 3"/>
+      </g>
+      <polygon points="220,240 232,232 230,246" fill="#c1462b"/>
+      <text x="155" y="218" font-family="Playfair Display" font-style="italic" font-size="20" fill="#c1462b">Γ</text>
+
+      <!-- Trailing wake (Kutta condition) -->
+      <line x1="380" y1="271" x2="490" y2="280" stroke="#14243d" stroke-width="1" stroke-dasharray="3 3"/>
+      <text x="420" y="266" font-family="Cormorant Garamond" font-style="italic" font-size="13" fill="#14243d">trailing edge</text>
+
+      <!-- Lift arrow -->
+      <line x1="270" y1="270" x2="270" y2="170" stroke="#2d6a8f" stroke-width="2" marker-end="url(#liftArr)"/>
+      <text x="282" y="200" font-family="Playfair Display" font-style="italic" font-size="18" fill="#2d6a8f">L = ρU∞Γ</text>
+
+      <!-- Angle of attack -->
+      <line x1="120" y1="285" x2="200" y2="270" stroke="#b08d3c" stroke-width="1" stroke-dasharray="3 3"/>
+      <text x="115" y="305" font-family="Playfair Display" font-style="italic" font-size="14" fill="#b08d3c">α</text>
+
+      <!-- Annotations -->
+      <text x="60"  y="190" font-family="Playfair Display" font-style="italic" font-size="13" fill="#2d6a8f">streamlines · upper</text>
+      <text x="60"  y="380" font-family="Playfair Display" font-style="italic" font-size="13" fill="#2d6a8f">streamlines · lower</text>
+      <text x="270" y="490" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#2a3a55" letter-spacing="2">∮ u · dl = Γ</text>
+
+      <defs>
+        <marker id="liftArr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#2d6a8f"/>
+        </marker>
+      </defs>
+    </svg>
+  </div>
+</section>
+
+<!-- ============== TOC ============== -->
+<section class="toc" id="toc">
+  <div class="toc-header">
+    <div class="toc-eyebrow">Contents · 目次</div>
+    <h2 class="toc-title">4 章で辿る空気力学第二</h2>
+  </div>
+
+  <div class="toc-grid">
+    <div class="toc-col c-viscous">
+      <div class="toc-part-label"><span class="toc-rom">1</span><span class="toc-part-name">流れの諸現象 · Viscous</span></div>
+      <ul class="toc-list">
+        <li><a href="#ch1"><span class="toc-num">1</span><span class="toc-text">流れの諸現象とそのモデル化 ── 粘性の効果</span></a></li>
+      </ul>
+    </div>
+
+    <div class="toc-col c-ns">
+      <div class="toc-part-label"><span class="toc-rom">2</span><span class="toc-part-name">N–S 方程式 · Conservation</span></div>
+      <ul class="toc-list">
+        <li><a href="#ch2"><span class="toc-num">2</span><span class="toc-text">Navier–Stokes 方程式 ── 空気力学の支配方程式</span></a></li>
+      </ul>
+    </div>
+
+    <div class="toc-col c-vortex">
+      <div class="toc-part-label"><span class="toc-rom">3</span><span class="toc-part-name">渦・循環 · Vorticity</span></div>
+      <ul class="toc-list">
+        <li><a href="#ch3"><span class="toc-num">3</span><span class="toc-text">渦・循環・ポテンシャル流れ ── 流れ解析の簡略化</span></a></li>
+      </ul>
+    </div>
+
+    <div class="toc-col c-wing">
+      <div class="toc-part-label"><span class="toc-rom">4</span><span class="toc-part-name">翼理論 · Wing</span></div>
+      <ul class="toc-list">
+        <li><a href="#ch4"><span class="toc-num">4</span><span class="toc-text">ポテンシャル流モデルによる翼理論</span></a></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============== PART 1: VISCOUS ============== -->
+<div class="part-divider"><span class="ornament">Volume One · 粘性の世界</span></div>
+
+<section class="part" id="part-viscous">
+  <div class="part-header">
+    <div class="part-num">1<span class="pp">Viscosity</span></div>
+    <div class="part-title">
+      <h2>流れの諸現象 ── 粘性が運ぶもの</h2>
+      <div class="en">Flow Phenomena and the Effect of Viscosity</div>
+    </div>
+  </div>
+
+  <p class="part-intro">
+    可視化された流れは、物体のごく近傍だけが乱され、それ以外の領域はほとんど一様流のまま流れていく。
+    では「ものの存在」を流れに伝えているのは何か。その答えは<strong>粘性</strong>であり、粘性の働きを定量化したスケールが
+    <strong>レイノルズ数</strong> $\mathrm{Re}$ である。本章ではレーリー問題を入口に、境界層・渦核・淀み点流れ・管内流れ・低 Re 流れまで、
+    一見ばらばらな現象が同じ拡散方程式の現れであることを見ていく。
+  </p>
+
+  <div class="chapters">
+
+    <article class="chapter viscous" id="ch1">
+      <div class="chapter-head">
+        <div class="ch-num"><small>CHAPTER 1</small>1</div>
+        <div class="ch-title">
+          <h3>流れの諸現象とそのモデル化 ── 粘性の効果</h3>
+          <div class="en">Diffusion of momentum, boundary layers, vortex cores, low-Reynolds flows</div>
+        </div>
+      </div>
+      <div class="ch-body">
+        <p>
+          ある流れの中に物体を置くと、流体は物体に沿って自然に曲がり、物体に近いところほど運動量を奪われる。なぜ「ものの存在」が、
+          物体から離れた流体にまで伝わるのか。粘性 $\mu$ が応力を介して運動量を空間的に拡散させているからである。本章を貫く問いは
+          一つに集約される ── <em>粘性は、流れの中をどんな速度で、どこまで伝わっていくのか？</em>
+        </p>
+
+        <h4>1.1　レーリー問題と粘性による情報伝播 <span class="en">Rayleigh Problem</span></h4>
+        <p>
+          密度 $\rho$ ・粘性係数 $\mu$ が一定の流体が静止しているところに、$t = 0$ で平板を面と平行に速度 $U$ で動かす。
+          壁に粘着 (no-slip) するため、まわりの流体もつられて動き出す。x 方向の運動方程式（$x$ には依存しないため $\partial/\partial x = 0$）は、
+          Newton のまさつ法則 $\tau = \mu\,\partial u/\partial y$ から
+        </p>
+        <div class="eq">
+          $$\rho \frac{\partial u}{\partial t} = \mu \frac{\partial^2 u}{\partial y^2},
+          \qquad \nu \equiv \frac{\mu}{\rho}\;\;(\text{動粘性係数})$$
+          <span class="eqlabel">(1.1)</span>
+        </div>
+        <p>境界条件は $y = 0:\,u = U$（粘着）, $y \to \infty:\,u \to 0$。これは典型的な<strong>拡散方程式</strong>であり、相似解</p>
+        <div class="eq">
+          $$u(t, y) = U \cdot f(\eta),\qquad \eta = \frac{y}{\sqrt{\nu t}}$$
+          <span class="eqlabel">(1.2)</span>
+        </div>
+        <p>を仮定して常微分方程式に帰着させ、誤差関数で解ける。重要なのは、<strong>速度勾配（あるいは渦度）が及ぶ層の厚さ</strong> $\delta$ が時間とともに</p>
+        <div class="eq">
+          $$\delta(t) \sim \sqrt{\nu t}$$
+          <span class="eqlabel">(1.3)</span>
+        </div>
+        <p>
+          で広がるという事実である。$d\delta/dt$ を「粘性による情報の伝播スピード」と読み替えれば、粘性は<strong>壁に垂直な方向</strong>に、
+          流速とは独立に運動量を拡散させていく。レーリー問題は波動方程式ではないので、厳密な伝播速度ではない（あくまでスケールの議論）。
+        </p>
+
+        <div class="diagram">
+          <svg viewBox="0 0 720 240" xmlns="http://www.w3.org/2000/svg">
+            <!-- Three time snapshots -->
+            <g font-family="Cormorant Garamond" font-style="italic" font-size="13" fill="#14243d">
+              <text x="360" y="22" text-anchor="middle">レーリー問題：時間とともに広がる速度層</text>
+            </g>
+            <g stroke="#14243d" stroke-width="1.4" fill="none">
+              <!-- t1 -->
+              <line x1="80" y1="40" x2="80" y2="220"/>
+              <line x1="80" y1="220" x2="200" y2="220"/>
+              <path d="M 80 60 Q 95 100, 130 220" stroke="#336b6b" stroke-width="2"/>
+              <line x1="80" y1="60" x2="80" y2="60" />
+              <text x="140" y="40" font-family="JetBrains Mono" font-size="10" fill="#336b6b" letter-spacing="2">t = t1</text>
+              <text x="80"  y="235" font-family="JetBrains Mono" font-size="10" fill="#14243d">U</text>
+
+              <!-- t2 -->
+              <line x1="280" y1="40" x2="280" y2="220"/>
+              <line x1="280" y1="220" x2="400" y2="220"/>
+              <path d="M 280 50 Q 310 100, 360 220" stroke="#2d6a8f" stroke-width="2"/>
+              <text x="340" y="40" font-family="JetBrains Mono" font-size="10" fill="#2d6a8f" letter-spacing="2">t = 2t1</text>
+
+              <!-- t3 -->
+              <line x1="480" y1="40" x2="480" y2="220"/>
+              <line x1="480" y1="220" x2="640" y2="220"/>
+              <path d="M 480 45 Q 530 110, 600 220" stroke="#c1462b" stroke-width="2"/>
+              <text x="560" y="40" font-family="JetBrains Mono" font-size="10" fill="#c1462b" letter-spacing="2">t = 4t1</text>
+            </g>
+
+            <text x="200" y="190" font-family="Cormorant Garamond" font-style="italic" font-size="12" fill="#336b6b">δ ~ √(νt)</text>
+            <text x="400" y="190" font-family="Cormorant Garamond" font-style="italic" font-size="12" fill="#2d6a8f">δ ↑</text>
+            <text x="610" y="190" font-family="Cormorant Garamond" font-style="italic" font-size="12" fill="#c1462b">δ ↑↑</text>
+          </svg>
+          <div class="diagram-caption"><span class="figno">FIG. 1–1</span>レーリー問題で時間とともに速度勾配層 $\delta$ が拡大していく様子（$\delta \sim \sqrt{\nu t}$）</div>
+        </div>
+
+        <h4>1.2　粘性とは何か（ミクロな見方） <span class="en">Kinetic Theory of Gases</span></h4>
+        <p>
+          連続体としての粘性係数 $\mu$ は、ミクロには<strong>気体分子の熱運動による運動量の輸送</strong>として説明できる。
+          一辺 $L$ の箱に閉じこめた $N$ 個の分子のうち、壁 AB へぶつかる頻度・運動量変化から、単位面積あたりの圧力は
+        </p>
+        <div class="eq">$$p = \frac{1}{3}\frac{N m \overline{c^2}}{V}$$ <span class="eqlabel">(1.4)</span></div>
+        <p>
+          となり、状態方程式 $pV = nRT$ と結びつくことで、温度 $T$ と分子の<strong>並進運動エネルギー</strong>が比例することがわかる
+          ($E_\text{tr} = (3/2)nRT$)。さらに、分子衝突の<strong>平均自由行程 (mean free path)</strong> $\lambda$ を剛体球モデルで評価すると、
+        </p>
+        <div class="eq">
+          $$\lambda \sim \frac{1}{\sqrt{2}\,\pi d^2 n},\qquad n = \rho/m\;\;(\text{数密度})$$
+          <span class="eqlabel">(1.5)</span>
+        </div>
+        <p>
+          となる。粘性も熱伝導も「平均自由行程 $\lambda$ をはさんで運動量／エネルギーが交換される」という同じ機構の現れである。
+          常温常圧で $\lambda \sim 6\times 10^{-6}$ cm 程度だが、超高層大気 (110 km で $\lambda \sim 1$ m) や ナノスケール構造では
+          $\lambda$ が物体長と同程度になり、連続体仮定が崩れる ── これが<strong>希薄気体力学 (rarefied gas dynamics)</strong> の世界である。
+        </p>
+
+        <div class="callout note">
+          <div class="callout-label">Connecting Macro &amp; Micro</div>
+          <p>粘性 $\mu \propto \rho \,\bar c\, \lambda$ という形にまとまる。粘性も熱伝導もミクロには分子運動による輸送現象であり、両者には Prandtl 数 $\mathrm{Pr} = \mu C_p / k$ という同一直線上の比を与えることができる。</p>
+        </div>
+
+        <h4>1.3　境界層流れ <span class="en">Boundary Layer</span></h4>
+        <p>
+          物体が止まっていて流体が速度 $U$ で流れる場合、レーリー問題における <em>時間軸 $t$</em> を <em>流れ方向座標 $x/U$</em> に置き換えれば
+          境界層問題に翻訳できる。すなわち
+        </p>
+        <div class="eq">$$\delta(x) \sim \sqrt{\frac{\nu x}{U}} \;\;\Longrightarrow\;\; \frac{\delta}{x} \sim \frac{1}{\sqrt{\mathrm{Re}_x}}$$ <span class="eqlabel">(1.6)</span></div>
+        <p>
+          ここで $\mathrm{Re}_x = U x / \nu$ は<strong>レイノルズ数</strong>。境界層方程式は、定常 2 次元非圧縮 N–S 方程式に対して
+          $\partial p / \partial y \approx 0$, $u \gg v$, $\partial /\partial y \gg \partial /\partial x$ のスケール仮定を入れて
+        </p>
+        <div class="eq">
+          $$\frac{\partial u}{\partial x} + \frac{\partial v}{\partial y} = 0,\qquad
+            u\frac{\partial u}{\partial x} + v\frac{\partial u}{\partial y}
+            = -\frac{1}{\rho}\frac{dp}{dx} + \nu \frac{\partial^2 u}{\partial y^2}$$
+          <span class="eqlabel">(1.7)</span>
+        </div>
+        <p>と簡略化される。さらに圧力勾配ゼロ・相似解 $u/U = f'(\eta)$, $\eta = y\sqrt{U/(\nu x)}$ を入れると<strong>ブラジウスの式</strong></p>
+        <div class="eq">$$f''' + \frac{1}{2}\,f\,f'' = 0,\qquad f(0)=f'(0)=0,\;f'(\infty)=1$$ <span class="eqlabel">(1.8)</span></div>
+        <p>
+          が得られ、Runge–Kutta 法と shooting 法で数値的に解ける。$u/U = 0.995$ で境界層厚さ $\delta$ を定義すると
+          $\delta/x \approx 5/\sqrt{\mathrm{Re}_x}$, 表面摩擦係数は $C_f \approx 0.664/\sqrt{\mathrm{Re}_x}$。
+          $\sqrt{\mathrm{Re}}$ が境界層を支配するパラメータである。
+        </p>
+
+        <div class="callout">
+          <div class="callout-label">Example · 自動車まわり</div>
+          <p>$x = 1\,\text{m}$, $U = 20\,\text{m/s}$（72 km/h）, 空気 $\nu = 1.5\times 10^{-5}\,\text{m}^2/\text{s}$ で $\mathrm{Re} \sim 10^6$, $\delta \sim 5\,\text{mm}$。通常の航空・自動車スケールでは境界層は非常に薄い。例外は高高度・極超音速での粘性干渉 ($M/\sqrt{\mathrm{Re}} \sim 1$) のようなケース。</p>
+        </div>
+
+        <h4>1.4　渦核 ── Oseen の渦 <span class="en">Vortex Core</span></h4>
+        <p>
+          翼端や水面の渦には<strong>核 (core)</strong> がある。$z$ 軸まわりに $w(r)$ で回転する 2 次元渦を仮定し、$\rho, \mu$ 一定・遠方静止・回転方向のみの速度 ──
+          という条件で連続の式は自動的に満たされ、$r$ 方向と $\theta$ 方向の運動方程式は
+        </p>
+        <div class="eq">
+          $$\frac{w^2}{r} = \frac{1}{\rho}\frac{\partial p}{\partial r},\qquad
+            \frac{\partial w}{\partial t} = \nu \left(\frac{\partial^2 w}{\partial r^2} + \frac{1}{r}\frac{\partial w}{\partial r} - \frac{w}{r^2}\right)$$
+          <span class="eqlabel">(1.9)</span>
+        </div>
+        <p>
+          これを循環 $\Gamma_\infty$ で表すと、$t$ とともに核が拡散していく Oseen の解
+        </p>
+        <div class="eq">
+          $$w(r, t) = \frac{\Gamma_\infty}{2\pi r}\left[1 - \exp\left(-\frac{r^2}{4\nu t}\right)\right]$$
+          <span class="eqlabel">(1.10)</span>
+        </div>
+        <p>
+          が得られる。渦度は中心付近で大きく、$r$ が核半径 $a \sim \sqrt{\nu t}$ を超えると $w \sim \Gamma/(2\pi r)$ の<strong>非粘性渦糸モデル</strong>に漸近する。
+          中心では遠心力と圧力勾配が釣り合うため負圧が生じ、自由表面では水位が下がる。<em>粘性は渦をつくると同時に拡散させていく</em> ── これがレーリー問題・境界層・渦核に共通する構造である。
+        </p>
+
+        <div class="diagram">
+          <svg viewBox="0 0 720 240" xmlns="http://www.w3.org/2000/svg">
+            <g font-family="Cormorant Garamond" font-style="italic" font-size="13" fill="#14243d">
+              <text x="360" y="22" text-anchor="middle">Oseen の渦：核 (core) と外側の循環一定領域</text>
+            </g>
+            <!-- velocity profile -->
+            <g stroke="#14243d" stroke-width="1" fill="none">
+              <line x1="80" y1="200" x2="640" y2="200"/>
+              <line x1="80" y1="60"  x2="80"  y2="200"/>
+              <text x="50" y="68" font-family="JetBrains Mono" font-size="11" fill="#14243d">w(r)</text>
+              <text x="640" y="220" font-family="JetBrains Mono" font-size="11" fill="#14243d">r</text>
+            </g>
+            <!-- Oseen velocity profile -->
+            <path d="M 80 200 Q 160 60, 240 100 Q 360 130, 480 165 Q 580 185, 640 195"
+                  fill="none" stroke="#c1462b" stroke-width="2.2"/>
+
+            <!-- Core indicator -->
+            <line x1="240" y1="60" x2="240" y2="220" stroke="#c1462b" stroke-width="0.8" stroke-dasharray="4 3"/>
+            <text x="240" y="50" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="13" fill="#c1462b">r = a (core)</text>
+            <text x="160" y="100" font-family="Cormorant Garamond" font-style="italic" font-size="12" fill="#c1462b">solid-body rotation</text>
+            <text x="450" y="155" font-family="Cormorant Garamond" font-style="italic" font-size="12" fill="#2d6a8f">w ~ Γ∞/(2πr)</text>
+
+            <!-- Pressure dip annotation -->
+            <text x="330" y="225" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="12" fill="#14243d">中心で負圧 → 水面なら水位が下がる</text>
+          </svg>
+          <div class="diagram-caption"><span class="figno">FIG. 1–2</span>Oseen 渦の周方向速度分布。核内は剛体回転、外では循環一定の渦糸に漸近</div>
+        </div>
+
+        <h4>1.5　淀み点流れ <span class="en">Stagnation-Point Flow (Hiemenz)</span></h4>
+        <p>
+          壁に正面から流れがぶつかる<strong>淀み点流れ</strong>は「外側はポテンシャル流、壁近傍は粘性領域」という二層構造で扱う。
+          外側では $u = a x$, $v = -a y$ の単純なポテンシャル流れを置き、壁近傍では $v$ を $f(y)$ に置き換えて N–S 方程式を解くと、
+          $\eta = y\sqrt{a/\nu}$ の常微分方程式 (Hiemenz 流) に帰着し、$u/U = 0.99$ で粘性層厚さは
+        </p>
+        <div class="eq">$$\delta \sim 2.4\sqrt{\frac{\nu}{a}} \;\;\Longrightarrow\;\; \frac{\delta}{L} \sim \frac{1}{\sqrt{\mathrm{Re}}}$$ <span class="eqlabel">(1.11)</span></div>
+        <p>
+          ここでも $\sqrt{\mathrm{Re}}$ が顔を出す。流れの加速 $a$ が強いほど粘性層は薄くなる、という設計上重要な傾向が読みとれる。
+        </p>
+
+        <h4>1.6　管内流れ ── Couette と Poiseuille <span class="en">Channel &amp; Pipe Flow</span></h4>
+        <p>
+          境界層の議論と異なり、管内では<strong>粘性項と圧力勾配</strong>が直接釣り合う。代表的な解は次の 3 つである。
+        </p>
+
+        <div class="two-col">
+          <div class="col-card flow">
+            <h5>Couette 流</h5>
+            <p>
+              上下の平板の片方が一定速度 $U$ で動く流れ。連続の式から $v = 0$、運動方程式から
+              $u(y) = U(y + h)/(2h)$（直線分布）, 温度は粘性散逸により 2 次分布 ──
+              「速度差が大きい時は、低温側壁にも加熱が及ぶ」可能性が出る。
+            </p>
+          </div>
+          <div class="col-card flow">
+            <h5>2D Poiseuille 流</h5>
+            <p>
+              上下の平板は静止。$dp/dx < 0$ で駆動。運動方程式から
+              $u(y) = -\dfrac{h^2}{2\mu}\dfrac{dp}{dx}\!\left(1 - \dfrac{y^2}{h^2}\right)$ の<em>放物分布</em>。
+              管路の抵抗 $\propto \mu/h^2$（断面サイズに敏感）。
+            </p>
+          </div>
+        </div>
+
+        <p>円管 Poiseuille 流（Hagen-Poiseuille 流）では、半径 $a$ の管に対して</p>
+        <div class="eq">
+          $$u(r) = u_\text{max}\!\left[1 - \left(\frac{r}{a}\right)^2\right],
+           \qquad u_\text{max} = -\frac{a^2}{4\mu}\frac{dp}{dx}$$
+          <span class="eqlabel">(1.12)</span>
+        </div>
+        <p>体積流量は $Q = \pi a^4 u_\text{max}/2$（半径の<strong>4 乗</strong>に比例）。実際には Re が上がると乱流遷移が起こり、抵抗が増大する。</p>
+
+        <h4>1.7　低レイノルズ数流れ <span class="en">Low-Reynolds Flow</span></h4>
+        <p>
+          $\mathrm{Re} \ll 1$ では慣性項が無視でき、N–S 方程式は線形なストークス方程式となる：
+        </p>
+        <div class="eq">$$0 = -\nabla p + \mu\,\nabla^2 \mathbf u$$ <span class="eqlabel">(1.13)</span></div>
+        <p>
+          ここで圧力は<strong>ラプラス方程式</strong>を満たす。
+          直径 $D$ の球まわりの<strong>ストークス流</strong>では、抵抗が速度の <em>1 乗</em> に比例する：
+        </p>
+        <div class="eq">$$F_D = 3\pi \mu D U \;\;\Longrightarrow\;\; C_D = \frac{24}{\mathrm{Re}_D}$$ <span class="eqlabel">(1.14)</span></div>
+        <p>
+          Re が増えると慣性が無視できなくなり、Oseen 補正 ($C_D = (24/\mathrm{Re})(1 + 3\,\mathrm{Re}/16)$) や、層流剥離・乱流剥離を経て、Re $\sim 10^5$ で抵抗が急減する <em>drag crisis</em> が現れる。
+        </p>
+        <p>
+          応用例には<strong>軸受けの潤滑</strong>（圧力勾配と粘性のバランスで荷重を支える、$h_1/h_2 \sim 2.2$ で支持荷重最大）、
+          <strong>Hele–Shaw 流</strong>（狭い隙間の遅い流れが、上から見ると渦度ゼロの 2D 流に見える ── ポテンシャル流の擬似可視化として実験室で使われる）などがある。
+        </p>
+
+        <div class="callout theorem">
+          <div class="callout-label">章のまとめ · Common Thread</div>
+          <p>
+            $\partial u/\partial t = \nu\,\partial^2 u/\partial y^2$ あるいはそれをスケーリングした $\delta \sim \sqrt{\nu t}$ という同じ拡散構造が、
+            レーリー・境界層・渦核・淀み点・管内流のいずれの背骨にも入っていた。「粘性は流れに垂直方向に運動量を拡散させる」という一文に、本章は集約される。
+          </p>
+        </div>
+
+      </div>
+    </article>
+
+  </div>
+</section>
+
+<!-- ============== PART 2: NAVIER–STOKES ============== -->
+<div class="part-divider"><span class="ornament">Volume Two · 支配方程式</span></div>
+
+<section class="part" id="part-ns">
+  <div class="part-header">
+    <div class="part-num">2<span class="pp">Conservation</span></div>
+    <div class="part-title">
+      <h2>Navier–Stokes 方程式</h2>
+      <div class="en">Navier–Stokes Equations &mdash; the Governing Equations of Aerodynamics</div>
+    </div>
+  </div>
+
+  <p class="part-intro">
+    第 1 章で見た様々な現象は、すべて同じ<strong>保存則</strong> ── 質量・運動量・エネルギー ── から導かれる方程式の表れである。
+    本章では検査体積 (control volume) を出発点に保存形 N–S を導き、Euler 方程式での「情報の担い手」（音波・流線）について論じ、最後に
+    非圧縮性流れの正体（音速無限大の極限）に踏み込む。
+  </p>
+
+  <div class="chapters">
+
+    <article class="chapter ns" id="ch2">
+      <div class="chapter-head">
+        <div class="ch-num"><small>CHAPTER 2</small>2</div>
+        <div class="ch-title">
+          <h3>Navier–Stokes 方程式 ── 空気力学の支配方程式</h3>
+          <div class="en">Conservation laws, viscous stress, and the limits of incompressibility</div>
+        </div>
+      </div>
+      <div class="ch-body">
+
+        <h4>2.1　保存則の積分形と Gauss の定理 <span class="en">Conservation Law</span></h4>
+        <p>
+          検査体積 $V$ の中に保存量密度 $q$ が分布しているとし、その境界 $\partial V$ を通る対流流束を $q\,\mathbf u$、
+          粘性・圧力など他の流束を $\boldsymbol\Phi$, ソース項を $S$ と書くと、保存則は
+        </p>
+        <div class="eq">
+          $$\frac{\partial}{\partial t}\int_V q\,dV + \oint_{\partial V}(q\,\mathbf u + \boldsymbol\Phi)\cdot\mathbf n\,dS = \int_V S\,dV$$
+          <span class="eqlabel">(2.1)</span>
+        </div>
+        <p>Gauss の発散定理を使えば微分形（保存形）に書き直せる：</p>
+        <div class="eq">$$\frac{\partial q}{\partial t} + \nabla\cdot(q\,\mathbf u + \boldsymbol\Phi) = S$$ <span class="eqlabel">(2.2)</span></div>
+
+        <h4>2.2　質量・運動量・エネルギー保存 <span class="en">Mass, Momentum, Energy</span></h4>
+        <p>
+          $q$ にそれぞれ $\rho,\,\rho \mathbf u,\,E_t = \rho(e + |\mathbf u|^2/2)$ を代入していくと、
+          <strong>Navier–Stokes 方程式</strong>が一つの体系として現れる。
+        </p>
+        <div class="eq">
+          $$\frac{\partial\rho}{\partial t} + \nabla\cdot(\rho \mathbf u) = 0$$
+          <span class="eqlabel">(2.3)　質量</span>
+        </div>
+        <div class="eq">
+          $$\frac{\partial(\rho \mathbf u)}{\partial t} + \nabla\cdot(\rho \mathbf u\otimes \mathbf u + p\mathbf I - \boldsymbol\tau) = \rho \mathbf f$$
+          <span class="eqlabel">(2.4)　運動量</span>
+        </div>
+        <div class="eq">
+          $$\frac{\partial E_t}{\partial t} + \nabla\cdot\!\bigl[(E_t + p)\mathbf u - \boldsymbol\tau\cdot\mathbf u + \mathbf q\bigr] = \rho\,\mathbf f\cdot\mathbf u + \dot Q$$
+          <span class="eqlabel">(2.5)　エネルギー</span>
+        </div>
+        <p>
+          ここで <strong>粘性応力 $\boldsymbol\tau$</strong> は Newton 流体の構成則で
+          $\tau_{ij} = \mu\!\left(\partial u_i/\partial x_j + \partial u_j/\partial x_i\right) - (2/3)\mu\,(\nabla\cdot\mathbf u)\delta_{ij}$,
+          熱流束は Fourier 則 $\mathbf q = -k\nabla T$ で与えられる。
+        </p>
+
+        <div class="callout">
+          <div class="callout-label">Material Derivative · 実質微分</div>
+          <p>
+            非保存形 (non-conservative) の表記は、流体小部分の経験する変化を直接扱うラグランジュ的な視点である：
+            $\dfrac{Df}{Dt} \equiv \dfrac{\partial f}{\partial t} + (\mathbf u\cdot\nabla) f$.
+            これを使うと運動方程式は $\rho\,D\mathbf u/Dt = -\nabla p + \nabla\cdot\boldsymbol\tau + \rho\mathbf f$ という直感的な「ニュートンの運動方程式」の形になる。
+          </p>
+        </div>
+
+        <h4>2.3　全エンタルピーと Bernoulli の式 <span class="en">Total Enthalpy &amp; Bernoulli</span></h4>
+        <p>
+          エネルギー式 (2.5) において、定常・非粘性・断熱・外力なしの仮定を入れると、流線に沿って<strong>全エンタルピー</strong>
+          $H_t = h + |\mathbf u|^2/2$ が保存される：
+        </p>
+        <div class="eq">$$H_t = h + \frac{u^2}{2} = \text{const.\ along streamline}$$ <span class="eqlabel">(2.6)</span></div>
+        <p>
+          風洞のタンクでは $u = 0$ なので $H_t = H_0 = C_p T_0$（淀み点温度）。これが高エンタルピー風洞の能力の指標となる。
+          流れている流体に対して本質的な熱力学的物理量は内部エネルギー $e$ ではなく<strong>エンタルピー $h$</strong> である ── 圧力のする仕事を考慮する分だけ。
+        </p>
+        <p>
+          非圧縮の特殊ケースで $h = c_v T + p/\rho$ から圧縮による温度変化を無視すれば、よく知られた形に還元される：
+        </p>
+        <div class="eq">$$p + \frac{1}{2}\rho u^2 = \text{const.}$$ <span class="eqlabel">(2.7)</span></div>
+
+        <h4>2.4　Euler 方程式と情報の担い手 <span class="en">Euler &amp; Characteristics</span></h4>
+        <p>
+          N–S 方程式から粘性項を削除すると<strong>Euler 方程式</strong>になる（気体分子運動論的にはボルツマン分布で平衡を仮定したことに相当）。
+          1 次元 Euler 方程式の特性解析を行うと、情報を伝播させる速度は
+        </p>
+        <div class="eq">$$u - c,\quad u,\quad u + c\;\;(c = \sqrt{\gamma p/\rho},\;\text{音速})$$ <span class="eqlabel">(2.8)</span></div>
+        <p>
+          の 3 種類。$u \pm c$ は<strong>音波（音響波）</strong>、$u$ は<strong>粒子経路 (particle path)</strong>。
+          流れの中を伝播する情報の正体はこれらの特性曲線である。
+        </p>
+        <ul>
+          <li>$M < 1$（亜音速）：上流側の擾乱が下流に伝わるのと、下流側の擾乱が上流に戻ってくる、両方が共存。</li>
+          <li>$M > 1$（超音速）：すべての特性が下流方向 ── 上流に擾乱が伝わらない。Mach 円錐の概念。</li>
+        </ul>
+        <p>
+          亜音速と超音速で方程式の<em>性質そのもの</em>（楕円型 ↔ 双曲型）が変わるのは、ここに由来する。空気力学第二 C/D 以降で詳しく扱う。
+        </p>
+
+        <h4>2.5　非圧縮性流れの正体 <span class="en">Incompressibility Limit</span></h4>
+        <p>
+          流体が完全に非圧縮 ($\rho = \text{const.}$) であるとは、物理的には音速 $c$ が無限大になる極限である。$M = u/c \to 0$ では、
+          密度変化が運動方程式に与える影響が無視できる。質量保存は $\nabla\cdot\mathbf u = 0$ という<strong>非ホロノミックな拘束</strong>に変わり、
+          圧力 $p$ は熱力学的状態量ではなく、$\nabla\cdot\mathbf u = 0$ を満たすための<strong>Lagrange 乗数</strong>として登場する。
+        </p>
+        <div class="eq">
+          $$\nabla\cdot\mathbf u = 0,\qquad
+            \rho\frac{D\mathbf u}{Dt} = -\nabla p + \mu\nabla^2 \mathbf u + \rho\mathbf f$$
+          <span class="eqlabel">(2.9)</span>
+        </div>
+        <p>
+          航空機の通常の飛行領域 ($M \lesssim 0.3$) では、密度変化が 5% 以下に収まり、非圧縮仮定が極めて優れた近似となる。
+          この近似が、第 3・4 章で扱う<strong>ポテンシャル流れ</strong>の出発点である。
+        </p>
+
+        <div class="callout note">
+          <div class="callout-label">Big Picture</div>
+          <p>
+            「非圧縮性」「非粘性」「非回転」という 3 つの仮定を順に重ねていくほど、方程式は線形になり、解の重ね合わせが効くようになる。
+            この章の主役 N–S は最も一般的な姿で、第 3 章では渦と循環で<em>その失われた一般性</em>の輪郭を再構成する。
+          </p>
+        </div>
+
+      </div>
+    </article>
+
+  </div>
+</section>
+
+<!-- ============== PART 3: VORTEX / POTENTIAL ============== -->
+<div class="part-divider"><span class="ornament">Volume Three · 渦と循環</span></div>
+
+<section class="part" id="part-vortex">
+  <div class="part-header">
+    <div class="part-num">3<span class="pp">Vorticity</span></div>
+    <div class="part-title">
+      <h2>渦・循環・ポテンシャル流れ</h2>
+      <div class="en">Vorticity, Circulation, and Potential-Flow Modelling</div>
+    </div>
+  </div>
+
+  <p class="part-intro">
+    流線が同じ円を描いていても、流体の局所運動は同じとは限らない。それを区別する道具が<strong>渦度 $\boldsymbol\omega = \nabla\times\mathbf u$</strong> と
+    <strong>循環 $\Gamma = \oint \mathbf u\cdot d\mathbf l$</strong> である。本章では Crocco・Helmholtz・Kutta–Joukowski の 3 つの定理で渦度の言葉に翻訳された流体力学の骨組を確認し、
+    <em>循環は揚力をつくり、渦度と粘性は抵抗とエントロピーをつくる</em> という結論にたどり着く。後半は、非粘性・非回転・非圧縮という強い仮定の下でラプラス方程式に帰着する
+    <strong>ポテンシャル流れ</strong>を導入し、6 つの基本解を組み合わせる流儀を整理する。
+  </p>
+
+  <div class="chapters">
+
+    <article class="chapter vortex" id="ch3">
+      <div class="chapter-head">
+        <div class="ch-num"><small>CHAPTER 3</small>3</div>
+        <div class="ch-title">
+          <h3>渦・循環・ポテンシャル流れ ── 流れ解析モデルの簡略化</h3>
+          <div class="en">From vorticity theorems to potential-flow building blocks</div>
+        </div>
+      </div>
+      <div class="ch-body">
+
+        <h4>3.1　渦度・循環・渦糸 <span class="en">Vorticity · Circulation · Vortex Filament</span></h4>
+        <p>
+          <strong>渦度</strong>はベクトル場の回転で定義される：
+        </p>
+        <div class="eq">
+          $$\boldsymbol\omega = \nabla\times\mathbf u
+            = \begin{pmatrix}\partial w/\partial y - \partial v/\partial z\\
+                              \partial u/\partial z - \partial w/\partial x\\
+                              \partial v/\partial x - \partial u/\partial y\end{pmatrix}$$
+          <span class="eqlabel">(3.1)</span>
+        </div>
+        <p>
+          直感的には、流体小部分の<strong>自転角速度の 2 倍</strong>。半径 $\Delta r$ の領域が剛体回転（角速度 $\Omega$）しているなら、Stokes の定理から
+          $|\boldsymbol\omega| = 2\Omega$。$\boldsymbol\omega = 0$ の流れを<em>非回転 (irrotational)</em> と呼ぶ。
+        </p>
+        <p>
+          <strong>循環</strong>は、空間に閉じた曲線 $C$ に沿って速度ベクトルを 1 周積分した量である：
+        </p>
+        <div class="eq">$$\Gamma = \oint_C \mathbf u\cdot d\mathbf l = \iint_S(\nabla\times\mathbf u)\cdot\mathbf n\,dS$$ <span class="eqlabel">(3.2)　Stokes の定理</span></div>
+        <p>
+          循環は積分経路の取り方に依存する量であって、軸対称剛体回転渦の場合、半径 $r$ の円周をとると $\Gamma = 2\pi r^2 \omega$。
+          $\Gamma \neq 0$ となるためには、経路の内部に<strong>渦度をもつ領域</strong>か、回転壁・数学的特異点が含まれていなければならない。
+        </p>
+
+        <p>
+          ある限られた範囲だけに渦度が存在し、それ以外で渦度が 0 のとき、その渦度を持つ流体部分を<strong>渦 (vortex)</strong> と呼ぶ。
+          特に細長い糸状の渦を<strong>渦糸 (vortex filament)</strong> と呼ぶ。Oseen の渦（第 1 章）は、渦糸に半径 $a \sim \sqrt{\nu t}$ の核 (core) を考え、
+          核内は剛体回転、核外は非回転かつ循環一定の流れ、というモデルである。Biot–Savart の法則は流体力学と電磁気学のアナロジーで用いられ、$\mathbf u$ を
+          $\boldsymbol\omega$ から求める一般的な式を与える。
+        </p>
+
+        <h4>3.2　Crocco の定理（流線に直交方向のエントロピー変化） <span class="en">Crocco's Theorem</span></h4>
+        <p>
+          2 次元・非粘性・定常を仮定すると、エネルギー式と運動量式から流線に直交方向の関係式が
+        </p>
+        <div class="eq">
+          $$T\,\frac{\partial s}{\partial r} = \frac{\partial H_t}{\partial r} - u\,\omega_z$$
+          <span class="eqlabel">(3.3)</span>
+        </div>
+        <p>と書ける。この式が示す事実は強烈である：</p>
+        <ul>
+          <li><strong>非粘性</strong>であっても流線に垂直方向にはエントロピーが変化することがある。</li>
+          <li>流線ごとに全エンタルピーが異なれば、エントロピーも流線ごとに変わる。</li>
+          <li>$H_t$ が一様で、かつ非粘性であっても<strong>流れに渦度</strong>があれば、流線に垂直方向にエントロピーは生成する。</li>
+        </ul>
+        <p>
+          つまり「いたる所等エントロピー」のためには、非粘性・全エンタルピー一様・<em>非回転 (irrotational)</em> の 3 拍子が必要。
+          ベルヌーイの式は流線に沿った変化、Crocco の式は流線に垂直方向の変化を見たものとして、対をなす。
+        </p>
+
+        <h4>3.3　Helmholtz の渦定理（循環の保存） <span class="en">Helmholtz's Vortex Theorem</span></h4>
+        <p>
+          仮定：① 粘性無視、② 外力はポテンシャル力、③ $p = p(\rho)$（バロトロピー、すなわち $dp/\rho$ が積分できる）。
+          このとき、流体線素の伸縮と圧力の周回積分が相殺し、循環の物質微分は 0 となる：
+        </p>
+        <div class="eq">$$\frac{D\Gamma}{Dt} = \frac{D}{Dt}\oint_C \mathbf u \cdot d\mathbf l = 0$$ <span class="eqlabel">(3.4)　Kelvin の循環定理</span></div>
+        <p>つまり、<strong>循環は流れに沿って保存される</strong>。この事実から渦糸についての強い帰結が得られる：</p>
+        <ul>
+          <li>循環は何らかの原因（粘性、衝撃波、回転壁など）で一旦作られると不変。</li>
+          <li>もとから循環がない流れは、循環がないままである。</li>
+          <li>循環をもつ渦糸は、流体中で「途絶える」ことができない。
+              <em>無限に長く伸びる</em>か、<em>ループを形成</em>するか、<em>固体壁に足を持つ</em>か、のいずれかでなければならない。</li>
+        </ul>
+
+        <div class="callout theorem">
+          <div class="callout-label">Conservation of Angular Momentum, in Disguise</div>
+          <p>
+            流れの空間勾配により循環の積分曲線 $C$ が伸縮しても $\Gamma$ は一定なので、$C$ が伸びれば渦の回転は遅く、縮めば速くなる。
+            これは<strong>角運動量保存則</strong>そのもののアナロジーである。
+          </p>
+        </div>
+
+        <h4>3.4　空気力の発生：揚力は循環、抵抗は渦度＆粘性 <span class="en">Lift &amp; Drag, Decoded</span></h4>
+        <p>
+          非粘性・定常・非圧縮・外力なしを仮定して 2D 翼（無限翼幅）に対する保存則を、原点中心・半径 $r$ の十分大きな検査円で評価する。
+          詳しい計算（運動量と圧力積分）の結果、抵抗 $D$ と揚力 $L$ は次のようになる：
+        </p>
+        <div class="eq">$$D = 0,\qquad L = -\rho U_\infty \Gamma$$ <span class="eqlabel">(3.5)　Kutta–Joukowski の定理</span></div>
+        <p>
+          ・<strong>循環は抵抗を生まない</strong>（d'Alembert のパラドクス）。<br>
+          ・<strong>循環は揚力を生む</strong>（Kutta–Joukowski の定理）。<br>
+          回転円柱が揚力を発生する現象（Magnus 効果）も、この定理の現れである。
+        </p>
+        <p>
+          一方、抵抗の生成メカニズムは別の保存則（エネルギー）から評価する：
+        </p>
+        <div class="eq">
+          $$D \cdot U_\infty
+            = \iint \rho\,\mathbf u\cdot(\mathbf u\cdot\nabla)\mathbf u \, dV + \nu \iint \rho\,|\boldsymbol\omega|^2 dV + \text{boundary terms}$$
+          <span class="eqlabel">(3.6)</span>
+        </div>
+        <p>
+          検査体積を十分大きくとれば境界項は 0 で、<strong>抵抗の発生源は渦度と粘性</strong>であることがわかる。誘導抵抗（後の 3D 翼理論）は、ポテンシャル流の枠組みで
+          後方に伸びる<em>渦糸の特異点</em>を許すことで再現できる。
+        </p>
+
+        <table>
+          <thead><tr><th>分類</th><th>カテゴリ</th><th>原因</th></tr></thead>
+          <tbody>
+            <tr><td>摩擦抵抗</td><td>接線方向</td><td>境界層の粘性応力</td></tr>
+            <tr><td rowspan="3">圧力抵抗</td><td>剥離</td><td>有害抵抗 / 流れの分離</td></tr>
+            <tr><td>衝撃波</td><td>造波抵抗 / 不可逆な圧縮</td></tr>
+            <tr><td>揚力起源</td><td>誘導抵抗 / 翼端渦</td></tr>
+          </tbody>
+        </table>
+
+        <h4>3.5　ポテンシャル流れ ── 4 つの仮定とラプラス方程式 <span class="en">Potential Flow</span></h4>
+        <p>
+          仮定を一気に 4 つ重ねる：
+        </p>
+        <ol>
+          <li><strong>非粘性</strong>（Euler 方程式）</li>
+          <li><strong>非回転</strong>（$\boldsymbol\omega = 0$）</li>
+          <li>外力なし or ポテンシャル力</li>
+          <li><strong>非圧縮性</strong>（$\nabla\cdot\mathbf u = 0$）</li>
+        </ol>
+        <p>
+          このとき速度ポテンシャル $\phi$ が存在し、$\mathbf u = \nabla\phi$。連続の式と組み合わせて
+        </p>
+        <div class="eq">$$\nabla^2 \phi = 0$$ <span class="eqlabel">(3.7)　Laplace 方程式</span></div>
+        <p>
+          すなわち、<strong>線形</strong>な楕円型偏微分方程式に帰着する。計算手順は単純である：
+        </p>
+        <ol>
+          <li>境界条件（壁面で法線速度 0、無限遠方で一様流など）の下で $\phi$ を解く。</li>
+          <li>$\mathbf u = \nabla\phi$ で速度ベクトルを求める。</li>
+          <li>Bernoulli の式 $p + \tfrac{1}{2}\rho|\mathbf u|^2 = \text{const.}$ で圧力を求める。</li>
+        </ol>
+        <p>線形性のおかげで<strong>解の重ね合わせ</strong>が自由に効く。これがポテンシャル流れの最大の武器である。</p>
+
+        <p>
+          2 次元では、$\mathbf u$ が $\phi$ の勾配なので等ポテンシャル線に直交する。そこでこれと直交する流線の等高線を表す関数
+          <strong>流線関数 $\psi(x,y)$</strong> を導入できる。$\phi$ と $\psi$ は<strong>Cauchy–Riemann の関係</strong>
+          $\partial\phi/\partial x = \partial\psi/\partial y$, $\partial\phi/\partial y = -\partial\psi/\partial x$
+          を満たし、$\psi$ もまたラプラス方程式を満たす。この対は<strong>複素速度ポテンシャル</strong> $W(z) = \phi + i\psi$（$z = x + iy$）として 1 つにまとまる。
+        </p>
+
+        <h4>3.6　代表的な 2D 基本解 <span class="en">Six Building Blocks</span></h4>
+        <p>線形性の力で、以下の 6 つの基本解を任意に重ね合わせて新しい流れが作れる。</p>
+
+        <table>
+          <thead>
+            <tr><th>基本解</th><th>$W(z) = \phi + i\psi$</th><th>用途</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>(1) 一様流</td>
+              <td>$U_\infty\,e^{-i\alpha} z$</td>
+              <td>$x$ 軸と角度 $\alpha$ をなす一様流</td>
+            </tr>
+            <tr>
+              <td>(2) 平板淀み点流</td>
+              <td>$\tfrac{a}{2}z^2$</td>
+              <td>$\psi = a\,xy$ → 流線は $xy$ = const. の双曲線</td>
+            </tr>
+            <tr>
+              <td>(3) 角を曲がる流れ</td>
+              <td>$A z^n$</td>
+              <td>角 $\pi/n$ をはさむ 2 直線壁の間の流れ</td>
+            </tr>
+            <tr>
+              <td>(4) 吹出 / 吸込</td>
+              <td>$\tfrac{m}{2\pi}\ln z$</td>
+              <td>$m > 0$：吹出、$m < 0$：吸込 ($r$ 方向速度 $\propto 1/r$)</td>
+            </tr>
+            <tr>
+              <td>(5) 循環（点渦）</td>
+              <td>$-\tfrac{i\Gamma}{2\pi}\ln z$</td>
+              <td>原点中心の同心円 ($\theta$ 方向速度 $\propto 1/r$)</td>
+            </tr>
+            <tr>
+              <td>(6) 一様流 + 双極子</td>
+              <td>$U_\infty\!\left(z + \tfrac{a^2}{z}\right)$</td>
+              <td>半径 $a$ の<strong>循環なし円柱</strong>まわり</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <p>
+          (6) に (5) を加えれば、<strong>循環のある円柱</strong>まわりの流れが得られる。表面 $r = a$ で法線速度はどちらも 0 なので、両者の重ね合わせは
+          境界条件を自動的に満たす。抵抗は 0 (d'Alembert)、揚力は $L = -\rho U_\infty \Gamma$。回転円柱の<strong>Magnus 効果</strong>はこの解そのものである。
+        </p>
+
+        <div class="diagram">
+          <svg viewBox="0 0 720 260" xmlns="http://www.w3.org/2000/svg">
+            <g font-family="Cormorant Garamond" font-style="italic" font-size="13" fill="#14243d">
+              <text x="360" y="22" text-anchor="middle">2D ポテンシャル流れの基本解：6 つのビルディングブロック</text>
+            </g>
+
+            <!-- (1) Uniform flow -->
+            <g transform="translate(50 60)" stroke="#2d6a8f" stroke-width="1.5" fill="none">
+              <line x1="0" y1="20" x2="80" y2="20" marker-end="url(#a3)"/>
+              <line x1="0" y1="50" x2="80" y2="50" marker-end="url(#a3)"/>
+              <line x1="0" y1="80" x2="80" y2="80" marker-end="url(#a3)"/>
+              <line x1="0" y1="110" x2="80" y2="110" marker-end="url(#a3)"/>
+            </g>
+            <text x="90" y="195" font-family="Cormorant Garamond" font-style="italic" font-size="12" fill="#14243d">(1) 一様流</text>
+
+            <!-- (4) Source -->
+            <g transform="translate(180 100)" stroke="#b08d3c" stroke-width="1.5" fill="none">
+              <line x1="40" y1="40" x2="80" y2="40" marker-end="url(#a3)"/>
+              <line x1="40" y1="40" x2="0"  y2="40" marker-end="url(#a3)"/>
+              <line x1="40" y1="40" x2="40" y2="0"  marker-end="url(#a3)"/>
+              <line x1="40" y1="40" x2="40" y2="80" marker-end="url(#a3)"/>
+              <line x1="40" y1="40" x2="70" y2="10" marker-end="url(#a3)"/>
+              <line x1="40" y1="40" x2="10" y2="10" marker-end="url(#a3)"/>
+              <line x1="40" y1="40" x2="70" y2="70" marker-end="url(#a3)"/>
+              <line x1="40" y1="40" x2="10" y2="70" marker-end="url(#a3)"/>
+              <circle cx="40" cy="40" r="3" fill="#b08d3c"/>
+            </g>
+            <text x="195" y="195" font-family="Cormorant Garamond" font-style="italic" font-size="12" fill="#14243d">(4) 吹出 (source)</text>
+
+            <!-- (5) Vortex -->
+            <g transform="translate(310 100)" stroke="#c1462b" stroke-width="1.5" fill="none">
+              <circle cx="40" cy="40" r="14"/>
+              <circle cx="40" cy="40" r="26"/>
+              <circle cx="40" cy="40" r="38"/>
+              <polygon points="54,40 50,36 50,44" fill="#c1462b" stroke="none"/>
+              <polygon points="40,66 36,62 44,62" fill="#c1462b" stroke="none"/>
+            </g>
+            <text x="325" y="195" font-family="Cormorant Garamond" font-style="italic" font-size="12" fill="#14243d">(5) 点渦 / 循環</text>
+
+            <!-- (6) Cylinder -->
+            <g transform="translate(440 60)" stroke="#2d6a8f" stroke-width="1.5" fill="none">
+              <circle cx="40" cy="60" r="22" fill="#ebe2cf"/>
+              <path d="M 0 25 Q 20 30, 30 60 Q 20 90, 0 95" />
+              <path d="M 0 12 Q 30 18, 50 60 Q 30 102, 0 108" />
+              <path d="M 80 25 Q 60 30, 50 60 Q 60 90, 80 95" />
+              <path d="M 80 12 Q 50 18, 30 60 Q 50 102, 80 108" />
+            </g>
+            <text x="455" y="195" font-family="Cormorant Garamond" font-style="italic" font-size="12" fill="#14243d">(6) 一様流＋双極子</text>
+
+            <!-- Stagnation flow (2) -->
+            <g transform="translate(570 60)" stroke="#336b6b" stroke-width="1.5" fill="none">
+              <path d="M 10 10 Q 40 60, 70 110"/>
+              <path d="M 10 30 Q 40 60, 70 90"/>
+              <path d="M 10 50 Q 40 60, 70 70"/>
+              <line x1="0" y1="60" x2="80" y2="60" stroke-dasharray="3 3" stroke-width="1"/>
+              <line x1="40" y1="0" x2="40" y2="120" stroke-dasharray="3 3" stroke-width="1"/>
+            </g>
+            <text x="585" y="195" font-family="Cormorant Garamond" font-style="italic" font-size="12" fill="#14243d">(2) 淀み点流</text>
+
+            <defs>
+              <marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor"/>
+              </marker>
+            </defs>
+          </svg>
+          <div class="diagram-caption"><span class="figno">FIG. 3–1</span>2D ポテンシャル流れの主要な基本解。線形なので任意に足し算してよい</div>
+        </div>
+
+        <h4>3.7　Hele–Shaw 流 ── ポテンシャル流れの擬似可視化 <span class="en">Practical Note</span></h4>
+        <p>
+          ポテンシャル流れは抽象的なモデルだが、薄い隙間 ($h \ll L$) を流れる粘性流（<strong>Hele–Shaw 流</strong>）は、
+          上から見ると渦度ゼロの 2D 流に近づき、ポテンシャル流れを実験室で「見る」ことができる。詳細は第 1 章 1.7 節参照。
+        </p>
+
+        <div class="callout warn">
+          <div class="callout-label">Compressible Caveat</div>
+          <p>
+            非定常・圧縮性流れの一般のポテンシャル方程式は<em>非線形</em>であり、解の重ね合わせは効かない。
+            微小擾乱の仮定を入れることで非圧縮の場合に近い線形方程式に帰着できるが、$M = 1$ をまたぐと方程式の型 (楕円 ↔ 双曲) が変わる。
+          </p>
+        </div>
+
+      </div>
+    </article>
+
+  </div>
+</section>
+
+<!-- ============== PART 4: WING THEORY ============== -->
+<div class="part-divider"><span class="ornament">Volume Four · 翼の理論</span></div>
+
+<section class="part" id="part-wing">
+  <div class="part-header">
+    <div class="part-num">4<span class="pp">Wing Theory</span></div>
+    <div class="part-title">
+      <h2>ポテンシャル流モデルによる翼理論</h2>
+      <div class="en">Joukowski airfoil, Lifting-Line theory, Induced drag</div>
+    </div>
+  </div>
+
+  <p class="part-intro">
+    第 3 章までで揃えた道具 ── 等角写像・複素速度ポテンシャル・基本解・Kutta–Joukowski の定理 ── を使って、いよいよ<strong>翼が揚力を生む仕組み</strong>に踏み込む。
+    まず 2 次元のジュコフスキー翼で、どのようにして<em>循環の値が一意に決まるのか</em>（クッタ条件）を見たあと、3 次元有限翼に拡張し、揚力線理論と楕円翼で<strong>誘導抵抗の最小値</strong>に到達する。
+    最後に、コンピュータによる差分法で 2 次元平板翼まわりを解いてみる ── ポテンシャル流で「循環の発生」をどう数値的に表現するかという、なかなか厄介な問題に出会うことになる。
+  </p>
+
+  <div class="chapters">
+
+    <article class="chapter wing" id="ch4">
+      <div class="chapter-head">
+        <div class="ch-num"><small>CHAPTER 4</small>4</div>
+        <div class="ch-title">
+          <h3>ポテンシャル流モデルによる翼の空力性能解析</h3>
+          <div class="en">2D Joukowski theory and 3D lifting-line theory</div>
+        </div>
+      </div>
+      <div class="ch-body">
+
+        <h4>4.1　等角写像と正則関数 <span class="en">Conformal Mapping</span></h4>
+        <p>
+          $z$ 平面と $\zeta$ 平面の間に正則な関数 $\zeta = f(z)$ で 1:1 対応がついているとき、$f$ を<strong>等角写像</strong>と呼ぶ。
+          複素数の比 $= $ 線分の長さの比 $\times$ なす角、という事実から、$f'(z) \neq 0$ の点で交わる 2 つの曲線のなす角は写像の前後で<strong>不変</strong>。
+        </p>
+        <div class="callout theorem">
+          <div class="callout-label">Key Fact</div>
+          <p>
+            $\zeta = f(z)$ が正則 ($f'(z)\neq 0$) ならば、$z$ 面上の複素ポテンシャル $W(z) = \phi(x,y) + i\psi(x,y)$ は、$\zeta$ 面上でもポテンシャル関数および流線関数として
+            そのまま使える。これにより、解きにくい形状の問題を解きやすい形状（例えば円）に写像して解くという戦略が成立する。
+          </p>
+        </div>
+
+        <h4>4.2　ジュコフスキー翼 ── 円から翼型への変換 <span class="en">Joukowski Airfoil</span></h4>
+        <p>
+          有名な<strong>ジュコフスキー変換</strong>は次のシンプルな式で与えられる：
+        </p>
+        <div class="eq">$$\zeta = z + \frac{c^2}{z}$$ <span class="eqlabel">(4.1)</span></div>
+        <p>戦略は 5 ステップである。</p>
+
+        <ol>
+          <li><strong>Step 1.</strong> $z$ 平面上に、半径 $a$ の循環 $\Gamma$ をもつ円柱まわりのポテンシャル流れを置く（$x$ 軸に平行な一様流）。</li>
+          <li><strong>Step 2.</strong> 円の中心を $-c\,e^{i(\pi - \beta)}\!+\!c$ 程度の位置に移動し、一様流を $x$ 軸に対して角 $\alpha$ 傾ける（迎角）。</li>
+          <li><strong>Step 3.</strong> 変換 (4.1) で円を翼型（みたいなもの）に写像する。$\beta$ がキャンバー、$a$ が翼厚を支配する。
+              前縁は $-2c$, 後縁は $+2c$ に写像され、翼弦長は $4c$。</li>
+          <li><strong>Step 4 — クッタ条件 (Kutta condition).</strong> 後縁は写像の特異点で、ここで $f'(z) = 0$。
+              一般にはこの点で流速が無限になる。これを避けるため、循環 $\Gamma$ をちょうど次のように選ぶ：
+              <div class="eq">$$\Gamma = 4\pi U_\infty a \sin(\alpha + \beta)$$ <span class="eqlabel">(4.2)　Kutta 条件</span></div>
+              これにより<strong>後縁から流れがスムーズに離脱</strong>するようになる。
+              渦度コアもなく物体回転もないのに循環が発生する ── 揚力を生むメカニズムは、後縁の幾何学的特異性によって決まる。</li>
+          <li><strong>Step 5 — 空力性能.</strong> Kutta–Joukowski の定理を使うと、翼弦長 $c_w = 4c$ で無次元化した揚力係数は
+              <div class="eq">$$C_l = \frac{2\pi a}{c}\sin(\alpha + \beta)$$ <span class="eqlabel">(4.3)</span></div>
+              抵抗は 0（d'Alembert のパラドクス、後述の修正あり）。<strong>圧力面積積分</strong>と Kutta–Joukowski の結果は数値的に一致する（$C_l \approx 3.186$, $C_d \approx 0$ のような例）。</li>
+        </ol>
+
+        <div class="diagram">
+          <svg viewBox="0 0 720 260" xmlns="http://www.w3.org/2000/svg">
+            <g font-family="Cormorant Garamond" font-style="italic" font-size="13" fill="#14243d">
+              <text x="360" y="22" text-anchor="middle">ジュコフスキー変換 ζ = z + c²/z：円から翼型へ</text>
+            </g>
+            <!-- z plane -->
+            <g transform="translate(60 60)">
+              <text x="100" y="-12" text-anchor="middle" font-family="JetBrains Mono" font-size="11" fill="#2d6a8f" letter-spacing="2">z plane</text>
+              <line x1="0" y1="90" x2="200" y2="90" stroke="#888" stroke-width="0.6"/>
+              <line x1="100" y1="0" x2="100" y2="180" stroke="#888" stroke-width="0.6"/>
+              <circle cx="115" cy="80" r="55" fill="#ebe2cf" stroke="#2d6a8f" stroke-width="1.7"/>
+              <!-- streamlines around circle -->
+              <g fill="none" stroke="#2d6a8f" stroke-width="0.8" opacity="0.55">
+                <path d="M 0 30 Q 90 30, 115 60"/>
+                <path d="M 0 50 Q 90 50, 115 65"/>
+                <path d="M 0 130 Q 90 130, 115 100"/>
+                <path d="M 0 150 Q 90 150, 115 105"/>
+              </g>
+              <!-- circulation -->
+              <path d="M 150 60 A 40 28 0 1 1 70 80" fill="none" stroke="#c1462b" stroke-width="1.2" stroke-dasharray="3 3"/>
+              <text x="55" y="60" font-family="Playfair Display" font-style="italic" font-size="14" fill="#c1462b">Γ</text>
+            </g>
+
+            <!-- arrow -->
+            <g transform="translate(280 130)">
+              <line x1="0" y1="0" x2="80" y2="0" stroke="#14243d" stroke-width="1.4" marker-end="url(#mapArr)"/>
+              <text x="40" y="-8" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="13" fill="#14243d">ζ = z + c²/z</text>
+            </g>
+
+            <!-- zeta plane -->
+            <g transform="translate(390 60)">
+              <text x="140" y="-12" text-anchor="middle" font-family="JetBrains Mono" font-size="11" fill="#c1462b" letter-spacing="2">ζ plane</text>
+              <line x1="0" y1="90" x2="280" y2="90" stroke="#888" stroke-width="0.6"/>
+              <line x1="140" y1="0" x2="140" y2="180" stroke="#888" stroke-width="0.6"/>
+              <!-- airfoil silhouette -->
+              <path d="M 30 95
+                       C 70 70, 160 60, 240 80
+                       C 270 87, 270 97, 240 102
+                       C 160 118, 70 110, 30 95 Z"
+                    fill="#ebe2cf" stroke="#c1462b" stroke-width="1.7"/>
+              <!-- streamlines -->
+              <g fill="none" stroke="#2d6a8f" stroke-width="0.8" opacity="0.7">
+                <path d="M 0 40  Q 130 50,  240 78"/>
+                <path d="M 0 60  Q 130 65,  240 86"/>
+                <path d="M 0 120 Q 130 130, 240 100"/>
+                <path d="M 0 140 Q 130 145, 240 105"/>
+              </g>
+              <!-- TE -->
+              <line x1="240" y1="92" x2="270" y2="98" stroke="#14243d" stroke-width="1" stroke-dasharray="2 2"/>
+              <text x="245" y="135" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#14243d">smooth flow off TE (Kutta)</text>
+            </g>
+
+            <defs>
+              <marker id="mapArr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="#14243d"/>
+              </marker>
+            </defs>
+          </svg>
+          <div class="diagram-caption"><span class="figno">FIG. 4–1</span>$z$ 面の循環付き円柱が、ジュコフスキー変換で $\zeta$ 面の翼型に写る。クッタ条件で循環の値が一意に決まる</div>
+        </div>
+
+        <p>
+          揚力係数は迎角に対してほぼ線形（非線形・失速は表現できない）。空力中心 (aerodynamic center) は前縁から $1/4$ 翼弦の位置にある。
+          $a = c, \beta = 0$ という特殊例は<strong>平板翼</strong>に対応し、前縁で下から上にまわり込む流れが $\infty$ の負圧を作るという非物理的な特異性が現れる
+          ── 実際には剥離が起こる、というのが薄翼の物理的注釈になる。
+        </p>
+
+        <div class="callout warn">
+          <div class="callout-label">Validity Range</div>
+          <p>
+            「揚力傾斜 $2\pi$」のような薄翼の公式は、$\mathrm{Re} \gtrsim 10^5$ で境界層が十分薄いときに成り立つ。
+            模型飛行機・小型 UAV・火星航空機のような中低 Re 領域 ($\mathrm{Re} \lesssim 10^4$) ではこれらの公式は適用できず、別途 CFD/実験が必要。
+          </p>
+        </div>
+
+        <h4>4.3　馬蹄形渦と揚力線理論 <span class="en">Horseshoe Vortex &amp; Lifting Line</span></h4>
+        <p>
+          有限翼幅の翼を扱うと、Helmholtz の定理が制約を課す ── 「循環をもつ渦糸は途切れることができない」。これを満たすために、3D 翼を
+          <strong>馬蹄形渦 (horseshoe vortex)</strong> の集合でモデル化する。
+        </p>
+        <ul>
+          <li><strong>束縛渦 (bound vortex):</strong> 翼に固定されてスパン方向に伸びる渦。</li>
+          <li><strong>自由渦 / 随伴渦 (trailing vortex):</strong> 翼端 (および循環がスパン方向に変化する点) から下流方向に放出される渦糸。</li>
+        </ul>
+        <p>
+          翼面上のスパン方向位置 $y_1$ における<strong>吹下ろし (downwash)</strong> $w(y_1)$ は、Biot–Savart の積分で表される：
+        </p>
+        <div class="eq">
+          $$w(y_1) = \frac{1}{4\pi}\int_{-s}^{s}\frac{d\Gamma/dy}{y_1 - y}\,dy$$
+          <span class="eqlabel">(4.4)</span>
+        </div>
+        <p>
+          $y = y_1$ で被積分関数が特異（Cauchy 主値を取る）。3D 翼を渦糸の集合体として扱う、これが<strong>揚力線理論 (Lifting-Line Theory; Prandtl)</strong> である。
+          翼の幾何学的迎角に「吹下ろしによる有効迎角の補正」が加わる構造を持つ。
+        </p>
+
+        <h4>4.4　誘導抵抗 ── ポテンシャル流の中の抵抗 <span class="en">Induced Drag</span></h4>
+        <p>
+          吹下ろしのおかげで、翼に作用する見かけの揚力ベクトルは下流側にわずかに傾く。傾き角を<strong>誘導流入角</strong> $\varepsilon = w/U_\infty$ と書くと、
+          スパン方向 $dy$ ごとの揚力 $dL = \rho U_\infty \Gamma(y)\,dy$ から、流れ方向の成分 $L \sin\varepsilon \approx L\varepsilon$ が抵抗として残る：
+        </p>
+        <div class="eq">
+          $$D_\text{ind} = \int_{-s}^{s} \rho\,w(y)\,\Gamma(y)\,dy$$
+          <span class="eqlabel">(4.5)</span>
+        </div>
+        <p>
+          これがポテンシャル流の枠組みの中で発生する<strong>誘導抵抗</strong>。d'Alembert のパラドクスは「3D で渦糸を後方に放出する」ことで破れている。
+        </p>
+
+        <h4>4.5　楕円翼と誘導抵抗の最小性 <span class="en">Elliptic Loading &amp; Minimum Drag</span></h4>
+        <p>
+          循環分布をスパン方向に展開：
+        </p>
+        <div class="eq">
+          $$\Gamma(\theta) = 2 b U_\infty \sum_{n=1}^\infty A_n \sin n\theta,\quad y = -\tfrac{b}{2}\cos\theta$$
+          <span class="eqlabel">(4.6)</span>
+        </div>
+        <p>
+          すると揚力 $L$ は基本モード $A_1$ にだけ依存し、誘導抵抗は<em>すべての</em>モード $A_n$ の二乗和で決まる ── したがって <strong>$A_1$ のみを残せば抵抗が最小</strong>になる：
+        </p>
+        <div class="eq">
+          $$C_L = \pi\,\mathrm{AR}\,A_1,\qquad
+            C_{D,\text{ind}} = \pi\,\mathrm{AR}\sum_{n=1}^\infty n A_n^2 \geq \pi\,\mathrm{AR}\,A_1^2 = \frac{C_L^2}{\pi\,\mathrm{AR}}$$
+          <span class="eqlabel">(4.7)</span>
+        </div>
+        <p>
+          すなわち $\Gamma(y)$ がスパン方向に<strong>楕円分布</strong>のとき、誘導抵抗は最小値
+          $C_{D,\text{ind}} = C_L^2/(\pi\,\mathrm{AR})$ を取る。ねじりなし・同一翼型の翼では循環分布が翼弦長分布で決まるので、このとき翼<strong>形状</strong>も楕円になる
+          ── これが<em>楕円翼</em>の物理的意味である。$\mathrm{AR} = b^2/S$ はアスペクト比、$b$ は翼幅、$S$ は翼面積。
+        </p>
+
+        <h4>4.6　局所運動量理論 ── 楕円翼の理論の拡張 <span class="en">Local Momentum Theory (Azuma &amp; Kawachi)</span></h4>
+        <p>
+          積分方程式の数値解は、特異核をもつ厄介な問題である。Azuma &amp; Kawachi (1979) は、3D 翼の吹下ろし分布を<strong>多数の小楕円翼の重ね合わせ</strong>として近似する手法 ── 局所運動量理論を提案した。
+          各小楕円翼の翼端外側の upwash を無視するという近似のもとで、解くべき連立方程式の係数行列が<strong>三角行列</strong>になり、$\Delta w_1, \Delta w_2, \dots, \Delta w_N$ を順番に求められるという嬉しい性質が出る。
+        </p>
+        <div class="callout">
+          <div class="callout-label">Why It Works</div>
+          <p>
+            一般の 3D 翼で重要なのは、幾何形状そのものではなく<em>吹下ろし分布</em>である。<br>
+            「吹下ろし分布を表現する基底」として小楕円翼を使い、各 $j$ 区間の単位スパン揚力を「2D 揚力（迎角線形）」と「運動量理論」の 2 通りで書き、両者を等置することで $\Delta w_j$ の連立方程式が立つ。
+          </p>
+        </div>
+        <p>計算例（ねじりなし矩形翼、$\alpha = 10^\circ$）:</p>
+        <table>
+          <thead><tr><th>AR</th><th>$C_L$</th><th>$C_{L\alpha}$</th><th>$C_{D,\text{ind}}$</th></tr></thead>
+          <tbody>
+            <tr><td class="num">4</td><td class="num">0.765</td><td class="num">4.38</td><td class="num">0.0383</td></tr>
+            <tr><td class="num">10</td><td class="num">0.941</td><td class="num">5.39</td><td class="num">0.0221</td></tr>
+          </tbody>
+        </table>
+        <p>
+          AR が大きいほど揚力傾斜が増し、誘導抵抗は減る。これは (4.7) の $1/\mathrm{AR}$ 依存と整合する。
+        </p>
+
+        <h4>4.7　差分法による数値再現 <span class="en">Numerical Potential Flow</span></h4>
+        <p>
+          複素ポテンシャルが書けない一般的な形状でも、ラプラス／ポアソン方程式 $\nabla^2 \phi = 0$ を直接<strong>差分法</strong>で解くことができる。
+          代表的な反復法は<strong>Jacobi → Gauss–Seidel → SOR</strong> の順に高速化される：
+        </p>
+        <div class="eq">
+          $$\phi_{i,j}^{(n+1)} = \phi_{i,j}^{(n)} + \omega \left[
+            \frac{(\phi_{i-1,j} + \phi_{i+1,j})/\Delta x^2 + (\phi_{i,j-1} + \phi_{i,j+1})/\Delta y^2}
+                 {2/\Delta x^2 + 2/\Delta y^2} - \phi_{i,j}^{(n)} \right]$$
+          <span class="eqlabel">(4.8)　SOR</span>
+        </div>
+        <p>$\omega = 1$ なら Gauss–Seidel、$1 < \omega < 2$ で過緩和（収束加速）。境界条件として一様流・後縁の Kutta 条件などを設定する。</p>
+
+        <div class="callout warn">
+          <div class="callout-label">A Subtle Failure Mode</div>
+          <p>
+            <strong>速度ポテンシャル $\phi$ をそのまま差分で解く</strong>と、迎角 $20^\circ$ でも揚力がほぼ 0 になる ── 循環が生まれない。
+            なぜか？ 解析解では $\phi$ は循環の生成にともない、後縁から伸びる<em>ポテンシャルの断層 (cut)</em> をもつ多価関数になっている。
+            これを差分で素直に表現するのは難しい。
+          </p>
+          <p>
+            一方<strong>流線関数 $\psi$ を解く</strong>と、Kutta 条件を「翼上下面で $\psi$ が等しい」と簡単に書け、循環をうまく拾える。
+            数値実験では $C_l \approx 1.7$ が出る（翼理論では $2\pi\alpha \sim 2.2$）。差は前縁の急峻なまわり込みを十分高い空間分解能で表現できないことに由来する。
+          </p>
+        </div>
+
+        <h4>4.8　参考プログラム <span class="en">Reference FORTRAN Programs</span></h4>
+        <p>本講義の図表作成に使われた参考プログラムは、複素ポテンシャル法・速度ポテンシャル数値解・流線関数数値解の 3 種類である。</p>
+
+        <div class="two-col">
+          <div class="col-card flow">
+            <h5>(a) 複素ポテンシャル</h5>
+            <p>ジュコフスキー翼まわりのポテンシャル流れを<strong>複素数</strong>で計算する FORTRAN プログラムの抜粋。Kutta 条件で $\Gamma$ を決め、Z 面で同心円状に格子点を配置 ($j=1$ が物体表面)、複素ポテンシャル $W(z) = U_\infty(z + a^2/z) + (i\Gamma/2\pi)\ln z$ を評価する。</p>
+          </div>
+          <div class="col-card flow">
+            <h5>(b) 速度ポテンシャル数値解</h5>
+            <p>迎角のある平板まわりのポテンシャル流れを、$\phi$ について SOR 法で解く。後縁での Kutta 条件は $\phi(\text{TE}) = (\phi_\text{upper} + \phi_\text{lower})/2$ で擬似的に課す。前述のように循環がうまく出ないのが特徴。</p>
+          </div>
+          <div class="col-card warn">
+            <h5>(c) 流線関数数値解</h5>
+            <p>(b) と同じ問題を $\psi$ について SOR 法で解く版。Kutta 条件は「翼面上の $\psi$ を後縁直後の値に揃える」と書き直すと、循環が自然に発生する。3D への拡張性は劣るが、2D ではこちらが扱いやすい。</p>
+          </div>
+        </div>
+
+        <pre class="code"><span class="cm">c-------------- Kutta condition (Joukowski airfoil)</span>
+      gama = <span class="nm">4.0 * 3.141592 * v0 * a * sin(alfa + beta)</span>
+<span class="cm">c-------------- Complex potential at grid (i,j) on Z-plane</span>
+      cv    = <span class="kw">cmplx</span>(v0, 0.0)
+      ca    = <span class="kw">cmplx</span>(a , 0.0)
+      cgama = <span class="kw">cmplx</span>(0.0, gama / (2.0 * 3.141592))
+
+      cz = (cz - ccent) * <span class="kw">cexp</span>(<span class="kw">cmplx</span>(0.0, -alfa))
+      cf = cv * (cz + ca*ca / cz) + cgama * <span class="kw">clog</span>(cz)
+      f(i,j) = <span class="kw">real</span>(cf)         <span class="cm">! → potential phi</span>
+      <span class="cm">! aimag(cf) → stream function psi</span>
+
+<span class="cm">c-------------- Cp on airfoil surface (j=1)</span>
+      f(i,j) = 1.0 - (<span class="kw">real</span>(cf)**2 + <span class="kw">aimag</span>(cf)**2) / v0**2
+<span class="lbl">! Source: Suzuki (GSFS, U-Tokyo), 2012, edited.</span></pre>
+
+        <p>
+          全プログラムの完全版は、講義配布の参考資料 (Suzuki, 2012) を参照のこと。本ノートではポイントとなる
+          Kutta 条件の埋め込み・複素ポテンシャル評価・Cp 表面積分による $C_L, C_D$ の評価を抜粋して掲載した。
+        </p>
+
+        <div class="callout theorem">
+          <div class="callout-label">Loop Closed</div>
+          <p>
+            「粘性が境界層を作り、境界層が後縁での流れの整合性を要求し、それを満たすために循環が発生し、循環が揚力を生む」 ──
+            第 1 章で見た粘性の役割が、第 4 章で<strong>クッタ条件という形に化けて</strong>戻ってきた。粘性はモデルから消えても、その効果は <em>境界条件</em> として残る。これが空気力学第二の核心である。
+          </p>
+        </div>
+
+      </div>
+    </article>
+
+  </div>
+</section>
+
+<!-- ============== FOOTER ============== -->
+<footer class="site-footer">
+  <div class="footer-inner">
+    <a href="../" class="footer-back">← 講義一覧に戻る</a>
+    <div class="footer-rule"></div>
+    <div class="footer-mark">Aerodynamics II</div>
+    <p class="footer-credits">
+      本ノートは東京大学 工学部 航空宇宙工学科「空気力学第二 A・B」（鈴木 宏二郎 教授ほか、2020 年度）の講義資料を要約・再構成したもの。
+      参考プログラムの著作者は K. Suzuki (GSFS, U-Tokyo)。<br>
+      著作権は元の講義資料および書籍の著者に帰属する。商用利用・再配布はお控えください。
+    </p>
+    <div class="footer-meta">
+      © Tomoki Mochizuki ·
+      <a href="https://github.com/TomokiMochizuki" target="_blank" rel="noopener">GitHub</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+  // Keyboard navigation: Left/Right arrows or PageUp/PageDown to move between sections
+  (function() {
+    const anchors = ['#hero', '#toc', '#part-viscous', '#ch1', '#part-ns', '#ch2',
+                     '#part-vortex', '#ch3', '#part-wing', '#ch4'];
+    function currentIdx() {
+      const pos = window.scrollY + 80;
+      for (let i = anchors.length - 1; i >= 0; i--) {
+        const el = document.querySelector(anchors[i]);
+        if (el && el.offsetTop <= pos) return i;
+      }
+      return 0;
+    }
+    function go(delta) {
+      const i = currentIdx();
+      const j = Math.min(anchors.length - 1, Math.max(0, i + delta));
+      const el = document.querySelector(anchors[j]);
+      if (el) window.scrollTo({ top: el.offsetTop - 70, behavior: 'smooth' });
+    }
+    document.addEventListener('keydown', function(e) {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+      if (e.key === 'ArrowRight' || e.key === 'PageDown') { go(+1); e.preventDefault(); }
+      else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { go(-1); e.preventDefault(); }
+    });
+  })();
+</script>
+
+</body>
+</html>

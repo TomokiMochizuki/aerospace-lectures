@@ -11,3 +11,7 @@ desktop.ini
 .idea/
 *.swp
 *~
+
+# Local source PDFs (copyright — never commit)
+.tmp-pdfs/
+*.pdf
