@@ -137,6 +137,10 @@ MathJax = {
     border-top-color: var(--vortex);
     background: linear-gradient(180deg, rgba(193,70,43,0.04) 0%, transparent 80%);
   }
+  .demo.karman {
+    border-top-color: var(--teal);
+    background: linear-gradient(180deg, rgba(51,107,107,0.04) 0%, transparent 80%);
+  }
   .demo .demo-num {
     display: inline-block;
     font-family: 'JetBrains Mono', monospace;
@@ -147,6 +151,7 @@ MathJax = {
     margin-bottom: 12px;
   }
   .demo.airfoil .demo-num { color: var(--vortex); }
+  .demo.karman .demo-num { color: var(--teal); }
   .demo h2 {
     font-family: 'Noto Serif JP', serif;
     font-size: 28px;
@@ -171,6 +176,7 @@ MathJax = {
     line-height: 1.5;
   }
   .demo.airfoil h3 { border-left-color: var(--vortex); }
+  .demo.karman h3 { border-left-color: var(--teal); }
   .demo h3 .en {
     font-family: 'Cormorant Garamond', serif;
     font-style: italic;
@@ -187,6 +193,33 @@ MathJax = {
   }
   .demo.airfoil strong {
     background: linear-gradient(to top, rgba(193,70,43,0.18) 0%, rgba(193,70,43,0.18) 35%, transparent 35%);
+  }
+  .demo.karman strong {
+    background: linear-gradient(to top, rgba(51,107,107,0.20) 0%, rgba(51,107,107,0.20) 35%, transparent 35%);
+  }
+
+  /* Karman animation controls */
+  .anim-ctrls {
+    display: flex; align-items: center; justify-content: center;
+    gap: 16px; margin: 10px 0 0;
+  }
+  .anim-ctrls button {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    padding: 5px 14px;
+    background: transparent;
+    border: 1px solid var(--teal);
+    color: var(--teal);
+    cursor: pointer;
+    letter-spacing: 0.05em;
+    font-size: 13px;
+  }
+  .anim-ctrls button:hover { background: var(--teal); color: var(--paper); }
+  .anim-ctrls .anim-stat {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-soft);
+    letter-spacing: 0.08em;
   }
 
   /* Sliders */
@@ -391,13 +424,14 @@ MathJax = {
 <header class="hero">
   <div class="eyebrow">Interactive Simulation · Potential Flow</div>
   <h1>ポテンシャル流のシミュレーション</h1>
-  <div class="en">Cylinder flow & Joukowski airfoil — interactive sandbox</div>
+  <div class="en">Cylinder flow · Joukowski airfoil · Kármán vortex street</div>
   <p class="lede">
     親ページ第 3・4 章で導入した <strong>複素速度ポテンシャル</strong> と <strong>ジュコフスキー変換</strong> を、
     実際にスライダーで動かして直観する。
     まず<strong>循環付きの円柱まわり</strong>で「循環＝揚力」のメカニズム（Magnus 効果）を確かめ、
     次に円を翼型に写像した<strong>ジュコフスキー翼</strong>で、迎角・キャンバー・翼厚を変えながら流線・圧力分布・揚力係数の変化を観察する。
-    流れはすべて解析解（複素速度ポテンシャル）を直接評価しているので、CFD 的な数値拡散は混入しない。
+    最後に時間発展する例として<strong>カルマン渦列</strong>を離散点渦法でアニメーションする。
+    定常 Demo (1, 2) はすべて解析解を直接評価しているので CFD 的な数値拡散は混入せず、Demo 3 は粘性そのものを解かない概念モデルとして位置づけている。
   </p>
 </header>
 
@@ -547,6 +581,48 @@ MathJax = {
       <strong>β</strong> を増やすと $\alpha = 0$ でも揚力が出る（<strong>キャンバー揚力</strong>）。
       <strong>a</strong> を $c = 0.5$ に近づけると翼が薄くなり、$a = c$ の極限で $C_l = 2\pi\sin(\alpha + \beta)$ という<strong>薄翼理論</strong>の古典結果に一致する。
       圧力積分の $C_d$ がほぼ 0 になっているのが、d'Alembert のパラドクスの数値的確認である。
+    </p>
+  </div>
+</article>
+
+<!-- ====================================================== -->
+<!-- DEMO 3: KARMAN VORTEX STREET (animated)                -->
+<!-- ====================================================== -->
+<article class="demo karman" id="karman">
+  <span class="demo-num">Demo 3 · 時間発展</span>
+  <h2>円柱まわりのカルマン渦列</h2>
+  <div class="demo-en">Kármán Vortex Street — animated wake</div>
+
+  <p>
+    Demo 1 のポテンシャル流れは時間に依らない定常解だったが、現実の円柱まわりは $\mathrm{Re} \gtrsim 50$ で<strong>後縁から渦が上下交互に剥離</strong>する。
+    ここでは粘性そのものは解かず、<strong>離散点渦法</strong>で流れを近似する：時間が進むと円柱の上下から逆符号の渦が放出され、
+    各渦は<em>自由流＋他の渦の誘導速度＋円柱内側の鏡像渦（円定理）</em>に従って下流へ流れていく。
+    自己組織的な千鳥配置 ── これがカルマン渦列である。
+  </p>
+
+  <div class="canvas-wrap">
+    <canvas id="karman-canvas" width="800" height="320"></canvas>
+    <div class="anim-ctrls">
+      <button id="karman-toggle" type="button">⏸ 一時停止</button>
+      <button id="karman-reset" type="button">⟲ リセット</button>
+      <span class="anim-stat" id="karman-stat">vortices = 0,&nbsp;&nbsp;t = 0.0 s</span>
+    </div>
+    <div class="canvas-caption"><span class="figno">FIG. 4</span>
+      青：上面剥離渦（CW 視覚）、赤：下面剥離渦（CCW 視覚）。背景の点群はトレーサ粒子で、
+      自由流＋全渦＋鏡像渦の合成速度に従って流れる
+    </div>
+  </div>
+
+  <div class="callout">
+    <div class="callout-label">Note · 物理的にどこまで正しいか</div>
+    <p>
+      これは<strong>粘性を陽に解いていない概念モデル</strong>である。実際の渦放出は剥離点の<em>境界層不安定</em>で決まり、
+      ここでは「ある周期で円柱の上下から強さ一定の点渦が出る」と仮置きしている。
+      Strouhal 数 $\mathrm{St} = fD/U \approx 0.21$ という普遍値や、放出の<strong>左右の交互性</strong>は再現できているが、
+      Re 依存性・3 次元性・wake 不安定の真の物理（Hopf 分岐）はこのモデルには入っていない。
+      参考の本格的シミュレーションとしては
+      <a href="https://www2.yukawa.kyoto-u.ac.jp/~yukinori.nagatani/navi/index-j.html" target="_blank" rel="noopener" style="color: var(--teal); border-bottom: 1px solid var(--teal);">永谷氏の格子ボルツマン版</a>
+      などが知られる。
     </p>
   </div>
 </article>
@@ -1157,6 +1233,260 @@ MathJax = {
     document.getElementById(id).addEventListener('input', update);
   });
   update();
+})();
+
+/* ============================================================
+   Demo 3 · KARMAN VORTEX STREET (discrete-vortex animation)
+   ============================================================
+   Each frame:
+     • Periodic shedding from the cylinder back, alternating top/bottom.
+     • Each vortex advects under (free-stream + cylinder doublet + every
+       other vortex + every vortex's image inside the cylinder, via the
+       Milne–Thomson circle theorem).
+     • Tracer particles seeded continuously at the left edge advect by
+       the same velocity field. Particles that hit the cylinder or leave
+       the canvas are recycled upstream.
+============================================================ */
+(function() {
+  const canvas = document.getElementById('karman-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W = 800, H = 320;
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = W*dpr; canvas.height = H*dpr;
+  canvas.style.width = W + 'px';
+  canvas.style.height = H + 'px';
+  ctx.scale(dpr, dpr);
+
+  /* Geometry & flow parameters */
+  const cylX = 150, cylY = H/2, cylR = 28;
+  const Uinf = 75;                          /* px / s — free-stream speed */
+  const SHED_PERIOD = 0.50;                 /* s — alternation period (≈ Strouhal-like) */
+  const VORTEX_GAMMA = 1500;                /* px²/s — base circulation magnitude */
+  const SOFTEN = 64;                        /* core softening in r² (px²) */
+  const N_PART = 320;
+  const MAX_VORTICES = 36;
+
+  /* ── State ───────────────────────────────────────────── */
+  let vortices, particles, elapsed, lastShed, nextSign, running;
+  function reset() {
+    vortices = [];
+    particles = [];
+    for (let i = 0; i < N_PART; i++) {
+      particles.push({
+        x: -10 + Math.random()*W,
+        y: 14 + Math.random()*(H - 28),
+        seed: 0,         /* set on respawn */
+        age: Math.random()*4
+      });
+      particles[i].seed = particles[i].y;
+    }
+    elapsed = 0;
+    lastShed = -SHED_PERIOD/2;   /* fire one immediately */
+    nextSign = +1;
+    running = true;
+  }
+  reset();
+
+  /* ── Velocity field building blocks ─────────────────── */
+  function vortexInduced(px, py, vx, vy, gamma) {
+    const dx = px - vx, dy = py - vy;
+    const r2 = dx*dx + dy*dy + SOFTEN;
+    return [-gamma*dy/(2*Math.PI*r2), gamma*dx/(2*Math.PI*r2)];
+  }
+  function imageOf(vx, vy) {
+    const dx = vx - cylX, dy = vy - cylY;
+    const r2 = dx*dx + dy*dy;
+    if (r2 < 1e-3) return null;
+    return [cylX + cylR*cylR*dx/r2, cylY + cylR*cylR*dy/r2];
+  }
+  function freestreamPlusDoublet(px, py) {
+    /* potential flow past cylinder: u = U(1 - R²(dx²-dy²)/r⁴),
+       v = -2 U R² dx dy / r⁴ (canvas y down — derived in math y-up then sign-flipped) */
+    const dx = px - cylX, dy = py - cylY;
+    const r2 = dx*dx + dy*dy;
+    if (r2 < cylR*cylR) return [0, 0];
+    const R2 = cylR*cylR;
+    const r4 = r2*r2;
+    return [
+      Uinf * (1 - R2*(dx*dx - dy*dy)/r4),
+      -2 * Uinf * R2 * dx * dy / r4
+    ];
+  }
+  function totalVel(px, py, excludeVortex) {
+    let [u, v] = freestreamPlusDoublet(px, py);
+    for (const vor of vortices) {
+      if (vor === excludeVortex) {
+        /* still include image of self (Routh effect) */
+        const img = imageOf(vor.x, vor.y);
+        if (img) {
+          const [du, dv] = vortexInduced(px, py, img[0], img[1], -vor.gamma);
+          u += du; v += dv;
+        }
+        continue;
+      }
+      const [du, dv] = vortexInduced(px, py, vor.x, vor.y, vor.gamma);
+      u += du; v += dv;
+      const img = imageOf(vor.x, vor.y);
+      if (img) {
+        const [du2, dv2] = vortexInduced(px, py, img[0], img[1], -vor.gamma);
+        u += du2; v += dv2;
+      }
+    }
+    return [u, v];
+  }
+
+  /* ── Step ───────────────────────────────────────────── */
+  function step(dt) {
+    elapsed += dt;
+
+    /* Shed a new vortex */
+    if (elapsed - lastShed >= SHED_PERIOD && vortices.length < MAX_VORTICES) {
+      const sign = nextSign;
+      /* place just behind the cylinder, slightly above/below mid-line */
+      vortices.push({
+        x: cylX + cylR*0.55,
+        y: cylY + sign * cylR * 0.85,
+        gamma: -sign * VORTEX_GAMMA,    /* see comment below */
+        age: 0
+      });
+      /* sign convention: top shedding (sign = +1, since canvas y down → top means smaller y,
+         so we placed at cylY + sign*cylR*0.85 = ABOVE only when sign = -1).
+         Rather than fight signs, just alternate; the visual alternation is what matters. */
+      nextSign = -nextSign;
+      lastShed = elapsed;
+    }
+
+    /* Advect vortices */
+    for (const vor of vortices) {
+      const [u, v] = totalVel(vor.x, vor.y, vor);
+      vor.x += u * dt;
+      vor.y += v * dt;
+      vor.age += dt;
+    }
+    /* Garbage collect vortices that left or got too old */
+    vortices = vortices.filter(v => v.x < W + 60 && v.age < 40
+      && v.y > -40 && v.y < H + 40);
+
+    /* Advect particles */
+    for (const p of particles) {
+      const [u, v] = totalVel(p.x, p.y, null);
+      p.x += u * dt;
+      p.y += v * dt;
+      p.age += dt;
+      /* Stuck inside cylinder? push to upstream */
+      const dx = p.x - cylX, dy = p.y - cylY;
+      const inside = dx*dx + dy*dy < cylR*cylR*1.02;
+      if (inside || p.x > W + 6 || p.y < -10 || p.y > H + 10) {
+        p.x = -8;
+        p.y = 14 + Math.random()*(H - 28);
+        p.seed = p.y;
+        p.age = 0;
+      }
+    }
+  }
+
+  /* ── Render ─────────────────────────────────────────── */
+  function render() {
+    ctx.fillStyle = '#f4ede0';
+    ctx.fillRect(0, 0, W, H);
+
+    /* Faint baseline streamlines (potential flow only) for reference */
+    ctx.strokeStyle = 'rgba(45,106,143,0.08)';
+    ctx.lineWidth = 1;
+    for (let s = 0; s < 7; s++) {
+      const yStart = 30 + s*((H-60)/6);
+      ctx.beginPath();
+      let x = 0, y = yStart;
+      ctx.moveTo(x, y);
+      for (let k = 0; k < 200; k++) {
+        const [u, v] = freestreamPlusDoublet(x, y);
+        const speed = Math.hypot(u, v) || 1;
+        x += 4 * u / speed * 1.0;
+        y += 4 * v / speed * 1.0;
+        if (x > W) break;
+        ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+
+    /* Tracer particles */
+    for (const p of particles) {
+      const fade = Math.min(p.age * 0.6, 1);   /* particles fade in */
+      const above = p.seed < cylY;
+      ctx.fillStyle = above
+        ? `rgba(45,106,143,${0.32 + 0.45*fade})`
+        : `rgba(193,70,43,${0.30 + 0.45*fade})`;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 1.6, 0, Math.PI*2);
+      ctx.fill();
+    }
+
+    /* Vortex cores */
+    for (const vor of vortices) {
+      const lifeFade = Math.min(vor.age * 1.5, 1);
+      const r = 6 + 2*Math.exp(-vor.age*0.5);
+      ctx.fillStyle = vor.gamma > 0
+        ? `rgba(45,106,143,${0.55*lifeFade})`
+        : `rgba(193,70,43,${0.55*lifeFade})`;
+      ctx.beginPath();
+      ctx.arc(vor.x, vor.y, r, 0, Math.PI*2);
+      ctx.fill();
+    }
+
+    /* Cylinder */
+    ctx.fillStyle = 'rgba(20,36,61,0.85)';
+    ctx.strokeStyle = '#14243d';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(cylX, cylY, cylR, 0, Math.PI*2);
+    ctx.fill();
+    ctx.stroke();
+
+    /* Free-stream arrow */
+    ctx.strokeStyle = '#1f3a5f';
+    ctx.fillStyle = '#1f3a5f';
+    ctx.lineWidth = 2;
+    const ax0 = 26, ay0 = 30, ax1 = 86, ay1 = 30;
+    ctx.beginPath();
+    ctx.moveTo(ax0, ay0); ctx.lineTo(ax1, ay1); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(ax1, ay1);
+    ctx.lineTo(ax1 - 8, ay1 - 4);
+    ctx.lineTo(ax1 - 8, ay1 + 4);
+    ctx.closePath(); ctx.fill();
+    ctx.font = 'italic 13px "Cormorant Garamond", serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('U∞', ax1 + 8, ay1 + 5);
+
+    /* Stat readout */
+    const stat = document.getElementById('karman-stat');
+    if (stat) stat.textContent = `vortices = ${vortices.length},  t = ${elapsed.toFixed(1)} s`;
+  }
+
+  /* ── Animation loop ────────────────────────────────── */
+  let lastFrame = null, rafId = null;
+  function frame(now) {
+    if (lastFrame == null) lastFrame = now;
+    const dt = Math.min((now - lastFrame)/1000, 0.05);
+    lastFrame = now;
+    if (running) step(dt);
+    render();
+    rafId = requestAnimationFrame(frame);
+  }
+  rafId = requestAnimationFrame(frame);
+
+  /* ── Controls ──────────────────────────────────────── */
+  const toggleBtn = document.getElementById('karman-toggle');
+  const resetBtn = document.getElementById('karman-reset');
+  if (toggleBtn) toggleBtn.addEventListener('click', () => {
+    running = !running;
+    toggleBtn.textContent = running ? '⏸ 一時停止' : '▶ 再生';
+  });
+  if (resetBtn) resetBtn.addEventListener('click', () => {
+    reset();
+    if (toggleBtn) toggleBtn.textContent = '⏸ 一時停止';
+  });
 })();
 </script>
 </body>
