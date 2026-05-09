@@ -697,6 +697,60 @@ MathJax = {
   .blk-arrow { stroke: var(--ink); stroke-width: 1.5; fill: none; }
   .blk-summing { fill: var(--paper); stroke: var(--ink); stroke-width: 1.5; }
 
+  /* Parameter box for plant + controller gains */
+  .param-box {
+    margin: 24px 0;
+    padding: 18px 26px;
+    background: rgba(31, 58, 95, 0.04);
+    border: 1px solid var(--rule);
+    border-left: 4px solid var(--classical);
+  }
+  .param-row {
+    display: flex;
+    align-items: baseline;
+    gap: 18px;
+    padding: 6px 0;
+    border-bottom: 1px dotted rgba(184,169,136,0.55);
+  }
+  .param-row:last-child { border-bottom: none; }
+  .param-label {
+    flex: 0 0 116px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    font-weight: 600;
+    color: var(--ink-soft);
+  }
+  .param-eq { flex: 1; font-size: 14px; }
+
+  /* Animation controls (replay button + time readout) */
+  .anim-controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    margin-top: 14px;
+  }
+  .anim-controls button {
+    font-family: 'Cormorant Garamond', 'Noto Serif JP', serif;
+    font-size: 14px;
+    letter-spacing: 0.06em;
+    padding: 6px 18px;
+    background: var(--classical);
+    color: var(--paper);
+    border: 1px solid var(--classical);
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .anim-controls button:hover { background: #2a4d7d; }
+  .anim-tlabel {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--ink-soft);
+    letter-spacing: 0.08em;
+  }
+
   /* Responsive */
   @media (max-width: 900px) {
     .topbar { padding: 12px 20px; }
@@ -1904,6 +1958,51 @@ MathJax = {
           </div>
         </div>
 
+        <h4>P / PD / PI / PID — ステップ応答の比較 <span class="en">Step Response Comparison</span></h4>
+        <p>
+          各制御方式の挙動を直感的に理解するため、<strong>同一プラント</strong>に4種類の制御器を適用し、単位ステップ目標値に対する出力 $y(t)$ の時系列変化を比較する。
+          下のシミュレーションは JavaScript で 4 次ルンゲ・クッタ法により数値積分（$\Delta t = 5\,\text{ms}$）した結果を、ページ表示時にリアルタイムで描画したものである。
+        </p>
+
+        <div class="param-box">
+          <div class="param-row"><span class="param-label">プラント</span><span class="param-eq">$P(s) = \dfrac{1}{(s+1)(s+2)}$ &nbsp;（2次系・0形）</span></div>
+          <div class="param-row"><span class="param-label" style="color:#c1462b">P 制御</span><span class="param-eq">$C(s) = K_P,\ \ K_P = 4$</span></div>
+          <div class="param-row"><span class="param-label" style="color:#b08d3c">PD 制御</span><span class="param-eq">$C(s) = K_P + K_D s,\ \ K_P = 4,\ K_D = 1$</span></div>
+          <div class="param-row"><span class="param-label" style="color:#336b6b">PI 制御</span><span class="param-eq">$C(s) = K_P + \dfrac{K_I}{s},\ \ K_P = 4,\ K_I = 4$</span></div>
+          <div class="param-row"><span class="param-label" style="color:#1f3a5f">PID 制御</span><span class="param-eq">$C(s) = K_P + \dfrac{K_I}{s} + K_D s,\ \ K_P = 4,\ K_I = 4,\ K_D = 1$</span></div>
+          <div class="param-row"><span class="param-label">目標値</span><span class="param-eq">$r(t) = 1$ （単位ステップ・$t \geq 0$）</span></div>
+        </div>
+
+        <div class="diagram">
+          <canvas id="pid-step-canvas" width="760" height="380" style="max-width:100%; height:auto; display:block; margin:0 auto;"></canvas>
+          <div class="anim-controls">
+            <button id="pid-replay-btn" type="button">▶ 再生 / Replay</button>
+            <span id="pid-time-label" class="anim-tlabel">t = 0.00 s</span>
+          </div>
+          <div class="diagram-caption"><span class="figno">FIG. 9–2</span>4種制御器のステップ応答 ── 同一プラントに対する閉ループ応答を時系列で比較（リアルタイム描画）</div>
+        </div>
+
+        <h4>応答特性のまとめ <span class="en">Summary of Properties</span></h4>
+        <table>
+          <thead><tr><th>性質</th><th>P</th><th>PD</th><th>PI</th><th>PID</th></tr></thead>
+          <tbody>
+            <tr><td>立ち上がり速度</td><td>中</td><td>速い</td><td>中</td><td>速い</td></tr>
+            <tr><td>行き過ぎ量（オーバーシュート）</td><td>中</td><td>小</td><td>大</td><td>小</td></tr>
+            <tr><td>整定時間</td><td>長い</td><td>短い</td><td>長い</td><td>中</td></tr>
+            <tr><td>定常偏差（ステップ目標）</td><td>残る</td><td>残る</td><td>ゼロ</td><td>ゼロ</td></tr>
+            <tr><td>ノイズ感受性</td><td>低</td><td>高</td><td>低</td><td>高</td></tr>
+            <tr><td>主な弱点</td><td>定常偏差が消えない</td><td>高周波ノイズ増幅</td><td>位相遅れによる発振</td><td>調整パラメータが多い</td></tr>
+          </tbody>
+        </table>
+
+        <p>
+          図から読み取れるポイント：
+          <strong>P</strong>・<strong>PD</strong> は出力が $y \approx 0.667$ で頭打ちとなり目標 $r=1$ に届かない。これはプラントが0形のため、フィードバックゲインが有限である限りステップ目標に対し定常偏差が残るからである（第8章）。
+          <strong>PD</strong> は微分項が偏差の増加を予測して減衰トルクとして働き、オーバーシュートを抑え整定が速くなる。
+          <strong>PI</strong> は積分項が偏差を時間とともに蓄積して操作量を押し上げ、最終的に $y \to 1$ となり<strong>定常偏差をゼロ</strong>にできる ── ただし位相遅れの代償としてオーバーシュートが大きくなる。
+          <strong>PID</strong> は P・I・D の長所をすべて取り込み、立ち上がりの速さ・定常偏差ゼロ・適度な減衰を同時に実現できる。
+        </p>
+
         <h4>Ziegler-Nicholsの限界感度法 <span class="en">Tuning Heuristic</span></h4>
         <p>PIDのゲイン調整は試行錯誤を要するが、目安として：</p>
         <ol>
@@ -2768,6 +2867,227 @@ MathJax = {
     </p>
   </div>
 </footer>
+
+<script>
+/* =====================================================================
+   FIG. 9-2  P / PD / PI / PID step response animation
+   Plant : P(s) = 1 / [(s+1)(s+2)]  ⇔  ÿ + 3ẏ + 2y = u
+   Closed-loop integration via 4th-order Runge-Kutta (Δt = 5 ms).
+   ===================================================================== */
+(function () {
+  const canvas = document.getElementById('pid-step-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+
+  const W = 760, H = 380;
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = W * dpr;
+  canvas.height = H * dpr;
+  canvas.style.width = W + 'px';
+  ctx.scale(dpr, dpr);
+
+  const ML = 56, MR = 24, MT = 30, MB = 46;
+  const PW = W - ML - MR;
+  const PH = H - MT - MB;
+
+  const T_MAX = 8.0;
+  const Y_MAX = 1.4;
+  const dt = 0.005;
+  const N = Math.floor(T_MAX / dt) + 1;
+
+  function rhs(s1, s2, u) {
+    return [s2, -2 * s1 - 3 * s2 + u];
+  }
+
+  function simulate(g) {
+    const ts = new Float32Array(N);
+    const ys = new Float32Array(N);
+    let x1 = 0, x2 = 0, integ = 0;
+    const Kp = g.Kp || 0, Ki = g.Ki || 0, Kd = g.Kd || 0;
+    const r = 1;
+    for (let i = 0; i < N; i++) {
+      const t = i * dt;
+      ts[i] = t;
+      ys[i] = x1;
+      const e = r - x1;
+      const edot = -x2;
+      integ += e * dt;
+      const u = Kp * e + Ki * integ + Kd * edot;
+      const k1 = rhs(x1, x2, u);
+      const k2 = rhs(x1 + dt / 2 * k1[0], x2 + dt / 2 * k1[1], u);
+      const k3 = rhs(x1 + dt / 2 * k2[0], x2 + dt / 2 * k2[1], u);
+      const k4 = rhs(x1 + dt * k3[0], x2 + dt * k3[1], u);
+      x1 += dt / 6 * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]);
+      x2 += dt / 6 * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]);
+    }
+    return { ts: ts, ys: ys };
+  }
+
+  const sims = {
+    P:   simulate({ Kp: 4 }),
+    PD:  simulate({ Kp: 4, Kd: 1 }),
+    PI:  simulate({ Kp: 4, Ki: 4 }),
+    PID: simulate({ Kp: 4, Ki: 4, Kd: 1 })
+  };
+
+  const colors = { P: '#c1462b', PD: '#b08d3c', PI: '#336b6b', PID: '#1f3a5f' };
+  const order = ['P', 'PD', 'PI', 'PID'];
+
+  function tToX(t) { return ML + (t / T_MAX) * PW; }
+  function yToY(y) { return MT + PH - (y / Y_MAX) * PH; }
+  function clampY(y) { return Math.max(0, Math.min(Y_MAX, y)); }
+
+  function drawAxes() {
+    ctx.fillStyle = '#f4ecdb';
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.strokeStyle = 'rgba(184,169,136,0.45)';
+    ctx.lineWidth = 1;
+    for (let t = 1; t <= T_MAX; t++) {
+      ctx.beginPath();
+      ctx.moveTo(tToX(t), MT);
+      ctx.lineTo(tToX(t), MT + PH);
+      ctx.stroke();
+    }
+    for (let y = 0.2; y < Y_MAX; y += 0.2) {
+      const yy = yToY(y);
+      ctx.beginPath();
+      ctx.moveTo(ML, yy);
+      ctx.lineTo(ML + PW, yy);
+      ctx.stroke();
+    }
+
+    /* setpoint */
+    ctx.strokeStyle = '#999';
+    ctx.setLineDash([4, 4]);
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(ML, yToY(1));
+    ctx.lineTo(ML + PW, yToY(1));
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    /* axes */
+    ctx.strokeStyle = '#14243d';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(ML, MT);
+    ctx.lineTo(ML, MT + PH);
+    ctx.lineTo(ML + PW, MT + PH);
+    ctx.stroke();
+
+    /* tick labels */
+    ctx.fillStyle = '#14243d';
+    ctx.font = '11px "JetBrains Mono", monospace';
+    ctx.textAlign = 'center';
+    for (let t = 0; t <= T_MAX; t++) {
+      ctx.fillText(t.toFixed(0), tToX(t), MT + PH + 16);
+    }
+    ctx.textAlign = 'right';
+    for (let y = 0; y <= Y_MAX + 1e-6; y += 0.2) {
+      ctx.fillText(y.toFixed(1), ML - 6, yToY(y) + 4);
+    }
+
+    /* axis titles */
+    ctx.font = 'italic 13px "Cormorant Garamond", serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#14243d';
+    ctx.fillText('t  [s]', ML + PW / 2, MT + PH + 36);
+    ctx.save();
+    ctx.translate(16, MT + PH / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.fillText('y(t)', 0, 0);
+    ctx.restore();
+
+    /* setpoint label */
+    ctx.fillStyle = '#888';
+    ctx.font = '11px "Cormorant Garamond", serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('r = 1  (target)', ML + PW - 100, yToY(1) - 6);
+
+    /* legend */
+    ctx.font = '600 12px "Cormorant Garamond", serif';
+    let lx = ML + 14, ly = MT + 18;
+    for (const k of order) {
+      ctx.fillStyle = colors[k];
+      ctx.fillRect(lx, ly - 7, 18, 3);
+      ctx.fillStyle = '#14243d';
+      ctx.textAlign = 'left';
+      ctx.fillText(k, lx + 24, ly - 1);
+      lx += 56;
+    }
+  }
+
+  let raf = null;
+  let startTime = null;
+  const DURATION_MS = 4500;
+
+  function frame(now) {
+    if (startTime === null) startTime = now;
+    const elapsed = now - startTime;
+    const p = Math.min(elapsed / DURATION_MS, 1);
+    const tNow = p * T_MAX;
+
+    drawAxes();
+
+    for (const k of order) {
+      const sim = sims[k];
+      ctx.strokeStyle = colors[k];
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      let started = false;
+      for (let i = 0; i < N; i++) {
+        const t = sim.ts[i];
+        if (t > tNow) break;
+        const x = tToX(t);
+        const yy = yToY(clampY(sim.ys[i]));
+        if (!started) { ctx.moveTo(x, yy); started = true; }
+        else ctx.lineTo(x, yy);
+      }
+      ctx.stroke();
+
+      if (p < 1) {
+        const idx = Math.min(N - 1, Math.floor(tNow / dt));
+        ctx.fillStyle = colors[k];
+        ctx.beginPath();
+        ctx.arc(tToX(sim.ts[idx]), yToY(clampY(sim.ys[idx])), 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    const lbl = document.getElementById('pid-time-label');
+    if (lbl) lbl.textContent = 't = ' + tNow.toFixed(2) + ' s';
+
+    if (p < 1) raf = requestAnimationFrame(frame);
+    else raf = null;
+  }
+
+  function start() {
+    if (raf !== null) cancelAnimationFrame(raf);
+    startTime = null;
+    raf = requestAnimationFrame(frame);
+  }
+
+  drawAxes();
+
+  const btn = document.getElementById('pid-replay-btn');
+  if (btn) btn.addEventListener('click', start);
+
+  if ('IntersectionObserver' in window) {
+    const obs = new IntersectionObserver(function (entries) {
+      for (const e of entries) {
+        if (e.isIntersecting) {
+          start();
+          obs.unobserve(canvas);
+        }
+      }
+    }, { threshold: 0.35 });
+    obs.observe(canvas);
+  } else {
+    start();
+  }
+})();
+</script>
 
 </body>
 </html>
