@@ -847,12 +847,74 @@ MathJax = {
         </div>
       </div>
       <div class="ch-body">
-        <p>離心率ベクトル (2.6) と動径ベクトルの内積をとり、$\mathbf{r}\cdot\mathbf{e} = re\cos\theta$（$\theta$ は近点からの角度＝<strong>真近点離角</strong>）と置けば</p>
+
+        <h4>導出 ── 二体問題の運動方程式から円錐曲線へ <span class="en">Step-by-Step Derivation</span></h4>
+        <p>
+          二体問題の運動方程式 $\ddot{\mathbf{r}} = -\mu\,\mathbf{r}/r^3$ から、軌道方程式
+          $r = p/(1 + e\cos\theta)$ がどう出てくるかを丁寧に追う。ここでは前章で導入した三つの保存量
+          $\mathbf{h} = \mathbf{r}\times\dot{\mathbf{r}}$、$\mathcal{E} = v^2/2 - \mu/r$、
+          そして<strong>離心率ベクトル</strong> $\mathbf{e} = \dot{\mathbf{r}}\times\mathbf{h}/\mu - \mathbf{r}/r$
+          をフル活用する。
+        </p>
+
+        <h4>Step 1 — 離心率ベクトルが時間的に一定であること <span class="en">$\mathbf{e}$ is conserved</span></h4>
+        <p>
+          $\mathbf{e}$ の定義を時間で微分する。$\mathbf{h}$ は定ベクトルなので、
+        </p>
+        <div class="eq">
+          $$\dot{\mathbf{e}} = \frac{1}{\mu}\,\ddot{\mathbf{r}}\times\mathbf{h} - \frac{d}{dt}\!\left(\frac{\mathbf{r}}{r}\right)$$
+        </div>
+        <p>
+          運動方程式 $\ddot{\mathbf{r}} = -\mu\mathbf{r}/r^3$ を代入：
+        </p>
+        <div class="eq">
+          $$\frac{1}{\mu}\,\ddot{\mathbf{r}}\times\mathbf{h} = -\frac{1}{r^3}\,\mathbf{r}\times(\mathbf{r}\times\dot{\mathbf{r}}) = -\frac{1}{r^3}\bigl[(\mathbf{r}\!\cdot\!\dot{\mathbf{r}})\mathbf{r} - r^2\dot{\mathbf{r}}\bigr]$$
+        </div>
+        <p>
+          ここで BAC-CAB 公式 $\mathbf{a}\times(\mathbf{b}\times\mathbf{c}) = \mathbf{b}(\mathbf{a}\!\cdot\!\mathbf{c}) - \mathbf{c}(\mathbf{a}\!\cdot\!\mathbf{b})$ を使った。$\mathbf{r}\!\cdot\!\dot{\mathbf{r}} = r\dot r$ なので
+        </p>
+        <div class="eq">
+          $$\frac{1}{\mu}\,\ddot{\mathbf{r}}\times\mathbf{h} = -\frac{\dot r}{r^2}\mathbf{r} + \frac{1}{r}\dot{\mathbf{r}}$$
+        </div>
+        <p>
+          一方、$d/dt(\mathbf{r}/r) = \dot{\mathbf{r}}/r - \mathbf{r}\dot r/r^2$ なので、両者は完全に相殺し
+        </p>
+        <div class="eq">
+          $$\dot{\mathbf{e}} = \mathbf{0} \quad\Longrightarrow\quad \mathbf{e} = \text{const.}$$
+          <span class="eqlabel">(3.0)</span>
+        </div>
+        <p>離心率ベクトルは保存される。これが軌道方程式を導く<strong>カギ</strong>である。</p>
+
+        <h4>Step 2 — 内積で軌道方程式を取り出す <span class="en">Dot Product with $\mathbf{r}$</span></h4>
+        <p>
+          $\mathbf{e}$ が定ベクトルだと分かったので、軌道面内に固定された方向の参照軸として使える。
+          動径ベクトル $\mathbf{r}$ と $\mathbf{e}$ のなす角を <strong>$\theta$</strong>（真近点離角）と定義する。
+          つまり
+        </p>
+        <div class="eq">
+          $$\mathbf{r}\cdot\mathbf{e} = r e\cos\theta$$
+        </div>
+        <p>左辺を $\mathbf{e}$ の定義から計算：</p>
+        <div class="eq">
+          $$\mathbf{r}\cdot\mathbf{e} = \frac{1}{\mu}\,\mathbf{r}\cdot(\dot{\mathbf{r}}\times\mathbf{h}) - \frac{\mathbf{r}\!\cdot\!\mathbf{r}}{r} = \frac{1}{\mu}\,\mathbf{h}\cdot(\mathbf{r}\times\dot{\mathbf{r}}) - r = \frac{h^2}{\mu} - r$$
+        </div>
+        <p>（ここでスカラー三重積の循環性 $\mathbf{r}\cdot(\dot{\mathbf{r}}\times\mathbf{h}) = \mathbf{h}\cdot(\mathbf{r}\times\dot{\mathbf{r}}) = \mathbf{h}\cdot\mathbf{h} = h^2$ を使った。）右辺と等値して $r$ について解くと</p>
         <div class="eq">
           $$\boxed{\,r = \frac{p}{1 + e\cos\theta}\,},\qquad p = \frac{h^2}{\mu}$$
           <span class="eqlabel">(3.1)</span>
         </div>
-        <p>を得る。これが<strong>軌道方程式</strong>。$p$ を<strong>半通径</strong>（semi-latus rectum）と呼ぶ。式 (3.1) は極座標で表された<strong>円錐曲線</strong>そのものであり、離心率 $e$ の値で軌道形状が分類される：</p>
+        <p>これが<strong>軌道方程式</strong>。$p$ を<strong>半通径</strong>（semi-latus rectum）と呼ぶ。$e := |\mathbf{e}|$ は離心率、$\mathbf{e}$ の向きは<strong>近点方向</strong>（$\theta = 0$）を指す。</p>
+
+        <h4>Step 3 — 円錐曲線として読む <span class="en">It's a Conic Section</span></h4>
+        <p>
+          式 (3.1) は<strong>焦点を原点とする円錐曲線</strong>の極形式そのものである：</p>
+        <ul>
+          <li>$r$ が一定 ↔ $e = 0$ ↔ 円</li>
+          <li>$r$ が周期的に有限値で振動 ↔ $0 < e < 1$ ↔ 楕円</li>
+          <li>$\theta = \pi$ で $r \to \infty$ ↔ $e = 1$ ↔ 放物線</li>
+          <li>$\cos\theta = -1/e$ で発散、それより外の $\theta$ では $r < 0$（非物理）↔ $e > 1$ ↔ 双曲線（一枝のみ物理）</li>
+        </ul>
+        <p>離心率 $e$ の値で軌道形状が分類される：</p>
 
         <table>
           <thead><tr><th class="num">$e$</th><th>軌道</th><th class="num">エネルギー $\mathcal{E}$</th><th>束縛／非束縛</th></tr></thead>
@@ -1211,6 +1273,39 @@ MathJax = {
           <span class="eqlabel">(6.1)</span>
         </div>
         <p>これは $E$ について<strong>解析的に解けない</strong> ── Newton-Raphson 法などで反復解する。3〜4 回の反復で十分な精度が得られる。</p>
+
+        <h4>導出 ── 補助円・面積・ケプラー方程式 <span class="en">Three-Step Derivation</span></h4>
+        <p>
+          式 (6.1) はどう出てくるのか。要は、楕円の幾何学から得られる<strong>「焦点から見た扇形面積」</strong>を、
+          ケプラー第二法則（面積速度一定）と等値するだけ。3 段階で追う。
+        </p>
+
+        <p><strong>Step 1 — 離心近点離角 $E$ の幾何学的定義。</strong>楕円の長軸方向に<strong>補助円</strong>（中心は楕円中心、半径 $a$）を取り、楕円中心を原点・長軸を $x$ 軸とすると、楕円上の点は $x = a\cos E$, $y = b\sin E = a\sqrt{1-e^2}\,\sin E$ と書ける。$E$ は補助円上の対応点を中心から見た角度＝離心近点離角。焦点は $(ae, 0)$ にあるので、<strong>焦点から見た位置ベクトル</strong>は</p>
+        <div class="eq">
+          $$\mathbf{r}_F = \begin{pmatrix} a(\cos E - e) \\ a\sqrt{1-e^2}\,\sin E \end{pmatrix}\quad\Longrightarrow\quad r = a(1 - e\cos E)$$
+        </div>
+        <p>（$|\mathbf{r}_F|$ を展開して整理すると $a(1-e\cos E)$ になる。）軌道方程式 (3.1) と比べれば $\tan(\theta/2) = \sqrt{(1+e)/(1-e)}\,\tan(E/2)$ も導ける。</p>
+
+        <p><strong>Step 2 — 焦点から見た扇形面積を $E$ の関数で表す。</strong>補助円上の対応扇形面積 $\tfrac{1}{2}a^2 E$ を「縦方向に $b/a$ 倍に圧縮」して $\tfrac{1}{2}ab E$ を得、さらに焦点・楕円中心・楕円上の点で囲まれる<strong>不要な三角形</strong>（底辺 $ae$、高さ $b\sin E$）の面積 $\tfrac{1}{2}ae\cdot b\sin E$ を引く：</p>
+        <div class="eq">
+          $$A(E) = \frac{ab}{2}E - \frac{ab\,e\sin E}{2} = \frac{ab}{2}\bigl(E - e\sin E\bigr)$$
+        </div>
+
+        <p><strong>Step 3 — 面積速度一定から時刻と等値。</strong>ケプラー第二法則より $\dot A = h/2$ は一定なので、近点 $t_p$ から時刻 $t$ までに掃かれる面積は $A(t) = (h/2)(t - t_p)$。Step 2 の $A(E)$ と等値：</p>
+        <div class="eq">
+          $$\frac{h}{2}(t - t_p) = \frac{ab}{2}(E - e\sin E)$$
+        </div>
+        <p>$h = \sqrt{\mu p} = \sqrt{\mu a(1-e^2)}$, $b = a\sqrt{1-e^2}$ より $h/(ab) = \sqrt{\mu/a^3} \equiv n$。両辺を $ab/2$ で割ると</p>
+        <div class="eq">
+          $$n(t - t_p) = E - e\sin E\quad\Longleftrightarrow\quad M = E - e\sin E\quad\text{(Q.E.D.)}$$
+        </div>
+        <p>$M$（時間の線形関数＝<em>平均</em>近点離角）と $E$（幾何＝<em>離心</em>近点離角）の橋渡しが、<strong>面積速度の保存</strong>から自然に出てくる ── これが導出の核心である。</p>
+
+        <p>計算チェーン：「時刻 $t$ → $M = n(t-t_p)$ → ケプラー方程式で $E$ → (6.2) で $\theta$ → 軌道方程式 (3.1) で $r$ → 位置」。Newton-Raphson 反復は</p>
+        <div class="eq">
+          $$E_{k+1} = E_k - \frac{E_k - e\sin E_k - M}{1 - e\cos E_k},\qquad E_0 = M\ \text{または}\ M + e\sin M$$
+        </div>
+        <p>$e \lesssim 0.9$ なら 3〜4 反復で機械精度に達する。</p>
       </div>
     </article>
 
@@ -1705,13 +1800,13 @@ MathJax = {
     ctx.fillStyle = '#2d4d70';
     ctx.font = 'italic 12px "Cormorant Garamond", serif';
     ctx.textAlign = 'left';
-    ctx.fillText('parking (LEO)', cx + r1 + 4, cy + 4);
+    ctx.fillText('parking (LEO)', cx + r1 + 8, cy + 8);
 
     ctx.fillStyle = '#6e4a8e';
     ctx.fillText('GEO', cx + r2 - 30, cy - 6);
 
     ctx.fillStyle = '#c1462b';
-    ctx.fillText('Hohmann transfer', cx - 60, cy - b_t - 10);
+    ctx.fillText('Hohmann transfer', cx - 60, cy - b_t - 8);
 
     /* ΔV burn markers */
     /* perigee burn at (cx + r1, cy) */
@@ -1719,10 +1814,10 @@ MathJax = {
     ctx.beginPath(); ctx.arc(cx + r1, cy, 4, 0, Math.PI * 2); ctx.fill();
     ctx.font = 'italic 12px "Cormorant Garamond", serif';
     ctx.textAlign = 'center';
-    ctx.fillText('ΔV₁', cx + r1, cy + 22);
+    ctx.fillText('ΔV₁', cx + r1 - 15, cy + 14);
     /* apogee burn at (cx - r2, cy) */
     ctx.beginPath(); ctx.arc(cx - r2, cy, 4, 0, Math.PI * 2); ctx.fill();
-    ctx.fillText('ΔV₂', cx - r2, cy - 12);
+    ctx.fillText('ΔV₂', cx - r2 - 18, cy);
 
     /* spacecraft */
     const pos = spacecraftPos(progress);
