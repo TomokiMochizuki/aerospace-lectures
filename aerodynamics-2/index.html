@@ -88,18 +88,6 @@ MathJax = {
     transition: background 0.2s, color 0.2s;
   }
   .topbar nav a.back-home:hover { background: var(--accent); color: var(--paper); }
-  .topbar nav a.sandbox-link {
-    border: 1px solid var(--vortex);
-    color: var(--vortex);
-    padding: 4px 12px;
-    margin-left: 6px;
-    letter-spacing: 0.08em;
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 12px;
-    border-bottom: 1px solid var(--vortex);
-    transition: background 0.2s, color 0.2s;
-  }
-  .topbar nav a.sandbox-link:hover { background: var(--vortex); color: var(--paper); }
 
   /* ===== Hero ===== */
   .hero {
@@ -730,7 +718,6 @@ MathJax = {
     <a href="#part-ns">N–S</a>
     <a href="#part-vortex">渦・循環</a>
     <a href="#part-wing">翼理論</a>
-    <a href="potential-flow/" class="sandbox-link">Sandbox ▶</a>
   </nav>
 </div>
 
@@ -853,6 +840,12 @@ MathJax = {
       <div class="toc-part-label"><span class="toc-rom">4</span><span class="toc-part-name">翼理論 · Wing</span></div>
       <ul class="toc-list">
         <li><a href="#ch4"><span class="toc-num">4</span><span class="toc-text">ポテンシャル流モデルによる翼理論</span></a></li>
+        <li style="margin-top:14px; padding-top:12px; border-top:1px dashed var(--rule); list-style:none;">
+          <a href="./potential-flow/" style="display:flex; align-items:center; gap:8px; color: var(--vortex); text-decoration:none;">
+            <span class="toc-num" style="background:var(--vortex); color:var(--paper); padding:0 6px; border-radius:2px; font-size:9px; letter-spacing:0.12em;">EX</span>
+            <span class="toc-text">補足ノート ── 円柱と Joukowski 翼まわりの流線シミュレーション</span>
+          </a>
+        </li>
       </ul>
     </div>
   </div>
@@ -1639,65 +1632,175 @@ MathJax = {
         </ol>
 
         <div class="diagram">
-          <svg viewBox="0 0 720 260" xmlns="http://www.w3.org/2000/svg">
+          <svg id="fig41" viewBox="0 0 720 260" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="mapArr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="#14243d"/>
+              </marker>
+              <clipPath id="fig41-zclip"><rect x="0" y="0" width="200" height="180"/></clipPath>
+              <clipPath id="fig41-zeclip"><rect x="0" y="0" width="280" height="180"/></clipPath>
+            </defs>
             <g font-family="Cormorant Garamond" font-style="italic" font-size="13" fill="#14243d">
               <text x="360" y="22" text-anchor="middle">ジュコフスキー変換 ζ = z + c²/z：円から翼型へ</text>
             </g>
-            <!-- z plane -->
+
+            <!-- z plane (left) — content populated by JS below -->
             <g transform="translate(60 60)">
               <text x="100" y="-12" text-anchor="middle" font-family="JetBrains Mono" font-size="11" fill="#2d6a8f" letter-spacing="2">z plane</text>
-              <line x1="0" y1="90" x2="200" y2="90" stroke="#888" stroke-width="0.6"/>
-              <line x1="100" y1="0" x2="100" y2="180" stroke="#888" stroke-width="0.6"/>
-              <circle cx="115" cy="80" r="55" fill="#ebe2cf" stroke="#2d6a8f" stroke-width="1.7"/>
-              <!-- streamlines around circle -->
-              <g fill="none" stroke="#2d6a8f" stroke-width="0.8" opacity="0.55">
-                <path d="M 0 30 Q 90 30, 115 60"/>
-                <path d="M 0 50 Q 90 50, 115 65"/>
-                <path d="M 0 130 Q 90 130, 115 100"/>
-                <path d="M 0 150 Q 90 150, 115 105"/>
+              <line x1="0" y1="90" x2="200" y2="90" stroke="#b8a988" stroke-width="0.6"/>
+              <line x1="100" y1="0" x2="100" y2="180" stroke="#b8a988" stroke-width="0.6"/>
+              <g clip-path="url(#fig41-zclip)">
+                <g id="fig41-zstreams" fill="none" stroke="#2d6a8f" stroke-width="0.7" opacity="0.6"></g>
+                <circle id="fig41-zcyl" cx="0" cy="0" r="0" fill="#ebe2cf" stroke="#2d6a8f" stroke-width="1.7"/>
               </g>
-              <!-- circulation -->
-              <path d="M 150 60 A 40 28 0 1 1 70 80" fill="none" stroke="#c1462b" stroke-width="1.2" stroke-dasharray="3 3"/>
-              <text x="55" y="60" font-family="Playfair Display" font-style="italic" font-size="14" fill="#c1462b">Γ</text>
+              <text id="fig41-glabel" x="0" y="0" text-anchor="middle" font-family="Playfair Display" font-style="italic" font-size="13" fill="#c1462b">Γ</text>
             </g>
 
-            <!-- arrow -->
+            <!-- arrow between -->
             <g transform="translate(280 130)">
               <line x1="0" y1="0" x2="80" y2="0" stroke="#14243d" stroke-width="1.4" marker-end="url(#mapArr)"/>
               <text x="40" y="-8" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="13" fill="#14243d">ζ = z + c²/z</text>
             </g>
 
-            <!-- zeta plane -->
+            <!-- ζ plane (right) — content populated by JS below -->
             <g transform="translate(390 60)">
               <text x="140" y="-12" text-anchor="middle" font-family="JetBrains Mono" font-size="11" fill="#c1462b" letter-spacing="2">ζ plane</text>
-              <line x1="0" y1="90" x2="280" y2="90" stroke="#888" stroke-width="0.6"/>
-              <line x1="140" y1="0" x2="140" y2="180" stroke="#888" stroke-width="0.6"/>
-              <!-- airfoil silhouette -->
-              <path d="M 30 95
-                       C 70 70, 160 60, 240 80
-                       C 270 87, 270 97, 240 102
-                       C 160 118, 70 110, 30 95 Z"
-                    fill="#ebe2cf" stroke="#c1462b" stroke-width="1.7"/>
-              <!-- streamlines -->
-              <g fill="none" stroke="#2d6a8f" stroke-width="0.8" opacity="0.7">
-                <path d="M 0 40  Q 130 50,  240 78"/>
-                <path d="M 0 60  Q 130 65,  240 86"/>
-                <path d="M 0 120 Q 130 130, 240 100"/>
-                <path d="M 0 140 Q 130 145, 240 105"/>
+              <line x1="0" y1="90" x2="280" y2="90" stroke="#b8a988" stroke-width="0.6"/>
+              <line x1="140" y1="0" x2="140" y2="180" stroke="#b8a988" stroke-width="0.6"/>
+              <g clip-path="url(#fig41-zeclip)">
+                <g id="fig41-zestreams" fill="none" stroke="#2d6a8f" stroke-width="0.7" opacity="0.65"></g>
+                <path id="fig41-airfoil" d="M 0 0" fill="#ebe2cf" stroke="#c1462b" stroke-width="1.7"/>
               </g>
-              <!-- TE -->
-              <line x1="240" y1="92" x2="270" y2="98" stroke="#14243d" stroke-width="1" stroke-dasharray="2 2"/>
               <text x="245" y="135" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#14243d">smooth flow off TE (Kutta)</text>
             </g>
-
-            <defs>
-              <marker id="mapArr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
-                <path d="M 0 0 L 10 5 L 0 10 z" fill="#14243d"/>
-              </marker>
-            </defs>
           </svg>
-          <div class="diagram-caption"><span class="figno">FIG. 4–1</span>$z$ 面の循環付き円柱が、ジュコフスキー変換で $\zeta$ 面の翼型に写る。クッタ条件で循環の値が一意に決まる</div>
+          <div class="diagram-caption"><span class="figno">FIG. 4–1</span>$z$ 面の循環付き円柱が、ジュコフスキー変換で $\zeta$ 面の翼型に写る。クッタ条件で循環の値が一意に決まる（流線は複素ポテンシャルから計算）</div>
         </div>
+        <script>
+        /* FIG 4–1 — analytic streamlines for the conformal-mapping schematic.
+           α = 0 (flow along +x), β = 20°, a = 0.6, c = 0.5.
+           In z-plane: |z|=a circle at origin, Γ from Kutta condition.
+           Map to Z = z e^{iα} + Z_c → ζ = Z + c²/Z. */
+        (function() {
+          const svg = document.getElementById('fig41');
+          if (!svg) return;
+          const NS = 'http://www.w3.org/2000/svg';
+
+          const Uinf = 1.0, a = 0.6, c = 0.5;
+          const alpha = 0;                                 /* clean horizontal free stream */
+          const beta = 20 * Math.PI / 180;
+          const Zc_r = a * Math.cos(Math.PI - beta) + c;
+          const Zc_i = a * Math.sin(Math.PI - beta);
+          const gamma = 4 * Math.PI * Uinf * a * Math.sin(alpha + beta);
+
+          function vel(zr, zi) {
+            const z2r = zr*zr - zi*zi, z2i = 2*zr*zi;
+            const z2sq = z2r*z2r + z2i*z2i;
+            if (z2sq < 1e-12) return [0, 0];
+            let dr = Uinf*(1 - a*a*z2r/z2sq);
+            let di = Uinf*(a*a*z2i/z2sq);
+            const zsq = zr*zr + zi*zi;
+            if (zsq < 1e-12) return [0, 0];
+            const k = gamma/(2*Math.PI);
+            dr += k*zi/zsq;
+            di += k*zr/zsq;
+            return [dr, -di];                              /* (u, v) */
+          }
+
+          function trace(z0r, z0i, dt, maxSteps) {
+            const pts = [[z0r, z0i]];
+            let zr = z0r, zi = z0i;
+            for (let s = 0; s < maxSteps; s++) {
+              const [k1u, k1v] = vel(zr, zi);
+              const [k2u, k2v] = vel(zr + dt*k1u/2, zi + dt*k1v/2);
+              const [k3u, k3v] = vel(zr + dt*k2u/2, zi + dt*k2v/2);
+              const [k4u, k4v] = vel(zr + dt*k3u, zi + dt*k3v);
+              zr += dt*(k1u + 2*k2u + 2*k3u + k4u)/6;
+              zi += dt*(k1v + 2*k2v + 2*k3v + k4v)/6;
+              const r = Math.hypot(zr, zi);
+              if (!isFinite(r) || r < a*0.999 || r > 6) break;
+              pts.push([zr, zi]);
+            }
+            return pts;
+          }
+
+          const ca = Math.cos(alpha), sa = Math.sin(alpha);
+          function zToZ(p) {
+            return [p[0]*ca - p[1]*sa + Zc_r, p[0]*sa + p[1]*ca + Zc_i];
+          }
+          function zToZeta(p) {
+            const Zr = p[0]*ca - p[1]*sa + Zc_r;
+            const Zi = p[0]*sa + p[1]*ca + Zc_i;
+            const Zsq = Zr*Zr + Zi*Zi;
+            if (Zsq < 1e-12) return [Zr, Zi];
+            return [Zr + c*c*Zr/Zsq, Zi - c*c*Zi/Zsq];
+          }
+
+          /* Layout — cylinder big enough to read, both panels share the same vertical extent */
+          const Z_SCALE = 70, Z_OX = 100, Z_OY = 90;
+          const ZE_SCALE = 95, ZE_OX = 140, ZE_OY = 90;
+          function cZ(p)  { return [Z_OX  + Z_SCALE*p[0],  Z_OY  - Z_SCALE*p[1]]; }
+          function cZe(p) { return [ZE_OX + ZE_SCALE*p[0], ZE_OY - ZE_SCALE*p[1]]; }
+
+          function pathStr(seg) {
+            return 'M ' + seg.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' L ');
+          }
+
+          /* Trace streamlines once in the z-plane; map each point twice */
+          const seeds = [-1.55, -1.20, -0.90, -0.65, -0.40, -0.10, 0.20, 0.50, 0.85, 1.25, 1.60];
+          const streams = [];
+          for (const ys of seeds) {
+            const pts = trace(-2.6, ys, 0.04, 500);
+            if (pts.length >= 3) streams.push(pts);
+          }
+
+          /* z-plane streamlines */
+          const zG = svg.querySelector('#fig41-zstreams');
+          while (zG.firstChild) zG.removeChild(zG.firstChild);
+          for (const stream of streams) {
+            const seg = stream.map(p => cZ(zToZ(p)));
+            const path = document.createElementNS(NS, 'path');
+            path.setAttribute('d', pathStr(seg));
+            zG.appendChild(path);
+          }
+
+          /* Cylinder = circle of radius a centred at Z_c (rotation of |z|=a is itself) */
+          const zCyl = svg.querySelector('#fig41-zcyl');
+          const cylC = cZ([Zc_r - 0, Zc_i - 0]);  /* = origin in z mapped to Z, scaled */
+          /* Actually we want centre Z = Z_c, so map Z=Z_c through cZ — same as cZ([Zc_r,Zc_i]) when α=0,
+             since cZ takes a Z-plane point. So: */
+          const cylCenter = [Z_OX + Z_SCALE*Zc_r, Z_OY - Z_SCALE*Zc_i];
+          zCyl.setAttribute('cx', cylCenter[0].toFixed(1));
+          zCyl.setAttribute('cy', cylCenter[1].toFixed(1));
+          zCyl.setAttribute('r', (a*Z_SCALE).toFixed(1));
+
+          /* Γ label inside the cylinder */
+          const gLab = svg.querySelector('#fig41-glabel');
+          if (gLab) {
+            gLab.setAttribute('x', cylCenter[0].toFixed(1));
+            gLab.setAttribute('y', (cylCenter[1] + 4).toFixed(1));
+          }
+
+          /* ζ-plane streamlines */
+          const zeG = svg.querySelector('#fig41-zestreams');
+          while (zeG.firstChild) zeG.removeChild(zeG.firstChild);
+          for (const stream of streams) {
+            const seg = stream.map(p => cZe(zToZeta(p)));
+            const path = document.createElementNS(NS, 'path');
+            path.setAttribute('d', pathStr(seg));
+            zeG.appendChild(path);
+          }
+
+          /* Airfoil = image of |z|=a under the full transform */
+          const N = 220;
+          const af = [];
+          for (let k = 0; k <= N; k++) {
+            const th = 2*Math.PI*k/N;
+            af.push(cZe(zToZeta([a*Math.cos(th), a*Math.sin(th)])));
+          }
+          svg.querySelector('#fig41-airfoil').setAttribute('d', pathStr(af) + ' Z');
+        })();
+        </script>
 
         <p>
           揚力係数は迎角に対してほぼ線形（非線形・失速は表現できない）。空力中心 (aerodynamic center) は前縁から $1/4$ 翼弦の位置にある。
@@ -1714,9 +1817,9 @@ MathJax = {
         </div>
 
         <div class="callout">
-          <div class="callout-label">Interactive Sandbox</div>
+          <div class="callout-label">Companion Note · 補足ノート</div>
           <p>
-            <a href="potential-flow/" style="color: var(--accent); font-weight: 700; border-bottom: 1px solid var(--accent);">→ ポテンシャル流のインタラクティブ・シミュレーション</a>
+            <a href="potential-flow/" style="color: var(--vortex); font-weight: 700; border-bottom: 1px solid var(--vortex);">→ 円柱と Joukowski 翼まわりの流線シミュレーション</a>
             では、循環付き円柱とジュコフスキー翼の流線・圧力分布・揚力係数を、$\alpha,\,\beta,\,a,\,\Gamma$ のスライダーで動かしながら確認できる。
             複素ポテンシャルを直接評価しているため、Magnus 効果の停滞点移動や $a \to c$ で薄翼極限 $C_l = 2\pi\sin(\alpha+\beta)$ への収束が、数値拡散なしでそのまま見える。
           </p>
