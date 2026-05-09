@@ -1092,11 +1092,13 @@ MathJax = {
     cpCtx.fillText('Cp', 0, 0);
     cpCtx.restore();
 
-    /* split into upper / lower by θ-walk index (set during surfaceCp) */
+    /* split into upper / lower by θ-walk index (set during surfaceCp).
+       Keep θ-order rather than sorting by ζ_x: when the airfoil thickness or
+       camber is large enough that the surface is multi-valued in ζ_x near the
+       leading edge, an x-sort would draw a horizontal "fill" across the
+       multi-valued region. The θ-order traces the surface continuously. */
     const upper = surf.filter(p => p.upper);
     const lower = surf.filter(p => !p.upper);
-    upper.sort((a,b)=>a.x-b.x);
-    lower.sort((a,b)=>a.x-b.x);
 
     /* lower (red) */
     cpCtx.strokeStyle = '#c1462b';
