@@ -16,6 +16,7 @@
 | **航空宇宙自動制御 第一・第二** (Aerospace Automatic Control I & II) | 古典制御（ラプラス変換・伝達関数・周波数応答・PID・安定判別）から現代制御（状態空間・可制御性／可観測性・状態フィードバック・オブザーバ・最適レギュレータ）まで | [`aircraft-control/`](./aircraft-control/) |
 | **基礎振動論** (Foundations of Vibration Theory) | 1 自由度の自由・強制・減衰振動から、多自由度系の固有振動モード・動吸振器・モード解析、自励振動（フラッター）、Mathieu 方程式によるパラメータ励振まで | [`vibration-theory/`](./vibration-theory/) |
 | **空気力学第二** (Aerodynamics II — A & B) | レーリー問題・粘性のミクロな見方・境界層・渦核・低レイノルズ数流れ／Navier–Stokes 方程式と保存則／渦・循環・ポテンシャル流れと諸定理（Crocco・Helmholtz・Kutta–Joukowski）／ジュコフスキー翼・揚力線理論・誘導抵抗・差分法によるポテンシャル流の数値解 | [`aerodynamics-2/`](./aerodynamics-2/) |
+| **空気力学第三** (Aerodynamics III — 圧縮性流体) | 圧縮性流体の基礎と保存則／等エントロピー流・チョーク・断面積–速度関係／垂直衝撃波・Prandtl の式・Rankine–Hugoniot／Fanno・Rayleigh 流れ／音波・特性曲線とリーマン不変量・有限振幅波・衝撃波管／速度ポテンシャル方程式・Prandtl–Meyer・斜め衝撃波と反射・交差／ラバルノズル（過/適正/不足膨張）と全圧 | [`aerodynamics-3/`](./aerodynamics-3/) |
 
 今後、別の航空宇宙関連講義のノートを順次追加予定。
 
@@ -56,6 +57,8 @@
 │   └── index.html              # 基礎振動論
 ├── aerodynamics-2/
 │   └── index.html              # 空気力学第二（A & B）
+├── aerodynamics-3/
+│   └── index.html              # 空気力学第三（圧縮性流体）
 └── tools/
     └── online-identification/
         └── index.html          # オンライン同定手法 比較整理
@@ -100,5 +103,6 @@ python -m http.server 8000
 - **航空宇宙自動制御 第一・第二**：土屋 武司 教授（東京大学）講義資料
 - **基礎振動論**：姫野 武洋 教授（東京大学）講義資料（2020 年度）
 - **空気力学第二（A & B）**：鈴木 宏二郎 教授ほか（東京大学 工学部 航空宇宙工学科）講義資料（2020 年度）。参考 FORTRAN プログラムの著作者は K. Suzuki (GSFS, U-Tokyo)
+- **空気力学第三（圧縮性流体）**：柳澤 潤一郎 准教授ほか（東京大学 工学部 航空宇宙工学科）講義資料（2020 年度）。参考書：松尾一泰『圧縮性流体力学』（オーム社）、佐宗章弘『圧縮性流体力学・衝撃波』（コロナ社）、Liepmann & Roshko, *Elements of Gas Dynamics*
 
 本サイトは元の講義資料の内容を要約・再構成して個人学習用にまとめたものです。著作権は元の講義資料および参考書の著者に帰属します。商用利用や再配布はご遠慮ください。

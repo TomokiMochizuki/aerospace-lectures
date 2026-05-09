@@ -1,0 +1,1677 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>空気力学第三 — Aerodynamics III</title>
+<meta name="description" content="空気力学第三（圧縮性流体）の講義資料：音速・等エントロピー流、垂直/斜め衝撃波、ファノ・レイリー、特性曲線とリーマン不変量、衝撃波管、Prandtl–Meyer、ラバルノズル、Bernoulli・全圧。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400;500;700&family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=JetBrains+Mono:wght@400;500&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<script>
+MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$','$$'],['\\[','\\]']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+<style>
+  :root {
+    --ink: #14243d;
+    --ink-soft: #2a3a55;
+    --paper: #f4ede0;
+    --paper-warm: #ebe2cf;
+    --paper-deep: #ddd0b3;
+    --rule: #b8a988;
+    --accent: #2d6a8f;          /* supersonic blue */
+    --accent-soft: #4f8aaf;
+    --gold: #b08d3c;
+    --teal: #336b6b;            /* subsonic teal */
+    --shock: #c1462b;           /* shock red */
+    --damp: #1f3a5f;            /* deep navy — for foundations */
+    --shadow: 0 1px 0 rgba(20,36,61,0.06), 0 8px 30px rgba(20,36,61,0.06);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; scroll-padding-top: 70px; }
+  body {
+    font-family: 'Noto Serif JP', 'Cormorant Garamond', serif;
+    color: var(--ink);
+    background: var(--paper);
+    font-weight: 400;
+    line-height: 1.85;
+    font-feature-settings: "palt";
+    background-image:
+      radial-gradient(circle at 22% 14%, rgba(45,106,143,0.05) 0, transparent 40%),
+      radial-gradient(circle at 80% 78%, rgba(193,70,43,0.05) 0, transparent 40%),
+      repeating-linear-gradient(0deg, transparent 0, transparent 39px, rgba(184,169,136,0.07) 39px, rgba(184,169,136,0.07) 40px);
+  }
+
+  /* ===== Top Navigation Bar ===== */
+  .topbar {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    background: rgba(244,237,224,0.94);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--rule);
+    padding: 14px 32px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .topbar .brand {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 18px;
+    color: var(--ink);
+    letter-spacing: 0.02em;
+  }
+  .topbar .brand strong { font-weight: 900; font-style: normal; letter-spacing: -0.01em; }
+  .topbar .brand .dot { color: var(--shock); margin: 0 6px; }
+  .topbar nav { display: flex; gap: 26px; font-size: 13px; }
+  .topbar nav a {
+    color: var(--ink-soft); text-decoration: none;
+    border-bottom: 1px solid transparent;
+    transition: border-color 0.2s, color 0.2s;
+    padding-bottom: 2px;
+    font-family: 'Cormorant Garamond', 'Noto Serif JP', serif;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+  }
+  .topbar nav a:hover { color: var(--accent); border-bottom-color: var(--accent); }
+  .topbar nav a.back-home {
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    padding: 4px 12px;
+    margin-right: 6px;
+    letter-spacing: 0.08em;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    border-bottom: 1px solid var(--accent);
+    transition: background 0.2s, color 0.2s;
+  }
+  .topbar nav a.back-home:hover { background: var(--accent); color: var(--paper); }
+
+  /* ===== Hero ===== */
+  .hero {
+    min-height: 100vh;
+    padding: 140px 60px 80px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 60px;
+    align-items: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: 80px; right: -200px;
+    width: 700px; height: 700px;
+    border: 1px solid var(--rule);
+    border-radius: 50%;
+    opacity: 0.5;
+    pointer-events: none;
+  }
+  .hero::after {
+    content: '';
+    position: absolute;
+    top: 180px; right: -100px;
+    width: 500px; height: 500px;
+    border: 1px solid var(--rule);
+    border-radius: 50%;
+    opacity: 0.5;
+    pointer-events: none;
+  }
+  .hero-left { position: relative; z-index: 2; }
+  .hero .meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.3em;
+    color: var(--shock);
+    text-transform: uppercase;
+    margin-bottom: 32px;
+    display: flex; align-items: center; gap: 14px;
+  }
+  .hero .meta::before { content: ''; width: 50px; height: 1px; background: var(--shock); }
+  .hero h1 {
+    font-family: 'Playfair Display', 'Noto Serif JP', serif;
+    font-size: clamp(46px, 5.6vw, 84px);
+    line-height: 0.98;
+    font-weight: 900;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    margin-bottom: 24px;
+  }
+  .hero h1 .em {
+    font-style: italic; font-weight: 400;
+    color: var(--shock);
+    display: block;
+    font-size: 0.62em;
+    margin-top: 8px;
+    letter-spacing: 0.01em;
+  }
+  .hero h1 .jp {
+    display: block;
+    font-family: 'Noto Serif JP', serif;
+    font-size: 0.30em;
+    font-weight: 500;
+    color: var(--ink-soft);
+    margin-top: 22px;
+    letter-spacing: 0.05em;
+  }
+  .hero .lede {
+    font-size: 16px;
+    line-height: 1.95;
+    color: var(--ink-soft);
+    max-width: 480px;
+    margin-top: 28px;
+    font-weight: 400;
+  }
+  .hero .stats {
+    display: flex; gap: 36px;
+    margin-top: 56px;
+    padding-top: 32px;
+    border-top: 1px solid var(--rule);
+    max-width: 480px;
+  }
+  .hero .stat .num {
+    font-family: 'Playfair Display', serif;
+    font-size: 38px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1;
+  }
+  .hero .stat .lbl {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    color: var(--ink-soft);
+    text-transform: uppercase;
+    margin-top: 8px;
+  }
+  .hero-right { position: relative; z-index: 1; }
+  .schematic { width: 100%; max-width: 540px; margin-left: auto; display: block; }
+
+  /* ===== Section Layouts ===== */
+  section.part {
+    padding: 120px 60px;
+    position: relative;
+  }
+  .part-header {
+    max-width: 1200px; margin: 0 auto 60px;
+    display: grid; grid-template-columns: 1fr 2fr; gap: 60px;
+    align-items: end;
+    border-bottom: 2px solid var(--ink);
+    padding-bottom: 40px;
+  }
+  .part-num {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-weight: 400;
+    font-size: 200px;
+    line-height: 0.8;
+    color: var(--ink);
+    letter-spacing: -0.04em;
+  }
+  .part-num .pp {
+    font-size: 18px;
+    font-style: normal;
+    letter-spacing: 0.3em;
+    display: block;
+    color: var(--shock);
+    margin-bottom: 20px;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 500;
+  }
+  .part-title h2 {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 42px;
+    line-height: 1.2;
+    font-weight: 700;
+    margin-bottom: 16px;
+  }
+  .part-title .en {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 22px;
+    color: var(--ink-soft);
+    font-weight: 400;
+  }
+  .part-intro {
+    max-width: 800px;
+    margin: 0 auto 60px;
+    font-size: 17px;
+    line-height: 2;
+    color: var(--ink-soft);
+  }
+  .part-intro::first-letter {
+    font-family: 'Playfair Display', serif;
+    font-size: 64px;
+    font-weight: 900;
+    float: left;
+    line-height: 0.85;
+    margin: 6px 12px 0 0;
+    color: var(--shock);
+  }
+
+  /* ===== Chapter Cards ===== */
+  .chapters { max-width: 1200px; margin: 0 auto; }
+  .chapter {
+    background: var(--paper-warm);
+    border: 1px solid var(--rule);
+    margin-bottom: 56px;
+    padding: 56px 64px;
+    position: relative;
+    box-shadow: var(--shadow);
+  }
+  .chapter::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; width: 5px; height: 100%;
+    background: var(--accent);
+  }
+  .chapter.foundations::before { background: var(--damp); }
+  .chapter.unsteady::before    { background: var(--shock); }
+  .chapter.twoD::before        { background: var(--accent); }
+  .chapter.nozzle::before      { background: var(--gold); }
+
+  .chapter-head {
+    display: grid;
+    grid-template-columns: 110px 1fr;
+    gap: 32px;
+    align-items: start;
+    margin-bottom: 32px;
+    padding-bottom: 28px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .ch-num {
+    font-family: 'Playfair Display', serif;
+    font-size: 80px;
+    font-weight: 900;
+    line-height: 0.8;
+    color: var(--ink);
+    letter-spacing: -0.04em;
+  }
+  .ch-num small {
+    display: block;
+    font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 500;
+    color: var(--accent);
+    letter-spacing: 0.2em;
+    margin-bottom: 8px;
+  }
+  .chapter.foundations .ch-num small { color: var(--damp); }
+  .chapter.unsteady    .ch-num small { color: var(--shock); }
+  .chapter.twoD        .ch-num small { color: var(--accent); }
+  .chapter.nozzle      .ch-num small { color: var(--gold); }
+  .ch-title h3 {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 1.25;
+    margin-bottom: 8px;
+    letter-spacing: 0.01em;
+  }
+  .ch-title .en {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    color: var(--ink-soft);
+    font-size: 18px;
+    font-weight: 400;
+  }
+  .ch-body { font-size: 16px; }
+  .ch-body p { margin-bottom: 16px; }
+  .ch-body h4 {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 18px;
+    font-weight: 700;
+    margin: 32px 0 14px;
+    color: var(--ink);
+    padding-left: 14px;
+    border-left: 3px solid var(--accent);
+    line-height: 1.5;
+  }
+  .chapter.foundations .ch-body h4 { border-left-color: var(--damp); }
+  .chapter.unsteady    .ch-body h4 { border-left-color: var(--shock); }
+  .chapter.nozzle      .ch-body h4 { border-left-color: var(--gold); }
+  .ch-body h4 .en {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-weight: 400;
+    color: var(--ink-soft);
+    font-size: 0.85em;
+    margin-left: 8px;
+  }
+  .ch-body ul, .ch-body ol { padding-left: 24px; margin: 12px 0 18px; }
+  .ch-body li { margin-bottom: 8px; line-height: 1.85; }
+  .ch-body strong {
+    color: var(--ink);
+    font-weight: 700;
+    background: linear-gradient(to top, rgba(45,106,143,0.18) 0%, rgba(45,106,143,0.18) 35%, transparent 35%);
+    padding: 0 2px;
+  }
+  .chapter.unsteady .ch-body strong { background: linear-gradient(to top, rgba(193,70,43,0.20) 0%, rgba(193,70,43,0.20) 35%, transparent 35%); }
+  .chapter.nozzle   .ch-body strong { background: linear-gradient(to top, rgba(176,141,60,0.22) 0%, rgba(176,141,60,0.22) 35%, transparent 35%); }
+
+  /* Callout boxes */
+  .callout {
+    margin: 24px 0;
+    padding: 24px 28px;
+    background: var(--paper);
+    border-left: 4px solid var(--gold);
+    position: relative;
+  }
+  .callout.theorem { border-left-color: var(--damp); }
+  .callout.warn    { border-left-color: var(--shock); }
+  .callout.note    { border-left-color: var(--teal); }
+  .callout-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--gold);
+    font-weight: 500;
+    margin-bottom: 8px;
+  }
+  .callout.theorem .callout-label { color: var(--damp); }
+  .callout.warn    .callout-label { color: var(--shock); }
+  .callout.note    .callout-label { color: var(--teal); }
+  .callout p:last-child { margin-bottom: 0; }
+
+  /* Equations */
+  .eq {
+    margin: 20px 0;
+    padding: 18px 28px;
+    background: rgba(20,36,61,0.025);
+    border-radius: 2px;
+    text-align: center;
+    overflow-x: auto;
+    border-top: 1px solid rgba(184,169,136,0.5);
+    border-bottom: 1px solid rgba(184,169,136,0.5);
+  }
+  .eq .eqlabel {
+    float: right;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-soft);
+    margin-top: 8px;
+  }
+
+  /* Tables */
+  .ch-body table {
+    width: 100%; border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 14px;
+  }
+  .ch-body th, .ch-body td {
+    text-align: left;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .ch-body th {
+    background: var(--ink); color: var(--paper);
+    font-weight: 500;
+    font-family: 'Noto Serif JP', serif;
+    letter-spacing: 0.02em;
+  }
+  .ch-body td.num, .ch-body th.num { text-align: center; font-family: 'JetBrains Mono', monospace; }
+
+  /* Diagrams */
+  .diagram {
+    margin: 32px auto;
+    text-align: center;
+    padding: 24px;
+    background: var(--paper);
+    border: 1px solid var(--rule);
+  }
+  .diagram svg { max-width: 100%; height: auto; }
+  .diagram-caption {
+    font-family: 'Cormorant Garamond', 'Noto Serif JP', serif;
+    font-style: italic;
+    font-size: 14px;
+    color: var(--ink-soft);
+    margin-top: 12px;
+    letter-spacing: 0.03em;
+  }
+  .diagram-caption .figno {
+    font-family: 'JetBrains Mono', monospace;
+    font-style: normal;
+    font-size: 11px;
+    color: var(--shock);
+    letter-spacing: 0.15em;
+    margin-right: 10px;
+  }
+
+  /* Two-column */
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 28px;
+    margin: 24px 0;
+  }
+  .col-card {
+    padding: 22px 26px;
+    background: var(--paper);
+    border-top: 3px solid var(--ink);
+  }
+  .col-card.flow { border-top-color: var(--accent); }
+  .col-card.warn { border-top-color: var(--shock); }
+  .col-card.note { border-top-color: var(--teal); }
+  .col-card h5 {
+    font-size: 14px;
+    font-family: 'JetBrains Mono', monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--accent);
+    margin-bottom: 12px;
+    font-weight: 500;
+  }
+
+  /* Concept tag */
+  .tag {
+    display: inline-block;
+    padding: 3px 10px;
+    background: var(--ink);
+    color: var(--paper);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    margin: 0 4px 4px 0;
+    text-transform: uppercase;
+  }
+  .tag.accent { background: var(--accent); }
+  .tag.gold   { background: var(--gold); }
+  .tag.shock  { background: var(--shock); }
+  .tag.teal   { background: var(--teal); }
+
+  /* Part divider */
+  .part-divider {
+    text-align: center;
+    padding: 60px 60px 0;
+  }
+  .part-divider .ornament {
+    display: inline-flex;
+    align-items: center;
+    gap: 16px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.3em;
+    color: var(--shock);
+    text-transform: uppercase;
+  }
+  .part-divider .ornament::before,
+  .part-divider .ornament::after {
+    content: ''; width: 80px; height: 1px; background: var(--shock);
+  }
+
+  /* Section background variants */
+  #part-foundations { background: linear-gradient(180deg, var(--paper) 0%, #efe6d2 100%); }
+  #part-unsteady    { background: var(--paper-warm); }
+  #part-twoD        { background: linear-gradient(180deg, #efe6d2 0%, var(--paper-warm) 100%); }
+  #part-nozzle      { background: var(--paper); }
+
+  /* TOC */
+  .toc {
+    padding: 90px 60px 60px;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+  .toc-header {
+    text-align: center;
+    margin-bottom: 56px;
+    padding-bottom: 28px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .toc-eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.32em;
+    color: var(--shock);
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  .toc-title {
+    font-family: 'Playfair Display', 'Noto Serif JP', serif;
+    font-weight: 700;
+    font-size: clamp(26px, 4vw, 38px);
+    color: var(--ink);
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+  }
+  .toc-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 36px 60px;
+  }
+  .toc-col {
+    border-top: 2px solid;
+    padding-top: 28px;
+  }
+  .toc-col.c-foundations { border-color: var(--damp); }
+  .toc-col.c-unsteady    { border-color: var(--shock); }
+  .toc-col.c-twoD        { border-color: var(--accent); }
+  .toc-col.c-nozzle      { border-color: var(--gold); }
+  .toc-part-label {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+  .toc-rom {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-weight: 900;
+    font-size: 30px;
+    line-height: 1;
+    color: var(--ink);
+  }
+  .toc-col.c-foundations .toc-rom { color: var(--damp); }
+  .toc-col.c-unsteady    .toc-rom { color: var(--shock); }
+  .toc-col.c-twoD        .toc-rom { color: var(--accent); }
+  .toc-col.c-nozzle      .toc-rom { color: var(--gold); }
+  .toc-part-name {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+  }
+  .toc-list { list-style: none; }
+  .toc-list li { margin: 0; }
+  .toc-list a {
+    display: grid;
+    grid-template-columns: 36px 1fr;
+    gap: 14px;
+    align-items: baseline;
+    padding: 8px 4px;
+    text-decoration: none;
+    color: var(--ink);
+    border-bottom: 1px dashed rgba(184,169,136,0.5);
+    transition: background 0.15s, color 0.15s, padding-left 0.15s;
+  }
+  .toc-list a:hover {
+    background: rgba(45,106,143,0.06);
+    color: var(--accent);
+    padding-left: 10px;
+  }
+  .toc-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--ink-soft);
+    text-align: right;
+    font-weight: 500;
+  }
+  .toc-text {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 14.5px;
+    font-weight: 500;
+  }
+
+  /* Site footer (unified) */
+  .site-footer {
+    background: var(--ink);
+    color: var(--paper);
+    padding: 4rem 2rem 2.5rem;
+    text-align: center;
+    border-top: 3px solid var(--shock);
+  }
+  .site-footer .footer-inner { max-width: 720px; margin: 0 auto; }
+  .site-footer .footer-back {
+    display: inline-block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12.5px;
+    color: var(--accent-soft);
+    text-decoration: none;
+    letter-spacing: 0.12em;
+    border: 1px solid var(--accent-soft);
+    padding: 10px 22px;
+    margin-bottom: 32px;
+    transition: background 0.2s, color 0.2s;
+  }
+  .site-footer .footer-back:hover { background: var(--accent-soft); color: var(--ink); }
+  .site-footer .footer-rule {
+    width: 60px; height: 1px;
+    background: var(--accent-soft);
+    margin: 0 auto 24px;
+    opacity: 0.5;
+  }
+  .site-footer .footer-mark {
+    font-family: 'Playfair Display', 'Noto Serif JP', serif;
+    font-style: italic;
+    font-size: 24px;
+    color: var(--paper);
+    margin-bottom: 16px;
+  }
+  .site-footer .footer-credits {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 13.5px;
+    opacity: 0.7;
+    line-height: 1.8;
+    margin-bottom: 24px;
+  }
+  .site-footer .footer-meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11.5px;
+    letter-spacing: 0.08em;
+    opacity: 0.55;
+  }
+  .site-footer .footer-meta a {
+    color: var(--accent-soft);
+    text-decoration: none;
+    border-bottom: 1px dotted var(--accent-soft);
+  }
+
+  /* Responsive */
+  @media (max-width: 900px) {
+    .topbar { padding: 12px 20px; }
+    .topbar nav { display: none; }
+    .hero { grid-template-columns: 1fr; padding: 110px 24px 60px; }
+    .hero-right { display: none; }
+    .hero h1 { font-size: 42px; }
+    .toc { padding: 60px 24px; }
+    .toc-grid { grid-template-columns: 1fr; gap: 36px; }
+    section.part { padding: 80px 20px; }
+    .part-header { grid-template-columns: 1fr; gap: 20px; }
+    .part-num { font-size: 100px; }
+    .chapter { padding: 32px 24px; }
+    .chapter-head { grid-template-columns: 1fr; gap: 12px; }
+    .ch-num { font-size: 56px; }
+    .ch-title h3 { font-size: 24px; }
+    .two-col { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============== TOP NAV ============== -->
+<div class="topbar">
+  <div class="brand"><strong>Aerodynamics III</strong><span class="dot">·</span><em>講義資料</em></div>
+  <nav>
+    <a href="../" class="back-home">← 講義一覧</a>
+    <a href="#hero">序</a>
+    <a href="#toc">目次</a>
+    <a href="#part-foundations">基礎</a>
+    <a href="#part-unsteady">非定常</a>
+    <a href="#part-twoD">二次元</a>
+    <a href="#part-nozzle">ノズル</a>
+  </nav>
+</div>
+
+<!-- ============== HERO ============== -->
+<section class="hero" id="hero">
+  <div class="hero-left">
+    <div class="meta">Lecture Series · Compressible Flow · 12 Lessons</div>
+    <h1>
+      Faster<br>
+      <span class="em">than information itself.</span>
+      <span class="jp">空気力学第三 ── 圧縮性流体の世界へ</span>
+    </h1>
+    <p class="lede">
+      流体は音速を超えると、自分の存在を上流に伝えられなくなる。マッハ円錐・衝撃波・Prandtl–Meyer 膨張扇 ── 圧縮性流れの言葉で、
+      ラバルノズル・衝撃波管・斜め衝撃波の反射まで一気に貫く。亜音速と超音速の境界線をたどる 12 講義のノート。
+    </p>
+    <div class="stats">
+      <div class="stat"><div class="num">12</div><div class="lbl">Lectures</div></div>
+      <div class="stat"><div class="num">M</div><div class="lbl">Mach</div></div>
+      <div class="stat"><div class="num">γ</div><div class="lbl">Gamma</div></div>
+    </div>
+  </div>
+  <div class="hero-right">
+    <!-- Decorative Mach cone + oblique shock schematic -->
+    <svg class="schematic" viewBox="0 0 540 540" xmlns="http://www.w3.org/2000/svg">
+      <!-- Concentric rings -->
+      <circle cx="270" cy="270" r="240" fill="none" stroke="#b8a988" stroke-width="0.5" stroke-dasharray="2 4"/>
+      <circle cx="270" cy="270" r="180" fill="none" stroke="#b8a988" stroke-width="0.5"/>
+      <circle cx="270" cy="270" r="120" fill="none" stroke="#b8a988" stroke-width="0.5" stroke-dasharray="1 3"/>
+      <!-- Compass tick marks -->
+      <g stroke="#14243d" stroke-width="1">
+        <line x1="270" y1="20"  x2="270" y2="40"/>
+        <line x1="270" y1="500" x2="270" y2="520"/>
+        <line x1="20"  y1="270" x2="40"  y2="270"/>
+        <line x1="500" y1="270" x2="520" y2="270"/>
+      </g>
+      <text x="20"  y="14"  font-family="JetBrains Mono" font-size="10" fill="#14243d" letter-spacing="2">M∞ &gt; 1</text>
+      <text x="500" y="535" text-anchor="end" font-family="JetBrains Mono" font-size="10" fill="#14243d" letter-spacing="2">x →</text>
+
+      <!-- Sound waves (circles) emitted as the body moves -->
+      <g fill="none" stroke="#2d6a8f" stroke-width="0.9" opacity="0.6">
+        <circle cx="120" cy="270" r="120"/>
+        <circle cx="180" cy="270" r="80"/>
+        <circle cx="220" cy="270" r="50"/>
+        <circle cx="245" cy="270" r="28"/>
+      </g>
+
+      <!-- Mach cone -->
+      <g stroke="#c1462b" stroke-width="1.6" fill="none">
+        <line x1="260" y1="270" x2="80"  y2="120"/>
+        <line x1="260" y1="270" x2="80"  y2="420"/>
+      </g>
+      <text x="120" y="140" font-family="Cormorant Garamond" font-style="italic" font-size="14" fill="#c1462b">Mach cone</text>
+
+      <!-- Wedge body -->
+      <polygon points="260,260 360,250 360,290 260,280"
+               fill="#ebe2cf" stroke="#14243d" stroke-width="1.7"/>
+
+      <!-- Oblique shock from leading edge -->
+      <g stroke="#c1462b" stroke-width="1.8" fill="none">
+        <line x1="260" y1="270" x2="430" y2="180"/>
+        <line x1="260" y1="270" x2="430" y2="360"/>
+      </g>
+      <text x="370" y="170" font-family="Playfair Display" font-style="italic" font-size="14" fill="#c1462b">oblique SW</text>
+
+      <!-- Mach angle annotation -->
+      <path d="M 260 270 L 340 270 L 340 234 z" fill="none" stroke="#b08d3c" stroke-width="0.8" stroke-dasharray="2 3"/>
+      <text x="345" y="262" font-family="Playfair Display" font-style="italic" font-size="14" fill="#b08d3c">μ</text>
+
+      <!-- Velocity arrow -->
+      <line x1="40" y1="270" x2="120" y2="270" stroke="#2d6a8f" stroke-width="2" marker-end="url(#vArr)"/>
+      <text x="46" y="262" font-family="Playfair Display" font-style="italic" font-size="14" fill="#2d6a8f">U∞</text>
+
+      <!-- Equation hint -->
+      <text x="270" y="490" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#2a3a55" letter-spacing="2">sin μ = 1/M</text>
+
+      <defs>
+        <marker id="vArr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#2d6a8f"/>
+        </marker>
+      </defs>
+    </svg>
+  </div>
+</section>
+
+<!-- ============== TOC ============== -->
+<section class="toc" id="toc">
+  <div class="toc-header">
+    <div class="toc-eyebrow">Contents · 目次</div>
+    <h2 class="toc-title">4 部で辿る圧縮性流体力学</h2>
+  </div>
+
+  <div class="toc-grid">
+    <div class="toc-col c-foundations">
+      <div class="toc-part-label"><span class="toc-rom">1</span><span class="toc-part-name">基礎・1D Steady</span></div>
+      <ul class="toc-list">
+        <li><a href="#ch1"><span class="toc-num">1</span><span class="toc-text">圧縮性流体の基礎・保存則・等エントロピー流れ・垂直衝撃波・Fanno/Rayleigh</span></a></li>
+      </ul>
+    </div>
+
+    <div class="toc-col c-unsteady">
+      <div class="toc-part-label"><span class="toc-rom">2</span><span class="toc-part-name">1D Unsteady · 波</span></div>
+      <ul class="toc-list">
+        <li><a href="#ch2"><span class="toc-num">2</span><span class="toc-text">音波・波動方程式・特性曲線・有限振幅波・ピストン・衝撃波管</span></a></li>
+      </ul>
+    </div>
+
+    <div class="toc-col c-twoD">
+      <div class="toc-part-label"><span class="toc-rom">3</span><span class="toc-part-name">2D Steady · 衝撃波</span></div>
+      <ul class="toc-list">
+        <li><a href="#ch3"><span class="toc-num">3</span><span class="toc-text">速度ポテンシャル・特性曲線法・Prandtl–Meyer・斜め衝撃波・反射と交差</span></a></li>
+      </ul>
+    </div>
+
+    <div class="toc-col c-nozzle">
+      <div class="toc-part-label"><span class="toc-rom">4</span><span class="toc-part-name">Application · ノズル</span></div>
+      <ul class="toc-list">
+        <li><a href="#ch4"><span class="toc-num">4</span><span class="toc-text">ラバルノズル・チョーク・過/不足膨張・全圧と Bernoulli</span></a></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============== PART 1: FOUNDATIONS / 1D STEADY ============== -->
+<div class="part-divider"><span class="ornament">Volume One · 圧縮性の入口</span></div>
+
+<section class="part" id="part-foundations">
+  <div class="part-header">
+    <div class="part-num">1<span class="pp">Foundations</span></div>
+    <div class="part-title">
+      <h2>圧縮性流体の基礎と一次元定常流れ</h2>
+      <div class="en">From thermodynamics to normal shocks, Fanno &amp; Rayleigh</div>
+    </div>
+  </div>
+
+  <p class="part-intro">
+    流れの中の小さな圧力擾乱は<strong>音速 $c = \sqrt{\gamma R T}$</strong> で伝播する。流速が音速を超えれば、上流側に情報を伝えることはできなくなり、
+    流れの性質そのものが変わる。本章ではまず保存則 ── 質量・運動量・エネルギー ── を一次元・準一次元の積分形と微分形で書き下し、等エントロピー流れにおける
+    断面積・速度・圧力の関係、続いて<strong>垂直衝撃波</strong>と<strong>Fanno / Rayleigh 流れ</strong>を一気に貫く。圧縮性流れの諸定理がほとんど 1 つの章にまとめられる。
+  </p>
+
+  <div class="chapters">
+
+    <article class="chapter foundations" id="ch1">
+      <div class="chapter-head">
+        <div class="ch-num"><small>CHAPTER 1</small>1</div>
+        <div class="ch-title">
+          <h3>圧縮性流れの諸定理 ── 1D Steady の世界</h3>
+          <div class="en">Conservation, sound, isentropic flow, normal shock, Fanno &amp; Rayleigh</div>
+        </div>
+      </div>
+      <div class="ch-body">
+
+        <h4>1.1　いつ圧縮性が効くか <span class="en">When Compressibility Matters</span></h4>
+        <p>
+          流体の<strong>圧縮率</strong>は何を一定にして圧縮するかで変わる。等温圧縮率 $\beta_T = -(1/V)(\partial V/\partial p)_T$ は、空気では $\sim 10^{-5}$ Pa$^{-1}$（水の約 $10^4$ 倍）。
+          ベルヌーイの式 $p_0 - p = \tfrac{1}{2}\rho U^2$ と音速の式 $c^2 = (\partial p/\partial \rho)_s$ から、密度変動は
+        </p>
+        <div class="eq">$$\frac{\Delta\rho}{\rho} \sim \frac{U^2}{2c^2} = \frac{1}{2}M^2$$ <span class="eqlabel">(1.1)</span></div>
+        <p>
+          $\Delta\rho/\rho \sim 0.01$ を基準にすると、$M \sim 0.14$ ($U \sim 48$ m/s, 173 km/h) 以上で圧縮性が効き始める。<strong>マッハ数 $M = U/c$</strong> による分類は次の通り。
+        </p>
+        <table>
+          <thead><tr><th>領域</th><th class="num">M</th><th>備考</th></tr></thead>
+          <tbody>
+            <tr><td>非圧縮 (incompressible)</td><td class="num">0&nbsp;–&nbsp;0.3</td><td>$\rho \approx \text{const.}$</td></tr>
+            <tr><td>亜音速 (subsonic)</td><td class="num">0.3&nbsp;–&nbsp;0.8</td><td>圧縮性流れ・楕円型</td></tr>
+            <tr><td>遷音速 (transonic)</td><td class="num">0.8&nbsp;–&nbsp;1.3</td><td>線形理論破綻</td></tr>
+            <tr><td>超音速 (supersonic)</td><td class="num">1.3&nbsp;–&nbsp;5</td><td>双曲型・特性曲線</td></tr>
+            <tr><td>極超音速 (hypersonic)</td><td class="num">≥ 5</td><td>空力加熱が主役</td></tr>
+          </tbody>
+        </table>
+
+        <h4>1.2　熱力学の言葉と気体モデル <span class="en">Thermodynamic Setup</span></h4>
+        <p>
+          圧縮性流体力学は熱力学の言葉を多用する。3 段階の気体モデルを区別する：
+        </p>
+        <ul>
+          <li><strong>理想気体 (ideal gas):</strong> $p = \rho R T$</li>
+          <li><strong>熱的完全気体 (thermally perfect):</strong> $e = e(T)$（内部エネルギーは温度のみの関数 ── Joule の法則）</li>
+          <li><strong>熱量的完全気体 (calorically perfect):</strong> $C_v, C_p = \text{const.}$</li>
+        </ul>
+        <p>
+          熱力学第一・第二法則を合体させた式 $T\,ds = dh - dp/\rho$ が頻繁に登場する。空気（2 原子分子）では $\gamma = C_p/C_v = 7/5 = 1.4$, 気体定数 $R = 287.1$ J/(kg·K)。
+          <strong>断熱可逆 ⇒ 等エントロピー</strong> ($ds = 0$) は本講義を貫く仮定である。
+        </p>
+
+        <h4>1.3　保存則：連続・運動量・エネルギー <span class="en">Conservation Laws</span></h4>
+        <p>準一次元定常流（断面積 $A(x)$ が緩やかに変化）では：</p>
+        <div class="eq">
+          $$\rho u A = \text{const.}\;\;(\text{連続}),\quad
+            \frac{d}{dx}(p + \rho u^2) = \text{側壁圧力項},\quad
+            h + \tfrac{1}{2}u^2 = \text{const.}\;\;(\text{断熱})$$
+          <span class="eqlabel">(1.2)</span>
+        </div>
+        <p>
+          これらを微分形に直すと、$d\rho/\rho + dA/A + du/u = 0$, $du = -dp/(\rho u)$, $dh + u\,du = 0$ など、便利な関係式が一気に出てくる。
+          特に運動量保存はオイラー方程式の積分形で、内部に粘性や散逸があっても <em>運動量は保存される</em> ── ファノー流れではエネルギー保存だけ、レイリー流れでは運動量保存だけが残る、というふうに章立ての骨格になる。
+        </p>
+
+        <h4>1.4　よどみ点状態と全温・全圧 <span class="en">Stagnation State</span></h4>
+        <p>
+          流れを<strong>等エントロピー的にせき止めた</strong>ときの状態を「よどみ点状態」と呼ぶ。エネルギー式 $h + u^2/2 = \text{const.}$ から $C_p T_0 = C_p T + u^2/2$, したがって
+        </p>
+        <div class="eq">
+          $$\frac{T_0}{T} = 1 + \frac{\gamma-1}{2} M^2,\qquad
+            \frac{p_0}{p} = \left(1 + \frac{\gamma-1}{2} M^2\right)^{\!\gamma/(\gamma-1)},\qquad
+            \frac{\rho_0}{\rho} = \left(1 + \frac{\gamma-1}{2} M^2\right)^{\!1/(\gamma-1)}$$
+          <span class="eqlabel">(1.3)</span>
+        </div>
+        <p>
+          これがあらゆる場面で出てくる「比の式」。$M$ とよどみ量の比だけで、すべての状態量が書ける。スロート ($M = 1$) での値を $T^*, p^*, \rho^*$ と書くと、
+          $T^*/T_0 = 2/(\gamma+1) = 0.833$, $p^*/p_0 = 0.528$, $\rho^*/\rho_0 = 0.634$（$\gamma = 1.4$）── ラバルノズルの設計値として暗記しておきたい。
+        </p>
+
+        <h4>1.5　音速・マッハ円錐 <span class="en">Speed of Sound &amp; Mach Cone</span></h4>
+        <p>
+          音波は微小擾乱なので等エントロピー（エントロピーは速度勾配・温度勾配の <em>2 乗</em> に比例）。連続の式と運動量保存式を線形化することにより
+        </p>
+        <div class="eq">$$c^2 = \left(\frac{\partial p}{\partial \rho}\right)_s = \gamma R T$$ <span class="eqlabel">(1.4)</span></div>
+        <p>
+          軽い気体ほど音速が速い：空気 336 m/s に対し He は 985 m/s（ドナルドダック効果はこれによる）。$M > 1$ で動く物体の影響範囲は<strong>マッハ円錐</strong>に閉じこめられる：
+        </p>
+        <div class="eq">$$\sin \mu = \frac{1}{M}\;\;(\text{Mach 角})$$ <span class="eqlabel">(1.5)</span></div>
+        <p>
+          高度 $h$ を $M > 1$ で水平飛行する航空機の音は、頭上を通過してから $h\sqrt{M^2-1}/U$ 後にようやく地上に届く。
+        </p>
+
+        <h4>1.6　断面積変化と流れの加速 <span class="en">Area–Velocity Relation</span></h4>
+        <p>
+          オイラー方程式 $du = -dp/(\rho u)$ に音速 $c^2 = (dp/d\rho)_s$ と連続の式を代入すると
+        </p>
+        <div class="eq">
+          $$\frac{du}{u} = -\frac{1}{1 - M^2}\frac{dA}{A}$$
+          <span class="eqlabel">(1.6)</span>
+        </div>
+        <p>
+          $1 - M^2$ の符号が反転することで <em>亜音速と超音速で「広げると速くなる」「狭めると速くなる」が逆転</em>する。
+        </p>
+
+        <table>
+          <thead><tr><th>領域</th><th>$dA &gt; 0$ (広げる)</th><th>$dA &lt; 0$ (狭める)</th></tr></thead>
+          <tbody>
+            <tr><td>亜音速 ($M &lt; 1$)</td><td>$du &lt; 0$ → ディフューザ</td><td>$du &gt; 0$ → ノズル</td></tr>
+            <tr><td>超音速 ($M &gt; 1$)</td><td>$du &gt; 0$ → ノズル</td><td>$du &lt; 0$ → ディフューザ</td></tr>
+          </tbody>
+        </table>
+        <p>
+          $M = 1$ で $dA = 0$ ──「断面積最小（スロート）でしか音速にならない」というのが<strong>チョーク（閉塞）条件</strong>。亜音速から超音速への加速にはスロートを挟む<strong>ラバルノズル</strong>が必要、というのは断面積の式が直接教えてくれる。
+        </p>
+
+        <h4>1.7　垂直衝撃波 ── Prandtl の式と Rankine–Hugoniot <span class="en">Normal Shock Wave</span></h4>
+        <p>
+          連続的な状態量変化だけでなく、厚さ $\sim 1\,\mu$m（気体の平均自由行程程度）の<strong>不連続面</strong>として垂直衝撃波が現れる。
+          連続・運動量・エネルギー式を上流 1, 下流 2 で結ぶと、まず Prandtl の式
+        </p>
+        <div class="eq">$$u_1 u_2 = c^{*2}\;\;\;(M^*_1 M^*_2 = 1)$$ <span class="eqlabel">(1.7)　Prandtl</span></div>
+        <p>
+          が得られる。これは「衝撃波を通過すると必ず $M_1 \gtrless 1 \Leftrightarrow M_2 \lessgtr 1$」を意味する（後で第二法則から、超音速 → 亜音速のみと判明する）。$M_1$ で表した諸量の比は：
+        </p>
+        <div class="eq">
+          $$\frac{p_2}{p_1} = \frac{2\gamma M_1^2 - (\gamma-1)}{\gamma+1},\qquad
+            \frac{\rho_2}{\rho_1} = \frac{(\gamma+1)M_1^2}{(\gamma-1)M_1^2 + 2},\qquad
+            M_2^2 = \frac{(\gamma-1)M_1^2 + 2}{2\gamma M_1^2 - (\gamma-1)}$$
+          <span class="eqlabel">(1.8)</span>
+        </div>
+        <p>圧力比を独立変数にとって書き直したものが<strong>Rankine–Hugoniot の式</strong>：</p>
+        <div class="eq">
+          $$\frac{\rho_2}{\rho_1} = \frac{1 + \dfrac{\gamma+1}{\gamma-1}\dfrac{p_2}{p_1}}{\dfrac{\gamma+1}{\gamma-1} + \dfrac{p_2}{p_1}}$$
+          <span class="eqlabel">(1.9)</span>
+        </div>
+        <p>
+          $p_2/p_1 \to \infty$（強い衝撃波の極限）では密度比が $(\gamma+1)/(\gamma-1) = 6$（2 原子分子・$\gamma=1.4$）に頭打ちになる ── <em>衝撃波で気体は 6 倍までしか圧縮できない</em>。
+        </p>
+        <p>第二法則（エントロピー増大）からは強烈な帰結が出る：</p>
+        <div class="eq">
+          $$s_2 - s_1 \;\sim\; \frac{2\gamma}{3(\gamma+1)^2}\,(M_1^2 - 1)^3 \;\geq\; 0$$
+          <span class="eqlabel">(1.10)</span>
+        </div>
+        <p>
+          $s$ の変化は $M_1^2 - 1$ の <em>3 次</em> ── 弱い衝撃波はほぼ等エントロピー的にふるまう。$s_2 \geq s_1$ から $M_1 \geq 1$、すなわち
+          <strong>衝撃波を横切る変化は超音速 → 亜音速のみ</strong>と確定する。同時に全圧 $p_0$ は必ず減少する。
+        </p>
+
+        <div class="diagram">
+          <svg viewBox="0 0 720 240" xmlns="http://www.w3.org/2000/svg">
+            <g font-family="Cormorant Garamond" font-style="italic" font-size="13" fill="#14243d">
+              <text x="360" y="22" text-anchor="middle">垂直衝撃波と諸量の変化</text>
+            </g>
+            <!-- duct -->
+            <line x1="60"  y1="60" x2="660" y2="60" stroke="#14243d" stroke-width="1.4"/>
+            <line x1="60"  y1="180" x2="660" y2="180" stroke="#14243d" stroke-width="1.4"/>
+            <!-- shock -->
+            <line x1="350" y1="60" x2="350" y2="180" stroke="#c1462b" stroke-width="2.4"/>
+            <text x="350" y="48"  text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#c1462b" letter-spacing="2">SW</text>
+
+            <!-- arrows -->
+            <line x1="120" y1="120" x2="220" y2="120" stroke="#2d6a8f" stroke-width="2" marker-end="url(#shArr)"/>
+            <text x="170" y="108" text-anchor="middle" font-family="Playfair Display" font-style="italic" font-size="14" fill="#2d6a8f">u₁</text>
+
+            <line x1="430" y1="120" x2="500" y2="120" stroke="#336b6b" stroke-width="2" marker-end="url(#shArr2)"/>
+            <text x="465" y="108" text-anchor="middle" font-family="Playfair Display" font-style="italic" font-size="14" fill="#336b6b">u₂</text>
+
+            <!-- labels -->
+            <text x="170" y="210" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="13" fill="#14243d">M₁ &gt; 1, p₁, ρ₁, T₁</text>
+            <text x="500" y="210" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="13" fill="#14243d">M₂ &lt; 1, p₂↑, ρ₂↑, T₂↑</text>
+
+            <!-- formula -->
+            <text x="600" y="115" font-family="JetBrains Mono" font-size="11" fill="#c1462b">u₁u₂=c*²</text>
+
+            <defs>
+              <marker id="shArr"  viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#2d6a8f"/></marker>
+              <marker id="shArr2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#336b6b"/></marker>
+            </defs>
+          </svg>
+          <div class="diagram-caption"><span class="figno">FIG. 1–1</span>垂直衝撃波 ── 厚さは数 μm。横切ると必ず超音速 → 亜音速、$p, \rho, T, s$ は増加し、全圧 $p_0$ は減少する</div>
+        </div>
+
+        <h4>1.8　Fanno 流れと Rayleigh 流れ <span class="en">Fanno &amp; Rayleigh Flows</span></h4>
+        <p>
+          断面積一定の管に「摩擦」or「熱」を与えると、保存則のうち 1 つが破れる。「点」（衝撃波）ではなく「線」（流れ場の軌跡）として $h$–$s$ 線図に描かれる：
+        </p>
+        <div class="two-col">
+          <div class="col-card flow">
+            <h5>Fanno 流れ（摩擦あり）</h5>
+            <p>
+              連続式 + エネルギー式（運動量はダーシー摩擦項のため非保存）。$M = 1$ に向かってマッハ数が変化し、最終的にチョーク：
+            </p>
+            <ul>
+              <li>$M &lt; 1$ なら摩擦で $M$ は<em>増加</em>。$T, p, \rho \downarrow$, $u \uparrow$。</li>
+              <li>$M &gt; 1$ なら $M$ は<em>減少</em>。$T, p, \rho \uparrow$, $u \downarrow$。</li>
+            </ul>
+            <p>
+              エントロピー $(s - s^*)/R$ を $T/T^*$ の関数として陽に書ける。最大長 $L_\text{max}$ までで必ずチョーク：
+            </p>
+            <div class="eq" style="font-size:13.5px;">
+              $$\frac{4f L_\text{max}}{D} = \frac{1 - M^2}{\gamma M^2}
+                + \frac{\gamma+1}{2\gamma}\ln\frac{(\gamma+1) M^2}{(\gamma-1) M^2 + 2}$$
+              <span class="eqlabel">(1.11)</span>
+            </div>
+          </div>
+          <div class="col-card warn">
+            <h5>Rayleigh 流れ（熱の授受あり）</h5>
+            <p>
+              連続式 + 運動量式（エネルギーは熱源項のため非保存）。やはり $M = 1$ に向かう運動。加熱で $M \to 1$、冷却で $M \to 1$ から離れる。
+              注意すべきは <strong>$1/\sqrt{\gamma} &lt; M &lt; 1$ の範囲では加熱しても温度が下がる</strong>という非自明な現象。
+            </p>
+            <p>関係式は $M$ と $T_0/T_0^*$ で：</p>
+            <div class="eq" style="font-size:13.5px;">
+              $$\frac{T_0}{T_0^*} = \frac{(\gamma+1)M^2[2 + (\gamma-1)M^2]}{(1 + \gamma M^2)^2}$$
+              <span class="eqlabel">(1.12)</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="callout note">
+          <div class="callout-label">$h$–$s$ 線図の比較</div>
+          <p>
+            垂直衝撃波・Fanno 線・Rayleigh 線は同じ初期点 $(h_1, s_1)$ から出発する。垂直衝撃波は <em>連続・運動量・エネルギー</em> の 3 条件を満たすので両線の<strong>交点</strong>に対応 ── つまり Fanno 線と Rayleigh 線の交点を探せば衝撃波後の状態がそのまま得られる、というのが圧縮性流体の美しい統一性。
+          </p>
+        </div>
+
+      </div>
+    </article>
+
+  </div>
+</section>
+
+<!-- ============== PART 2: 1D UNSTEADY ============== -->
+<div class="part-divider"><span class="ornament">Volume Two · 波の世界</span></div>
+
+<section class="part" id="part-unsteady">
+  <div class="part-header">
+    <div class="part-num">2<span class="pp">Unsteady</span></div>
+    <div class="part-title">
+      <h2>一次元非定常流れ ── 音波から衝撃波管へ</h2>
+      <div class="en">Sound waves, characteristics, finite-amplitude waves, shock tubes</div>
+    </div>
+  </div>
+
+  <p class="part-intro">
+    時間方向の変化を取り戻すと、定常流の式が「波動方程式」に変わる。微小擾乱は<strong>音速 $c$</strong> で、有限振幅の擾乱は局所流速依存の<strong>特性速度 $u \pm c$</strong> で伝わる ── そして
+    特性曲線が交わると、そこに衝撃波が生まれる。Riemann 不変量・衝撃波形成距離・ピストン問題・衝撃波管 ── どれも 1 つの双曲型方程式の系から導かれる。
+  </p>
+
+  <div class="chapters">
+
+    <article class="chapter unsteady" id="ch2">
+      <div class="chapter-head">
+        <div class="ch-num"><small>CHAPTER 2</small>2</div>
+        <div class="ch-title">
+          <h3>一次元非定常流れ ── 特性曲線とリーマン不変量</h3>
+          <div class="en">Characteristics, Riemann invariants, piston, shock tube</div>
+        </div>
+      </div>
+      <div class="ch-body">
+
+        <h4>2.1　線形音響：波動方程式の導出 <span class="en">Linear Acoustics</span></h4>
+        <p>
+          1 次元・断面積一定の連続式とオイラー方程式を、静止状態 $(\rho_0, p_0, u_0 = 0)$ まわりで線形化する：
+        </p>
+        <div class="eq">
+          $$\frac{\partial \rho'}{\partial t} + \rho_0 \frac{\partial u'}{\partial x} = 0,\qquad
+            \frac{\partial u'}{\partial t} = -\frac{1}{\rho_0}\frac{\partial p'}{\partial x}$$
+          <span class="eqlabel">(2.1)</span>
+        </div>
+        <p>
+          等エントロピー仮定 $p = p(\rho)$ を Taylor 展開すると $p' \approx (\partial p/\partial \rho)_{\rho_0} \rho' = c_0^2 \rho'$。
+          連続式とオイラー式から $\rho'$ または $u'$ を消去すると、おなじみの波動方程式が出る：
+        </p>
+        <div class="eq">$$\frac{\partial^2 \rho'}{\partial t^2} - c_0^2 \frac{\partial^2 \rho'}{\partial x^2} = 0$$ <span class="eqlabel">(2.2)</span></div>
+        <p>一般解は $\rho'(x, t) = f(x - c_0 t) + g(x + c_0 t)$ ── 右進・左進する音波の重ね合わせ。$u', p'$ も同じ波動方程式に従う。</p>
+
+        <div class="callout note">
+          <div class="callout-label">2 階偏微分方程式の判別式</div>
+          <p>
+            $A u_{xx} + 2 B u_{xy} + C u_{yy} + \cdots = 0$ の<strong>判別式 $B^2 - AC$</strong> が、
+            <em>正なら双曲型</em>（波動・特性が実数）、<em>0 なら放物型</em>（拡散・熱伝導）、<em>負なら楕円型</em>（Laplace）。
+            非圧縮ポテンシャル流が楕円型、超音速ポテンシャル流が双曲型、というのが第 3 章でつながってくる。
+          </p>
+        </div>
+
+        <h4>2.2　有限振幅波と特性曲線 <span class="en">Finite-Amplitude Waves</span></h4>
+        <p>
+          線形化を放棄し、等エントロピー仮定だけ残すと、連続式・オイラー方程式は次の 2 つにまとまる（<em>複合同順</em>）：
+        </p>
+        <div class="eq">
+          $$\frac{\partial}{\partial t}\!\left(u \pm \frac{2c}{\gamma-1}\right)
+            + (u \pm c)\frac{\partial}{\partial x}\!\left(u \pm \frac{2c}{\gamma-1}\right) = 0$$
+          <span class="eqlabel">(2.3)</span>
+        </div>
+        <p>
+          これは、<strong>特性速度 $u \pm c$</strong> で進む特性曲線 $C_\pm$ に沿って<strong>Riemann 不変量</strong>
+          $J_\pm \equiv u \pm 2c/(\gamma-1)$ が保存されるという形をしている。すなわち
+        </p>
+        <div class="eq">
+          $$\text{on }\;C_\pm:\;\;\frac{dx}{dt} = u \pm c,\qquad J_\pm = u \pm \frac{2c}{\gamma-1} = \text{const.}$$
+          <span class="eqlabel">(2.4)</span>
+        </div>
+        <p>
+          <strong>特性曲線法</strong>（双曲型の初期値問題の数値解法）では、点 1, 2 を通る $C_+, C_-$ の交点 3 における $(u_3, c_3)$ が、$J_+ |_1 = J_+ |_3$ と $J_- |_2 = J_- |_3$ から代数的に決まる ── あとは Δ$t$ を細かくとって繰り返すだけで超音速場全体が求まる。
+        </p>
+
+        <h4>2.3　有限振幅波の速度と衝撃波形成距離 <span class="en">Wave Speed &amp; Shock Formation</span></h4>
+        <p>
+          ピストンを瞬間的に $u_p$ で動かす「単純な前進波」を考える。後進特性曲線 $C_-$ が静止領域を貫くので、$J_- = -2c_0/(\gamma-1)$ は領域全体で一定。
+          これと等エントロピー式 $T \propto p^{(\gamma-1)/\gamma}$ を組み合わせると、有限振幅波の進む速度
+        </p>
+        <div class="eq">
+          $$u_+ = u + c = \frac{1}{\gamma-1}\!\left[(\gamma+1)\!\left(\frac{p}{p_0}\right)^{\!(\gamma-1)/(2\gamma)} - 2\right] c_0$$
+          <span class="eqlabel">(2.5)</span>
+        </div>
+        <p>
+          が得られる。$p$ が高いほど進行が速い ── 後ろの波が前の波に追いつき、特性曲線が交わる。<em>特性曲線が交わる ＝ 同じ点で 2 つの値が要求される</em> という物理的ナンセンスを、自然は<strong>衝撃波</strong>を作って粘性・熱伝導で逃げる。瞬間加速の場合、その距離は
+        </p>
+        <div class="eq">
+          $$x_s = -\frac{2 c_0}{\gamma+1}\!\left(\frac{\partial u}{\partial x}\right)^{\!-1}_{t=0}
+                = -\frac{2\gamma}{\gamma+1}\!\left(\frac{\partial p}{\partial x}\right)^{\!-1}_{t=0} p_0$$
+          <span class="eqlabel">(2.6)</span>
+        </div>
+
+        <div class="callout">
+          <div class="callout-label">Tunnel Sonic Boom · 高速列車</div>
+          <p>
+            新幹線がトンネルに突入するとき、先頭部 ($L = 20$ m) が完全に入るまでの時間 $\Delta t = L/u_\text{train} = 0.2$ s の間に圧力が $\Delta p = 1$ kPa 上昇 ── (2.6) より $x_s \approx 7.9$ km の地点で前進圧縮波が衝撃波になり、トンネル出口から放出される音響パルスが「<em>トンネルソニックブーム</em>」として騒音問題を起こす。
+          </p>
+        </div>
+
+        <h4>2.4　ピストン問題：押す側と引く側の非対称性 <span class="en">Piston Problems</span></h4>
+        <p>
+          ピストンを瞬間的に $u_p$ で押す（$u_p &gt; 0$）と、瞬時に<strong>衝撃波</strong>が立つ。垂直衝撃波の関係式（衝撃波から見た系の $u_u = u_s$, $u_d = u_s - u_p$）と、圧力比–速度差の関係から：
+        </p>
+        <div class="eq">
+          $$u_s = \frac{\gamma+1}{4} u_p + \sqrt{c_u^2 + \!\left(\frac{\gamma+1}{4}\right)^{\!2} u_p^2}$$
+          <span class="eqlabel">(2.7)</span>
+        </div>
+        <p>
+          $u_p \to 0$ で $u_s \to c_u$（音速）、つまり弱い衝撃波は等エントロピー波（音波）に滑らかにつながる。一方、ピストンを<strong>引く</strong>と非定常膨張波（自己相似な完全有心膨張波）になる：
+        </p>
+        <div class="eq">
+          $$u = \frac{2}{\gamma+1}\left(\frac{x}{t} + c_1\right),\qquad
+            c = \frac{2 c_1}{\gamma+1} - \frac{\gamma-1}{\gamma+1}\frac{x}{t}$$
+          <span class="eqlabel">(2.8)</span>
+        </div>
+        <p>
+          ピストン速度を $|u_p| &gt; 2c_1/(\gamma-1)$（エスケープ速度）まで上げると、ピストンと領域の間に<strong>真空領域</strong>が現れる。
+          押す問題と引く問題の非対称性は、衝撃波の「集中」と膨張波の「拡散」という波動の本質に直結する。
+        </p>
+
+        <h4>2.5　衝撃波管：高圧室と低圧室の薄膜 <span class="en">Shock Tube</span></h4>
+        <p>
+          中央の薄膜で仕切られた管の左に高圧 (4)・右に低圧 (1) を満たし、薄膜を破る。瞬時に右側へは衝撃波（領域 2 を作る）、左側へは膨張波（領域 3 を作る）が伝播し、両者の間には<strong>接触面</strong>が残る。$p_2 = p_3, u_2 = u_3$ の連立方程式から、膜の圧力比 $p_4/p_1$ と衝撃波の強さ $p_2/p_1$ の関係：
+        </p>
+        <div class="eq" style="font-size:13.5px;">
+          $$\frac{p_4}{p_1} = \frac{p_2}{p_1}\!\left[1 - \frac{(\gamma_4 - 1)(c_1/c_4)(p_2/p_1 - 1)}{\sqrt{2\gamma_1}\sqrt{2\gamma_1 + (\gamma_1+1)(p_2/p_1 - 1)}}\right]^{\!-2\gamma_4/(\gamma_4-1)}$$
+          <span class="eqlabel">(2.9)</span>
+        </div>
+        <p>
+          $\gamma_4$ が大きく $M_4$ が小さい気体（$c_4$ が大きい）ほど、同じ膜圧比でも強い衝撃波を作れる ── 駆動気体に He を使うのはそのため。
+          反射衝撃波（領域 5）まで考えれば $p_5 / p_1 \approx h(p_2/p_1)$ で初期圧力の数十倍に達し、<em>非定常だからこそ作れる高圧</em>が短時間だけ実現する。
+        </p>
+
+        <div class="diagram">
+          <svg viewBox="0 0 720 280" xmlns="http://www.w3.org/2000/svg">
+            <g font-family="Cormorant Garamond" font-style="italic" font-size="13" fill="#14243d">
+              <text x="360" y="22" text-anchor="middle">衝撃波管：薄膜破壊後の波動線図 ($x$–$t$)</text>
+            </g>
+            <!-- box -->
+            <line x1="60"  y1="240" x2="660" y2="240" stroke="#14243d" stroke-width="1.4"/>
+            <line x1="60"  y1="40"  x2="60"  y2="240" stroke="#14243d" stroke-width="0.8"/>
+            <line x1="360" y1="240" x2="360" y2="40"  stroke="#14243d" stroke-width="0.4" stroke-dasharray="3 3"/>
+
+            <!-- shock wave (right) -->
+            <line x1="360" y1="240" x2="640" y2="50" stroke="#c1462b" stroke-width="2"/>
+            <text x="600" y="80" font-family="Playfair Display" font-style="italic" font-size="14" fill="#c1462b">SW (right)</text>
+
+            <!-- contact surface -->
+            <line x1="360" y1="240" x2="490" y2="50" stroke="#b08d3c" stroke-width="1.2" stroke-dasharray="3 3"/>
+            <text x="450" y="80" font-family="Playfair Display" font-style="italic" font-size="13" fill="#b08d3c">contact</text>
+
+            <!-- expansion fan (left) -->
+            <g stroke="#2d6a8f" stroke-width="1" fill="none">
+              <line x1="360" y1="240" x2="180" y2="50"/>
+              <line x1="360" y1="240" x2="240" y2="50"/>
+              <line x1="360" y1="240" x2="290" y2="50"/>
+            </g>
+            <text x="170" y="40" font-family="Playfair Display" font-style="italic" font-size="13" fill="#2d6a8f">expansion fan</text>
+
+            <!-- region labels -->
+            <text x="120" y="180" font-family="JetBrains Mono" font-size="11" fill="#14243d">(4)  high  p₄</text>
+            <text x="270" y="180" font-family="JetBrains Mono" font-size="11" fill="#14243d">(3)</text>
+            <text x="430" y="120" font-family="JetBrains Mono" font-size="11" fill="#14243d">(2)</text>
+            <text x="580" y="180" font-family="JetBrains Mono" font-size="11" fill="#14243d">(1)  low  p₁</text>
+
+            <!-- axes labels -->
+            <text x="60"  y="32" font-family="JetBrains Mono" font-size="10" fill="#14243d">t</text>
+            <text x="660" y="258" font-family="JetBrains Mono" font-size="10" fill="#14243d">x →</text>
+          </svg>
+          <div class="diagram-caption"><span class="figno">FIG. 2–1</span>衝撃波管の $x$–$t$ 線図。膜破壊と同時に右へ衝撃波・左へ膨張波が走り、間には接触面が残る</div>
+        </div>
+
+        <div class="callout warn">
+          <div class="callout-label">特性曲線が交わるとき</div>
+          <p>
+            線形音響（リーマン不変量が左進・右進の<em>両方</em>）と異なり、有限振幅では特性速度自身が状態量に依存して変わる。
+            「特性曲線が交わろうとする力」と「粘性・熱伝導の拡散作用」の釣り合った薄い層こそが衝撃波である ── 微分方程式の解の不連続化を、自然は粘性で平滑化している。
+          </p>
+        </div>
+
+      </div>
+    </article>
+
+  </div>
+</section>
+
+<!-- ============== PART 3: 2D STEADY ============== -->
+<div class="part-divider"><span class="ornament">Volume Three · 二次元の超音速</span></div>
+
+<section class="part" id="part-twoD">
+  <div class="part-header">
+    <div class="part-num">3<span class="pp">2D Steady</span></div>
+    <div class="part-title">
+      <h2>二次元定常超音速流れ</h2>
+      <div class="en">Velocity potential, characteristics, Prandtl–Meyer, oblique shocks</div>
+    </div>
+  </div>
+
+  <p class="part-intro">
+    1 次元非定常 $(x, t)$ の構造は、2 次元定常 $(x, y)$ にそのまま翻訳できる。マッハ角・特性曲線・リーマン不変量の概念がふたたび主役になり、
+    <strong>Prandtl–Meyer 膨張</strong>と<strong>斜め衝撃波</strong>が圧縮性流れの 2 つの基本的な「角を曲がる流れ」になる。
+    本章では速度ポテンシャル方程式（$M$ で楕円型⇔双曲型に変わる）から始めて、超音速流の特性曲線法と斜め衝撃波の極線、衝撃波の反射・交差まで一気に進む。
+  </p>
+
+  <div class="chapters">
+
+    <article class="chapter twoD" id="ch3">
+      <div class="chapter-head">
+        <div class="ch-num"><small>CHAPTER 3</small>3</div>
+        <div class="ch-title">
+          <h3>二次元定常流れ ── ポテンシャルと斜め衝撃波</h3>
+          <div class="en">Velocity potential equation, Prandtl–Meyer, oblique shocks, reflection</div>
+        </div>
+      </div>
+      <div class="ch-body">
+
+        <h4>3.1　速度ポテンシャル方程式 <span class="en">Velocity-Potential Equation</span></h4>
+        <p>
+          連続式・運動方程式・等エントロピー式・状態方程式を組み合わせ、$\mathbf u = \nabla\phi$ を入れると、2 次元定常等エントロピー流れの支配方程式は
+        </p>
+        <div class="eq">
+          $$\left(1 - \frac{u^2}{c^2}\right)\phi_{xx} - 2\frac{uv}{c^2}\phi_{xy} + \left(1 - \frac{v^2}{c^2}\right)\phi_{yy} = 0$$
+          <span class="eqlabel">(3.1)</span>
+        </div>
+        <p>
+          となる ── 2 階準線形偏微分方程式。判別式は $M^2 - 1$ で、亜音速 $M &lt; 1$ なら<strong>楕円型</strong>（Laplace に近い）、超音速 $M &gt; 1$ なら<strong>双曲型</strong>（特性が実数）。
+          $M = 1$ で型が変わるため、遷音速領域は格段に難しい。
+        </p>
+
+        <h4>3.2　線形理論：薄い物体の擾乱 <span class="en">Linearised Theory</span></h4>
+        <p>
+          薄い物体まわりで $\phi = U_\infty x + \tilde\phi$ と分解し、$|\tilde u|, |\tilde v| \ll U_\infty$ を仮定して 2 次の項を捨てると、
+        </p>
+        <div class="eq">$$(1 - M_\infty^2)\,\tilde\phi_{xx} + \tilde\phi_{yy} = 0$$ <span class="eqlabel">(3.2)</span></div>
+        <p>
+          が得られる。亜音速 ($M_\infty &lt; 1$) なら Laplace 方程式の変形（Prandtl–Glauert 変換）。超音速 ($M_\infty &gt; 1$) なら $\beta = \sqrt{M_\infty^2 - 1}$ をおいて
+          $\beta^2 \tilde\phi_{xx} - \tilde\phi_{yy} = 0$ という 1 次元波動方程式と同じ形になり、
+        </p>
+        <div class="eq">$$\tilde\phi(x, y) = f_1(x - \beta y) + f_2(x + \beta y)$$ <span class="eqlabel">(3.3)</span></div>
+        <p>
+          直線 $x \mp \beta y = \text{const.}$ が <strong>マッハ線</strong>。傾き角は $\tan^{-1}(1/\beta) = \sin^{-1}(1/M_\infty) = \mu$（マッハ角）。
+          擾乱はマッハ線に沿って情報を運ぶ ── 1 次元非定常で「特性曲線に沿ってリーマン不変量が一定」だったのと同じ構造である。
+        </p>
+
+        <div class="callout warn">
+          <div class="callout-label">Validity of Linearisation</div>
+          <p>
+            遷音速 $M_\infty \approx 1$ では $1 - M_\infty^2$ の係数が 0 に近づき、$\tilde\phi_{xx}^2$ の項が無視できなくなって線形化が壊れる。
+            極超音速 $M_\infty \gg 1$ でも「2 次の項が無視できる」という前提が壊れる ── どちらも別の理論（遷音速小擾乱理論・Newtonian theory など）に頼る必要がある。
+          </p>
+        </div>
+
+        <h4>3.3　特性曲線法とリーマン不変量 <span class="en">Method of Characteristics</span></h4>
+        <p>
+          速度を $u = q\cos\theta, v = q\sin\theta$ と極座標的に置き、(3.1) と渦なし条件 $u_y - v_x = 0$ を組み合わせて整理すると、
+          流線傾角 $\theta$ と<strong>Prandtl–Meyer 関数 $\nu(M)$</strong> の組み合わせ
+        </p>
+        <div class="eq">
+          $$\boxed{\;\theta + \nu = \text{const.}\;\text{on }\;C_+,\qquad \theta - \nu = \text{const.}\;\text{on }\;C_-\;}$$
+          <span class="eqlabel">(3.4)</span>
+        </div>
+        <p>
+          が、特性曲線 $C_\pm$ 上のリーマン不変量となる。これが 2D 超音速流の解析の中核。$\nu(M)$ は
+        </p>
+        <div class="eq">
+          $$\nu(M) = \int^M\!\!\sqrt{M^2 - 1}\,\frac{dq}{q}
+                  = \sqrt{\frac{\gamma+1}{\gamma-1}}\,\tan^{-1}\!\sqrt{\frac{\gamma-1}{\gamma+1}(M^2-1)}
+                  - \tan^{-1}\!\sqrt{M^2-1}$$
+          <span class="eqlabel">(3.5)</span>
+        </div>
+        <p>
+          で定義され、$M = 1$ で $\nu = 0$、$M \to \infty$ で $\nu_{\max} = (\pi/2)[\sqrt{(\gamma+1)/(\gamma-1)} - 1] = 130.5^\circ$（$\gamma = 1.4$）。
+        </p>
+
+        <h4>3.4　Prandtl–Meyer 膨張扇 <span class="en">Prandtl–Meyer Expansion Fan</span></h4>
+        <p>
+          凸壁面に沿う超音速流れは、無数のマッハ線が広がる<strong>膨張扇</strong>として等エントロピー的に膨張する。
+          壁が $\theta_2$（負の値）まで角を曲げると、上流から下流のマッハ数 $M_2$ は
+        </p>
+        <div class="eq">
+          $$\theta_1 + \nu(M_1) = \theta_2 + \nu(M_2)\;\;\Longrightarrow\;\;\nu(M_2) = \nu(M_1) + (\theta_1 - \theta_2)$$
+          <span class="eqlabel">(3.6)</span>
+        </div>
+        <p>
+          で決まる（$M_1 = 2, \theta_1 = 0^\circ, \theta_2 = -10^\circ$ なら $\nu(M_2) = 36.38^\circ \to M_2 = 2.38$）。
+          壁を急に折ると <em>1 つの膨張線</em> 、なめらかに曲げると <em>無限のマッハ線群</em> ── どちらも数学的には等エントロピー。
+          真空への噴出では $\theta_2 = -130.5^\circ$ が回り込みの限界角で、それ以上は真空が残る。
+        </p>
+
+        <div class="diagram">
+          <svg viewBox="0 0 720 240" xmlns="http://www.w3.org/2000/svg">
+            <g font-family="Cormorant Garamond" font-style="italic" font-size="13" fill="#14243d">
+              <text x="360" y="22" text-anchor="middle">凸壁での Prandtl–Meyer 膨張扇</text>
+            </g>
+            <!-- wall -->
+            <polyline points="60,180 380,180 580,210" fill="none" stroke="#14243d" stroke-width="2"/>
+            <!-- upstream uniform flow -->
+            <g stroke="#2d6a8f" stroke-width="1" fill="none" opacity="0.6">
+              <line x1="60" y1="60" x2="380" y2="60"/>
+              <line x1="60" y1="100" x2="380" y2="100"/>
+              <line x1="60" y1="140" x2="380" y2="140"/>
+            </g>
+            <text x="120" y="50" font-family="Cormorant Garamond" font-style="italic" font-size="12" fill="#2d6a8f">M₁</text>
+
+            <!-- expansion fan -->
+            <g stroke="#c1462b" stroke-width="1" fill="none">
+              <line x1="380" y1="180" x2="430" y2="40"/>
+              <line x1="380" y1="180" x2="475" y2="50"/>
+              <line x1="380" y1="180" x2="525" y2="65"/>
+              <line x1="380" y1="180" x2="570" y2="80"/>
+            </g>
+            <text x="430" y="32" font-family="Playfair Display" font-style="italic" font-size="13" fill="#c1462b">expansion fan</text>
+
+            <!-- downstream flow -->
+            <g stroke="#336b6b" stroke-width="1" fill="none">
+              <line x1="450" y1="100" x2="660" y2="130"/>
+              <line x1="500" y1="125" x2="660" y2="160"/>
+              <line x1="550" y1="155" x2="660" y2="190"/>
+            </g>
+            <text x="600" y="115" font-family="Cormorant Garamond" font-style="italic" font-size="12" fill="#336b6b">M₂ &gt; M₁</text>
+
+            <!-- angle annotation -->
+            <text x="430" y="200" font-family="Playfair Display" font-style="italic" font-size="14" fill="#b08d3c">θ</text>
+          </svg>
+          <div class="diagram-caption"><span class="figno">FIG. 3–1</span>凸壁での Prandtl–Meyer 膨張扇。マッハ線がスペクトル状に広がり、流れは等エントロピー的に加速</div>
+        </div>
+
+        <h4>3.5　斜め衝撃波 <span class="en">Oblique Shock Wave</span></h4>
+        <p>
+          壁が逆向き（流れに食い込む側）に角 $\theta &gt; 0$ で曲がると、流れは<strong>斜め衝撃波</strong>を作って急減速する。法線方向の速度成分 $u_{1n} = U_1 \sin\beta$ が垂直衝撃波の関係式に従うので、
+          <strong>$M_1 \to M_1 \sin\beta$ の置き換え</strong>で（1.8）式がそのまま使える：
+        </p>
+        <div class="eq">
+          $$\frac{p_2}{p_1} = \frac{2\gamma M_1^2 \sin^2\beta - (\gamma-1)}{\gamma+1},\qquad
+            M_2^2 \sin^2(\beta - \theta) = \frac{(\gamma-1) M_1^2 \sin^2\beta + 2}{2\gamma M_1^2 \sin^2\beta - (\gamma-1)}$$
+          <span class="eqlabel">(3.7)</span>
+        </div>
+        <p>
+          衝撃波角 $\beta$ と転向角 $\theta$ の関係は次の<strong>$\beta$–$\theta$–$M$ 関係式</strong>：
+        </p>
+        <div class="eq">
+          $$\tan\theta = \frac{2\cot\beta\,(M_1^2 \sin^2\beta - 1)}{M_1^2 (\gamma + \cos 2\beta) + 2}$$
+          <span class="eqlabel">(3.8)</span>
+        </div>
+        <p>
+          グラフを描くと、与えられた $\theta$ に対して 2 つの $\beta$ が解として存在する：
+        </p>
+        <ul>
+          <li><strong>弱い斜め SW</strong>（$\beta$ 小）：下流もほぼ超音速 $M_2 &gt; 1$。物理的によく現れる解。</li>
+          <li><strong>強い斜め SW</strong>（$\beta$ 大）：下流は亜音速 $M_2 &lt; 1$。境界条件が強い場合のみ。</li>
+        </ul>
+        <p>
+          $\theta$ には最大値 $\theta_\text{max}(M_1)$ があり、$\theta &gt; \theta_\text{max}$ では解がなくなる ── 衝撃波は物体から<strong>離脱 (detachment)</strong> し、湾曲した「離脱衝撃波 (bow shock)」になって部分的に強い SW・部分的に弱い SW・部分的に垂直 SW を組み合わせた構造を作る。
+        </p>
+
+        <div class="callout note">
+          <div class="callout-label">Mach Wave ⊂ Oblique Shock</div>
+          <p>
+            $\theta \to 0$ の極限で $\beta \to \mu = \sin^{-1}(1/M_1)$（マッハ角）, $M_2 \to M_1, p_2 \to p_1$ ── 衝撃波の全諸量変化が消え、<em>マッハ線</em> そのものになる。
+            「マッハ波」「弱い斜め衝撃波」「強い斜め衝撃波」は同じ式の連続的なバリエーションである。
+          </p>
+        </div>
+
+        <h4>3.6　衝撃波の反射・相殺・交差 <span class="en">Reflection, Cancellation, Intersection</span></h4>
+        <p>
+          壁面に当たった斜め衝撃波は、流れを壁条件に適合させるため<strong>反射</strong>する。一般に入射角 $\beta_i$ と反射角 $\beta_r$ は等しくならない（$\beta_i \neq \beta_r$）。
+          $\theta$ が大きくなると反射 SW 下流の流れが壁に平行という条件を満たせなくなり、<strong>マッハ反射</strong>（亜音速のマッハステムが現れる）に切り替わる。
+        </p>
+        <p>
+          自由境界面（圧力一定）からの反射では、入射が圧縮なら反射は<strong>膨張</strong>、入射が膨張なら反射は<strong>圧縮</strong>に化ける。
+          A 点から出た膨張波の延長線上の B 点で同じ角だけ壁が曲がっていれば、反射波と新しい波が打ち消し合って下流を一様流に戻せる ── これがノズルの設計手法に直結する<strong>波の相殺</strong>である。
+        </p>
+        <p>
+          異なる強さの 2 つの衝撃波が交差すると、下流に<strong>滑り面 (slip stream)</strong> が生まれ、両側で速度・圧力は一致するが密度・温度は不連続になる。三衝撃波理論・マッハ反射の解析もこの枠組みで行う。
+        </p>
+
+      </div>
+    </article>
+
+  </div>
+</section>
+
+<!-- ============== PART 4: NOZZLE / APPLICATIONS ============== -->
+<div class="part-divider"><span class="ornament">Volume Four · ノズルとまとめ</span></div>
+
+<section class="part" id="part-nozzle">
+  <div class="part-header">
+    <div class="part-num">4<span class="pp">Application</span></div>
+    <div class="part-title">
+      <h2>ラバルノズルと圧縮性流れの仕上げ</h2>
+      <div class="en">Choking, Laval nozzle, total pressure, Bernoulli</div>
+    </div>
+  </div>
+
+  <p class="part-intro">
+    断面積変化と衝撃波 ── これまでに導いたすべての道具を持ち寄って、もっとも実用的な装置である<strong>ラバルノズル</strong>に向き合う。
+    背圧を変化させていくと、ノズル内の流れは「全域亜音速」から「等エントロピー的に超音速」に至る一連の作動状態を経由する。さらに、Bernoulli の式と全圧の関係を圧縮性まで拡張して講義を締めくくる。
+  </p>
+
+  <div class="chapters">
+
+    <article class="chapter nozzle" id="ch4">
+      <div class="chapter-head">
+        <div class="ch-num"><small>CHAPTER 4</small>4</div>
+        <div class="ch-title">
+          <h3>ラバルノズル・全圧・Bernoulli の式</h3>
+          <div class="en">Laval nozzle operation, choking, total pressure</div>
+        </div>
+      </div>
+      <div class="ch-body">
+
+        <h4>4.1　質量流量とチョーク <span class="en">Mass Flow &amp; Choking</span></h4>
+        <p>
+          無次元質量流量 $\Phi = \dot m \sqrt{R T_0}/(p_0 A)$ をマッハ数の関数として書くと、
+        </p>
+        <div class="eq">
+          $$\Phi(M) = \sqrt{\gamma}\,M\!\left(1 + \frac{\gamma-1}{2}M^2\right)^{\!-(\gamma+1)/[2(\gamma-1)]}$$
+          <span class="eqlabel">(4.1)</span>
+        </div>
+        <p>
+          $M = 1$ で最大値 $\Phi_\text{max} = \sqrt{\gamma}\,(2/(\gamma+1))^{(\gamma+1)/[2(\gamma-1)]} \approx 0.579$（$\gamma=1.4$）を取る。
+          このとき臨界圧力比 $p^*/p_0 = (2/(\gamma+1))^{\gamma/(\gamma-1)} \approx 0.528$。
+          流路のどこかで $M = 1$ になると、それ以上下流の状態を変えても流量は増えない ── これが<strong>チョーク (choking)</strong> である。
+        </p>
+        <p>
+          臨界質量流量 $\dot m_\text{max} \propto p_0 A^*/\sqrt{T_0}$ は<em>全温が一定なら全圧 $p_0$ とスロート断面積 $A^*$ に比例</em>。これを利用して、流量計やロケット推力の制御が可能になる。
+        </p>
+
+        <h4>4.2　ラバルノズルの作動状態 <span class="en">Laval Nozzle Operation</span></h4>
+        <p>
+          先細末広ノズル（Laval nozzle）は、亜音速 → 音速 → 超音速の加速ができる唯一の準 1 次元装置。背圧 $p_b$ を $p_0$ から下げていくと：
+        </p>
+        <ol>
+          <li><strong>(b) 全域亜音速</strong>：流れは加速・減速するベンチュリ管。</li>
+          <li><strong>(d) スロートで音速</strong>：チョーク開始。スロート以外は亜音速。</li>
+          <li><strong>(g) 末広部に垂直衝撃波</strong>：ノズル内のどこかに垂直 SW が立ち、後ろは亜音速で減速。</li>
+          <li><strong>(h) 出口に垂直衝撃波</strong>：SW が出口まで到達。</li>
+          <li><strong>(i) 過膨張</strong>：出口で $p_e &lt; p_b$ なので、外部で斜め衝撃波が立って減圧。</li>
+          <li><strong>(j) 適正膨張</strong>：$p_e = p_b$, 全域等エントロピー。<em>理想的な作動状態</em>。</li>
+          <li><strong>(k) 不足膨張</strong>：出口で $p_e &gt; p_b$、外部で膨張波が出てさらに膨張する。バレル状の干渉を生じる。</li>
+        </ol>
+
+        <p>
+          (d) と (j) は等エントロピー条件 ── 同じ断面積比に対して<strong>2 つの背圧解</strong>が存在する：(4.21) を解いて
+        </p>
+        <div class="eq">
+          $$\frac{A}{A^*} = \frac{1}{M}\!\left[\frac{2}{\gamma+1}\!\left(1 + \frac{\gamma-1}{2}M^2\right)\right]^{\!(\gamma+1)/[2(\gamma-1)]}$$
+          <span class="eqlabel">(4.2)</span>
+        </div>
+        <p>
+          が亜音速解 ($M&lt;1$, 大きい $p_b/p_0$) と超音速解 ($M&gt;1$, 小さい $p_b/p_0$) の 2 つを与える。$A_\text{exit}/A^* = 2.4$ なら、亜音速側 $p_b/p_0 = 0.958$、超音速側 $0.068$。
+        </p>
+
+        <div class="diagram">
+          <svg viewBox="0 0 720 280" xmlns="http://www.w3.org/2000/svg">
+            <g font-family="Cormorant Garamond" font-style="italic" font-size="13" fill="#14243d">
+              <text x="360" y="22" text-anchor="middle">ラバルノズル：背圧変化と作動状態</text>
+            </g>
+            <!-- nozzle silhouette -->
+            <path d="M 60 60 C 200 60, 280 130, 360 140 C 440 130, 520 70, 660 50"
+                  fill="none" stroke="#14243d" stroke-width="2"/>
+            <path d="M 60 220 C 200 220, 280 150, 360 140 C 440 150, 520 210, 660 230"
+                  fill="none" stroke="#14243d" stroke-width="2"/>
+            <line x1="360" y1="50"  x2="360" y2="230" stroke="#b08d3c" stroke-width="0.8" stroke-dasharray="3 3"/>
+            <text x="360" y="44"  text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#b08d3c" letter-spacing="2">throat (M=1)</text>
+
+            <!-- subsonic side -->
+            <text x="100" y="160" font-family="Cormorant Garamond" font-style="italic" font-size="14" fill="#336b6b">M &lt; 1</text>
+            <text x="600" y="160" font-family="Cormorant Garamond" font-style="italic" font-size="14" fill="#2d6a8f">M &gt; 1</text>
+
+            <!-- streamlines -->
+            <g stroke="#2d6a8f" stroke-width="1" fill="none" opacity="0.5">
+              <path d="M 60 100 C 200 110, 320 132, 660 90"/>
+              <path d="M 60 140 C 200 145, 320 142, 660 140"/>
+              <path d="M 60 180 C 200 175, 320 152, 660 190"/>
+            </g>
+
+            <!-- pressure scale below -->
+            <text x="80"  y="262" font-family="JetBrains Mono" font-size="10" fill="#14243d">(b) 亜音速</text>
+            <text x="200" y="262" font-family="JetBrains Mono" font-size="10" fill="#14243d">(d) チョーク</text>
+            <text x="350" y="262" font-family="JetBrains Mono" font-size="10" fill="#c1462b">(g/h) SW</text>
+            <text x="490" y="262" font-family="JetBrains Mono" font-size="10" fill="#b08d3c">(j) 適正膨張</text>
+            <text x="610" y="262" font-family="JetBrains Mono" font-size="10" fill="#14243d">(k) 不足膨張</text>
+          </svg>
+          <div class="diagram-caption"><span class="figno">FIG. 4–1</span>背圧を下げていくと現れる 7 つの作動状態：(b) → (d) → (g) → (h) → (i) → (j) → (k)</div>
+        </div>
+
+        <h4>4.3　末広部内の垂直衝撃波 <span class="en">Internal Normal Shock</span></h4>
+        <p>
+          (g) のように末広部で垂直 SW が立つ場合、上流は超音速等エントロピー、SW で亜音速、下流は亜音速等エントロピーで出口に至る。出口での圧力は
+        </p>
+        <div class="eq">
+          $$\frac{p_h}{p_0} = \underbrace{\frac{p_e}{p_0}}_\text{up等エント} \cdot \underbrace{\frac{p_h}{p_e}}_\text{normal SW} \cdot \underbrace{\frac{p_e^\prime}{p_h}}_\text{down等エント}$$
+          <span class="eqlabel">(4.3)</span>
+        </div>
+        <p>
+          として組み立てる。SW の位置（断面積）は、出口圧力 $p_h$ を一致させる条件から逆算できる ── 例題で扱う典型的な圧縮性流体の数値計算だが、各構成要素はすべて第 1〜3 章の道具で求まる。
+        </p>
+
+        <h4>4.4　過膨張・不足膨張ジェット <span class="en">Over-/Under-Expanded Jets</span></h4>
+        <p>
+          (i) 過膨張ジェットでは出口端から斜め衝撃波が伸び、ノズル外で正常交差・マッハ交差を起こし、特徴的な「ダイヤモンド模様」を作る。
+          (k) 不足膨張ジェットでは膨張波が壁に当たって反射し、圧縮波になって戻ってくる ── これが繰り返されて<strong>バレル衝撃波</strong>と<strong>マッハディスク</strong>（強いほぼ垂直な SW）の周期構造に発展する。
+          ロケットノズルや超音速戦闘機エンジンの排気ジェット可視化でおなじみの絵柄だが、その物理は本章 1.3〜3.6 の道具がそのまま使えている。
+        </p>
+
+        <h4>4.5　局所平衡仮定 <span class="en">Local Equilibrium</span></h4>
+        <p>
+          流体は粒子レベルでは非平衡だが、十分小さなセルを取れば<strong>局所平衡 (local equilibrium)</strong> が仮定でき、平衡熱力学が使える。
+          無次元スケールパラメータ $\epsilon = \ell_\text{micro}/L_\text{macro}$ が小さいほどこの近似が良くなり、空気では $\epsilon \sim 10^{-3}$〜$10^{-6}$。
+          統計力学のグランドカノニカル分布から、Euler 方程式自体が局所平衡仮定の帰結として導出できる ── 流体力学が熱力学の上に立てるのはこのためである。
+        </p>
+
+        <h4>4.6　Bernoulli の式の階層 <span class="en">Bernoulli, Generalised</span></h4>
+        <p>
+          オイラー方程式の積分 $\int dp/\rho + u^2/2 = \text{const.}$ は、密度の関数形によって異なる Bernoulli 型の式を生む：
+        </p>
+        <table>
+          <thead><tr><th>密度モデル</th><th>Bernoulli の式</th></tr></thead>
+          <tbody>
+            <tr><td>非圧縮 ($\rho = $ const.)</td><td>$p + \tfrac{1}{2}\rho u^2 = \text{const.} = p_0$</td></tr>
+            <tr><td>等温 ($p \propto \rho$)</td><td>$RT \ln \rho + \tfrac{1}{2} u^2 = \text{const.}$</td></tr>
+            <tr><td>等エントロピー ($p \propto \rho^\gamma$)</td><td>$\dfrac{\gamma}{\gamma-1}\dfrac{p}{\rho} + \tfrac{1}{2}u^2 = \text{const.}$ ── エネルギー式と同等</td></tr>
+            <tr><td>バロトロピー ($\rho = \rho(p)$)</td><td>$\int dp/\rho + \tfrac{1}{2}u^2 = \text{const.}$ ── 一般的</td></tr>
+          </tbody>
+        </table>
+        <p>
+          いずれも「定常 + 流線に沿った」運動量の積分 ── 圧縮性流れにおける Bernoulli は、もはやエネルギー保存の言い換えに過ぎない。
+        </p>
+
+        <h4>4.7　全圧（圧縮性版） <span class="en">Stagnation Pressure</span></h4>
+        <p>
+          流れを等エントロピー的にせき止めた点の圧力が<strong>全圧 $p_0$</strong>。等エントロピー仮定下で
+        </p>
+        <div class="eq">
+          $$\frac{p_0}{p} = \left(1 + \frac{\gamma-1}{2}M^2\right)^{\!\gamma/(\gamma-1)}$$
+          <span class="eqlabel">(4.4)</span>
+        </div>
+        <p>
+          $M \to 0$ で展開すると $p_0 \approx p + \tfrac{1}{2}\rho u^2$（非圧縮 Bernoulli）となり、低マッハ数の極限で正しく復元される。
+          重要なのは、<strong>全圧の減少 = エントロピーの増加</strong> という関係。垂直衝撃波・Fanno 流れ・Rayleigh 流れ・粘性散逸 ── 不可逆過程はすべて全圧を奪っていく：
+        </p>
+        <div class="eq">
+          $$s_2 - s_1 = -R \ln\!\frac{p_{0,2}}{p_{0,1}}\;\;(\text{全温一定の場合})$$
+          <span class="eqlabel">(4.5)</span>
+        </div>
+        <p>
+          風洞の性能、ジェットエンジンの効率、ロケットノズルの設計 ── すべて<em>「いかに全圧を失わずに加速するか」</em>に集約されると言ってもよい。
+        </p>
+
+        <div class="callout theorem">
+          <div class="callout-label">Course Closed</div>
+          <p>
+            音速で始まり、衝撃波を経由し、ラバルノズルで終わる ── 圧縮性流体力学の <em>1 つの</em> 物語。
+            「亜音速と超音速で振る舞いが反転する」「特性曲線が解の構造を決める」「不可逆性は全圧の損失として現れる」 ──
+            これら 3 つの主題が、12 講義の隅々まで一貫して流れていた。
+          </p>
+        </div>
+
+      </div>
+    </article>
+
+  </div>
+</section>
+
+<!-- ============== FOOTER ============== -->
+<footer class="site-footer">
+  <div class="footer-inner">
+    <a href="../" class="footer-back">← 講義一覧に戻る</a>
+    <div class="footer-rule"></div>
+    <div class="footer-mark">Aerodynamics III</div>
+    <p class="footer-credits">
+      本ノートは東京大学 工学部 航空宇宙工学科「空気力学第三」（柳澤 潤一郎 准教授ほか、2020 年度）の講義資料を要約・再構成したもの。
+      参考書：松尾一泰『圧縮性流体力学』（オーム社）、佐宗章弘『圧縮性流体力学・衝撃波』（コロナ社）、Liepmann &amp; Roshko, <em>Elements of Gas Dynamics</em>。<br>
+      著作権は元の講義資料および書籍の著者に帰属する。商用利用・再配布はお控えください。
+    </p>
+    <div class="footer-meta">
+      © Tomoki Mochizuki ·
+      <a href="https://github.com/TomokiMochizuki" target="_blank" rel="noopener">GitHub</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+  // Keyboard navigation: Left/Right arrows or PageUp/PageDown to move between sections
+  (function() {
+    const anchors = ['#hero', '#toc', '#part-foundations', '#ch1',
+                     '#part-unsteady', '#ch2', '#part-twoD', '#ch3',
+                     '#part-nozzle', '#ch4'];
+    function currentIdx() {
+      const pos = window.scrollY + 80;
+      for (let i = anchors.length - 1; i >= 0; i--) {
+        const el = document.querySelector(anchors[i]);
+        if (el && el.offsetTop <= pos) return i;
+      }
+      return 0;
+    }
+    function go(delta) {
+      const i = currentIdx();
+      const j = Math.min(anchors.length - 1, Math.max(0, i + delta));
+      const el = document.querySelector(anchors[j]);
+      if (el) window.scrollTo({ top: el.offsetTop - 70, behavior: 'smooth' });
+    }
+    document.addEventListener('keydown', function(e) {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+      if (e.key === 'ArrowRight' || e.key === 'PageDown') { go(+1); e.preventDefault(); }
+      else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { go(-1); e.preventDefault(); }
+    });
+  })();
+</script>
+
+</body>
+</html>
