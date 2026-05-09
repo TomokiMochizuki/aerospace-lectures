@@ -88,6 +88,18 @@ MathJax = {
     transition: background 0.2s, color 0.2s;
   }
   .topbar nav a.back-home:hover { background: var(--accent); color: var(--paper); }
+  .topbar nav a.sandbox-link {
+    border: 1px solid var(--vortex);
+    color: var(--vortex);
+    padding: 4px 12px;
+    margin-left: 6px;
+    letter-spacing: 0.08em;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    border-bottom: 1px solid var(--vortex);
+    transition: background 0.2s, color 0.2s;
+  }
+  .topbar nav a.sandbox-link:hover { background: var(--vortex); color: var(--paper); }
 
   /* ===== Hero ===== */
   .hero {
@@ -718,6 +730,7 @@ MathJax = {
     <a href="#part-ns">N–S</a>
     <a href="#part-vortex">渦・循環</a>
     <a href="#part-wing">翼理論</a>
+    <a href="potential-flow/" class="sandbox-link">Sandbox ▶</a>
   </nav>
 </div>
 

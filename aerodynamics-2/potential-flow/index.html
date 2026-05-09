@@ -281,6 +281,33 @@ MathJax = {
   }
   .demo.airfoil .output .out-val { color: var(--vortex); }
 
+  /* 2-col grid for the airfoil demo: controls on left, canvases on right */
+  .demo-grid {
+    display: grid;
+    grid-template-columns: 250px minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+    margin: 14px 0;
+  }
+  .demo-grid .demo-side .controls,
+  .demo-grid .demo-side .output {
+    margin: 0 0 14px;
+  }
+  .demo-grid .demo-side .controls { padding: 14px 18px; }
+  .demo-grid .demo-side .ctrl-row { grid-template-columns: 90px 1fr 60px; gap: 10px; }
+  .demo-grid .demo-side .output { grid-template-columns: 1fr; gap: 8px; }
+  .demo-grid .demo-side .out-card { padding: 10px 14px; text-align: left; display: flex; align-items: baseline; justify-content: space-between; }
+  .demo-grid .demo-side .out-label { margin-bottom: 0; }
+  .demo-grid .demo-main .canvas-wrap { margin: 0 0 14px; padding: 10px; }
+  .demo-grid .demo-main .canvas-wrap:last-child { margin-bottom: 0; }
+  .demo-grid h3 { margin-top: 8px; }
+  @media (max-width: 820px) {
+    .demo-grid { grid-template-columns: 1fr; }
+    .demo-grid .demo-side .output { grid-template-columns: repeat(3, 1fr); }
+    .demo-grid .demo-side .out-card { display: block; text-align: center; }
+    .demo-grid .demo-side .out-label { margin-bottom: 4px; }
+  }
+
   .eq {
     margin: 14px auto;
     padding: 10px 16px;
@@ -452,66 +479,64 @@ MathJax = {
   <h2>ジュコフスキー翼まわりのポテンシャル流</h2>
   <div class="demo-en">Joukowski Airfoil — Conformal Mapping in Action</div>
 
-  <h3>変換戦略 <span class="en">Mapping Strategy</span></h3>
   <p>
-    Demo 1 の循環付き円柱を出発点に、$z$ 平面で円の中心を $Z_c = a\,e^{i(\pi - \beta)} + c$ にずらし、
-    ジュコフスキー変換 $\zeta = Z + c^2/Z$ で $\zeta$ 平面の翼型に写像する。
-    $\beta$ がキャンバー（中心線の反り）、$a/c$ が翼厚を支配し、$a = c$ の極限で厚さ 0 の薄翼板になる。
+    Demo 1 の循環付き円柱を、$z$ 平面で中心を $Z_c = a\,e^{i(\pi - \beta)} + c$ にずらし、ジュコフスキー変換 $\zeta = Z + c^2/Z$ で $\zeta$ 平面の翼型に写像する。
+    $\beta$ がキャンバー、$a/c$ が翼厚を支配し、$a = c$ の極限で厚さ 0 の薄翼板になる。循環 $\Gamma$ は<strong>Kutta 条件</strong>（後縁 $Z = c$ で速度有限）で一意に決まり、揚力係数は弦長 $4c$ 基準で $C_l = (2\pi a/c)\sin(\alpha+\beta)$、抵抗は $C_d = 0$（d'Alembert）。
   </p>
   <div class="eq">
     $$\zeta = Z + \frac{c^2}{Z},\quad Z = z\,e^{i\alpha} + Z_c,\quad \Gamma = 4\pi U_\infty a \sin(\alpha + \beta)$$
   </div>
-  <p>
-    循環 $\Gamma$ は<strong>Kutta 条件</strong>（後縁 $Z = c$ で速度有限）から一意に決まる。揚力係数は弦長 $4c$ 基準で
-    $C_l = (2\pi a / c)\sin(\alpha + \beta)$。
-    抵抗は $C_d = 0$（d'Alembert）。
-  </p>
 
-  <h3>パラメータ <span class="en">Parameters</span></h3>
-  <div class="controls">
-    <div class="ctrl-row">
-      <label>α (迎角)</label>
-      <input type="range" id="afl-alpha" min="-10" max="15" step="0.25" value="5">
-      <span class="val" id="afl-alpha-val">5.00°</span>
-    </div>
-    <div class="ctrl-row">
-      <label>β (キャンバー)</label>
-      <input type="range" id="afl-beta" min="0" max="25" step="0.5" value="15">
-      <span class="val" id="afl-beta-val">15.0°</span>
-    </div>
-    <div class="ctrl-row">
-      <label>a (円半径)</label>
-      <input type="range" id="afl-a" min="0.52" max="0.72" step="0.005" value="0.6">
-      <span class="val" id="afl-a-val">0.600</span>
-    </div>
-  </div>
+  <div class="demo-grid">
+    <aside class="demo-side">
+      <h3>パラメータ <span class="en">Params</span></h3>
+      <div class="controls">
+        <div class="ctrl-row">
+          <label>α (迎角)</label>
+          <input type="range" id="afl-alpha" min="-10" max="15" step="0.25" value="5">
+          <span class="val" id="afl-alpha-val">5.00°</span>
+        </div>
+        <div class="ctrl-row">
+          <label>β (キャンバー)</label>
+          <input type="range" id="afl-beta" min="0" max="25" step="0.5" value="15">
+          <span class="val" id="afl-beta-val">15.0°</span>
+        </div>
+        <div class="ctrl-row">
+          <label>a (円半径)</label>
+          <input type="range" id="afl-a" min="0.52" max="0.72" step="0.005" value="0.6">
+          <span class="val" id="afl-a-val">0.600</span>
+        </div>
+      </div>
 
-  <div class="output">
-    <div class="out-card">
-      <div class="out-label">Cl  (Kutta–J)</div>
-      <div class="out-val" id="afl-cl">—</div>
-    </div>
-    <div class="out-card">
-      <div class="out-label">Cl  (圧力積分)</div>
-      <div class="out-val" id="afl-cl-int">—</div>
-    </div>
-    <div class="out-card">
-      <div class="out-label">Cd  (圧力積分)</div>
-      <div class="out-val" id="afl-cd-int">—</div>
-    </div>
-  </div>
+      <div class="output">
+        <div class="out-card">
+          <div class="out-label">Cl  (Kutta–J)</div>
+          <div class="out-val" id="afl-cl">—</div>
+        </div>
+        <div class="out-card">
+          <div class="out-label">Cl  (圧力積分)</div>
+          <div class="out-val" id="afl-cl-int">—</div>
+        </div>
+        <div class="out-card">
+          <div class="out-label">Cd  (圧力積分)</div>
+          <div class="out-val" id="afl-cd-int">—</div>
+        </div>
+      </div>
+    </aside>
 
-  <div class="canvas-wrap">
-    <canvas id="afl-canvas" width="800" height="500"></canvas>
-    <div class="canvas-caption"><span class="figno">FIG. 2</span>
-      ζ 平面（翼型）における流線。後縁から流れがスムーズに離脱（Kutta 条件）
-    </div>
-  </div>
-
-  <div class="canvas-wrap">
-    <canvas id="afl-cp" width="800" height="240"></canvas>
-    <div class="canvas-caption"><span class="figno">FIG. 3</span>
-      翼面の圧力係数 $C_p$ 分布（青：上面の吸引、赤：下面の圧縮）。$-C_p$ が大きいほど揚力に寄与
+    <div class="demo-main">
+      <div class="canvas-wrap">
+        <canvas id="afl-canvas" width="540" height="260"></canvas>
+        <div class="canvas-caption"><span class="figno">FIG. 2</span>
+          ζ 平面（翼型）における流線 ── 後縁から流れがスムーズに離脱（Kutta 条件）
+        </div>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="afl-cp" width="540" height="170"></canvas>
+        <div class="canvas-caption"><span class="figno">FIG. 3</span>
+          翼面 $C_p$ 分布（青：上面の吸引、赤：下面の圧縮）
+        </div>
+      </div>
     </div>
   </div>
 
@@ -789,7 +814,7 @@ MathJax = {
   const canvas = document.getElementById('afl-canvas');
   if (!canvas) return;
   const ctx = canvas.getContext('2d');
-  const W = 800, H = 500;
+  const W = 540, H = 260;
   const dpr = window.devicePixelRatio || 1;
   canvas.width = W * dpr; canvas.height = H * dpr;
   canvas.style.width = W + 'px';
@@ -797,7 +822,7 @@ MathJax = {
   ctx.scale(dpr, dpr);
 
   const cpCanvas = document.getElementById('afl-cp');
-  const Wcp = 800, Hcp = 240;
+  const Wcp = 540, Hcp = 170;
   cpCanvas.width = Wcp * dpr; cpCanvas.height = Hcp * dpr;
   cpCanvas.style.width = Wcp + 'px';
   cpCanvas.style.height = Hcp + 'px';
@@ -806,8 +831,10 @@ MathJax = {
 
   const Uinf = 1.0;
   const c = 0.5;             /* the c in ζ = Z + c²/Z */
-  const X_MIN = -2.0, X_MAX = 1.5;
-  const Y_MIN = -0.875, Y_MAX = 0.875;
+  /* Tight Y range — airfoil + just enough flow above/below to read the streamlines.
+     Canvas aspect 540/260 ≈ 2.08, world aspect 2.9/1.4 ≈ 2.07. */
+  const X_MIN = -1.5, X_MAX = 1.4;
+  const Y_MIN = -0.7, Y_MAX = 0.7;
   function wx(x) { return (x - X_MIN) / (X_MAX - X_MIN) * W; }
   function wy(y) { return (Y_MAX - y) / (Y_MAX - Y_MIN) * H; }
 
@@ -960,10 +987,11 @@ MathJax = {
     ctx.strokeStyle = '#2d6a8f';
     ctx.lineWidth = 1;
     ctx.globalAlpha = 0.65;
-    const NS = 33;
-    const seedR = -4.5;  /* far upstream in z-plane (below leading edge of airfoil) */
+    const NS = 21;
+    const seedR = -4.0;  /* far upstream in z-plane */
+    const seedHalfRange = 1.0;  /* z_y range — covers visible ζ_y window after the Z = z·e^{iα} + Z_c shift */
     for (let s = 0; s < NS; s++) {
-      const ys = -2.0 + (s + 0.5) / NS * 4.0;
+      const ys = -seedHalfRange + (s + 0.5) / NS * (2*seedHalfRange);
       const pts = trace(seedR, ys, 0.025, 600);
       if (pts.length < 2) continue;
       ctx.beginPath();
@@ -1019,7 +1047,7 @@ MathJax = {
     const CP_MIN = -3.5, CP_MAX = 1.3;
     cpCtx.fillStyle = '#f4ede0';
     cpCtx.fillRect(0, 0, Wcp, Hcp);
-    const M = { l: 55, r: 30, t: 32, b: 42 };
+    const M = { l: 44, r: 22, t: 26, b: 36 };
     const PW = Wcp - M.l - M.r, PH = Hcp - M.t - M.b;
     function px(x) { return M.l + (x - X_MIN)/(X_MAX-X_MIN)*PW; }
     function py(cp) { return M.t + (CP_MAX - cp)/(CP_MAX-CP_MIN)*PH; }
@@ -1053,11 +1081,11 @@ MathJax = {
       cpCtx.fillText(cp.toString(), M.l-6, py(cp)+3);
     }
     cpCtx.textAlign = 'center';
-    for (let xl = -2; xl <= 1; xl += 0.5) {
-      cpCtx.fillText(xl.toFixed(1), px(xl), M.t+PH+14);
+    for (let xl = -1.5; xl <= 1.0; xl += 0.5) {
+      cpCtx.fillText(xl.toFixed(1), px(xl), M.t+PH+13);
     }
-    cpCtx.font = 'italic 12px "Cormorant Garamond", serif';
-    cpCtx.fillText('ζₓ  (chord position)', M.l + PW/2, M.t+PH+30);
+    cpCtx.font = 'italic 11px "Cormorant Garamond", serif';
+    cpCtx.fillText('ζₓ  (chord position)', M.l + PW/2, M.t+PH+27);
     cpCtx.save();
     cpCtx.translate(15, M.t+PH/2);
     cpCtx.rotate(-Math.PI/2);
