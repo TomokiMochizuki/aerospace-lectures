@@ -760,32 +760,14 @@ MathJax = {
       <text x="20"  y="14"  font-family="JetBrains Mono" font-size="10" fill="#14243d" letter-spacing="2">U∞</text>
       <text x="500" y="535" text-anchor="end" font-family="JetBrains Mono" font-size="10" fill="#14243d" letter-spacing="2">x →</text>
 
-      <!-- Streamlines + airfoil are computed by JS below -->
+      <!-- Streamlines, airfoil, and pose-dependent decorations are computed by JS below -->
       <g clip-path="url(#hero-clip)">
         <g id="hero-streams" fill="none" stroke="#2d6a8f" stroke-width="1.4" opacity="0.85"></g>
         <path id="hero-airfoil" d="M 0 0" fill="#ebe2cf" stroke="#14243d" stroke-width="1.7"/>
+        <g id="hero-decorations"></g>
       </g>
 
-      <!-- Circulation arrow around airfoil -->
-      <g stroke="#c1462b" stroke-width="1.4" fill="none">
-        <path d="M 330 230 A 90 50 0 1 1 220 240" stroke-dasharray="3 3"/>
-      </g>
-      <polygon points="220,240 232,232 230,246" fill="#c1462b"/>
-      <text x="155" y="218" font-family="Playfair Display" font-style="italic" font-size="20" fill="#c1462b">Γ</text>
-
-      <!-- Trailing wake (Kutta condition) -->
-      <line x1="380" y1="271" x2="490" y2="280" stroke="#14243d" stroke-width="1" stroke-dasharray="3 3"/>
-      <text x="420" y="266" font-family="Cormorant Garamond" font-style="italic" font-size="13" fill="#14243d">trailing edge</text>
-
-      <!-- Lift arrow -->
-      <line x1="270" y1="270" x2="270" y2="170" stroke="#2d6a8f" stroke-width="2" marker-end="url(#liftArr)"/>
-      <text x="282" y="200" font-family="Playfair Display" font-style="italic" font-size="18" fill="#2d6a8f">L = ρU∞Γ</text>
-
-      <!-- Angle of attack -->
-      <line x1="120" y1="285" x2="200" y2="270" stroke="#b08d3c" stroke-width="1" stroke-dasharray="3 3"/>
-      <text x="115" y="305" font-family="Playfair Display" font-style="italic" font-size="14" fill="#b08d3c">α</text>
-
-      <!-- Annotations -->
+      <!-- Static annotations (not airfoil-pose dependent) -->
       <text x="60"  y="190" font-family="Playfair Display" font-style="italic" font-size="13" fill="#2d6a8f">streamlines · upper</text>
       <text x="60"  y="380" font-family="Playfair Display" font-style="italic" font-size="13" fill="#2d6a8f">streamlines · lower</text>
       <text x="270" y="490" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#2a3a55" letter-spacing="2">∮ u · dl = Γ</text>
@@ -883,6 +865,121 @@ MathJax = {
         af.push(canv(zToZeta([a*Math.cos(th), a*Math.sin(th)])));
       }
       svg.querySelector('#hero-airfoil').setAttribute('d', pathStr(af) + ' Z');
+
+      /* ── Pose-dependent decorations: lift arrow, Γ-arc, TE marker, AoA indicator ─ */
+      const decoG = svg.querySelector('#hero-decorations');
+      while (decoG.firstChild) decoG.removeChild(decoG.firstChild);
+      function el(name, attrs, text) {
+        const e = document.createElementNS(NS, name);
+        for (const k in attrs) e.setAttribute(k, attrs[k]);
+        if (text != null) e.textContent = text;
+        return e;
+      }
+
+      /* Key airfoil-plane points */
+      const thTE = -(alpha + beta);
+      const z_TE = [a*Math.cos(thTE), a*Math.sin(thTE)];
+      const z_LE = [a*Math.cos(thTE + Math.PI), a*Math.sin(thTE + Math.PI)];
+      const TE = canv(zToZeta(z_TE));
+      const LE = canv(zToZeta(z_LE));
+      const QC = [LE[0] + 0.25*(TE[0] - LE[0]), LE[1] + 0.25*(TE[1] - LE[1])];
+
+      /* Direction vectors in canvas (canvas y-axis is inverted) */
+      const cosA = Math.cos(alpha), sinA = Math.sin(alpha);
+      const fsDir   = [ cosA, -sinA];   /* free-stream  (cos α,  sin α) → canvas */
+      const liftDir = [-sinA, -cosA];   /* perpendicular CCW → canvas points "up" */
+
+      /* 1. Trailing-edge dashed line + label (extends downstream from TE) */
+      const teEnd = [TE[0] + 130*fsDir[0], TE[1] + 130*fsDir[1]];
+      decoG.appendChild(el('line', {
+        x1: TE[0].toFixed(1), y1: TE[1].toFixed(1),
+        x2: teEnd[0].toFixed(1), y2: teEnd[1].toFixed(1),
+        stroke: '#14243d', 'stroke-width': '1', 'stroke-dasharray': '3 3'
+      }));
+      decoG.appendChild(el('text', {
+        x: (TE[0] + 50).toFixed(1), y: (TE[1] - 10).toFixed(1),
+        'font-family': 'Cormorant Garamond', 'font-style': 'italic',
+        'font-size': '13', fill: '#14243d'
+      }, 'trailing edge'));
+
+      /* 2. Lift arrow at quarter-chord, perpendicular to free stream */
+      const liftEnd = [QC[0] + 100*liftDir[0], QC[1] + 100*liftDir[1]];
+      decoG.appendChild(el('line', {
+        x1: QC[0].toFixed(1), y1: QC[1].toFixed(1),
+        x2: liftEnd[0].toFixed(1), y2: liftEnd[1].toFixed(1),
+        stroke: '#2d6a8f', 'stroke-width': '2', 'marker-end': 'url(#liftArr)'
+      }));
+      decoG.appendChild(el('text', {
+        x: (liftEnd[0] + 12).toFixed(1), y: (liftEnd[1] + 32).toFixed(1),
+        'font-family': 'Playfair Display', 'font-style': 'italic',
+        'font-size': '18', fill: '#2d6a8f'
+      }, 'L = ρU∞Γ'));
+
+      /* 3. Circulation Γ — open elliptical arc around the airfoil (chord-aligned) */
+      const arf_cx = (LE[0] + TE[0])/2;
+      const arf_cy = (LE[1] + TE[1])/2;
+      const chordVec = [TE[0] - LE[0], TE[1] - LE[1]];
+      const chordLen = Math.hypot(chordVec[0], chordVec[1]);
+      const chordAngDeg = Math.atan2(chordVec[1], chordVec[0]) * 180/Math.PI;
+      const arcRx = chordLen/2 + 25;
+      const arcRy = 52;
+      /* arc from 25° to 335° in the rotated frame (sweep ~310°, gap on the right side)
+         drawn inside a translated+rotated <g> for cleanest math */
+      const sa = 25*Math.PI/180, ea = 335*Math.PI/180;
+      const aP1 = [arcRx*Math.cos(sa), arcRy*Math.sin(sa)];
+      const aP2 = [arcRx*Math.cos(ea), arcRy*Math.sin(ea)];
+      const arcG = el('g', {
+        transform: `translate(${arf_cx.toFixed(1)} ${arf_cy.toFixed(1)}) rotate(${chordAngDeg.toFixed(2)})`
+      });
+      /* SVG arc: large-arc=1, sweep=1 (CCW in SVG = visually clockwise around centre,
+         giving the conventional Γ direction with arrow head at the top-right) */
+      arcG.appendChild(el('path', {
+        d: `M ${aP1[0].toFixed(1)} ${aP1[1].toFixed(1)} A ${arcRx} ${arcRy} 0 1 1 ${aP2[0].toFixed(1)} ${aP2[1].toFixed(1)}`,
+        stroke: '#c1462b', 'stroke-width': '1.4', fill: 'none', 'stroke-dasharray': '3 3'
+      }));
+      /* Arrow head at the start of the arc (where flow re-enters), pointing tangentially */
+      const tangAng = sa + Math.PI/2;  /* tangent direction for sweep=1 arc */
+      const tDir = [Math.cos(tangAng), Math.sin(tangAng)];
+      const headTip = aP1;
+      const headBase1 = [headTip[0] - 9*tDir[0] + 4*Math.cos(sa), headTip[1] - 9*tDir[1] + 4*Math.sin(sa)];
+      const headBase2 = [headTip[0] - 9*tDir[0] - 4*Math.cos(sa), headTip[1] - 9*tDir[1] - 4*Math.sin(sa)];
+      arcG.appendChild(el('polygon', {
+        points: `${headTip[0].toFixed(1)},${headTip[1].toFixed(1)} ${headBase1[0].toFixed(1)},${headBase1[1].toFixed(1)} ${headBase2[0].toFixed(1)},${headBase2[1].toFixed(1)}`,
+        fill: '#c1462b'
+      }));
+      decoG.appendChild(arcG);
+      /* Γ label — placed above-left of the arc, in canvas coords */
+      const gLabPos = [arf_cx - arcRx*Math.cos(chordAngDeg*Math.PI/180) - 30,
+                       arf_cy - arcRx*Math.sin(chordAngDeg*Math.PI/180) - 25];
+      decoG.appendChild(el('text', {
+        x: gLabPos[0].toFixed(1), y: gLabPos[1].toFixed(1),
+        'font-family': 'Playfair Display', 'font-style': 'italic',
+        'font-size': '20', fill: '#c1462b'
+      }, 'Γ'));
+
+      /* 4. AoA indicator — wedge between free-stream and chord directions, anchored at LE */
+      const refLen = 80;
+      /* Free-stream reference dashed line going upstream from LE */
+      const fsBack = [LE[0] - refLen*fsDir[0], LE[1] - refLen*fsDir[1]];
+      decoG.appendChild(el('line', {
+        x1: fsBack[0].toFixed(1), y1: fsBack[1].toFixed(1),
+        x2: LE[0].toFixed(1), y2: LE[1].toFixed(1),
+        stroke: '#b08d3c', 'stroke-width': '1', 'stroke-dasharray': '3 3'
+      }));
+      /* Chord reference dashed line going forward from LE in chord direction
+         (extended from LE in the direction TE→LE-extended, i.e. ahead of the airfoil) */
+      const chordUnit = [chordVec[0]/chordLen, chordVec[1]/chordLen];
+      const chordBack = [LE[0] - refLen*chordUnit[0], LE[1] - refLen*chordUnit[1]];
+      decoG.appendChild(el('line', {
+        x1: chordBack[0].toFixed(1), y1: chordBack[1].toFixed(1),
+        x2: LE[0].toFixed(1), y2: LE[1].toFixed(1),
+        stroke: '#b08d3c', 'stroke-width': '1', 'stroke-dasharray': '3 3'
+      }));
+      decoG.appendChild(el('text', {
+        x: (fsBack[0] - 6).toFixed(1), y: ((fsBack[1] + chordBack[1])/2 + 4).toFixed(1),
+        'font-family': 'Playfair Display', 'font-style': 'italic',
+        'font-size': '14', fill: '#b08d3c'
+      }, 'α'));
     })();
     </script>
   </div>
