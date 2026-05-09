@@ -1470,9 +1470,33 @@ MathJax = {
         </div>
         <p>第 2 式に現れる線形項 $-(6 n x_0 + 3 \dot y_0) t$ が<strong>「半径方向の小さなずれが時間と共に進行方向のずれに増幅される」</strong>現象を捉えている。これがランデブーで「下から追いかける方が速い」ように見える理由だ。</p>
 
+        <h4>シミュレーション ── 慣性系と回転系の対応 <span class="en">Side-by-Side Animation</span></h4>
+        <p>
+          $6n x_0 + 3 \dot y_0 = 0$ を満たす<strong>線形ドリフトのない</strong>初期条件
+          $\bigl(x_0,\dot y_0\bigr) = \bigl(a_d/2,\,-n a_d\bigr)$, $\dot x_0 = y_0 = 0$ を取ると、
+          (9.2) は
+        </p>
+        <div class="eq">
+          $$x(t) = \frac{a_d}{2}\cos nt,\qquad y(t) = -a_d\sin nt$$
+        </div>
+        <p>
+          となり、回転系で<strong>長軸が along-track 方向の 2:1 楕円</strong>（半径方向の半径 $a_d/2$、進行方向の半径 $a_d$）が描かれる。
+          下のアニメーションは、左に<strong>慣性系</strong>（地球を原点にチーフが円軌道を周回し、デピュティが少し違う Kepler 楕円を描く）、
+          右に<strong>チーフ固定回転系</strong>（チーフを原点とするデピュティの相対運動）を、同じ時刻で並べたものだ。
+        </p>
+
+        <div class="anim-figure">
+          <canvas id="cw-canvas" width="760" height="420"></canvas>
+          <div class="anim-controls">
+            <button id="cw-replay" type="button">▶ 再生 / Replay</button>
+            <span id="cw-tlabel" class="anim-tlabel">t = 0.00 / 2π</span>
+          </div>
+          <div class="anim-caption"><span class="figno">FIG. 9.1</span>慣性系（左）と回転系（右）における同一の相対軌道 ── 線形 CW 解 $x = (a_d/2)\cos nt$, $y = -a_d\sin nt$</div>
+        </div>
+
         <div class="callout note">
           <div class="callout-label">Note · 直感の落とし穴</div>
-          <p>ISS にドッキングする宇宙船は、ISS の<strong>後ろ・下</strong>から接近する。「後ろから加速して追いつく」発想は逆効果で、加速すると軌道が高くなって遅くなり、却って ISS から離れてしまう。ヒル方程式の (9.2) 式が、この反直感的な振る舞いを定量的に説明する。</p>
+          <p>ISS にドッキングする宇宙船は、ISS の<strong>後ろ・下</strong>から接近する。「後ろから加速して追いつく」発想は逆効果で、加速すると軌道が高くなって遅くなり、却って ISS から離れてしまう。ヒル方程式の (9.2) 式 ── 特に線形ドリフト項 ── が、この反直感的な振る舞いを定量的に説明する。</p>
         </div>
       </div>
     </article>
@@ -1871,6 +1895,247 @@ MathJax = {
   }
   drawScene(0);
   document.getElementById('hohmann-replay').addEventListener('click', start);
+  if ('IntersectionObserver' in window) {
+    const obs = new IntersectionObserver(function (entries) {
+      for (const e of entries) {
+        if (e.isIntersecting) { start(); obs.unobserve(canvas); }
+      }
+    }, { threshold: 0.3 });
+    obs.observe(canvas);
+  } else { start(); }
+})();
+</script>
+
+<script>
+/* ===================================================================
+   FIG. 9.1 · CW / Hill side-by-side animation
+   ===================================================================
+   Initial condition: x0 = a_d/2, y0 = 0, x_dot0 = 0, y_dot0 = -n*a_d
+     ⇒ 6n*x0 + 3*y_dot0 = 6n(a_d/2) + 3(-n a_d) = 0 (no drift)
+   Linear CW solution:
+     x(t) = (a_d/2) cos(n*t)
+     y(t) = -a_d sin(n*t)
+   In inertial frame: deputy = chief + x*radial_unit + y*along_track_unit
+   =================================================================== */
+(function () {
+  const canvas = document.getElementById('cw-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+
+  const W = 760, H = 420;
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = W * dpr;
+  canvas.height = H * dpr;
+  canvas.style.width = W + 'px';
+  canvas.style.height = H + 'px';
+  ctx.scale(dpr, dpr);
+
+  /* layout: two panels separated by a vertical divider at x=380 */
+  const leftCx = 190, leftCy = 215;
+  const rightCx = 570, rightCy = 215;
+  const R = 110;       /* chief orbit radius (left panel, pixels) */
+  const a_d = 50;      /* relative orbit along-track semi-axis (pixels) */
+  const n = 1;         /* simulated angular speed (rad / sim-second) */
+
+  /* chief & deputy positions (math coords with +y up; convert to SVG y-down at draw) */
+  function chiefMath(t) {
+    return { mx: R * Math.cos(n * t), my: R * Math.sin(n * t), th: n * t };
+  }
+  function deputyRel(t) {
+    return { x: (a_d / 2) * Math.cos(n * t), y: -a_d * Math.sin(n * t) };
+  }
+  function deputyMath(t) {
+    const ch = chiefMath(t);
+    const r = deputyRel(t);
+    /* radial unit (cos th, sin th); along-track unit (-sin th, cos th) */
+    const ct = Math.cos(ch.th), st = Math.sin(ch.th);
+    return { mx: ch.mx + r.x * ct + r.y * (-st), my: ch.my + r.x * st + r.y * ct };
+  }
+
+  /* convert math coords to LEFT panel SVG coords */
+  function ml(p) { return { x: leftCx + p.mx, y: leftCy - p.my }; }
+  /* RIGHT panel: deputy relative directly. Chief at origin (rightCx, rightCy). */
+  function dr(t) {
+    const r = deputyRel(t);
+    return { x: rightCx + r.x, y: rightCy - r.y };
+  }
+
+  /* precompute deputy's full inertial path (for drawing) */
+  const N_TRACE = 240;
+  const deputyTrace = new Array(N_TRACE + 1);
+  for (let i = 0; i <= N_TRACE; i++) {
+    const t = (2 * Math.PI / n) * i / N_TRACE;
+    deputyTrace[i] = ml(deputyMath(t));
+  }
+
+  function drawScene(t) {
+    /* background */
+    ctx.fillStyle = '#f4ecdb';
+    ctx.fillRect(0, 0, W, H);
+
+    /* divider */
+    ctx.strokeStyle = 'rgba(120,120,130,0.45)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(380, 50);
+    ctx.lineTo(380, H - 30);
+    ctx.stroke();
+
+    /* panel titles */
+    ctx.fillStyle = '#14243d';
+    ctx.font = '600 14px "Cormorant Garamond", "Noto Serif JP", serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('Inertial frame', leftCx, 30);
+    ctx.font = '11px "Noto Serif JP", serif';
+    ctx.fillText('慣性系（地球中心）', leftCx, 46);
+
+    ctx.font = '600 14px "Cormorant Garamond", "Noto Serif JP", serif';
+    ctx.fillText('Chief-fixed rotating frame', rightCx, 30);
+    ctx.font = '11px "Noto Serif JP", serif';
+    ctx.fillText('回転系（チーフ固定）', rightCx, 46);
+
+    /* ===== LEFT panel ===== */
+
+    /* Earth */
+    const grd = ctx.createRadialGradient(leftCx - 4, leftCy - 4, 1, leftCx, leftCy, 12);
+    grd.addColorStop(0, '#3a6090');
+    grd.addColorStop(1, '#142442');
+    ctx.fillStyle = grd;
+    ctx.beginPath();
+    ctx.arc(leftCx, leftCy, 11, 0, Math.PI * 2);
+    ctx.fill();
+
+    /* chief orbit (dashed circle) */
+    ctx.strokeStyle = 'rgba(45,77,112,0.7)';
+    ctx.lineWidth = 1.2;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.arc(leftCx, leftCy, R, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    /* deputy orbit trace (faint solid) */
+    ctx.strokeStyle = 'rgba(193,70,43,0.45)';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    for (let i = 0; i <= N_TRACE; i++) {
+      const p = deputyTrace[i];
+      if (i === 0) ctx.moveTo(p.x, p.y);
+      else ctx.lineTo(p.x, p.y);
+    }
+    ctx.closePath();
+    ctx.stroke();
+
+    /* chief & deputy markers */
+    const chS = ml(chiefMath(t));
+    const depS = ml(deputyMath(t));
+
+    /* connecting line chief-deputy */
+    ctx.strokeStyle = 'rgba(0,0,0,0.4)';
+    ctx.lineWidth = 0.8;
+    ctx.setLineDash([3, 3]);
+    ctx.beginPath();
+    ctx.moveTo(chS.x, chS.y);
+    ctx.lineTo(depS.x, depS.y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = '#1f3a5f';
+    ctx.beginPath();
+    ctx.arc(chS.x, chS.y, 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#c1462b';
+    ctx.beginPath();
+    ctx.arc(depS.x, depS.y, 5, 0, Math.PI * 2);
+    ctx.fill();
+
+    /* legend - left */
+    ctx.font = 'italic 11px "Cormorant Garamond", serif';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#1f3a5f';
+    ctx.fillRect(40, H - 40, 10, 10);
+    ctx.fillText('chief', 56, H - 31);
+    ctx.fillStyle = '#c1462b';
+    ctx.fillRect(110, H - 40, 10, 10);
+    ctx.fillText('deputy', 126, H - 31);
+
+    /* ===== RIGHT panel ===== */
+
+    /* reference axes (small) */
+    ctx.strokeStyle = 'rgba(120,120,130,0.55)';
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.moveTo(rightCx - 90, rightCy);
+    ctx.lineTo(rightCx + 90, rightCy);
+    ctx.moveTo(rightCx, rightCy - 80);
+    ctx.lineTo(rightCx, rightCy + 80);
+    ctx.stroke();
+    /* axis labels */
+    ctx.fillStyle = '#888';
+    ctx.font = 'italic 11px "Cormorant Garamond", serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('+x  (radial)', rightCx + 94, rightCy + 4);
+    ctx.textAlign = 'center';
+    ctx.fillText('+y  (along-track)', rightCx, rightCy - 86);
+
+    /* deputy's relative orbit trace (full ellipse) */
+    ctx.strokeStyle = 'rgba(193,70,43,0.5)';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.ellipse(rightCx, rightCy, a_d / 2, a_d, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    /* chief at origin (fixed) */
+    ctx.fillStyle = '#1f3a5f';
+    ctx.beginPath();
+    ctx.arc(rightCx, rightCy, 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.font = 'italic 11px "Cormorant Garamond", serif';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#1f3a5f';
+    ctx.fillText('chief (origin)', rightCx + 8, rightCy + 4);
+
+    /* deputy in rotating frame */
+    const dpr2 = dr(t);
+    /* connecting line chief-deputy */
+    ctx.strokeStyle = 'rgba(0,0,0,0.4)';
+    ctx.lineWidth = 0.8;
+    ctx.setLineDash([3, 3]);
+    ctx.beginPath();
+    ctx.moveTo(rightCx, rightCy);
+    ctx.lineTo(dpr2.x, dpr2.y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#c1462b';
+    ctx.beginPath();
+    ctx.arc(dpr2.x, dpr2.y, 5, 0, Math.PI * 2);
+    ctx.fill();
+
+    /* time readout */
+    const periods = t * n / (2 * Math.PI);
+    const lbl = document.getElementById('cw-tlabel');
+    if (lbl) lbl.textContent = 't = ' + periods.toFixed(2) + ' / 2π';
+  }
+
+  let raf = null, startMs = null;
+  const ANIM_PERIOD_MS = 6000;          /* 6 s per orbit */
+  const ANIM_TOTAL_MS = 18000;          /* 3 orbits */
+
+  function frame(now) {
+    if (startMs === null) startMs = now;
+    const elapsed = now - startMs;
+    const t = (elapsed / ANIM_PERIOD_MS) * (2 * Math.PI / n);
+    drawScene(t);
+    if (elapsed < ANIM_TOTAL_MS) raf = requestAnimationFrame(frame);
+    else raf = null;
+  }
+  function start() {
+    if (raf !== null) cancelAnimationFrame(raf);
+    startMs = null;
+    raf = requestAnimationFrame(frame);
+  }
+  drawScene(0);
+  document.getElementById('cw-replay').addEventListener('click', start);
   if ('IntersectionObserver' in window) {
     const obs = new IntersectionObserver(function (entries) {
       for (const e of entries) {
