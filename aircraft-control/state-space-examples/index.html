@@ -1239,14 +1239,16 @@ MathJax = {
     ctx.textAlign = 'center';
     ctx.fillText('target', TRACK_CX, yc - 12);
 
-    /* label */
+    /* label — placed ABOVE the cart body so it never overlaps the cart/wheels
+       (the cart at its far-left clamp position has wheels at x≈31–57, which would
+        otherwise collide with the sublabel "Kₚ = 0.5 → 発散" anchored at x=14). */
     ctx.fillStyle = color;
     ctx.font = '600 13px "Cormorant Garamond", serif';
     ctx.textAlign = 'left';
-    ctx.fillText(label, 14, yc - 4);
+    ctx.fillText(label, 14, yc - 24);
     ctx.fillStyle = '#666';
     ctx.font = '11px "Noto Serif JP", serif';
-    ctx.fillText(sublabel, 14, yc + 14);
+    ctx.fillText(sublabel, 14, yc - 10);
   }
 
   function drawCart(x, yc, color) {
