@@ -144,6 +144,7 @@ MathJax = {
   .example.car { border-top-color: var(--gold); background: linear-gradient(180deg, rgba(176,141,60,0.04) 0%, transparent 80%); }
   .example.pendulum { border-top-color: var(--accent); background: linear-gradient(180deg, rgba(193,70,43,0.04) 0%, transparent 80%); }
   .example.drone { border-top-color: var(--teal); background: linear-gradient(180deg, rgba(51,107,107,0.04) 0%, transparent 80%); }
+  .example.concept { border-top-color: var(--green); background: linear-gradient(180deg, rgba(74,124,89,0.05) 0%, transparent 80%); }
 
   .ex-num {
     display: inline-block;
@@ -183,6 +184,7 @@ MathJax = {
   .example.car h3 { color: var(--gold); }
   .example.pendulum h3 { color: var(--accent); }
   .example.drone h3 { color: var(--teal); }
+  .example.concept h3 { color: var(--green); }
 
   .example h3 .en {
     font-family: 'Cormorant Garamond', serif;
@@ -455,6 +457,7 @@ MathJax = {
     本ノートでは、親ページ第 II 部（現代制御）の数式を <strong>身近な4つの動的システム</strong> ── 台車・自動車・倒立振子・ドローン ── に当てはめ、
     <strong>可制御性・可観測性・状態フィードバック・オブザーバ</strong> までを数値とアニメーションで一気に通して見る。
     導入には台車が最良で、外乱推定の現実感は車の坂道、現代制御らしさの極致が倒立振子、と例ごとに別の側面を担っている。
+    途中で <strong>相似変換</strong>（状態の取り方を変える操作）も同じ台車の例で扱い、固有値・可制御性・可観測性が座標によらず保存されることを数値で確かめる。
   </p>
 </header>
 
@@ -595,6 +598,204 @@ MathJax = {
     <p>
       この台車例は、現代制御の <strong>状態 → 状態フィードバック → 可制御性 → 可観測性 → オブザーバ</strong> という流れを、すべて
       「位置と速度」という最小限の言葉で語り切る。導入用としては最良の例である。
+    </p>
+  </div>
+</article>
+
+<!-- ============================================================ -->
+<!-- INTERLUDE: SIMILARITY TRANSFORMATION                          -->
+<!-- ============================================================ -->
+<article class="example concept" id="similarity">
+  <span class="ex-num">Aside · 概念補足</span>
+  <h2>システムの相似変換</h2>
+  <div class="ex-en">Similarity Transformation — same physics, different coordinates</div>
+
+  <h3>直感 <span class="en">Intuition</span></h3>
+  <p>
+    相似変換とは何か ── 一言でいえば
+  </p>
+  <div class="callout">
+    <div class="callout-label">In a single sentence</div>
+    <p><strong>同じ物理現象を、別の座標・別の変数で表しているだけ</strong>。状態方程式の見た目（行列 $A,\ B,\ C$）は変わるが、台車の動きそのものは変わらない。</p>
+  </div>
+  <p>
+    台車を「位置と速度」で見る代わりに、たとえば「今の位置と、次にどこへ行きそうか」で見る。
+    あるいは 2 台の隊列を「1 台目と 2 台目の位置」で見る代わりに「重心位置と車間距離」で見る。
+    地図を「東西・南北」で読むか「線路に沿う方向・線路に垂直な方向」で読むかの違いと同じだ。
+  </p>
+
+  <h3>台車を別の座標で見る <span class="en">Re-coordinatising the Cart</span></h3>
+  <p>例 1 の台車を再び持ち出す。元の状態は</p>
+  <div class="eq">
+    $$x = \begin{bmatrix} p \\ v \end{bmatrix},\qquad x_{k+1} = \begin{bmatrix} 1 & 1 \\ 0 & 1 \end{bmatrix} x_k + \begin{bmatrix} 0.5 \\ 1 \end{bmatrix} u_k$$
+  </div>
+  <p>
+    だった。ここで状態の取り方を変え、<strong>「今の位置」と「入力なしで進んだ次時刻の位置」</strong>を新しい状態にしてみる：
+  </p>
+  <div class="eq">
+    $$z = \begin{bmatrix} p \\ p + v \end{bmatrix} = T x,\qquad T = \begin{bmatrix} 1 & 0 \\ 1 & 1 \end{bmatrix}$$
+    <span class="eqlabel">(SIM.1)</span>
+  </div>
+  <p>$\det T = 1 \neq 0$ なので $T$ は正則。逆変換は</p>
+  <div class="eq">
+    $$T^{-1} = \begin{bmatrix} 1 & 0 \\ -1 & 1 \end{bmatrix},\qquad \begin{cases} p = z_1 \\ v = z_2 - z_1 \end{cases}$$
+  </div>
+
+  <h3>新しい座標での状態方程式 <span class="en">Transformed Equations</span></h3>
+  <p>$z = T x$ に $x_{k+1} = A x_k + B u_k$ を代入し、$x_k = T^{-1} z_k$ を使う：</p>
+  <div class="eq">
+    $$z_{k+1} = T x_{k+1} = T A x_k + T B u_k = \underbrace{T A T^{-1}}_{A_z}\, z_k + \underbrace{T B}_{B_z}\, u_k$$
+    <span class="eqlabel">(SIM.2)</span>
+  </div>
+  <p>計算すると</p>
+  <div class="eq">
+    $$A_z = T A T^{-1} = \begin{bmatrix} 0 & 1 \\ -1 & 2 \end{bmatrix},\qquad B_z = T B = \begin{bmatrix} 0.5 \\ 1.5 \end{bmatrix}$$
+  </div>
+  <p>出力方程式は $y_k = C x_k$ なら $y_k = C T^{-1} z_k = C_z z_k$、ここでは $C = [1,\ 0]$ から $C_z = [1,\ 0]$（位置を測る、という意味は変わらない）。</p>
+
+  <div class="callout note">
+    <div class="callout-label">Theorem · 相似変換の公式</div>
+    <p>正則行列 $T$ による状態変換 $z = Tx$ のもとで、状態方程式の係数行列は</p>
+    <div class="eq" style="background: transparent; border: none; padding: 8px 0;">
+      $$A_z = T A T^{-1},\quad B_z = T B,\quad C_z = C T^{-1},\quad D_z = D$$
+    </div>
+    <p>と変換される。これを<strong>相似変換</strong> (similarity transformation) と呼ぶ。</p>
+  </div>
+
+  <h3>数値で確認 <span class="en">Numerical Sanity Check</span></h3>
+  <p>初期状態 $x = [2,\ 3]^\top$、入力 $u = 1$ を考える。これは新しい座標では</p>
+  <div class="eq">
+    $$z = T x = \begin{bmatrix} 1 & 0 \\ 1 & 1 \end{bmatrix} \begin{bmatrix} 2 \\ 3 \end{bmatrix} = \begin{bmatrix} 2 \\ 5 \end{bmatrix}$$
+  </div>
+  <p>「今の位置 2、このまま進むと次は 5」という言い方になる。</p>
+
+  <div class="two-col">
+    <div class="col-card">
+      <h5>元の座標で計算 → 変換</h5>
+      <p>
+        $x_{k+1} = A x_k + B u = \begin{bmatrix} 5 \\ 3 \end{bmatrix} + \begin{bmatrix} 0.5 \\ 1 \end{bmatrix} = \begin{bmatrix} 5.5 \\ 4 \end{bmatrix}$
+      </p>
+      <p>
+        これを変換すると
+        $T x_{k+1} = \begin{bmatrix} 5.5 \\ 9.5 \end{bmatrix}$
+      </p>
+    </div>
+    <div class="col-card">
+      <h5>新しい座標で直接計算</h5>
+      <p>
+        $z_{k+1} = A_z z_k + B_z u = \begin{bmatrix} 5 \\ 8 \end{bmatrix} + \begin{bmatrix} 0.5 \\ 1.5 \end{bmatrix} = \begin{bmatrix} 5.5 \\ 9.5 \end{bmatrix}$
+      </p>
+      <p>同じ結果。</p>
+    </div>
+  </div>
+  <p>
+    どちらの順序で計算しても答えが一致する。これが相似変換の本質だ ──
+    <strong>$x$ で計算してから $z$ に変換しても、最初から $z$ で計算しても、結果は同じ</strong>。
+  </p>
+
+  <h3>不変量 <span class="en">Invariants under Similarity</span></h3>
+  <p>相似変換でシステムの「見た目」（行列の中身）は変わるが、<strong>物理的な性質は一切変わらない</strong>。具体的に保存されるものは：</p>
+  <ul style="margin-left: 28px; margin-bottom: 14px;">
+    <li><strong>固有値</strong>（極）：$\det(\lambda I - A_z) = \det(\lambda I - A)$</li>
+    <li><strong>可制御性</strong>：$\mathcal{C}_z = T \mathcal{C}$ なのでフルランクは保存</li>
+    <li><strong>可観測性</strong>：$\mathcal{O}_z = \mathcal{O} T^{-1}$ なのでフルランクは保存</li>
+    <li><strong>入出力伝達関数</strong>：$C_z (sI - A_z)^{-1} B_z = C(sI - A)^{-1} B$（恒等式）</li>
+  </ul>
+  <p>実際、台車の例を確認してみる。元の $A = \bigl[\begin{smallmatrix} 1 & 1 \\ 0 & 1 \end{smallmatrix}\bigr]$ は上三角なので固有値は対角の $1, 1$。一方</p>
+  <div class="eq">
+    $$\det(\lambda I - A_z) = \det\begin{bmatrix} \lambda & -1 \\ 1 & \lambda - 2 \end{bmatrix} = \lambda(\lambda - 2) + 1 = (\lambda - 1)^2$$
+  </div>
+  <p>こちらも固有値 $1, 1$。座標の取り方によらず、台車のダイナミクスの「速さ／減衰」は完全に保存される。</p>
+
+  <h3>もう一つの例：2 台の隊列走行 <span class="en">Platoon — Center & Gap Coordinates</span></h3>
+  <p>
+    相似変換のありがたみが視覚的に最も分かりやすいのは、<strong>2 台の隊列走行</strong>である。元の状態は各車の絶対位置：
+  </p>
+  <div class="eq">
+    $$x = \begin{bmatrix} p_1 \\ p_2 \end{bmatrix} \quad\Longleftrightarrow\quad 1\text{ 台目の位置},\ 2\text{ 台目の位置}$$
+  </div>
+  <p>
+    だが、隊列走行で本当に重要なのは「全体としてどこにいるか」と「車間距離」である。そこで
+  </p>
+  <div class="eq">
+    $$z = T x = \begin{bmatrix} 1/2 & 1/2 \\ -1 & 1 \end{bmatrix} \begin{bmatrix} p_1 \\ p_2 \end{bmatrix} = \begin{bmatrix} (p_1 + p_2) / 2 \\ p_2 - p_1 \end{bmatrix} \quad\Longleftrightarrow\quad \begin{matrix} \text{重心位置} \\ \text{車間距離} \end{matrix}$$
+    <span class="eqlabel">(SIM.3)</span>
+  </div>
+  <p>と座標を取り直すと、制御目的（「ルート追従」と「車間維持」）が状態の各成分に直接対応する。</p>
+
+  <div class="diagram">
+    <svg viewBox="0 0 620 240" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="sim-arr-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#14243d"/>
+        </marker>
+        <marker id="sim-arr-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#4a7c59"/>
+        </marker>
+      </defs>
+
+      <!-- road -->
+      <line x1="30" y1="120" x2="590" y2="120" stroke="#14243d" stroke-width="2"/>
+      <line x1="30" y1="138" x2="590" y2="138" stroke="#14243d" stroke-width="2"/>
+      <!-- dashed center -->
+      <g stroke="#b8a988" stroke-width="1" stroke-dasharray="6,8">
+        <line x1="30" y1="129" x2="590" y2="129"/>
+      </g>
+
+      <!-- car 1 -->
+      <g transform="translate(170,98)">
+        <rect x="-32" y="0" width="64" height="22" rx="4" fill="#fdf6e3" stroke="#1f3a5f" stroke-width="2"/>
+        <circle cx="-18" cy="22" r="5" fill="#fdf6e3" stroke="#1f3a5f" stroke-width="2"/>
+        <circle cx="18"  cy="22" r="5" fill="#fdf6e3" stroke="#1f3a5f" stroke-width="2"/>
+        <text x="0" y="14" text-anchor="middle" font-family="Cormorant Garamond" font-size="13" fill="#1f3a5f" font-style="italic">car 1</text>
+      </g>
+      <!-- p1 marker -->
+      <line x1="170" y1="138" x2="170" y2="180" stroke="#888" stroke-width="1" stroke-dasharray="3,3"/>
+      <text x="170" y="195" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="14" fill="#1f3a5f">p₁</text>
+
+      <!-- car 2 -->
+      <g transform="translate(420,98)">
+        <rect x="-32" y="0" width="64" height="22" rx="4" fill="#fdf6e3" stroke="#1f3a5f" stroke-width="2"/>
+        <circle cx="-18" cy="22" r="5" fill="#fdf6e3" stroke="#1f3a5f" stroke-width="2"/>
+        <circle cx="18"  cy="22" r="5" fill="#fdf6e3" stroke="#1f3a5f" stroke-width="2"/>
+        <text x="0" y="14" text-anchor="middle" font-family="Cormorant Garamond" font-size="13" fill="#1f3a5f" font-style="italic">car 2</text>
+      </g>
+      <!-- p2 marker -->
+      <line x1="420" y1="138" x2="420" y2="180" stroke="#888" stroke-width="1" stroke-dasharray="3,3"/>
+      <text x="420" y="195" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="14" fill="#1f3a5f">p₂</text>
+
+      <!-- gap (z2) — bidirectional arrow ABOVE the road -->
+      <line x1="172" y1="80"  x2="418" y2="80" stroke="#4a7c59" stroke-width="1.5" marker-end="url(#sim-arr-g)"/>
+      <line x1="418" y1="80"  x2="172" y2="80" stroke="#4a7c59" stroke-width="1.5" marker-end="url(#sim-arr-g)"/>
+      <text x="295" y="72" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="14" fill="#4a7c59">z₂ = p₂ − p₁  (車間距離)</text>
+
+      <!-- midpoint (z1) — marker BELOW the road, between p1 and p2 -->
+      <line x1="295" y1="138" x2="295" y2="218" stroke="#4a7c59" stroke-width="1.2" stroke-dasharray="4,3"/>
+      <circle cx="295" cy="138" r="4" fill="#4a7c59"/>
+      <text x="295" y="232" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="14" fill="#4a7c59">z₁ = (p₁+p₂)/2  (重心位置)</text>
+
+      <!-- top labels -->
+      <text x="30" y="30" font-family="JetBrains Mono" font-size="11" fill="#1f3a5f" font-weight="600">x = (p₁, p₂)</text>
+      <text x="30" y="46" font-family="JetBrains Mono" font-size="11" fill="#888">→ 各車の絶対位置</text>
+      <text x="350" y="30" font-family="JetBrains Mono" font-size="11" fill="#4a7c59" font-weight="600">z = ((p₁+p₂)/2, p₂−p₁)</text>
+      <text x="350" y="46" font-family="JetBrains Mono" font-size="11" fill="#888">→ 重心位置と車間距離</text>
+    </svg>
+    <div class="diagram-caption"><span class="figno">FIG. SIM.1</span>同じ 2 台の状態を 2 通りの座標で表す ── どちらも同じ物理現象だが、後者は隊列制御の目的に直接結びつく</div>
+  </div>
+
+  <p>
+    相似変換は単なる行列計算ではなく、<strong>「制御目的に合った状態の見方」を選ぶ手段</strong>でもある。
+    たとえばモード分解（実 Jordan 標準形）への変換は、<em>各固有モードを独立した自由度として見る</em>ためのもので、
+    可制御正準形・可観測正準形は<em>状態フィードバック・オブザーバの設計を機械的にこなすため</em>のものだ。
+    どれも「同じ台車を別の眼鏡で見ている」だけ、というのが本節のメッセージである。
+  </p>
+
+  <div class="callout note">
+    <div class="callout-label">Take-away</div>
+    <p>
+      $z = T x$ は <strong>システムを変える操作ではなく、状態の見方を取り替える操作</strong>。
+      行列 $A,\ B,\ C$ は変わるが、固有値・可制御性・可観測性・入出力伝達関数といった<strong>本質量はすべて不変</strong>に保たれる。
+      用途に応じて見やすい座標を選ぶ ── これが現代制御の柔軟さを支えている。
     </p>
   </div>
 </article>
