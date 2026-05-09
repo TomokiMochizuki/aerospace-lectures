@@ -742,7 +742,10 @@ MathJax = {
   </div>
   <div class="hero-right">
     <!-- Decorative airfoil + circulation schematic -->
-    <svg class="schematic" viewBox="0 0 540 540" xmlns="http://www.w3.org/2000/svg">
+    <svg class="schematic" id="hero-schematic" viewBox="0 0 540 540" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <clipPath id="hero-clip"><rect x="0" y="0" width="540" height="540"/></clipPath>
+      </defs>
       <!-- Concentric rings -->
       <circle cx="270" cy="270" r="240" fill="none" stroke="#b8a988" stroke-width="0.5" stroke-dasharray="2 4"/>
       <circle cx="270" cy="270" r="180" fill="none" stroke="#b8a988" stroke-width="0.5"/>
@@ -757,22 +760,11 @@ MathJax = {
       <text x="20"  y="14"  font-family="JetBrains Mono" font-size="10" fill="#14243d" letter-spacing="2">U∞</text>
       <text x="500" y="535" text-anchor="end" font-family="JetBrains Mono" font-size="10" fill="#14243d" letter-spacing="2">x →</text>
 
-      <!-- Streamlines (curved over airfoil) -->
-      <g fill="none" stroke="#2d6a8f" stroke-width="1.4" opacity="0.85">
-        <path d="M 40 200 Q 200 170, 270 200 T 500 220"/>
-        <path d="M 40 230 Q 200 200, 270 220 T 500 240"/>
-        <path d="M 40 260 Q 200 235, 270 245 T 500 260"/>
-        <path d="M 40 290 Q 200 305, 270 320 T 500 290"/>
-        <path d="M 40 320 Q 200 340, 270 350 T 500 320"/>
-        <path d="M 40 350 Q 200 365, 270 370 T 500 350"/>
+      <!-- Streamlines + airfoil are computed by JS below -->
+      <g clip-path="url(#hero-clip)">
+        <g id="hero-streams" fill="none" stroke="#2d6a8f" stroke-width="1.4" opacity="0.85"></g>
+        <path id="hero-airfoil" d="M 0 0" fill="#ebe2cf" stroke="#14243d" stroke-width="1.7"/>
       </g>
-
-      <!-- Airfoil (Joukowski-like silhouette) -->
-      <path d="M 175 270
-               C 195 245, 260 232, 340 252
-               C 380 262, 380 282, 340 290
-               C 260 304, 195 295, 175 270 Z"
-            fill="#ebe2cf" stroke="#14243d" stroke-width="1.7"/>
 
       <!-- Circulation arrow around airfoil -->
       <g stroke="#c1462b" stroke-width="1.4" fill="none">
@@ -804,6 +796,95 @@ MathJax = {
         </marker>
       </defs>
     </svg>
+    <script>
+    /* Hero schematic — analytic Joukowski streamlines.
+       α = 5°, β = 15°, a = 0.6, c = 0.5;  Γ from Kutta condition. */
+    (function() {
+      const svg = document.getElementById('hero-schematic');
+      if (!svg) return;
+      const NS = 'http://www.w3.org/2000/svg';
+
+      const Uinf = 1.0, a = 0.6, c = 0.5;
+      const alpha = 5 * Math.PI / 180;
+      const beta  = 15 * Math.PI / 180;
+      const Zc_r = a*Math.cos(Math.PI - beta) + c;
+      const Zc_i = a*Math.sin(Math.PI - beta);
+      const gamma = 4*Math.PI*Uinf*a*Math.sin(alpha + beta);
+
+      function vel(zr, zi) {
+        const z2r = zr*zr - zi*zi, z2i = 2*zr*zi;
+        const z2sq = z2r*z2r + z2i*z2i;
+        if (z2sq < 1e-12) return [0, 0];
+        let dr = Uinf*(1 - a*a*z2r/z2sq);
+        let di = Uinf*(a*a*z2i/z2sq);
+        const zsq = zr*zr + zi*zi;
+        if (zsq < 1e-12) return [0, 0];
+        const k = gamma/(2*Math.PI);
+        dr += k*zi/zsq;
+        di += k*zr/zsq;
+        return [dr, -di];
+      }
+      function trace(z0r, z0i, dt, maxSteps) {
+        const pts = [[z0r, z0i]];
+        let zr = z0r, zi = z0i;
+        for (let s = 0; s < maxSteps; s++) {
+          const [k1u, k1v] = vel(zr, zi);
+          const [k2u, k2v] = vel(zr + dt*k1u/2, zi + dt*k1v/2);
+          const [k3u, k3v] = vel(zr + dt*k2u/2, zi + dt*k2v/2);
+          const [k4u, k4v] = vel(zr + dt*k3u, zi + dt*k3v);
+          zr += dt*(k1u + 2*k2u + 2*k3u + k4u)/6;
+          zi += dt*(k1v + 2*k2v + 2*k3v + k4v)/6;
+          const r = Math.hypot(zr, zi);
+          if (!isFinite(r) || r < a*0.999 || r > 8) break;
+          pts.push([zr, zi]);
+        }
+        return pts;
+      }
+
+      const ca = Math.cos(alpha), sa = Math.sin(alpha);
+      function zToZeta(p) {
+        const Zr = p[0]*ca - p[1]*sa + Zc_r;
+        const Zi = p[0]*sa + p[1]*ca + Zc_i;
+        const Zsq = Zr*Zr + Zi*Zi;
+        if (Zsq < 1e-12) return [Zr, Zi];
+        return [Zr + c*c*Zr/Zsq, Zi - c*c*Zi/Zsq];
+      }
+
+      /* Canvas: 540×540, origin (270,270), scale chosen so airfoil chord (4c=2)
+         renders ~200 px wide, similar to the original silhouette. */
+      const SCALE = 100, OX = 270, OY = 270;
+      function canv(p) { return [OX + SCALE*p[0], OY - SCALE*p[1]]; }
+      function pathStr(seg) {
+        return 'M ' + seg.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' L ');
+      }
+
+      /* Streamlines from far upstream */
+      const seeds = [-2.4, -1.9, -1.5, -1.15, -0.85, -0.55, -0.25, 0.05, 0.4, 0.75, 1.1, 1.5, 1.95, 2.5];
+      const streams = [];
+      for (const ys of seeds) {
+        const pts = trace(-3.5, ys, 0.04, 600);
+        if (pts.length >= 3) streams.push(pts);
+      }
+
+      const streamG = svg.querySelector('#hero-streams');
+      while (streamG.firstChild) streamG.removeChild(streamG.firstChild);
+      for (const stream of streams) {
+        const seg = stream.map(p => canv(zToZeta(p)));
+        const path = document.createElementNS(NS, 'path');
+        path.setAttribute('d', pathStr(seg));
+        streamG.appendChild(path);
+      }
+
+      /* Airfoil = image of |z|=a under the full conformal map */
+      const N = 240;
+      const af = [];
+      for (let k = 0; k <= N; k++) {
+        const th = 2*Math.PI*k/N;
+        af.push(canv(zToZeta([a*Math.cos(th), a*Math.sin(th)])));
+      }
+      svg.querySelector('#hero-airfoil').setAttribute('d', pathStr(af) + ' Z');
+    })();
+    </script>
   </div>
 </section>
 
