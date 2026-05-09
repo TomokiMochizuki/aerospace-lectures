@@ -1,0 +1,1664 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>宇宙軌道力学 講義資料</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400;500;700&family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=JetBrains+Mono:wght@400;500&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<script>
+MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$','$$'],['\\[','\\]']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+<style>
+  :root {
+    --ink: #14243d;
+    --ink-soft: #2a3a55;
+    --paper: #f4ecdb;
+    --paper-warm: #ebe2cf;
+    --paper-deep: #ddd0b3;
+    --rule: #b8a988;
+    --accent: #c1462b;
+    --accent-soft: #d97757;
+    --gold: #b08d3c;
+    --teal: #336b6b;
+    --classical: #1f3a5f;
+    --modern: #6b3636;
+    --celestial: #2d4d70;
+    --orbit: #6e4a8e;
+    --shadow: 0 1px 0 rgba(20,36,61,0.06), 0 8px 30px rgba(20,36,61,0.06);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; scroll-padding-top: 70px; }
+  body {
+    font-family: 'Noto Serif JP', 'Cormorant Garamond', serif;
+    color: var(--ink);
+    background: var(--paper);
+    font-weight: 400;
+    line-height: 1.85;
+    font-feature-settings: "palt";
+    background-image:
+      radial-gradient(circle at 20% 8%, rgba(45,77,112,0.05) 0, transparent 38%),
+      radial-gradient(circle at 80% 70%, rgba(110,74,142,0.04) 0, transparent 40%),
+      repeating-linear-gradient(0deg, transparent 0, transparent 39px, rgba(184,169,136,0.07) 39px, rgba(184,169,136,0.07) 40px);
+  }
+
+  /* Topbar */
+  .topbar {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    background: rgba(244,237,224,0.94);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--rule);
+    padding: 14px 32px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .topbar .brand {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 18px;
+    color: var(--ink);
+    letter-spacing: 0.02em;
+  }
+  .topbar .brand strong { font-weight: 900; font-style: normal; letter-spacing: -0.01em; }
+  .topbar .brand .dot { color: var(--accent); margin: 0 6px; }
+  .topbar nav { display: flex; gap: 28px; font-size: 13px; }
+  .topbar nav a {
+    color: var(--ink-soft); text-decoration: none;
+    border-bottom: 1px solid transparent;
+    transition: border-color 0.2s, color 0.2s;
+    padding-bottom: 2px;
+    font-family: 'Cormorant Garamond', 'Noto Serif JP', serif;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+  }
+  .topbar nav a:hover { color: var(--accent); border-bottom-color: var(--accent); }
+  .topbar nav a.back-home {
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    padding: 4px 12px;
+  }
+  .topbar nav a.back-home:hover { background: var(--accent); color: var(--paper); }
+
+  /* Hero */
+  .hero {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 130px 32px 80px;
+    border-bottom: 1px solid var(--rule);
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: 48px;
+  }
+  .hero-left .eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    color: var(--celestial);
+    opacity: 0.75;
+    margin-bottom: 18px;
+  }
+  .hero-left h1 {
+    font-family: 'Cormorant Garamond', 'Noto Serif JP', serif;
+    font-size: clamp(40px, 5vw, 64px);
+    font-weight: 500;
+    line-height: 1.1;
+    margin-bottom: 14px;
+    color: var(--ink);
+    letter-spacing: 0.005em;
+  }
+  .hero-left .en {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    color: var(--ink-soft);
+    font-size: 20px;
+    margin-bottom: 28px;
+  }
+  .hero-left .lede {
+    font-size: 15px;
+    color: var(--ink);
+    line-height: 1.95;
+  }
+  .hero-left .lede strong {
+    background: linear-gradient(to top, rgba(45,77,112,0.18) 0%, rgba(45,77,112,0.18) 35%, transparent 35%);
+    padding: 0 2px;
+  }
+  .hero-right { display: flex; align-items: center; justify-content: center; }
+  .hero-right svg { width: 100%; max-width: 360px; height: auto; }
+
+  /* TOC */
+  .toc {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 70px 32px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .toc-eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--celestial);
+    opacity: 0.7;
+    margin-bottom: 32px;
+  }
+  .toc-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 56px;
+  }
+  .toc-col { padding: 0 0 0 18px; border-left: 2px solid var(--celestial); }
+  .toc-col-2 { border-left-color: var(--orbit); }
+  .toc-part-label {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 12px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    margin-bottom: 6px;
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+  .toc-rom {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 26px;
+    color: var(--celestial);
+    font-weight: 400;
+  }
+  .toc-col-2 .toc-rom { color: var(--orbit); }
+  .toc-part-name { font-size: 14px; }
+  .toc-list { list-style: none; margin-top: 14px; }
+  .toc-list li { padding: 6px 0; border-bottom: 1px dotted rgba(184,169,136,0.55); }
+  .toc-list li:last-child { border-bottom: none; }
+  .toc-list a {
+    text-decoration: none;
+    color: var(--ink);
+    display: flex; align-items: baseline; gap: 14px;
+    transition: color 0.2s;
+  }
+  .toc-list a:hover { color: var(--accent); }
+  .toc-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-soft);
+    flex: 0 0 28px;
+    transition: color 0.2s;
+  }
+  .toc-list a:hover .toc-num { color: var(--accent); }
+  .toc-text { font-family: 'Noto Serif JP', serif; font-size: 14px; line-height: 1.5; }
+
+  /* Part header */
+  .part {
+    padding: 100px 32px;
+    background: linear-gradient(180deg, var(--paper) 0%, var(--paper-warm) 100%);
+  }
+  #part-design { background: linear-gradient(180deg, var(--paper) 0%, #efe6d2 100%); }
+  .part-header {
+    max-width: 1080px;
+    margin: 0 auto 60px;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 36px;
+    align-items: center;
+    border-bottom: 1px solid var(--rule);
+    padding-bottom: 30px;
+  }
+  .part-num {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 140px;
+    line-height: 1;
+    color: var(--celestial);
+    font-weight: 400;
+  }
+  #part-design .part-num { color: var(--orbit); }
+  .part-num .pp {
+    display: block;
+    font-size: 14px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    margin-top: 12px;
+    font-style: normal;
+  }
+  .part-title h2 {
+    font-family: 'Cormorant Garamond', 'Noto Serif JP', serif;
+    font-size: 42px;
+    font-weight: 500;
+    line-height: 1.18;
+  }
+  .part-title .en {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    color: var(--ink-soft);
+    font-size: 17px;
+    margin-top: 6px;
+  }
+  .part-intro {
+    max-width: 880px;
+    margin: 0 auto;
+    font-size: 15px;
+    line-height: 2;
+    color: var(--ink);
+  }
+  .part-intro strong {
+    background: linear-gradient(to top, rgba(45,77,112,0.18) 0%, rgba(45,77,112,0.18) 35%, transparent 35%);
+    padding: 0 2px;
+    font-weight: 700;
+  }
+
+  /* Chapters */
+  .chapters { max-width: 1080px; margin: 60px auto 0; }
+  .chapter {
+    padding: 50px 40px;
+    margin-bottom: 50px;
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    border-top: 4px solid var(--celestial);
+    box-shadow: var(--shadow);
+  }
+  .chapter.design { border-top-color: var(--orbit); }
+  .chapter-head {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 28px;
+    margin-bottom: 30px;
+    align-items: baseline;
+  }
+  .ch-num {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 80px;
+    line-height: 1;
+    color: var(--celestial);
+    font-weight: 400;
+  }
+  .chapter.design .ch-num { color: var(--orbit); }
+  .ch-num small {
+    display: block;
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    margin-bottom: 4px;
+    font-style: normal;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .ch-title h3 {
+    font-family: 'Cormorant Garamond', 'Noto Serif JP', serif;
+    font-size: 28px;
+    font-weight: 500;
+    line-height: 1.25;
+  }
+  .ch-title .en {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    color: var(--ink-soft);
+    font-size: 15px;
+    margin-top: 4px;
+  }
+  .ch-body { font-size: 15px; line-height: 1.85; }
+  .ch-body p { margin-bottom: 14px; }
+  .ch-body strong {
+    color: var(--ink);
+    font-weight: 700;
+    background: linear-gradient(to top, rgba(45,77,112,0.18) 0%, rgba(45,77,112,0.18) 35%, transparent 35%);
+    padding: 0 2px;
+  }
+  .ch-body h4 {
+    font-family: 'Cormorant Garamond', 'Noto Serif JP', serif;
+    font-size: 19px;
+    font-weight: 500;
+    margin: 30px 0 12px;
+    color: var(--celestial);
+    border-bottom: 1px solid var(--rule);
+    padding-bottom: 4px;
+  }
+  .chapter.design .ch-body h4 { color: var(--orbit); }
+  .ch-body h4 .en {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-size: 13px;
+    margin-left: 12px;
+    color: var(--ink-soft);
+    font-weight: 400;
+  }
+  .ch-body ul, .ch-body ol { margin: 14px 0 14px 28px; }
+  .ch-body li { margin-bottom: 6px; }
+
+  /* Equations */
+  .eq {
+    margin: 20px 0;
+    padding: 18px 28px;
+    background: rgba(20,36,61,0.025);
+    text-align: center;
+    overflow-x: auto;
+    border-top: 1px solid rgba(184,169,136,0.5);
+    border-bottom: 1px solid rgba(184,169,136,0.5);
+  }
+  .eq .eqlabel {
+    float: right;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-soft);
+    margin-top: 8px;
+  }
+
+  /* Callout */
+  .callout {
+    margin: 24px 0;
+    padding: 22px 26px;
+    background: var(--paper-warm);
+    border-left: 4px solid var(--gold);
+  }
+  .callout.theorem { border-left-color: var(--celestial); background: rgba(45,77,112,0.04); }
+  .callout.example { border-left-color: var(--accent); background: linear-gradient(90deg, rgba(193,70,43,0.05) 0%, var(--paper) 18%); }
+  .callout.note { border-left-color: var(--orbit); background: rgba(110,74,142,0.04); }
+  .callout-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--gold);
+    font-weight: 500;
+    margin-bottom: 8px;
+  }
+  .callout.theorem .callout-label { color: var(--celestial); }
+  .callout.example .callout-label { color: var(--accent); }
+  .callout.note .callout-label { color: var(--orbit); }
+  .callout.example .ex-q { margin-bottom: 8px; }
+  .callout.example .ex-q::before {
+    content: '問 ';
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    font-weight: 700;
+    margin-right: 6px;
+  }
+  .callout.example .ex-a {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--rule);
+  }
+  .callout.example .ex-a::before {
+    content: '解 ';
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--celestial);
+    font-weight: 700;
+    margin-right: 6px;
+  }
+  .callout p:last-child { margin-bottom: 0; }
+
+  /* Tables */
+  .ch-body table {
+    width: 100%; border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 14px;
+  }
+  .ch-body th, .ch-body td {
+    text-align: left;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .ch-body th {
+    background: var(--ink); color: var(--paper);
+    font-weight: 500;
+  }
+  .ch-body td.num, .ch-body th.num { text-align: center; font-family: 'JetBrains Mono', monospace; }
+
+  /* Two-col cards */
+  .two-col, .three-col {
+    display: grid;
+    gap: 18px;
+    margin: 20px 0;
+  }
+  .two-col { grid-template-columns: repeat(2, 1fr); }
+  .three-col { grid-template-columns: repeat(3, 1fr); }
+  .col-card {
+    padding: 18px 20px;
+    background: var(--paper);
+    border-top: 3px solid var(--celestial);
+    box-shadow: var(--shadow);
+  }
+  .chapter.design .col-card { border-top-color: var(--orbit); }
+  .col-card.gold { border-top-color: var(--gold); }
+  .col-card.accent { border-top-color: var(--accent); }
+  .col-card h5 {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-size: 16px;
+    margin-bottom: 6px;
+    color: var(--celestial);
+  }
+  .chapter.design .col-card h5 { color: var(--orbit); }
+  .col-card.gold h5 { color: var(--gold); }
+  .col-card.accent h5 { color: var(--accent); }
+  .col-card p { font-size: 13px; line-height: 1.7; }
+
+  /* Diagram */
+  .diagram, .anim-figure {
+    margin: 32px auto;
+    text-align: center;
+    padding: 24px;
+    background: var(--paper);
+    border: 1px solid var(--rule);
+  }
+  .diagram svg, .anim-figure canvas { max-width: 100%; height: auto; }
+  .diagram-caption, .anim-caption {
+    font-family: 'Cormorant Garamond', 'Noto Serif JP', serif;
+    font-style: italic;
+    font-size: 14px;
+    color: var(--ink-soft);
+    margin-top: 12px;
+    letter-spacing: 0.03em;
+  }
+  .diagram-caption .figno, .anim-caption .figno {
+    font-family: 'JetBrains Mono', monospace;
+    font-style: normal;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    color: var(--gold);
+    margin-right: 10px;
+  }
+
+  /* Animation controls */
+  .anim-controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    margin-top: 14px;
+  }
+  .anim-controls button {
+    font-family: 'Cormorant Garamond', 'Noto Serif JP', serif;
+    font-size: 14px;
+    letter-spacing: 0.06em;
+    padding: 6px 18px;
+    background: var(--celestial);
+    color: var(--paper);
+    border: 1px solid var(--celestial);
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .anim-controls button:hover { background: #1f4a6f; }
+  .anim-tlabel {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--ink-soft);
+    letter-spacing: 0.06em;
+  }
+
+  /* Parameter box */
+  .param-box {
+    margin: 20px 0;
+    padding: 16px 24px;
+    background: rgba(45,77,112,0.04);
+    border: 1px solid var(--rule);
+    border-left: 4px solid var(--celestial);
+  }
+  .param-row {
+    display: flex;
+    align-items: baseline;
+    gap: 18px;
+    padding: 5px 0;
+    border-bottom: 1px dotted rgba(184,169,136,0.55);
+  }
+  .param-row:last-child { border-bottom: none; }
+  .param-label {
+    flex: 0 0 116px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    font-weight: 600;
+    color: var(--ink-soft);
+  }
+  .param-eq { flex: 1; font-size: 14px; }
+
+  /* Part divider */
+  .part-divider {
+    text-align: center;
+    padding: 60px 0;
+    border-top: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule);
+  }
+  .part-divider .ornament {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 14px;
+    letter-spacing: 0.3em;
+    color: var(--ink-soft);
+  }
+
+  /* Footer */
+  .site-footer {
+    border-top: 1px solid var(--rule);
+    padding: 60px 32px 32px;
+    text-align: center;
+  }
+  .footer-inner { max-width: 720px; margin: 0 auto; }
+  .footer-back {
+    display: inline-block;
+    font-family: 'Cormorant Garamond', serif;
+    color: var(--accent);
+    text-decoration: none;
+    font-size: 14px;
+    letter-spacing: 0.06em;
+    padding: 6px 16px;
+    border: 1px solid var(--accent);
+    margin-bottom: 24px;
+    transition: background 0.2s;
+  }
+  .footer-back:hover { background: var(--accent); color: var(--paper); }
+  .footer-rule {
+    width: 60px; height: 1px; background: var(--rule);
+    margin: 24px auto;
+  }
+  .footer-mark {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    color: var(--ink-soft);
+    font-size: 14px;
+    margin-bottom: 8px;
+  }
+  .footer-credits {
+    font-size: 12px;
+    color: var(--ink-soft);
+    line-height: 1.7;
+    margin-bottom: 16px;
+  }
+  .footer-meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-soft);
+    letter-spacing: 0.08em;
+  }
+  .footer-meta a { color: var(--accent); text-decoration: none; }
+
+  /* Responsive */
+  @media (max-width: 900px) {
+    .topbar { padding: 12px 18px; }
+    .topbar nav { gap: 14px; font-size: 12px; }
+    .hero { grid-template-columns: 1fr; padding: 110px 22px 50px; gap: 32px; }
+    .hero-right { display: none; }
+    .toc { padding: 50px 22px; }
+    .toc-grid { grid-template-columns: 1fr; gap: 36px; }
+    .part { padding: 70px 22px; }
+    .part-header { grid-template-columns: 1fr; gap: 18px; }
+    .part-num { font-size: 90px; }
+    .chapter { padding: 32px 22px; }
+    .chapter-head { grid-template-columns: 1fr; gap: 12px; }
+    .ch-num { font-size: 56px; }
+    .ch-title h3 { font-size: 22px; }
+    .two-col, .three-col { grid-template-columns: 1fr; }
+    .param-label { flex: 0 0 90px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand"><strong>Aerospace</strong><span class="dot">·</span><em>Notes</em></div>
+  <nav>
+    <a href="#part-fundamentals">基礎</a>
+    <a href="#part-design">軌道設計</a>
+    <a href="../" class="back-home">← 講義一覧</a>
+  </nav>
+</div>
+
+<header class="hero">
+  <div class="hero-left">
+    <div class="eyebrow">Spacecraft Orbital Mechanics · 2026</div>
+    <h1>宇宙軌道力学</h1>
+    <div class="en">From Two-Body Problem to Interplanetary Mission Design</div>
+    <p class="lede">
+      ニュートンの<strong>二体問題</strong>から始め、円錐曲線としての軌道、<strong>軌道要素</strong>と摂動、<strong>ホーマン遷移・ランベルト問題・スイングバイ</strong>を経て、ガリレオ／JUNO のような<strong>惑星間ミッション</strong>を自力で設計できる地点まで一気通貫で辿る。
+      Galileo の VEEGA 軌道がなぜ「金星にホーマン遷移するのと同じ ΔV で木星まで届く」のか ── そのココロを説明できるようになることがゴールである。
+    </p>
+  </div>
+  <div class="hero-right">
+    <svg viewBox="0 0 360 360" xmlns="http://www.w3.org/2000/svg">
+      <!-- Background stars -->
+      <g fill="#b8a988" opacity="0.7">
+        <circle cx="30" cy="50" r="1"/>
+        <circle cx="320" cy="80" r="1.2"/>
+        <circle cx="50" cy="280" r="1"/>
+        <circle cx="290" cy="320" r="1"/>
+        <circle cx="160" cy="20" r="0.8"/>
+        <circle cx="340" cy="200" r="1"/>
+        <circle cx="20" cy="180" r="0.9"/>
+        <circle cx="80" cy="340" r="1.1"/>
+      </g>
+      <!-- Outer orbit (target) -->
+      <ellipse cx="180" cy="180" rx="150" ry="150" fill="none" stroke="#6e4a8e" stroke-width="1.2" stroke-dasharray="3,4" opacity="0.7"/>
+      <!-- Transfer ellipse -->
+      <ellipse cx="180" cy="180" rx="105" ry="83" fill="none" stroke="#c1462b" stroke-width="1.6" transform="translate(45 0)"/>
+      <!-- Inner orbit (parking) -->
+      <ellipse cx="180" cy="180" rx="60" ry="60" fill="none" stroke="#2d4d70" stroke-width="1.2"/>
+      <!-- Earth/center body -->
+      <circle cx="180" cy="180" r="14" fill="#2d4d70"/>
+      <circle cx="180" cy="180" r="14" fill="url(#earthGrad)"/>
+      <defs>
+        <radialGradient id="earthGrad" cx="0.4" cy="0.4">
+          <stop offset="0%" stop-color="#3a6090"/>
+          <stop offset="100%" stop-color="#142442"/>
+        </radialGradient>
+      </defs>
+      <!-- Spacecraft on transfer -->
+      <circle cx="285" cy="180" r="4" fill="#c1462b"/>
+      <line x1="285" y1="180" x2="295" y2="170" stroke="#c1462b" stroke-width="1.2"/>
+      <!-- Departure -->
+      <circle cx="120" cy="180" r="3.5" fill="#2d4d70"/>
+      <!-- Arrival -->
+      <circle cx="330" cy="180" r="3.5" fill="#6e4a8e"/>
+      <!-- Labels -->
+      <text x="180" y="230" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#2d4d70">parking</text>
+      <text x="240" y="120" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#c1462b">Hohmann transfer</text>
+      <text x="180" y="55" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#6e4a8e">target orbit</text>
+    </svg>
+  </div>
+</header>
+
+<!-- ============================================================ -->
+<!-- TABLE OF CONTENTS                                             -->
+<!-- ============================================================ -->
+<section class="toc">
+  <div class="toc-eyebrow">Contents · 目次</div>
+  <div class="toc-grid">
+    <div class="toc-col">
+      <div class="toc-part-label"><span class="toc-rom">I</span><span class="toc-part-name">軌道力学の基礎 · Fundamentals</span></div>
+      <ol class="toc-list">
+        <li><a href="#ch1"><span class="toc-num">1</span><span class="toc-text">序論 ── 軌道力学とは</span></a></li>
+        <li><a href="#ch2"><span class="toc-num">2</span><span class="toc-text">二体問題の基本方程式</span></a></li>
+        <li><a href="#ch3"><span class="toc-num">3</span><span class="toc-text">軌道方程式と円錐曲線</span></a></li>
+        <li><a href="#ch4"><span class="toc-num">4</span><span class="toc-text">楕円軌道</span></a></li>
+        <li><a href="#ch5"><span class="toc-num">5</span><span class="toc-text">放物線・双曲線軌道</span></a></li>
+        <li><a href="#ch6"><span class="toc-num">6</span><span class="toc-text">軌道要素と初期値問題</span></a></li>
+      </ol>
+    </div>
+    <div class="toc-col toc-col-2">
+      <div class="toc-part-label"><span class="toc-rom">II</span><span class="toc-part-name">軌道設計 · Design</span></div>
+      <ol class="toc-list">
+        <li><a href="#ch7"><span class="toc-num">7</span><span class="toc-text">摂動 ── 実宇宙の軌道</span></a></li>
+        <li><a href="#ch8"><span class="toc-num">8</span><span class="toc-text">地球周回軌道のデザイン</span></a></li>
+        <li><a href="#ch9"><span class="toc-num">9</span><span class="toc-text">相対軌道運動 ── ヒル方程式</span></a></li>
+        <li><a href="#ch10"><span class="toc-num">10</span><span class="toc-text">ホーマン遷移</span></a></li>
+        <li><a href="#ch11"><span class="toc-num">11</span><span class="toc-text">ランベルト問題</span></a></li>
+        <li><a href="#ch12"><span class="toc-num">12</span><span class="toc-text">惑星間飛行とスイングバイ</span></a></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- ============== PART I: FUNDAMENTALS ============== -->
+<section class="part" id="part-fundamentals">
+  <div class="part-header">
+    <div class="part-num">I<span class="pp">Part One</span></div>
+    <div class="part-title">
+      <h2>軌道力学の基礎</h2>
+      <div class="en">Fundamentals · the two-body problem and conic sections</div>
+    </div>
+  </div>
+
+  <p class="part-intro">
+    宇宙機は地球・太陽など中心天体の重力場のもとで運動する。重力を「2 つの質点間の引力」に理想化したものが <strong>二体問題</strong> であり、Newton の運動方程式と万有引力の法則からこの問題は<strong>解析的に解ける</strong>。
+    その軌道は必ず<strong>円錐曲線</strong>（円・楕円・放物線・双曲線）になる ── これがケプラーの第一法則の現代的言い換えだ。
+    本パートでは、この古典的に美しい結果を一つひとつ手で導く。
+  </p>
+
+  <div class="chapters">
+
+    <!-- ===== Chapter 1 ===== -->
+    <article class="chapter" id="ch1">
+      <div class="chapter-head">
+        <div class="ch-num"><small>Chapter 1</small>1</div>
+        <div class="ch-title">
+          <h3>序論 ── 軌道力学とは</h3>
+          <div class="en">Why Orbital Mechanics? · the practitioner's vista</div>
+        </div>
+      </div>
+      <div class="ch-body">
+        <p>
+          人工衛星・惑星探査機・宇宙ステーションといった<strong>宇宙機</strong>はすべて、ある中心天体（地球・太陽・月など）の重力場の中を運動している。
+          これらの軌道を解析・設計する数学的枠組みを<strong>軌道力学</strong>（Orbital Mechanics, Astrodynamics）と呼ぶ。本講義の目標はこの言葉を実際に使い、自分で軌道設計ができるようになることである。
+        </p>
+
+        <h4>軌道力学の射程 <span class="en">Scope</span></h4>
+        <div class="three-col">
+          <div class="col-card">
+            <h5>地球周回 LEO/GEO</h5>
+            <p>気象衛星・通信衛星・ISS。低軌道で約 90 分、静止軌道で 24 時間。摂動・大気抵抗・太陽光圧の評価が中核。</p>
+          </div>
+          <div class="col-card">
+            <h5>月遷移軌道</h5>
+            <p>Apollo・かぐや・SLIM。地球–月の三体問題的扱いと、Hohmann／パッチドコニックスでの近似が交差する設計領域。</p>
+          </div>
+          <div class="col-card">
+            <h5>惑星間ミッション</h5>
+            <p>はやぶさ・JUNO・Voyager。スイングバイ／ランベルト問題で年単位の軌道を設計。$\Delta V$ 予算が成否を決める。</p>
+          </div>
+        </div>
+
+        <h4>象徴的な例 ── Galileo の VEEGA 軌道 <span class="en">Iconic Example</span></h4>
+        <p>
+          木星探査機 <strong>Galileo</strong>（1989 打ち上げ・1995 木星到達・2003 大気圏突入）が採用した
+          <strong>VEEGA</strong>（Venus-Earth-Earth Gravity Assist）軌道は、金星と地球を計 3 回フライバイすることで、
+          <em>金星にホーマン遷移するのとほぼ同じ出発 $\Delta V$ で木星まで届く</em> という驚くべき設計だ ── ただし飛行時間は 6 年と長くなる。
+          Voyager・JUNO・Cassini・はやぶさ／はやぶさ2 など、深宇宙探査機の多くがこの種の<strong>多重スイングバイ</strong>軌道を採用している。
+          複雑怪奇に見えるこの軌道計画の背景となる理論を、本講義の最終章で自分で組み立てられるようになるのが目標である。
+        </p>
+
+        <h4>本講義の構成 <span class="en">Structure of the Course</span></h4>
+        <p>
+          <strong>Part I（章 1–6）</strong> では、二体問題から軌道方程式（円錐曲線）、楕円・放物線・双曲線軌道、そして 6 つの古典的軌道要素までを<strong>解析的に</strong>導出する。
+          <strong>Part II（章 7–12）</strong> では、現実の摂動を入れた地球周回軌道のデザイン、相対軌道運動（ヒル方程式）、軌道間移行（ホーマン・ランベルト）、惑星間飛行とスイングバイへと進む。
+        </p>
+      </div>
+    </article>
+
+    <!-- ===== Chapter 2: Two-body fundamentals ===== -->
+    <article class="chapter" id="ch2">
+      <div class="chapter-head">
+        <div class="ch-num"><small>Chapter 2</small>2</div>
+        <div class="ch-title">
+          <h3>二体問題の基本方程式</h3>
+          <div class="en">Two-Body Problem · Newton's Equations & Conserved Quantities</div>
+        </div>
+      </div>
+      <div class="ch-body">
+        <p>
+          中心天体（質量 $m_0$）と宇宙機（質量 $m \ll m_0$）の<strong>二体問題</strong>を考える。中心天体は静止座標系の原点に置く。
+          宇宙機への万有引力は
+        </p>
+        <div class="eq">
+          $$\mathbf{F} = -\frac{G m_0 m}{r^3}\,\mathbf{r},\qquad G = 6.674\times 10^{-11}\,\text{N\,m}^2/\text{kg}^2$$
+          <span class="eqlabel">(2.1)</span>
+        </div>
+        <p>Newton の運動方程式 $\mathbf{F} = m\ddot{\mathbf{r}}$ と組み合わせ、$\mu := G m_0$ を<strong>重力定数</strong>と呼ぶと</p>
+        <div class="eq">
+          $$\boxed{\,\ddot{\mathbf{r}} + \frac{\mu}{r^3}\,\mathbf{r} = \mathbf{0}\,}$$
+          <span class="eqlabel">(2.2)</span>
+        </div>
+        <p>これが<strong>二体問題の基本運動方程式</strong>である。$\mu$ の代表値は</p>
+        <table>
+          <thead><tr><th>中心天体</th><th class="num">$\mu$ [m³/s²]</th><th class="num">代表的な軌道半径</th></tr></thead>
+          <tbody>
+            <tr><td>地球</td><td class="num">$3.986 \times 10^{14}$</td><td class="num">LEO ≈ 7000 km, GEO ≈ 42164 km</td></tr>
+            <tr><td>太陽</td><td class="num">$1.327 \times 10^{20}$</td><td class="num">地球公転 ≈ 1.496 × 10⁸ km (=1 AU)</td></tr>
+            <tr><td>月</td><td class="num">$4.903 \times 10^{12}$</td><td class="num">月低軌道 ≈ 1838 km</td></tr>
+          </tbody>
+        </table>
+
+        <h4>角運動量保存 ── 軌道は平面に閉じる <span class="en">Angular Momentum is Conserved</span></h4>
+        <p>$\mathbf{r}$ と (2.2) の外積をとると</p>
+        <div class="eq">
+          $$\mathbf{r}\times\ddot{\mathbf{r}} = -\frac{\mu}{r^3}\,\mathbf{r}\times\mathbf{r} = \mathbf{0}$$
+        </div>
+        <p>左辺は $\dfrac{d}{dt}(\mathbf{r}\times\dot{\mathbf{r}})$ なので、<strong>比角運動量</strong> $\mathbf{h} := \mathbf{r}\times\dot{\mathbf{r}}$ は時間的に一定：</p>
+        <div class="eq">
+          $$\mathbf{h} = \mathbf{r}\times\mathbf{v} = \text{const.}$$
+          <span class="eqlabel">(2.3)</span>
+        </div>
+        <p>$\mathbf{h}$ が一定ということは、$\mathbf{r}$ と $\mathbf{v}$ が常に $\mathbf{h}$ に直交する平面に乗ることを意味する。<strong>軌道は平面運動である</strong>（ケプラー第二法則の動力学的根源）。</p>
+
+        <div class="callout theorem">
+          <div class="callout-label">Theorem · ケプラー第二法則</div>
+          <p>動径ベクトル $\mathbf{r}$ が単位時間に掃く面積は $\dfrac{1}{2}|\mathbf{r}\times\mathbf{v}| = \dfrac{h}{2}$ で<strong>一定</strong>。「等しい時間に等しい面積を掃く」というケプラーの法則は、角運動量保存則の幾何学的言い換えである。</p>
+        </div>
+
+        <h4>エネルギー保存 ── ヴィスヴィヴァ式へ <span class="en">Energy & Vis-Viva</span></h4>
+        <p>(2.2) と $\dot{\mathbf{r}}$ の内積をとると、$\dot{\mathbf{r}}\cdot\ddot{\mathbf{r}} = \tfrac{1}{2}\dfrac{d}{dt}|\dot{\mathbf{r}}|^2 = \tfrac{1}{2}\dfrac{d v^2}{dt}$、また $\dfrac{\mathbf{r}\cdot\dot{\mathbf{r}}}{r^3} = \dfrac{r \dot r}{r^3} = -\dfrac{d}{dt}\dfrac{1}{r}$ から</p>
+        <div class="eq">
+          $$\frac{d}{dt}\!\left[\frac{v^2}{2} - \frac{\mu}{r}\right] = 0 \quad\Longrightarrow\quad \mathcal{E} := \frac{v^2}{2} - \frac{\mu}{r} = \text{const.}$$
+          <span class="eqlabel">(2.4)</span>
+        </div>
+        <p>$\mathcal{E}$ は単位質量当たりの<strong>軌道エネルギー</strong>。後述の通り $\mathcal{E} = -\dfrac{\mu}{2a}$ なので、長半径 $a$ が決まれば全速度域での速度が決まる：</p>
+        <div class="eq">
+          $$\boxed{\,v^2 = \mu\!\left(\frac{2}{r} - \frac{1}{a}\right)\,}\qquad\text{(Vis-Viva 式)}$$
+          <span class="eqlabel">(2.5)</span>
+        </div>
+
+        <h4>Laplace ベクトル ── もうひとつの保存量 <span class="en">Eccentricity Vector</span></h4>
+        <p>$\mathbf{h}$ と $\mathcal{E}$ に加え、二体問題には<strong>Laplace–Runge–Lenz ベクトル</strong>（離心率ベクトル）</p>
+        <div class="eq">
+          $$\mathbf{e} = \frac{1}{\mu}\,\dot{\mathbf{r}}\times\mathbf{h} - \frac{\mathbf{r}}{r}$$
+          <span class="eqlabel">(2.6)</span>
+        </div>
+        <p>も保存される。$|\mathbf{e}| = e$ は離心率、向きは<strong>近点方向</strong>を指す。これが次章の軌道方程式の出発点になる。</p>
+      </div>
+    </article>
+
+    <!-- ===== Chapter 3: Orbit equation ===== -->
+    <article class="chapter" id="ch3">
+      <div class="chapter-head">
+        <div class="ch-num"><small>Chapter 3</small>3</div>
+        <div class="ch-title">
+          <h3>軌道方程式と円錐曲線</h3>
+          <div class="en">Orbit Equation · Conic Sections from Newton's Law</div>
+        </div>
+      </div>
+      <div class="ch-body">
+        <p>離心率ベクトル (2.6) と動径ベクトルの内積をとり、$\mathbf{r}\cdot\mathbf{e} = re\cos\theta$（$\theta$ は近点からの角度＝<strong>真近点離角</strong>）と置けば</p>
+        <div class="eq">
+          $$\boxed{\,r = \frac{p}{1 + e\cos\theta}\,},\qquad p = \frac{h^2}{\mu}$$
+          <span class="eqlabel">(3.1)</span>
+        </div>
+        <p>を得る。これが<strong>軌道方程式</strong>。$p$ を<strong>半通径</strong>（semi-latus rectum）と呼ぶ。式 (3.1) は極座標で表された<strong>円錐曲線</strong>そのものであり、離心率 $e$ の値で軌道形状が分類される：</p>
+
+        <table>
+          <thead><tr><th class="num">$e$</th><th>軌道</th><th class="num">エネルギー $\mathcal{E}$</th><th>束縛／非束縛</th></tr></thead>
+          <tbody>
+            <tr><td class="num">$e = 0$</td><td>円</td><td class="num">$< 0$</td><td>束縛</td></tr>
+            <tr><td class="num">$0 < e < 1$</td><td>楕円</td><td class="num">$< 0$</td><td>束縛</td></tr>
+            <tr><td class="num">$e = 1$</td><td>放物線</td><td class="num">$= 0$</td><td>境界</td></tr>
+            <tr><td class="num">$e > 1$</td><td>双曲線</td><td class="num">$> 0$</td><td>非束縛</td></tr>
+          </tbody>
+        </table>
+
+        <div class="diagram">
+          <svg viewBox="0 0 720 320" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="conic-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="#14243d"/>
+              </marker>
+            </defs>
+            <!-- focus -->
+            <circle cx="360" cy="160" r="9" fill="#2d4d70"/>
+            <text x="360" y="184" text-anchor="middle" font-family="Cormorant Garamond" font-size="11" fill="#2d4d70">focus</text>
+
+            <!-- circle (e=0) -->
+            <circle cx="360" cy="160" r="60" fill="none" stroke="#336b6b" stroke-width="1.6"/>
+            <!-- ellipse (e=0.5) -->
+            <ellipse cx="320" cy="160" rx="100" ry="86.6" fill="none" stroke="#1f3a5f" stroke-width="1.6"/>
+            <!-- parabola (e=1) - approximated -->
+            <path d="M 360 160 Q 250 60 100 -10 M 360 160 Q 250 260 100 330" fill="none" stroke="#c1462b" stroke-width="1.6"/>
+            <!-- hyperbola (e=1.5) -->
+            <path d="M 410 160 Q 280 30 80 -10 M 410 160 Q 280 290 80 330" fill="none" stroke="#6e4a8e" stroke-width="1.6" stroke-dasharray="0"/>
+
+            <!-- legend -->
+            <g font-family="Cormorant Garamond" font-style="italic" font-size="13">
+              <line x1="540" y1="50" x2="570" y2="50" stroke="#336b6b" stroke-width="1.6"/>
+              <text x="578" y="54" fill="#14243d">circle  ($e = 0$)</text>
+              <line x1="540" y1="80" x2="570" y2="80" stroke="#1f3a5f" stroke-width="1.6"/>
+              <text x="578" y="84" fill="#14243d">ellipse  ($0 &lt; e &lt; 1$)</text>
+              <line x1="540" y1="110" x2="570" y2="110" stroke="#c1462b" stroke-width="1.6"/>
+              <text x="578" y="114" fill="#14243d">parabola  ($e = 1$)</text>
+              <line x1="540" y1="140" x2="570" y2="140" stroke="#6e4a8e" stroke-width="1.6"/>
+              <text x="578" y="144" fill="#14243d">hyperbola  ($e &gt; 1$)</text>
+            </g>
+
+            <!-- r vector (sample) -->
+            <line x1="360" y1="160" x2="244" y2="80" stroke="#14243d" stroke-width="1.4" marker-end="url(#conic-arr)"/>
+            <text x="295" y="118" font-family="Cormorant Garamond" font-style="italic" font-size="14" fill="#14243d">r</text>
+            <text x="375" y="142" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#14243d">θ</text>
+            <path d="M 380 160 A 20 20 0 0 0 376 148" fill="none" stroke="#14243d" stroke-width="1"/>
+          </svg>
+          <div class="diagram-caption"><span class="figno">FIG. 3.1</span>同一焦点を持つ円錐曲線 ── $e$ の値ごとに軌道形状が決まる</div>
+        </div>
+
+        <h4>近点・遠点 <span class="en">Periapsis & Apoapsis</span></h4>
+        <p>(3.1) で $\cos\theta = +1$（$\theta = 0$）のとき $r$ は最小、$\cos\theta = -1$（$\theta = \pi$）のとき $r$ は最大となる：</p>
+        <div class="eq">
+          $$r_p = \frac{p}{1 + e} = a(1 - e),\qquad r_a = \frac{p}{1 - e} = a(1 + e)\quad(e < 1)$$
+          <span class="eqlabel">(3.2)</span>
+        </div>
+        <p>$r_p$ を<strong>近点</strong>（perigee／perihelion）、$r_a$ を<strong>遠点</strong>（apogee／aphelion）距離と呼ぶ。地球周りなら近・遠地点、太陽周りなら近・遠日点である。$a = (r_p + r_a)/2$ は<strong>長半径</strong>。</p>
+
+        <div class="callout note">
+          <div class="callout-label">Note · ケプラー第一法則</div>
+          <p>「惑星の軌道は太陽を一つの焦点とする楕円である」── これは式 (3.1) で $e < 1$ の場合に対応する。Newton の法則 (2.2) から代数的に演繹できる、というのが本章の到達点である。</p>
+        </div>
+      </div>
+    </article>
+
+    <!-- ===== Chapter 4: Elliptic orbit ===== -->
+    <article class="chapter" id="ch4">
+      <div class="chapter-head">
+        <div class="ch-num"><small>Chapter 4</small>4</div>
+        <div class="ch-title">
+          <h3>楕円軌道</h3>
+          <div class="en">Elliptic Orbit · Period, Vis-Viva, Kepler's Third Law</div>
+        </div>
+      </div>
+      <div class="ch-body">
+        <p>$0 \le e < 1$ の楕円軌道について、長半径 $a$、短半径 $b$、焦点距離 $c = ae$ には次の幾何関係がある：</p>
+        <div class="eq">
+          $$a = \frac{p}{1 - e^2},\quad b = a\sqrt{1 - e^2},\quad c = ae,\quad p = \frac{b^2}{a} = a(1 - e^2)$$
+          <span class="eqlabel">(4.1)</span>
+        </div>
+
+        <h4>エネルギーと長半径の関係 <span class="en">Energy ↔ Semi-Major Axis</span></h4>
+        <p>近点 $r_p = a(1-e)$ で $\theta = 0$、また $\mathbf{v} \perp \mathbf{r}$ なので $h = r_p v_p$。エネルギー保存式 (2.4) を近点で評価すると</p>
+        <div class="eq">
+          $$\mathcal{E} = \frac{v_p^2}{2} - \frac{\mu}{r_p} = -\frac{\mu(1 - e)}{2 r_p}\!\cdot\!(1 + e) = -\frac{\mu}{2a}$$
+        </div>
+        <p>すなわち</p>
+        <div class="eq">
+          $$\boxed{\,\mathcal{E} = -\frac{\mu}{2a}\,}$$
+          <span class="eqlabel">(4.2)</span>
+        </div>
+        <p>これと vis-viva (2.5) を組み合わせれば、軌道上の任意の点で速度の大きさを計算できる。</p>
+
+        <h4>ケプラー第三法則 <span class="en">Kepler's Third Law</span></h4>
+        <p>面積速度 $\dot A = h/2$ は一定。楕円の総面積は $\pi a b$ なので、周期 $T$ は</p>
+        <div class="eq">
+          $$T = \frac{\pi a b}{h/2} = \frac{2\pi a b}{h} = 2\pi\sqrt{\frac{a^3}{\mu}}$$
+          <span class="eqlabel">(4.3)</span>
+        </div>
+        <p>$T^2 \propto a^3$ ── これがケプラー第三法則である。地球周りなら</p>
+        <div class="eq">
+          $$T = 2\pi\sqrt{\frac{a^3}{\mu_\oplus}}\,[\text{s}]$$
+        </div>
+        <p>ISS（$a \approx 6778$ km）は約 92 分、GEO（$a = 42164$ km）はちょうど 24 時間 ── 長半径だけで決まる。</p>
+
+        <div class="callout example">
+          <div class="callout-label">例題 4.1 · GTO の遠地点速度</div>
+          <p class="ex-q">静止遷移軌道 (GTO)：近地点 $r_p = 6678$ km（高度 300 km）、遠地点 $r_a = 42164$ km。$\mu_\oplus = 3.986\times 10^{14}$ m³/s²。遠地点速度 $v_a$ はいくらか？</p>
+          <div class="ex-a">
+            <p>$a = (r_p + r_a)/2 = 24421$ km。Vis-viva から</p>
+            <div class="eq">
+              $$v_a^2 = \mu\!\left(\frac{2}{r_a} - \frac{1}{a}\right) = 3.986\times 10^{14}\!\left(\frac{2}{4.2164\times 10^7} - \frac{1}{2.4421\times 10^7}\right)$$
+            </div>
+            <p>計算すると $v_a^2 \approx 2.572\times 10^6$ m²/s²、よって $v_a \approx 1.604$ km/s。
+            一方 GEO の円軌道速度は $v_\text{GEO} = \sqrt{\mu/r_a} \approx 3.075$ km/s。
+            この差が GEO 投入に必要な遠地点キック $\Delta V \approx 1.47$ km/s（i = 0 の場合）である。</p>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <!-- ===== Chapter 5: Parabolic & Hyperbolic ===== -->
+    <article class="chapter" id="ch5">
+      <div class="chapter-head">
+        <div class="ch-num"><small>Chapter 5</small>5</div>
+        <div class="ch-title">
+          <h3>放物線・双曲線軌道</h3>
+          <div class="en">Parabolic & Hyperbolic · Escape and Hyperbolic Excess</div>
+        </div>
+      </div>
+      <div class="ch-body">
+        <p>$e \ge 1$ の場合、軌道は<strong>非束縛</strong>となり物体は無限遠まで離れる。</p>
+
+        <h4>放物線軌道 ── 脱出のしきい値 <span class="en">Parabolic — the Escape Threshold</span></h4>
+        <p>$e = 1$ では $\mathcal{E} = 0$。エネルギー保存式から、半径 $r$ における<strong>脱出速度</strong>は</p>
+        <div class="eq">
+          $$v_\text{esc}(r) = \sqrt{\frac{2\mu}{r}}$$
+          <span class="eqlabel">(5.1)</span>
+        </div>
+        <p>地表（$r = R_\oplus = 6378$ km）では $v_\text{esc} \approx 11.18$ km/s（第二宇宙速度）。LEO 高度（$r \approx 6678$ km）では $v_\text{esc} \approx 10.93$ km/s。これは<strong>「ちょうど無限遠で停止する」</strong>速度である。</p>
+
+        <h4>双曲線軌道 ── 余剰速度 $v_\infty$ <span class="en">Hyperbolic Excess Velocity</span></h4>
+        <p>$e > 1$ では $\mathcal{E} > 0$。長半径は形式的に $a = -\mu/(2\mathcal{E}) < 0$ と負値で扱う。Vis-viva を $r \to \infty$ の極限で評価：</p>
+        <div class="eq">
+          $$v_\infty^2 = \lim_{r\to\infty} v^2 = -\frac{\mu}{a} = 2\mathcal{E}$$
+          <span class="eqlabel">(5.2)</span>
+        </div>
+        <p>$v_\infty$ は<strong>双曲線余剰速度</strong>と呼ばれ、無限遠で物体が中心天体に対して持つ速度の大きさ。惑星間航行では「地球の重力圏を抜けた後の太陽中心系での速度」を決める基本量である。</p>
+
+        <h4>双曲線の漸近線と曲がり角 <span class="en">Asymptotes & Turn Angle</span></h4>
+        <p>双曲線軌道は中心天体の近傍で大きく曲げられる。入射と射出の漸近線がなす<strong>曲がり角</strong> $\delta$ は</p>
+        <div class="eq">
+          $$\sin\!\frac{\delta}{2} = \frac{1}{e},\qquad e = 1 + \frac{r_p v_\infty^2}{\mu}$$
+          <span class="eqlabel">(5.3)</span>
+        </div>
+        <p>これがスイングバイ（章 12）の数学的中核となる。$r_p$ を小さく（フライバイ高度を低く）すると曲がり角が大きくなり、後段で得られる「無料の $\Delta V$」が増える。</p>
+
+        <div class="callout note">
+          <div class="callout-label">Note · 第一宇宙速度・第二宇宙速度</div>
+          <p>地表円軌道速度（第一宇宙速度）$v_c = \sqrt{\mu/R_\oplus} \approx 7.91$ km/s と脱出速度（第二宇宙速度）$v_\text{esc} = \sqrt{2}\,v_c \approx 11.18$ km/s。$\sqrt{2}$ 倍の関係は (2.5) と (5.1) を見比べるだけで出る。</p>
+        </div>
+      </div>
+    </article>
+
+    <!-- ===== Chapter 6: Orbital elements ===== -->
+    <article class="chapter" id="ch6">
+      <div class="chapter-head">
+        <div class="ch-num"><small>Chapter 6</small>6</div>
+        <div class="ch-title">
+          <h3>軌道要素と初期値問題</h3>
+          <div class="en">Orbital Elements · Six Numbers that Pin Down an Orbit</div>
+        </div>
+      </div>
+      <div class="ch-body">
+        <p>位置 $\mathbf{r}$ と速度 $\mathbf{v}$ の組（合計 6 成分）は、軌道を完全に決める。これと等価な、より幾何学的に意味の明快なパラメータ集合が<strong>古典的軌道要素</strong>（Keplerian elements）である。</p>
+
+        <table>
+          <thead><tr><th>記号</th><th>名称</th><th>意味</th></tr></thead>
+          <tbody>
+            <tr><td class="num">$a$</td><td>長半径</td><td>軌道の大きさ（エネルギー）</td></tr>
+            <tr><td class="num">$e$</td><td>離心率</td><td>軌道の形（円・楕円・放物・双曲）</td></tr>
+            <tr><td class="num">$i$</td><td>軌道傾斜角</td><td>赤道面と軌道面のなす角（$0 \le i \le \pi$）</td></tr>
+            <tr><td class="num">$\Omega$</td><td>昇交点経度（RAAN）</td><td>軌道面が赤道面を上向きに横切る点の方位</td></tr>
+            <tr><td class="num">$\omega$</td><td>近点引数</td><td>昇交点から近点までの角度（軌道面内）</td></tr>
+            <tr><td class="num">$\theta$</td><td>真近点離角</td><td>近点から現在位置までの角度（時間に依存）</td></tr>
+          </tbody>
+        </table>
+
+        <p>$(a, e)$ が「軌道のサイズと形」、$(i, \Omega, \omega)$ が「軌道面の向き」、$\theta$ が「軌道上のどこにいるか」を担っている。</p>
+
+        <div class="diagram">
+          <svg viewBox="0 0 600 360" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="oe-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="#14243d"/>
+              </marker>
+            </defs>
+            <!-- equatorial plane (ellipse for perspective) -->
+            <ellipse cx="300" cy="220" rx="240" ry="48" fill="rgba(45,77,112,0.05)" stroke="#2d4d70" stroke-width="1.2" stroke-dasharray="3,3"/>
+            <text x="510" y="226" font-family="Cormorant Garamond" font-style="italic" font-size="12" fill="#2d4d70">equatorial plane</text>
+
+            <!-- orbital plane (tilted ellipse) -->
+            <g transform="translate(300 220) rotate(-25)">
+              <ellipse cx="0" cy="0" rx="180" ry="36" fill="rgba(110,74,142,0.08)" stroke="#6e4a8e" stroke-width="1.4"/>
+            </g>
+            <text x="430" y="120" font-family="Cormorant Garamond" font-style="italic" font-size="12" fill="#6e4a8e">orbital plane</text>
+
+            <!-- vernal equinox direction (X axis) -->
+            <line x1="60" y1="220" x2="540" y2="220" stroke="#14243d" stroke-width="1.2"/>
+            <text x="546" y="216" font-family="Cormorant Garamond" font-style="italic" font-size="12" fill="#14243d">♈ (vernal equinox)</text>
+
+            <!-- ascending node direction (line in equator, into orbital plane) -->
+            <line x1="300" y1="220" x2="100" y2="280" stroke="#1f3a5f" stroke-width="1.4" marker-end="url(#oe-arr)"/>
+            <text x="100" y="298" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="12" fill="#1f3a5f">ascending node</text>
+
+            <!-- Ω angle marker -->
+            <path d="M 360 220 A 60 60 0 0 1 318 252" fill="none" stroke="#1f3a5f" stroke-width="1.2"/>
+            <text x="345" y="262" font-family="Cormorant Garamond" font-style="italic" font-size="14" fill="#1f3a5f">Ω</text>
+
+            <!-- inclination angle -->
+            <path d="M 280 220 A 30 30 0 0 0 287 196" fill="none" stroke="#6e4a8e" stroke-width="1.2"/>
+            <text x="266" y="206" font-family="Cormorant Garamond" font-style="italic" font-size="14" fill="#6e4a8e">i</text>
+
+            <!-- perigee marker on orbit -->
+            <circle cx="430" cy="160" r="4" fill="#c1462b"/>
+            <text x="438" y="156" font-family="Cormorant Garamond" font-style="italic" font-size="12" fill="#c1462b">perigee</text>
+
+            <!-- ω from ascending node to perigee within orbital plane -->
+            <line x1="300" y1="220" x2="430" y2="160" stroke="#c1462b" stroke-width="1.2" stroke-dasharray="3,3"/>
+            <text x="370" y="200" font-family="Cormorant Garamond" font-style="italic" font-size="14" fill="#c1462b">ω</text>
+
+            <!-- center body -->
+            <circle cx="300" cy="220" r="10" fill="#2d4d70"/>
+
+            <!-- title -->
+            <text x="300" y="40" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="15" fill="#14243d">six classical orbital elements: ($a, e, i, \Omega, \omega, \theta$)</text>
+          </svg>
+          <div class="diagram-caption"><span class="figno">FIG. 6.1</span>3 つの角度要素（$i,\ \Omega,\ \omega$）が軌道面の向きを定める ── 春分点方向を基準に</div>
+        </div>
+
+        <h4>初期値問題 ── 位置・速度から軌道要素へ <span class="en">From State Vector to Elements</span></h4>
+        <p>$(\mathbf{r}_0, \mathbf{v}_0)$ が与えられたとき、$(a, e, i, \Omega, \omega, \theta_0)$ は以下の手順で計算できる：</p>
+        <ol>
+          <li>$\mathbf{h} = \mathbf{r}\times\mathbf{v}$ から $h, i$（$\cos i = h_z/h$）</li>
+          <li>$\mathbf{e} = (\mathbf{v}\times\mathbf{h})/\mu - \mathbf{r}/r$ から $e$ と近点方向</li>
+          <li>$\mathcal{E} = v^2/2 - \mu/r$ から $a = -\mu/(2\mathcal{E})$</li>
+          <li>$\mathbf{n} = \hat{\mathbf{z}}\times\mathbf{h}$ から $\Omega$（$\cos\Omega = n_x/n$）</li>
+          <li>$\cos\omega = (\mathbf{n}\cdot\mathbf{e})/(ne)$、$\cos\theta_0 = (\mathbf{e}\cdot\mathbf{r})/(er)$</li>
+        </ol>
+
+        <h4>時刻と真近点離角 ── ケプラー方程式 <span class="en">Kepler's Equation</span></h4>
+        <p>真近点離角 $\theta$ は時間の<strong>非線形</strong>関数である。<strong>離心近点離角</strong> $E$ を介して</p>
+        <div class="eq">
+          $$\tan\!\frac{\theta}{2} = \sqrt{\frac{1+e}{1-e}}\,\tan\!\frac{E}{2}$$
+        </div>
+        <p>と関係づけると、平均近点離角 $M = n(t - t_p)$（ただし $n = \sqrt{\mu/a^3}$ は平均運動）と $E$ は次の<strong>ケプラー方程式</strong>を満たす：</p>
+        <div class="eq">
+          $$\boxed{\,M = E - e\sin E\,}$$
+          <span class="eqlabel">(6.1)</span>
+        </div>
+        <p>これは $E$ について<strong>解析的に解けない</strong> ── Newton-Raphson 法などで反復解する。3〜4 回の反復で十分な精度が得られる。</p>
+      </div>
+    </article>
+
+  </div>
+</section>
+
+<!-- ============== PART INTRO DIVIDER ============== -->
+<div class="part-divider">
+  <span class="ornament">Volume Two · from theory to mission design</span>
+</div>
+
+<!-- ============== PART II: DESIGN ============== -->
+<section class="part" id="part-design">
+  <div class="part-header">
+    <div class="part-num">II<span class="pp">Part Two</span></div>
+    <div class="part-title">
+      <h2>軌道設計</h2>
+      <div class="en">Mission Design · perturbations, transfers, swing-by</div>
+    </div>
+  </div>
+
+  <p class="part-intro">
+    現実の宇宙では、二体問題が予測する綺麗な閉じた楕円は崩れる。<strong>地球の扁平性 ($J_2$)・大気抵抗・第三体重力・太陽光圧</strong> が軌道を少しずつ変形させ、これを逆手に取って太陽同期軌道や凍結軌道などの<strong>機能的な軌道</strong>を設計する。
+    軌道間移行では <strong>ホーマン遷移・ランベルト問題</strong> が、惑星間飛行では <strong>パッチドコニックスとスイングバイ</strong> が中心となり、Galileo の VEEGA や JUNO の軌道のような複雑な設計を支えている。
+  </p>
+
+  <div class="chapters">
+
+    <!-- ===== Chapter 7: Perturbations ===== -->
+    <article class="chapter design" id="ch7">
+      <div class="chapter-head">
+        <div class="ch-num"><small>Chapter 7</small>7</div>
+        <div class="ch-title">
+          <h3>摂動 ── 実宇宙の軌道</h3>
+          <div class="en">Perturbations · J₂, Drag, Third-Body, SRP</div>
+        </div>
+      </div>
+      <div class="ch-body">
+        <p>二体問題の運動方程式に小さな摂動加速度 $\mathbf{a}_d$ を加え、</p>
+        <div class="eq">
+          $$\ddot{\mathbf{r}} + \frac{\mu}{r^3}\,\mathbf{r} = \mathbf{a}_d$$
+          <span class="eqlabel">(7.1)</span>
+        </div>
+        <p>として扱う。実用上重要な摂動源は次の 4 つ：</p>
+
+        <div class="two-col">
+          <div class="col-card">
+            <h5>$J_2$ ── 地球扁平性</h5>
+            <p>地球は赤道方向に膨らんでおり ($J_2 \approx 1.083\times 10^{-3}$)、長期的に<strong>昇交点 $\Omega$ と近点引数 $\omega$ が secular に進む</strong>。LEO で $\dot\Omega$ は 1°/日のオーダー。</p>
+          </div>
+          <div class="col-card">
+            <h5>大気抵抗</h5>
+            <p>高度 ≲ 800 km で支配的。エネルギーを<strong>連続的に奪い</strong>、軌道を円化させながら $a$ を縮ませる。ISS は数ヶ月ごとに reboost が必要。</p>
+          </div>
+          <div class="col-card">
+            <h5>第三体重力</h5>
+            <p>月・太陽の重力が地球周回軌道に作用。GEO や HEO では年単位で $i$ や $e$ が変動する。</p>
+          </div>
+          <div class="col-card">
+            <h5>太陽光圧 (SRP)</h5>
+            <p>面積／質量比が大きい（薄い）衛星で顕著。Solar sail は<strong>これを推進力に変える</strong>逆転の発想。</p>
+          </div>
+        </div>
+
+        <h4>$J_2$ による昇交点の歳差 <span class="en">Nodal Regression</span></h4>
+        <p>軌道周期にわたって平均化した昇交点経度の secular 変化率は</p>
+        <div class="eq">
+          $$\dot\Omega = -\frac{3}{2}\,n\,J_2\!\left(\frac{R_\oplus}{p}\right)^{\!2}\!\cos i$$
+          <span class="eqlabel">(7.2)</span>
+        </div>
+        <p>$\cos i$ の符号で進む向きが変わる。$i = 90°$ の極軌道では $\dot\Omega = 0$、逆行軌道（$i > 90°$）では $\dot\Omega > 0$。これは次章の<strong>太陽同期軌道</strong>の鍵である。</p>
+
+        <h4>近点引数の歳差 <span class="en">Apsidal Precession</span></h4>
+        <div class="eq">
+          $$\dot\omega = \frac{3}{4}\,n\,J_2\!\left(\frac{R_\oplus}{p}\right)^{\!2}(5\cos^2 i - 1)$$
+          <span class="eqlabel">(7.3)</span>
+        </div>
+        <p>$\cos i = 1/\sqrt{5}$ つまり $i \approx 63.4°$（または $116.6°$）で $\dot\omega = 0$ となる。これが<strong>モルニヤ軌道</strong>（次章）の傾斜角の由来である。</p>
+      </div>
+    </article>
+
+    <!-- ===== Chapter 8: Earth orbit design ===== -->
+    <article class="chapter design" id="ch8">
+      <div class="chapter-head">
+        <div class="ch-num"><small>Chapter 8</small>8</div>
+        <div class="ch-title">
+          <h3>地球周回軌道のデザイン</h3>
+          <div class="en">Earth Orbit Catalog · LEO / SSO / GEO / Molniya / Frozen</div>
+        </div>
+      </div>
+      <div class="ch-body">
+        <p>$J_2$ と地球の自転を巧妙に利用することで、特定のミッションに最適化された<strong>機能的な軌道</strong>が設計できる。</p>
+
+        <div class="three-col">
+          <div class="col-card">
+            <h5>太陽同期軌道 (SSO)</h5>
+            <p>$\dot\Omega = 360°/\text{年} \approx 0.9856°$/day となる軌道。式 (7.2) を $i$ について解くと、典型的な SSO（高度 700 km）で $i \approx 98°$ となる。常に「同じ地方時」で地表を観測できる ── 地球観測衛星の定番。</p>
+          </div>
+          <div class="col-card">
+            <h5>静止軌道 (GEO)</h5>
+            <p>$T = 23\text{h} 56\text{m}$（恒星日）に合わせた円軌道。$a \approx 42164$ km、$i = 0$。地表から見て<strong>静止</strong>するので通信・気象に最適。</p>
+          </div>
+          <div class="col-card">
+            <h5>準天頂軌道 (QZO)</h5>
+            <p>傾斜楕円軌道（$i \approx 43°$, $e \approx 0.075$）の 8 字パターン。日本上空に長時間滞在できる ── みちびき QZSS の方式。</p>
+          </div>
+          <div class="col-card">
+            <h5>モルニヤ軌道</h5>
+            <p>$i = 63.4°$, $e \approx 0.74$, $T = 12$ 時間の高離心率楕円。$\dot\omega = 0$ で遠地点が常に北半球にある。高緯度通信に使われた旧ソ連の名作。</p>
+          </div>
+          <div class="col-card">
+            <h5>凍結軌道</h5>
+            <p>$\dot\omega$ と $\dot e$ を同時に 0 にする $i, e, \omega$ の特殊組合せ。長期にわたり<strong>軌道形状が変化しない</strong>。海洋観測衛星に好適。</p>
+          </div>
+          <div class="col-card">
+            <h5>Halo / Lyapunov 軌道</h5>
+            <p>地球–太陽 L1/L2 周りの周期軌道。SOHO・JWST・Gaia の運用軌道。三体問題の文脈で扱われ、本講義の範疇からはやや外れる。</p>
+          </div>
+        </div>
+
+        <div class="callout example">
+          <div class="callout-label">例題 8.1 · SSO の傾斜角</div>
+          <p class="ex-q">高度 700 km の円軌道（$a = 7078$ km）を太陽同期にするための傾斜角 $i$ を求めよ。$\mu_\oplus = 3.986\times 10^{14}$ m³/s², $J_2 = 1.083\times 10^{-3}$, $R_\oplus = 6378$ km, 太陽同期条件 $\dot\Omega = 1.991\times 10^{-7}$ rad/s。</p>
+          <div class="ex-a">
+            <p>平均運動 $n = \sqrt{\mu/a^3}$ を計算：$n^2 = 3.986\times 10^{14} / (7.078\times 10^6)^3 = 1.124\times 10^{-6}$ s⁻²、$n = 1.060\times 10^{-3}$ rad/s。
+            円軌道なので $p = a$。式 (7.2) より</p>
+            <div class="eq">
+              $$\cos i = -\frac{2\dot\Omega}{3 n J_2}\!\left(\frac{a}{R_\oplus}\right)^{\!2} = -\frac{2 \cdot 1.991\times 10^{-7}}{3 \cdot 1.060\times 10^{-3} \cdot 1.083\times 10^{-3}}\!\left(\frac{7078}{6378}\right)^{\!2}$$
+            </div>
+            <p>計算すると $\cos i \approx -0.1543$、$i \approx 98.88°$。逆行軌道である。</p>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <!-- ===== Chapter 9: Hill equations ===== -->
+    <article class="chapter design" id="ch9">
+      <div class="chapter-head">
+        <div class="ch-num"><small>Chapter 9</small>9</div>
+        <div class="ch-title">
+          <h3>相対軌道運動 ── ヒル方程式</h3>
+          <div class="en">Relative Motion · Hill / Clohessy-Wiltshire Equations</div>
+        </div>
+      </div>
+      <div class="ch-body">
+        <p>2 つの宇宙機が<strong>近接編隊飛行</strong>（ランデブー、ドッキング、衛星群）するとき、絶対座標で扱うと小さな相対距離が大きな絶対座標の差として現れて見通しが悪い。
+        参照宇宙機（チーフ）に固定した回転座標系で<strong>相対座標</strong> $(x, y, z)$ を導入し、円軌道周りの 1 次摂動として線形化したのが<strong>ヒル方程式</strong>（Clohessy-Wiltshire 方程式）である。</p>
+
+        <p>チーフの軌道角速度を $n = \sqrt{\mu/a^3}$、相対座標を radial-along-track-cross-track（RAC）系で取ると</p>
+        <div class="eq">
+          $$\boxed{\begin{aligned} \ddot x - 2 n \dot y - 3 n^2 x &= a_x \\ \ddot y + 2 n \dot x &= a_y \\ \ddot z + n^2 z &= a_z \end{aligned}}$$
+          <span class="eqlabel">(9.1)</span>
+        </div>
+        <p>第 1・2 式（軌道面内）はカップリングしているが、第 3 式（軌道面外）は単純な調和振動子。$\mathbf{a} = \mathbf{0}$（自由運動）での閉形式解は</p>
+        <div class="eq">
+          $$\begin{aligned}
+          x(t) &= \!\left(\!\frac{\dot x_0}{n}\!\right)\!\sin nt - \!\left(\!3 x_0 + \frac{2\dot y_0}{n}\!\right)\!\cos nt + \!\left(\!4 x_0 + \frac{2\dot y_0}{n}\!\right) \\
+          y(t) &= \!\left(\!\frac{2 \dot x_0}{n}\!\right)\!\cos nt + \!\left(\!6 x_0 + \frac{4\dot y_0}{n}\!\right)\!\sin nt - \!\left(\!6 n x_0 + 3 \dot y_0\!\right)\! t + \!\left(\!y_0 - \frac{2\dot x_0}{n}\!\right) \\
+          z(t) &= z_0\cos nt + \frac{\dot z_0}{n}\sin nt
+          \end{aligned}$$
+          <span class="eqlabel">(9.2)</span>
+        </div>
+        <p>第 2 式に現れる線形項 $-(6 n x_0 + 3 \dot y_0) t$ が<strong>「半径方向の小さなずれが時間と共に進行方向のずれに増幅される」</strong>現象を捉えている。これがランデブーで「下から追いかける方が速い」ように見える理由だ。</p>
+
+        <div class="callout note">
+          <div class="callout-label">Note · 直感の落とし穴</div>
+          <p>ISS にドッキングする宇宙船は、ISS の<strong>後ろ・下</strong>から接近する。「後ろから加速して追いつく」発想は逆効果で、加速すると軌道が高くなって遅くなり、却って ISS から離れてしまう。ヒル方程式の (9.2) 式が、この反直感的な振る舞いを定量的に説明する。</p>
+        </div>
+      </div>
+    </article>
+
+    <!-- ===== Chapter 10: Hohmann ===== -->
+    <article class="chapter design" id="ch10">
+      <div class="chapter-head">
+        <div class="ch-num"><small>Chapter 10</small>10</div>
+        <div class="ch-title">
+          <h3>ホーマン遷移</h3>
+          <div class="en">Hohmann Transfer · Two-Impulse Optimum</div>
+        </div>
+      </div>
+      <div class="ch-body">
+        <p>同一面内の 2 つの円軌道（半径 $r_1 < r_2$）の間を、最小燃料で移動する 2 インパルス遷移が<strong>ホーマン遷移</strong>である。
+        遷移軌道は近点 $r_1$・遠点 $r_2$ の楕円：$a_t = (r_1 + r_2)/2$。</p>
+
+        <h4>2 インパルスの $\Delta V$ <span class="en">Two Burns</span></h4>
+        <p>近点で円軌道速度 $v_{c1} = \sqrt{\mu/r_1}$ から遷移軌道近点速度 $v_{tp}$ へ加速：</p>
+        <div class="eq">
+          $$v_{tp} = \sqrt{\mu\!\left(\frac{2}{r_1} - \frac{1}{a_t}\right)},\qquad \Delta V_1 = v_{tp} - v_{c1}$$
+        </div>
+        <p>遠点で遷移軌道速度 $v_{ta}$ から外側円軌道速度 $v_{c2} = \sqrt{\mu/r_2}$ へ加速：</p>
+        <div class="eq">
+          $$v_{ta} = \sqrt{\mu\!\left(\frac{2}{r_2} - \frac{1}{a_t}\right)},\qquad \Delta V_2 = v_{c2} - v_{ta}$$
+        </div>
+        <p>飛行時間は遷移楕円周期の半分：$t_H = \pi\sqrt{a_t^3/\mu}$。</p>
+
+        <h4>シミュレーション <span class="en">Animation</span></h4>
+        <p>下図は LEO（$r_1 = 7000$ km）から GEO ($r_2 = 42164$ km, 半径比 ≈ 6) へのホーマン遷移を示す。各フェーズで宇宙機の現在位置と $\Delta V$ をハイライトしている。</p>
+
+        <div class="param-box">
+          <div class="param-row"><span class="param-label">中心天体</span><span class="param-eq">地球, $\mu_\oplus = 3.986\times 10^{14}$ m³/s²</span></div>
+          <div class="param-row"><span class="param-label">出発軌道</span><span class="param-eq">$r_1 = 7000$ km (LEO)</span></div>
+          <div class="param-row"><span class="param-label">到達軌道</span><span class="param-eq">$r_2 = 42164$ km (GEO)</span></div>
+          <div class="param-row"><span class="param-label">遷移楕円</span><span class="param-eq">$a_t = (r_1 + r_2)/2 = 24582$ km, $e_t \approx 0.715$</span></div>
+          <div class="param-row"><span class="param-label">$\Delta V_1$</span><span class="param-eq">$\approx 2.42$ km/s（出発キック）</span></div>
+          <div class="param-row"><span class="param-label">$\Delta V_2$</span><span class="param-eq">$\approx 1.47$ km/s（到達キック）</span></div>
+          <div class="param-row"><span class="param-label">飛行時間</span><span class="param-eq">$t_H \approx 5.27$ 時間</span></div>
+        </div>
+
+        <div class="anim-figure">
+          <canvas id="hohmann-canvas" width="720" height="500"></canvas>
+          <div class="anim-controls">
+            <button id="hohmann-replay" type="button">▶ 再生 / Replay</button>
+            <span id="hohmann-tlabel" class="anim-tlabel">phase: parking</span>
+          </div>
+          <div class="anim-caption"><span class="figno">FIG. 10.1</span>LEO → GEO のホーマン遷移 ── 出発キック → 遷移楕円 → 到達キック</div>
+        </div>
+
+        <div class="callout note">
+          <div class="callout-label">Note · ホーマンが最適である条件</div>
+          <p>ホーマン遷移が 2 インパルスの最適解であるのは半径比 $r_2/r_1 \le 11.94$ のときだけ。これより外側へは <strong>bi-elliptic transfer</strong>（3 インパルス、外周楕円を一度通る）の方が省 $\Delta V$ になることがある ── 飛行時間と引き換えに。</p>
+        </div>
+      </div>
+    </article>
+
+    <!-- ===== Chapter 11: Lambert ===== -->
+    <article class="chapter design" id="ch11">
+      <div class="chapter-head">
+        <div class="ch-num"><small>Chapter 11</small>11</div>
+        <div class="ch-title">
+          <h3>ランベルト問題</h3>
+          <div class="en">Lambert's Problem · Two-Position Boundary Value</div>
+        </div>
+      </div>
+      <div class="ch-body">
+        <p>
+          「位置 $\mathbf{r}_1$ から位置 $\mathbf{r}_2$ へ、飛行時間 $\Delta t$ で移動する軌道」を求める問題を<strong>ランベルト問題</strong>と呼ぶ。
+          ホーマン遷移は接線インパルスに限定された特殊解であり、ランベルト解はより一般的な「2 点・1 時間」境界値問題である。
+        </p>
+
+        <h4>ランベルトの定理 <span class="en">Lambert's Theorem</span></h4>
+        <div class="callout theorem">
+          <div class="callout-label">Theorem</div>
+          <p>2 点 $\mathbf{r}_1,\ \mathbf{r}_2$ を結ぶ全ての二体軌道のうち、飛行時間 $\Delta t$ を決めるパラメータは<strong>長半径 $a$、両端からの距離 $r_1, r_2$、弦の長さ $c = |\mathbf{r}_2 - \mathbf{r}_1|$</strong> のみである。すなわち
+          $$\Delta t = \Delta t(a, r_1 + r_2, c)$$</p>
+        </div>
+
+        <h4>解の手順 <span class="en">Solution Procedure</span></h4>
+        <p>$s = (r_1 + r_2 + c)/2$（半周）、無次元時間 $\tau = \sqrt{\mu/a^3}\,\Delta t$ を導入し、補助角 $\alpha,\ \beta$ を</p>
+        <div class="eq">
+          $$\sin^2\!\frac{\alpha}{2} = \frac{s}{2a},\qquad \sin^2\!\frac{\beta}{2} = \frac{s - c}{2a}$$
+        </div>
+        <p>と定義すると、楕円軌道での飛行時間方程式（Lambert's equation）は</p>
+        <div class="eq">
+          $$\sqrt{\mu}\,\Delta t = a^{3/2}\bigl[(\alpha - \sin\alpha) - (\beta - \sin\beta)\bigr]$$
+          <span class="eqlabel">(11.1)</span>
+        </div>
+        <p>$a$ について<strong>非線形</strong>（$\alpha, \beta$ も $a$ に依存）。Newton-Raphson で反復解する。$a$ が決まれば軌道方程式から $\mathbf{v}_1, \mathbf{v}_2$ が得られる。</p>
+
+        <h4>応用 <span class="en">Applications</span></h4>
+        <ul>
+          <li><strong>ランデブー軌道</strong>：ターゲットの将来位置に到達するための噴射時刻と $\Delta V$ を解く</li>
+          <li><strong>ポーチャプロット</strong>：出発時刻と到着時刻を 2 軸にとり、必要 $C_3 = v_\infty^2$ を等高線で描く ── 惑星間ミッションの<strong>最初の道具</strong></li>
+          <li><strong>軌道決定</strong>：観測された 2 つの位置から軌道を逆算（角度のみなら Gauss 法）</li>
+        </ul>
+      </div>
+    </article>
+
+    <!-- ===== Chapter 12: Interplanetary ===== -->
+    <article class="chapter design" id="ch12">
+      <div class="chapter-head">
+        <div class="ch-num"><small>Chapter 12</small>12</div>
+        <div class="ch-title">
+          <h3>惑星間飛行とスイングバイ</h3>
+          <div class="en">Interplanetary Trajectories · Patched Conics & Gravity Assist</div>
+        </div>
+      </div>
+      <div class="ch-body">
+
+        <h4>パッチドコニックス近似 <span class="en">Patched-Conic Approximation</span></h4>
+        <p>
+          惑星間飛行では太陽・地球・目的惑星と複数天体の重力が効くが、各天体の<strong>影響圏</strong>（sphere of influence, SOI）の中ではその天体だけの二体問題、外では太陽中心の二体問題、と<strong>区分的に</strong>近似する。これを<strong>パッチドコニックス</strong>と呼ぶ。地球の SOI 半径は約 $9.25\times 10^5$ km。
+        </p>
+        <p>典型的な火星探査ミッションは：</p>
+        <ol>
+          <li>地球の影響圏内：双曲線軌道で脱出 ── $v_\infty^{(\oplus)}$ を実現</li>
+          <li>太陽中心：地球公転軌道から火星公転軌道までの太陽中心ホーマン（または高速）遷移 ── 飛行時間 6〜9 ヶ月</li>
+          <li>火星の影響圏：双曲線で接近し、$\Delta V$ で捕獲（または直接降下）</li>
+        </ol>
+        <p>各フェーズの「つなぎ」での速度連続条件から、必要な $\Delta V$ 予算が計算できる。</p>
+
+        <h4>スイングバイ ── 無料の $\Delta V$ <span class="en">Gravity Assist</span></h4>
+        <p>
+          惑星の影響圏内では宇宙機は双曲線軌道で曲げられ、惑星に対する速度の<strong>大きさ</strong> $v_\infty$ は変わらないが<strong>向き</strong>が曲がり角 $\delta$ だけ回転する：
+        </p>
+        <div class="eq">
+          $$\sin\!\frac{\delta}{2} = \frac{1}{e} = \frac{1}{1 + r_p v_\infty^2 / \mu_\text{planet}}$$
+          <span class="eqlabel">(12.1)</span>
+        </div>
+        <p>
+          ところが太陽中心系から見ると、惑星自身が公転速度 $\mathbf{v}_\text{planet}$ を持っているので、入射時と射出時の太陽中心速度ベクトルが変わる。差分 $\Delta \mathbf{v}_\odot$ が<strong>燃料を使わずに得られる「無料の $\Delta V$」</strong>である。
+          推進剤を使わずに最大 $2 v_\infty$ ぶんの速度変化が得られ、これが Voyager・Cassini・Galileo・JUNO・はやぶさ／はやぶさ 2 の核心アイデアだ。
+        </p>
+
+        <h4>VEEGA — 多重スイングバイの威力 <span class="en">Multi-Flyby Trajectories</span></h4>
+        <p>
+          1 章で紹介した Galileo の VEEGA 軌道は次のシーケンスを取る：
+        </p>
+        <ol>
+          <li>地球出発（$C_3$ は金星ホーマン相当 ≈ 8 km²/s²）</li>
+          <li>金星フライバイ → 軌道エネルギー注入</li>
+          <li>地球フライバイ × 2（2 年差）→ さらなる加速</li>
+          <li>木星到達</li>
+        </ol>
+        <p>
+          直接ホーマンで木星に行く場合 $C_3 \approx 78$ km²/s² が必要だが、VEEGA なら $C_3 \approx 8$ km²/s² で済む（ロケット投入質量が約 3 倍）。代償として飛行時間は 2.7 年 → 6 年に伸びる。
+          ── これが「複雑怪奇に見える軌道計画」の正体である。
+        </p>
+
+        <div class="callout note">
+          <div class="callout-label">Take-away · 講義のクライマックス</div>
+          <p>第 1 章で「VEEGA 軌道のココロを説明できるようになる」と宣言した。本章までの蓄積 ── 二体問題、軌道方程式、軌道要素、摂動、ヒル、ホーマン、ランベルト、パッチドコニックス、スイングバイ ── を組み合わせれば、Galileo の軌道は「ロケット燃料の節約と引き換えに飛行時間を長くする多重重力アシストの最適化」として、原理的に理解できるようになっている。</p>
+        </div>
+      </div>
+    </article>
+
+  </div>
+</section>
+
+<!-- ============== FOOTER ============== -->
+<footer class="site-footer">
+  <div class="footer-inner">
+    <a class="footer-back" href="../">← 講義一覧へ戻る</a>
+    <div class="footer-rule"></div>
+    <div class="footer-mark">Spacecraft Orbital Mechanics · Volume One &amp; Two</div>
+    <p class="footer-credits">
+      船瀬 龍 教授（東京大学）の宇宙軌道力学 全 12 回の講義資料を基に、内容理解の補助として要約・再構成したものです。詳細は原資料を参照してください。
+    </p>
+    <p class="footer-meta">
+      © 2026 Tomoki Mochizuki ·
+      <a href="https://github.com/TomokiMochizuki/aerospace-lectures" target="_blank" rel="noopener">GitHub</a>
+    </p>
+  </div>
+</footer>
+
+<script>
+/* ===================================================================
+   FIG. 10.1 · Hohmann transfer animation (LEO → GEO)
+   =================================================================== */
+(function () {
+  const canvas = document.getElementById('hohmann-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+
+  const W = 720, H = 500;
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = W * dpr; canvas.height = H * dpr;
+  canvas.style.width = W + 'px';
+  canvas.style.height = H + 'px';
+  ctx.scale(dpr, dpr);
+
+  /* Geometry (in canvas units; not real km).
+     Earth radius R_E = 16, parking r1 = 50, GEO r2 = 230.
+     Centered. */
+  const cx = W / 2, cy = H / 2;
+  const R_E = 18;
+  const r1 = 60;          /* parking orbit (LEO) */
+  const r2 = 220;         /* destination (GEO) */
+  const a_t = (r1 + r2) / 2;
+  const e_t = (r2 - r1) / (r2 + r1);
+  const b_t = a_t * Math.sqrt(1 - e_t * e_t);
+  /* Transfer ellipse has perigee at +x (departure point), apogee at -x.
+     Earth at +focus, ellipse center shifted by c = a_t * e_t to the LEFT (toward apogee). */
+  const c_t = a_t * e_t;
+  const ellipse_cx = cx - c_t;
+  const ellipse_cy = cy;
+
+  /* Phase timings (in animation-time fractions) */
+  const T_PARK = 0.18;     /* 0..0.18 — parking circle */
+  const T_TRANSFER = 0.55; /* 0.18..0.73 — transfer ellipse half */
+  const T_GEO = 0.27;      /* 0.73..1.0 — GEO circle */
+
+  function angleFromTime(t) {
+    /* parking: spacecraft moves along inner circle from some angle to perigee (rightmost) */
+    if (t < T_PARK) {
+      const f = t / T_PARK;        /* 0..1 */
+      const startA = Math.PI;       /* start at left of parking circle */
+      const endA = 0;               /* end at right (perigee of transfer) */
+      return { phase: 'parking', angle: startA + (endA - startA) * f };
+    }
+    if (t < T_PARK + T_TRANSFER) {
+      const f = (t - T_PARK) / T_TRANSFER;  /* 0..1 along transfer half */
+      /* parameterize by true anomaly from 0 at perigee to PI at apogee */
+      const theta = f * Math.PI;
+      return { phase: 'transfer', theta: theta };
+    }
+    /* GEO phase: from apogee position (left side) onward */
+    const f = (t - T_PARK - T_TRANSFER) / T_GEO;
+    const startA = Math.PI;
+    const endA = Math.PI - Math.PI * 0.6;   /* go ~108° forward */
+    return { phase: 'geo', angle: startA + (endA - startA) * f };
+  }
+
+  function spacecraftPos(t) {
+    const s = angleFromTime(t);
+    if (s.phase === 'parking') {
+      return { x: cx + r1 * Math.cos(s.angle), y: cy - r1 * Math.sin(s.angle) };
+    }
+    if (s.phase === 'transfer') {
+      /* polar form: r = p / (1 + e cos theta), p = a(1-e^2) */
+      const p = a_t * (1 - e_t * e_t);
+      const r = p / (1 + e_t * Math.cos(s.theta));
+      /* angle measured from +x (perigee direction); transfer goes counter-clockwise (positive theta = upper half) */
+      return { x: cx + r * Math.cos(s.theta), y: cy - r * Math.sin(s.theta) };
+    }
+    /* geo */
+    return { x: cx + r2 * Math.cos(s.angle), y: cy - r2 * Math.sin(s.angle) };
+  }
+
+  function drawScene(progress) {
+    /* background */
+    ctx.fillStyle = '#f4ecdb';
+    ctx.fillRect(0, 0, W, H);
+
+    /* sparse stars */
+    ctx.fillStyle = 'rgba(184,169,136,0.7)';
+    const stars = [[60,80],[680,70],[40,400],[700,420],[200,40],[500,460],[680,260],[40,250]];
+    for (const [sx,sy] of stars) {
+      ctx.beginPath(); ctx.arc(sx, sy, 1, 0, Math.PI*2); ctx.fill();
+    }
+
+    /* parking orbit (inner) */
+    ctx.strokeStyle = '#2d4d70';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r1, 0, Math.PI * 2);
+    ctx.stroke();
+
+    /* GEO orbit (outer) — dashed if not yet active */
+    ctx.strokeStyle = '#6e4a8e';
+    ctx.lineWidth = 1.4;
+    ctx.setLineDash([4, 5]);
+    ctx.beginPath();
+    ctx.arc(cx, cy, r2, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    /* transfer ellipse */
+    ctx.strokeStyle = '#c1462b';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.ellipse(ellipse_cx, ellipse_cy, a_t, b_t, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    /* Earth */
+    const grd = ctx.createRadialGradient(cx - 4, cy - 4, 2, cx, cy, R_E);
+    grd.addColorStop(0, '#3a6090');
+    grd.addColorStop(1, '#142442');
+    ctx.fillStyle = grd;
+    ctx.beginPath();
+    ctx.arc(cx, cy, R_E, 0, Math.PI * 2);
+    ctx.fill();
+
+    /* labels */
+    ctx.fillStyle = '#2d4d70';
+    ctx.font = 'italic 12px "Cormorant Garamond", serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('parking (LEO)', cx + r1 + 4, cy + 4);
+
+    ctx.fillStyle = '#6e4a8e';
+    ctx.fillText('GEO', cx + r2 - 30, cy - 6);
+
+    ctx.fillStyle = '#c1462b';
+    ctx.fillText('Hohmann transfer', cx - 60, cy - b_t - 10);
+
+    /* ΔV burn markers */
+    /* perigee burn at (cx + r1, cy) */
+    ctx.fillStyle = '#c1462b';
+    ctx.beginPath(); ctx.arc(cx + r1, cy, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.font = 'italic 12px "Cormorant Garamond", serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('ΔV₁', cx + r1, cy + 22);
+    /* apogee burn at (cx - r2, cy) */
+    ctx.beginPath(); ctx.arc(cx - r2, cy, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillText('ΔV₂', cx - r2, cy - 12);
+
+    /* spacecraft */
+    const pos = spacecraftPos(progress);
+    const phase = angleFromTime(progress).phase;
+    const phaseColor = phase === 'parking' ? '#2d4d70' :
+                       phase === 'transfer' ? '#c1462b' : '#6e4a8e';
+    ctx.fillStyle = phaseColor;
+    ctx.strokeStyle = phaseColor;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(pos.x, pos.y, 5, 0, Math.PI * 2);
+    ctx.fill();
+    /* small antenna */
+    ctx.beginPath();
+    ctx.moveTo(pos.x, pos.y);
+    ctx.lineTo(pos.x + 8, pos.y - 8);
+    ctx.stroke();
+
+    /* phase label */
+    const phaseLabel = {
+      'parking': 'Phase 1: parking orbit',
+      'transfer': 'Phase 2: transfer ellipse',
+      'geo': 'Phase 3: GEO arrival'
+    }[phase];
+    ctx.fillStyle = '#14243d';
+    ctx.font = '600 13px "Cormorant Garamond", serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(phaseLabel, 30, 30);
+
+    const lbl = document.getElementById('hohmann-tlabel');
+    if (lbl) lbl.textContent = 'phase: ' + phase;
+  }
+
+  let raf = null, startTime = null;
+  const DURATION_MS = 9000;
+  function frame(now) {
+    if (startTime === null) startTime = now;
+    const elapsed = now - startTime;
+    const p = Math.min(elapsed / DURATION_MS, 1);
+    drawScene(p);
+    if (p < 1) raf = requestAnimationFrame(frame);
+    else raf = null;
+  }
+  function start() {
+    if (raf !== null) cancelAnimationFrame(raf);
+    startTime = null;
+    raf = requestAnimationFrame(frame);
+  }
+  drawScene(0);
+  document.getElementById('hohmann-replay').addEventListener('click', start);
+  if ('IntersectionObserver' in window) {
+    const obs = new IntersectionObserver(function (entries) {
+      for (const e of entries) {
+        if (e.isIntersecting) { start(); obs.unobserve(canvas); }
+      }
+    }, { threshold: 0.3 });
+    obs.observe(canvas);
+  } else { start(); }
+})();
+</script>
+
+</body>
+</html>
