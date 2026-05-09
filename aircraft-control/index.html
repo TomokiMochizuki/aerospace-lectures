@@ -366,6 +366,10 @@ MathJax = {
   }
   .callout.theorem { border-left-color: var(--classical); }
   .callout.modern-theorem { border-left-color: var(--modern); }
+  .callout.example {
+    border-left-color: var(--accent);
+    background: linear-gradient(90deg, rgba(193,70,43,0.05) 0%, var(--paper) 18%);
+  }
   .callout-label {
     font-family: 'JetBrains Mono', monospace;
     font-size: 10px;
@@ -377,6 +381,34 @@ MathJax = {
   }
   .callout.theorem .callout-label { color: var(--classical); }
   .callout.modern-theorem .callout-label { color: var(--modern); }
+  .callout.example .callout-label { color: var(--accent); }
+  .callout.example .ex-q,
+  .callout.example .ex-a {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--rule);
+  }
+  .callout.example .ex-q::before {
+    content: '問 ';
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    color: var(--accent);
+    font-weight: 700;
+    margin-right: 6px;
+  }
+  .callout.example .ex-a::before {
+    content: '解 ';
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    color: var(--classical);
+    font-weight: 700;
+    margin-right: 6px;
+  }
+  .callout.example .ex-q { margin-top: 0; padding-top: 0; border-top: none; }
+  .callout.example p { margin-bottom: 10px; }
+  .callout.example p:last-child { margin-bottom: 0; }
   .callout p:last-child { margin-bottom: 0; }
 
   /* Equations */
@@ -958,6 +990,42 @@ MathJax = {
         <p>
           逆変換は通常、<strong>部分分数展開</strong>を使う。$X(s)$ を単純な分数の和に分解し、変換表を逆に引くだけで時間領域の関数 $x(t)$ が得られる。
         </p>
+
+        <div class="callout example">
+          <div class="callout-label">例題 2.1 · 部分分数展開による逆ラプラス変換</div>
+          <p class="ex-q">$X(s) = \dfrac{s+3}{(s+1)(s+2)}$ の逆ラプラス変換 $x(t)$ を求めよ。</p>
+          <div class="ex-a">
+            <p>部分分数展開すると</p>
+            <div class="eq">
+              $$\frac{s+3}{(s+1)(s+2)} = \frac{A}{s+1} + \frac{B}{s+2}$$
+            </div>
+            <p>右辺を通分して両辺の分子を比較、もしくはカバーアップ法を用いて</p>
+            <div class="eq">
+              $$A = \left.\frac{s+3}{s+2}\right|_{s=-1} = \frac{2}{1} = 2,\qquad B = \left.\frac{s+3}{s+1}\right|_{s=-2} = \frac{1}{-1} = -1$$
+            </div>
+            <p>変換表より $1/(s+a) \leftrightarrow e^{-at}$ なので</p>
+            <div class="eq">
+              $$x(t) = 2e^{-t} - e^{-2t}\quad (t\geq 0)$$
+            </div>
+            <p>初期値定理で確認：$x(0^+) = \lim_{s\to\infty} sX(s) = \lim_{s\to\infty} \frac{s^2+3s}{s^2+3s+2} = 1$、上式に $t=0$ を代入すると $2-1=1$ で一致。</p>
+          </div>
+        </div>
+
+        <div class="callout example">
+          <div class="callout-label">例題 2.2 · 微分方程式の解法</div>
+          <p class="ex-q">$\ddot y + 3\dot y + 2y = 0$、初期条件 $y(0) = 1,\ \dot y(0) = 0$ を解け。</p>
+          <div class="ex-a">
+            <p>両辺ラプラス変換すると（微分の性質 $\mathcal{L}[\dot y] = sY - y(0)$、$\mathcal{L}[\ddot y] = s^2Y - sy(0) - \dot y(0)$ を使う）</p>
+            <div class="eq">
+              $$s^2 Y - s + 3(sY - 1) + 2Y = 0\;\Rightarrow\; (s^2+3s+2)Y = s+3$$
+            </div>
+            <p>すなわち $Y(s) = (s+3)/[(s+1)(s+2)]$ で例題 2.1 と同形。よって</p>
+            <div class="eq">
+              $$y(t) = 2e^{-t} - e^{-2t}$$
+            </div>
+            <p>微分方程式が代数演算で解けたことに注目。これがラプラス変換の威力である。</p>
+          </div>
+        </div>
       </div>
     </article>
 
@@ -1011,6 +1079,34 @@ MathJax = {
             <span class="eqlabel">(3.19)</span>
           </div>
           <p>ここで $G(s)H(s)$ を<strong>一巡伝達関数</strong>（開ループ伝達関数）と呼び、後に安定性解析の主役となる。</p>
+        </div>
+
+        <div class="callout example">
+          <div class="callout-label">例題 3.1 · 質量–バネ–ダンパ系の伝達関数</div>
+          <p class="ex-q">質量 $m$ にバネ定数 $k$ のバネと粘性係数 $c$ のダンパが付いた1自由度系に外力 $u(t)$ を加えるとき、変位 $y(t)$ までの伝達関数を求めよ。運動方程式は $m\ddot y + c\dot y + ky = u$。</p>
+          <div class="ex-a">
+            <p>初期値ゼロでラプラス変換すると</p>
+            <div class="eq">
+              $$ms^2 Y(s) + cs Y(s) + k Y(s) = U(s)\;\Rightarrow\; G(s) = \frac{Y(s)}{U(s)} = \frac{1}{ms^2 + cs + k}$$
+            </div>
+            <p>$\omega_n = \sqrt{k/m}$（固有角周波数）、$\zeta = c/(2\sqrt{mk})$（減衰係数）と置くと、これは標準的な2次遅れ要素</p>
+            <div class="eq">
+              $$G(s) = \frac{1/k}{(s/\omega_n)^2 + 2\zeta(s/\omega_n) + 1} = \frac{\omega_n^2/k}{s^2 + 2\zeta\omega_n s + \omega_n^2}$$
+            </div>
+            <p>に他ならない。航空機のピッチ角応答や姿勢制御ループの内側ループでも、最終的にこの形に帰着することが多い。</p>
+          </div>
+        </div>
+
+        <div class="callout example">
+          <div class="callout-label">例題 3.2 · ブロック線図の縮約と閉ループ伝達関数</div>
+          <p class="ex-q">フィードバック制御系で、制御器 $C(s) = 2$、制御対象 $P(s) = 1/(s+1)$、検出器 $H(s) = 1$ のとき、目標値 $R(s)$ から出力 $Y(s)$ までの閉ループ伝達関数 $T(s)$ を求めよ。</p>
+          <div class="ex-a">
+            <p>順方向 $G(s) = C(s)P(s) = 2/(s+1)$、ループ伝達関数 $G(s)H(s) = 2/(s+1)$。閉ループ公式から</p>
+            <div class="eq">
+              $$T(s) = \frac{G(s)}{1 + G(s)H(s)} = \frac{2/(s+1)}{1 + 2/(s+1)} = \frac{2}{s+1+2} = \frac{2}{s+3}$$
+            </div>
+            <p>開ループでは時定数 $1$ の1次遅れ系（極 $s=-1$）だったものが、フィードバックにより<strong>時定数 $1/3$</strong> の系（極 $s=-3$）に変わった。フィードバックが応答速度を改善する典型である。一方、定常ゲインは $T(0) = 2/3 < 1$ なので、ステップ目標に対し定常偏差 $1/3$ が残る。これは第8章の<strong>制御系の形</strong>の問題に直結する。</p>
+          </div>
         </div>
       </div>
     </article>
@@ -1108,6 +1204,21 @@ MathJax = {
           <li><strong>最小位相系</strong>：すべての零点が安定な系。位相の遅れが最小となる。</li>
           <li><strong>ダイポール</strong>：極と零点が複素平面上で接近している場合、過渡応答にほとんど影響しない。</li>
         </ul>
+
+        <div class="callout example">
+          <div class="callout-label">例題 4.1 · 2次遅れ系の過渡応答指標</div>
+          <p class="ex-q">$G(s) = \dfrac{\omega_n^2}{s^2+2\zeta\omega_n s+\omega_n^2}$ が $\omega_n = 4\,$rad/s、$\zeta = 0.5$ のとき、ステップ応答の(a) オーバーシュート、(b) ピーク到達時間、(c) ±2% 整定時間を求めよ。</p>
+          <div class="ex-a">
+            <p>不足制動系（$0<\zeta<1$）のステップ応答に関する標準公式を用いる：</p>
+            <div class="eq">
+              $$M_p = \exp\!\left(-\frac{\pi\zeta}{\sqrt{1-\zeta^2}}\right),\quad T_p = \frac{\pi}{\omega_n\sqrt{1-\zeta^2}},\quad T_s \approx \frac{4}{\zeta\omega_n}$$
+            </div>
+            <p>(a) オーバーシュート：$\sqrt{1-0.25} = \sqrt{0.75} \approx 0.866$、よって $M_p = e^{-\pi\cdot 0.5/0.866} = e^{-1.814} \approx 0.163$、約 <strong>16.3 %</strong>。</p>
+            <p>(b) ピーク到達時間：$T_p = \pi/(4 \times 0.866) \approx \pi/3.46 \approx \mathbf{0.91\,s}$。</p>
+            <p>(c) 整定時間：$T_s \approx 4/(0.5 \times 4) = \mathbf{2.0\,s}$。</p>
+            <p>$\zeta=0.5$ は「適度に速く、許容できる行き過ぎ量」のバランス点として典型的に選ばれる値である。</p>
+          </div>
+        </div>
       </div>
     </article>
 
@@ -1228,6 +1339,24 @@ MathJax = {
           <li>積：$G_1G_2$ → ゲインは和、位相は和（dBスケールの利点）</li>
           <li>商：$G_1/G_2$ → ゲインは差、位相は差</li>
         </ul>
+
+        <div class="callout example">
+          <div class="callout-label">例題 5.1 · 周波数特性の評価</div>
+          <p class="ex-q">$G(s) = \dfrac{10}{(s+1)(s+10)}$ について、$\omega = 1\,$rad/s でのゲイン[dB]と位相[deg]を求めよ。</p>
+          <div class="ex-a">
+            <p>$s=j\omega$ を代入し、各因子のゲインと位相を別々に計算して合成する。</p>
+            <ul>
+              <li>定数 $10$：$20\log_{10} 10 = +20$ dB、位相 $0°$</li>
+              <li>$1/(j\omega+1)$ at $\omega=1$：$|1+j1| = \sqrt 2$、ゲイン $-20\log_{10}\sqrt 2 \approx -3$ dB、位相 $-\tan^{-1}(1/1) = -45°$</li>
+              <li>$1/(j\omega+10)$ at $\omega=1$：$|10+j1| \approx 10.05$、ゲイン $-20\log_{10}10.05 \approx -20.04$ dB、位相 $-\tan^{-1}(1/10) \approx -5.7°$</li>
+            </ul>
+            <p>合成（積はdBスケールで和）：</p>
+            <div class="eq">
+              $$|G(j1)|_{\rm dB} = 20 - 3 - 20.04 \approx -3.04\,\text{dB},\quad \angle G(j1) = 0 - 45° - 5.7° \approx -50.7°$$
+            </div>
+            <p>確認：$|G(j1)| = 10/(\sqrt 2 \cdot \sqrt{101}) = 10/14.21 \approx 0.704$、$20\log_{10}(0.704) \approx -3.04$ dB で一致。</p>
+          </div>
+        </div>
       </div>
     </article>
 
@@ -1294,7 +1423,64 @@ MathJax = {
       </div>
       <div class="ch-body">
         <p>
-          システムが安定である必要十分条件は「すべての極の実部が負」であった。しかし高次系で極を直接求めるのは煩雑である。極を解かずに安定性を判定する方法が必要であり、本章で3つの代表的手法を学ぶ。
+          システムが安定である必要十分条件は「すべての極の実部が負」であった。本章ではまず、なぜ極の位置が安定性を決めるのかを部分分数展開と時間応答の関係から丁寧に整理し、続いて極を直接解かずに安定性を判定する3つの代表的手法（Routh-Hurwitz、根軌跡、ナイキスト）を学ぶ。
+        </p>
+
+        <h4>なぜ極の位置が安定性を決めるのか <span class="en">From Poles to Time Response</span></h4>
+        <p>
+          線形時不変システムに有界な入力を加えたとき、出力 $Y(s)$ はシステムの伝達関数 $G(s) = N(s)/D(s)$ と入力 $U(s)$ の積で与えられる。これを<strong>部分分数展開</strong>すると、各極からの寄与の和に分解できる。極 $p_i = \sigma_i + j\omega_i$ に対する逆ラプラス変換は
+        </p>
+        <div class="eq">
+          $$\mathcal{L}^{-1}\!\left[\frac{r_i}{s - p_i}\right] = r_i\, e^{p_i t} = r_i\, e^{\sigma_i t}\big(\cos\omega_i t + j\sin\omega_i t\big)$$
+          <span class="eqlabel">(7.1)</span>
+        </div>
+        <p>
+          すなわち極 $p_i$ は時間応答に項 $e^{p_i t}$ を生み出す。これを<strong>モード</strong>と呼ぶ。モードの大きさは $|e^{p_i t}| = e^{\sigma_i t}$ で支配されるから、<strong>$t \to \infty$ で減衰するか発散するかは実部 $\sigma_i$ の符号だけで決まる</strong>。
+        </p>
+
+        <h5>極の位置別 ── 時間応答の型 <span class="en">Pole Location → Mode Shape</span></h5>
+        <table>
+          <thead><tr><th>極の位置</th><th>時間応答 $g(t)$</th><th>挙動</th><th>安定性</th></tr></thead>
+          <tbody>
+            <tr><td class="num">単独・実 $s = -a$ ($a>0$)</td><td class="num">$e^{-at}$</td><td>単調減衰</td><td>安定</td></tr>
+            <tr><td class="num">単独・実 $s = +a$ ($a>0$)</td><td class="num">$e^{+at}$</td><td>指数発散</td><td>不安定</td></tr>
+            <tr><td class="num">単独・原点 $s = 0$</td><td class="num">$1$（一定）</td><td>定値（積分要素1個）</td><td>安定限界</td></tr>
+            <tr><td class="num">複素共役 $s = -\sigma \pm j\omega$ ($\sigma>0$)</td><td class="num">$e^{-\sigma t}\sin(\omega t + \phi)$</td><td>減衰振動</td><td>安定</td></tr>
+            <tr><td class="num">複素共役 $s = +\sigma \pm j\omega$ ($\sigma>0$)</td><td class="num">$e^{+\sigma t}\sin(\omega t + \phi)$</td><td>発散振動</td><td>不安定</td></tr>
+            <tr><td class="num">純虚 $s = \pm j\omega$（単根）</td><td class="num">$\sin(\omega t + \phi)$</td><td>持続振動</td><td>安定限界</td></tr>
+            <tr><td class="num">原点・重根 $s = 0$（重複度 $k$）</td><td class="num">$t^{k-1}$ で増大</td><td>多項式発散</td><td>不安定</td></tr>
+            <tr><td class="num">虚軸上・重根 $s = \pm j\omega$（重複度 $k$）</td><td class="num">$t^{k-1}\sin(\omega t + \phi)$</td><td>共鳴的発散</td><td>不安定</td></tr>
+          </tbody>
+        </table>
+        <p>
+          ポイントは三つ。第一に、<strong>左半面（LHP）の単独極はすべて減衰モード</strong>を生む。第二に、<strong>虚軸上の単根は振動が減衰も発散もせず持続する</strong>（安定限界）。第三に、<strong>虚軸上であっても重根は時間多項式と組み合わさって発散する</strong>。原点重根（$1/s^2$ など）が不安定とされるのはこのためで、「実部 $\le 0$ なら安定」という素朴な拡張は重根の場合に成り立たない。
+        </p>
+
+        <div class="callout theorem">
+          <div class="callout-label">Stability Theorem · 厳密版</div>
+          <p><strong>定理（漸近安定性）：</strong>有理伝達関数 $G(s) = N(s)/D(s)$（既約）で表される線形時不変システムが<strong>漸近安定</strong>であるための必要十分条件は、$D(s) = 0$ の<strong>すべての根の実部が負</strong>（複素平面の<strong>開</strong>左半面に存在）であることである。</p>
+          <p><strong>定理（BIBO 安定性）：</strong>同じ条件は「任意の有界入力 $|u(t)| \le M_u$ に対し出力も有界 $|y(t)| \le M_y$ となる」という BIBO（Bounded Input – Bounded Output）安定性とも同値である。</p>
+          <p><strong>安定限界：</strong>虚軸上に<strong>単根のみ</strong>を持ち、右半面に極を持たない場合は<strong>マージナル安定（安定限界）</strong>と呼ばれる。これは「発散はしないが減衰もしない」中間状態で、外乱入力に対する有界性は保証されないため、実用上は不安定として扱われることが多い（例：純粋な振動子 $1/(s^2+\omega_n^2)$ は同じ周波数の入力で共鳴し無限大まで増大する）。</p>
+        </div>
+
+        <h5>絶対安定性と相対安定性 <span class="en">Absolute vs. Relative Stability</span></h5>
+        <p>
+          上の判定は「安定か否か」の2値判定であり、これを<strong>絶対安定性</strong>と呼ぶ。一方、安定であってもどの程度の余裕（減衰の速さ・振動の少なさ）を持つかを<strong>相対安定性</strong>といい、極が虚軸からどれだけ左にあるか、減衰係数 $\zeta$ がどれだけ大きいかで定量化する。
+        </p>
+        <ul>
+          <li><strong>支配極（dominant pole）</strong>：もっとも虚軸に近い極。応答はこの極が支配する。$|\sigma| \ll |\sigma_{\text{others}}|$ ならその他の極は速やかに減衰し、支配極だけで応答近似が成立する。</li>
+          <li><strong>減衰時間の目安</strong>：支配極の実部 $-\sigma$ から、$|e^{-\sigma t}| < 0.02$ となる<strong>整定時間 $T_s \approx 4/\sigma$</strong>（$\pm 2\%$ 帯）。極が左に行くほど整定が速い。</li>
+          <li><strong>等減衰係数線</strong>：原点から角度 $\beta = \cos^{-1}\zeta$ の直線上の極は同じ $\zeta$ を持つ。$\zeta = 0.7$ の線（$45°$）が「ちょうどよい」設計目安としてよく用いられる。</li>
+        </ul>
+
+        <div class="callout">
+          <div class="callout-label">Why right-half plane is forbidden · 直観</div>
+          <p>$\sigma > 0$ の極を持つシステムは、たとえ初期条件のわずかな擾乱（数値計算の丸め誤差・センサノイズ・乱気流）があるだけで、その擾乱成分が $e^{\sigma t}$ で指数増大する。航空機なら姿勢が崩れ、ロケットなら経路から外れ、最終的には空力・構造の線形範囲を超えて<strong>制御不能</strong>に陥る。RHP 極の禁止は数学上の便宜ではなく、物理現象として擾乱が増幅される事実そのものを反映している。</p>
+        </div>
+
+        <h5>状態空間における対応 <span class="en">In State Space</span></h5>
+        <p>
+          状態空間表現 $\dot{\mathbf{x}} = A\mathbf{x} + B\mathbf{u}$ では、伝達関数の極は<strong>行列 $A$ の固有値</strong>と一致する（既約・可制御可観測な場合）。安定条件は「$A$ のすべての固有値の実部が負」となり、古典制御の安定条件と完全に一致する。詳細は第12章で扱う。
         </p>
 
         <div class="diagram">
@@ -1468,6 +1654,22 @@ MathJax = {
           <p>$s^3 + a_1 s^2 + a_2 s + a_3 = 0$ では、Hurwitz の安定条件は
           $$a_1 &gt; 0,\quad a_3 &gt; 0,\quad a_1 a_2 &gt; a_3$$
           の3つに帰着する。$a_1 a_2 = a_3$ が<strong>安定限界</strong>（純虚数極の発生条件）に相当する。</p>
+        </div>
+
+        <div class="callout example">
+          <div class="callout-label">例題 7.1 · ゲイン K の安定範囲</div>
+          <p class="ex-q">単位フィードバック系で一巡伝達関数が $L(s) = \dfrac{K}{s(s+1)(s+2)}$ のとき、閉ループ系が安定となる $K$ の範囲を Routh-Hurwitz の方法で求めよ。さらに安定限界での振動周波数を求めよ。</p>
+          <div class="ex-a">
+            <p>閉ループ特性方程式は $1 + L(s) = 0$ より</p>
+            <div class="eq">
+              $$s(s+1)(s+2) + K = s^3 + 3s^2 + 2s + K = 0$$
+            </div>
+            <p>3次系の便利公式 $a_1>0,\, a_3>0,\, a_1a_2>a_3$ に当てはめると、$a_1=3, a_2=2, a_3=K$ なので</p>
+            <div class="eq">
+              $$3 > 0\;✓,\quad K > 0,\quad 3\cdot 2 > K \;\Rightarrow\; K < 6$$
+            </div>
+            <p>よって <strong>$0 < K < 6$</strong> で安定。安定限界は $K = 6$ で、特性方程式は $s^3 + 3s^2 + 2s + 6 = (s+3)(s^2 + 2) = 0$。純虚根 $s = \pm j\sqrt{2}$ なので、$K=6$ で<strong>角周波数 $\omega = \sqrt 2 \approx 1.41\,$rad/s の持続振動</strong>が起こる。これは Ziegler-Nichols の限界感度法における $K_U = 6$、$T_U = 2\pi/\sqrt 2 \approx 4.44$ s に対応する。</p>
+          </div>
         </div>
 
         <h4>② 根軌跡法 <span class="en">Root Locus</span></h4>
@@ -1718,6 +1920,24 @@ MathJax = {
             <tr><td>PID</td><td class="num">$0.6\,K_U$</td><td class="num">$2\,K_P/T_U$</td><td class="num">$K_P T_U/8$</td></tr>
           </tbody>
         </table>
+
+        <div class="callout example">
+          <div class="callout-label">例題 9.1 · PI 制御による定常偏差の解消</div>
+          <p class="ex-q">プラント $P(s) = 1/(s+1)$ に PI 制御 $C(s) = K_P + K_I/s$ をかける。ステップ目標値に対する定常偏差がゼロとなる理由を、(i) 内部モデル原理、(ii) 最終値定理 の両面で示せ。さらに $K_P=2,\,K_I=1$ のとき閉ループ伝達関数を求めよ。</p>
+          <div class="ex-a">
+            <p>(i) 内部モデル原理：ステップ目標値は $1/s$ なので積分要素を1個含めばよい。$C(s)$ に $K_I/s$ が入っているため、一巡伝達関数 $L(s) = C(s)P(s)$ は<strong>1形</strong>（$1/s$ を一つ含む）となり、ステップ入力に対する定常偏差はゼロ。</p>
+            <p>(ii) 最終値定理：誤差伝達関数 $E(s)/R(s) = 1/(1+L(s))$、$R(s) = 1/s$。</p>
+            <div class="eq">
+              $$e(\infty) = \lim_{s\to 0} s\cdot \frac{1}{1+L(s)}\cdot\frac{1}{s} = \frac{1}{1 + \lim_{s\to 0} L(s)}$$
+            </div>
+            <p>$\lim_{s\to 0} L(s) = \lim_{s\to 0}\frac{K_P s + K_I}{s(s+1)} = \infty$（積分要素のため）よって $e(\infty) = 0$。</p>
+            <p>$K_P=2,\,K_I=1$ のとき $C(s) = (2s+1)/s$、$L(s) = (2s+1)/[s(s+1)]$、閉ループは</p>
+            <div class="eq">
+              $$T(s) = \frac{L(s)}{1+L(s)} = \frac{2s+1}{s(s+1) + 2s + 1} = \frac{2s+1}{s^2+3s+1}$$
+            </div>
+            <p>分母の根は $s = (-3\pm\sqrt 5)/2 \approx -0.38,\,-2.62$ で両方左半面にあり安定。$T(0) = 1$ なのでステップ目標値に正確に追従する。</p>
+          </div>
+        </div>
       </div>
     </article>
 
@@ -1908,6 +2128,22 @@ MathJax = {
           <li><strong>可観測正準形：</strong>$A$ がコンパニオン形（最右列に係数）。オブザーバ設計に便利。</li>
           <li><strong>対角正準形（Jordan形）：</strong>$A$ が対角行列（極が固有値として直接現れる）。モード解析に便利。</li>
         </ul>
+
+        <div class="callout example">
+          <div class="callout-label">例題 11.1 · 微分方程式から状態空間表現へ</div>
+          <p class="ex-q">$\dddot y + 6\ddot y + 11\dot y + 6 y = u$ を可制御正準形の状態空間表現に変換し、伝達関数 $G(s) = Y(s)/U(s)$ も求めよ。</p>
+          <div class="ex-a">
+            <p>状態を $x_1 = y,\ x_2 = \dot y,\ x_3 = \ddot y$ と置けば $\dot x_1 = x_2,\ \dot x_2 = x_3$、最高階の方程式から $\dot x_3 = \dddot y = -6\ddot y - 11\dot y - 6y + u = -6x_3 - 11x_2 - 6x_1 + u$。行列で書くと</p>
+            <div class="eq">
+              $$\dot{\mathbf{x}} = \begin{bmatrix} 0 & 1 & 0 \\ 0 & 0 & 1 \\ -6 & -11 & -6 \end{bmatrix}\mathbf{x} + \begin{bmatrix} 0 \\ 0 \\ 1 \end{bmatrix} u,\quad y = [1\ 0\ 0]\,\mathbf{x}$$
+            </div>
+            <p>これが可制御正準形（最下行に元の特性多項式の係数が並ぶ）。伝達関数は $G(s) = c(sI-A)^{-1}b$ から、または直接元の方程式をラプラス変換して</p>
+            <div class="eq">
+              $$G(s) = \frac{1}{s^3 + 6s^2 + 11s + 6} = \frac{1}{(s+1)(s+2)(s+3)}$$
+            </div>
+            <p>$A$ の固有値 $\{-1,-2,-3\}$ は伝達関数の極と一致し、すべて左半面なので<strong>漸近安定</strong>。</p>
+          </div>
+        </div>
       </div>
     </article>
 
@@ -2014,6 +2250,33 @@ MathJax = {
           言い換えると、伝達関数表現は状態変数表現のうち<strong>可制御かつ可観測な部分のみ</strong>を表している。
           状態ベクトルの次元が最小となる実現を<strong>最小実現</strong>といい、必ず可制御かつ可観測である。
         </p>
+
+        <div class="callout example">
+          <div class="callout-label">例題 13.1 · 可制御性・可観測性のランクテスト</div>
+          <p class="ex-q">$A = \begin{bmatrix} 0 & 1 \\ -2 & -3 \end{bmatrix},\ B = \begin{bmatrix} 0 \\ 1 \end{bmatrix},\ C = [1\ 0]$ について可制御性と可観測性を判定せよ。</p>
+          <div class="ex-a">
+            <p><strong>可制御性：</strong>$AB = \begin{bmatrix}1 \\ -3\end{bmatrix}$ なので</p>
+            <div class="eq">
+              $$M_C = [B\;\;AB] = \begin{bmatrix} 0 & 1 \\ 1 & -3 \end{bmatrix},\quad \det M_C = 0\cdot(-3) - 1\cdot 1 = -1 \neq 0$$
+            </div>
+            <p>$\text{rank}\,M_C = 2 = n$ なので<strong>可制御</strong>。</p>
+            <p><strong>可観測性：</strong>$CA = [1\ 0]\begin{bmatrix}0&1\\-2&-3\end{bmatrix} = [0\ 1]$ なので</p>
+            <div class="eq">
+              $$M_O = \begin{bmatrix} C \\ CA \end{bmatrix} = \begin{bmatrix} 1 & 0 \\ 0 & 1 \end{bmatrix},\quad \det M_O = 1 \neq 0$$
+            </div>
+            <p>$\text{rank}\,M_O = 2 = n$ なので<strong>可観測</strong>。よって任意の極配置と任意の極を持つオブザーバが構成可能（第14・15章で実装）。</p>
+          </div>
+        </div>
+
+        <div class="callout example">
+          <div class="callout-label">例題 13.2 · 極零相殺の発見</div>
+          <p class="ex-q">$A = \begin{bmatrix} -1 & 0 \\ 0 & -2 \end{bmatrix},\ B = \begin{bmatrix} 1 \\ 0 \end{bmatrix},\ C = [1\ 1]$ の可制御性・可観測性を判定し、伝達関数を求めて極零相殺と関連付けよ。</p>
+          <div class="ex-a">
+            <p>$AB = \begin{bmatrix}-1\\0\end{bmatrix}$、$M_C = \begin{bmatrix}1 & -1 \\ 0 & 0\end{bmatrix}$ で第2行が全ゼロ、$\text{rank}\,M_C = 1 < 2$ → <strong>可制御でない</strong>（$x_2$ モードに入力が届かない）。</p>
+            <p>一方 $CA = [-1\ -2]$、$M_O = \begin{bmatrix}1 & 1\\ -1 & -2\end{bmatrix}$、$\det = -2-(-1) = -1 \neq 0$ → <strong>可観測</strong>。</p>
+            <p>伝達関数 $G(s) = C(sI-A)^{-1}B = \dfrac{1}{s+1} + 0 \cdot \dfrac{1}{s+2} = \dfrac{1}{s+1}$。本来は2次系のはずが伝達関数では1次にしか見えず、極 $s=-2$ は消えている。これが<strong>不可制御モードの極零相殺</strong>。なお $s=-2$ は安定極なので、入出力上は問題ないが、初期状態 $x_2(0)\neq 0$ に対する挙動は外から制御も観測（C方向には観測できるが入力が届かない）もできない。</p>
+          </div>
+        </div>
       </div>
     </article>
 
@@ -2106,6 +2369,22 @@ MathJax = {
         <p>
           この手法により、開ループでは不安定なシステムでも閉ループで安定化でき、また安定であっても応答性を望ましい位置に改善できる。これは古典制御では達成困難だった<strong>多入力系での極の任意配置</strong>を可能にする現代制御の真骨頂である。
         </p>
+
+        <div class="callout example">
+          <div class="callout-label">例題 14.1 · 倒立振子型2次系の極配置</div>
+          <p class="ex-q">$A = \begin{bmatrix} 0 & 1 \\ 1 & 0 \end{bmatrix},\ \mathbf{b} = \begin{bmatrix} 0 \\ 1 \end{bmatrix}$（開ループ極 $\pm 1$、不安定）に対し、閉ループ極を $-2 \pm j$ にする状態フィードバック $\mathbf{f} = [f_1\ f_2]$ を求めよ。</p>
+          <div class="ex-a">
+            <p>$A - \mathbf{b}\mathbf{f} = \begin{bmatrix} 0 & 1 \\ 1-f_1 & -f_2 \end{bmatrix}$。閉ループ特性方程式：</p>
+            <div class="eq">
+              $$|sI - (A-\mathbf{b}\mathbf{f})| = s^2 + f_2 s - (1 - f_1) = s^2 + f_2 s + (f_1 - 1)$$
+            </div>
+            <p>望ましい特性方程式：$(s - (-2+j))(s - (-2-j)) = (s+2)^2 + 1 = s^2 + 4s + 5$。係数比較で</p>
+            <div class="eq">
+              $$f_2 = 4,\qquad f_1 - 1 = 5\;\Rightarrow\; f_1 = 6$$
+            </div>
+            <p>よって $\mathbf{f} = [6\ \ 4]$。確認：$A - \mathbf{b}\mathbf{f} = \begin{bmatrix}0&1\\-5&-4\end{bmatrix}$、固有値 $s^2+4s+5=0$ より $s=-2\pm j$ ✓。開ループでは $+1$ で発散していた系が、閉ループでは減衰係数 $\zeta=2/\sqrt 5\approx 0.894$、固有角周波数 $\omega_n=\sqrt 5$ の安定な減衰振動系に変わった。</p>
+          </div>
+        </div>
       </div>
     </article>
 
@@ -2326,6 +2605,22 @@ MathJax = {
           <span class="eqlabel">(17.25)</span>
         </div>
         <p>の<strong>実部が負の固有値</strong>に対応する固有ベクトル $\begin{bmatrix} \mathbf{v}_i \\ \mathbf{w}_i \end{bmatrix}$ から、$P = [\mathbf{w}_1, \ldots, \mathbf{w}_n][\mathbf{v}_1, \ldots, \mathbf{v}_n]^{-1}$ で求められる。これはハミルトン行列の<strong>安定固有空間</strong>がリカッティ方程式の解を与えるという深遠な事実を反映している。</p>
+
+        <div class="callout example">
+          <div class="callout-label">例題 17.1 · スカラー系の最適レギュレータ</div>
+          <p class="ex-q">スカラーシステム $\dot x = a x + b u$（$b\neq 0$）に対し、評価関数 $J = \int_0^\infty (q x^2 + r u^2)\,dt$（$q\geq 0,\,r>0$）を最小化する LQR を求めよ。閉ループ極が $a$ より必ず左半面に位置することを示せ。</p>
+          <div class="ex-a">
+            <p>スカラーなので $P$ もスカラー $p>0$、リカッティ方程式は</p>
+            <div class="eq">
+              $$2ap - \frac{b^2}{r} p^2 + q = 0\;\Rightarrow\; p = \frac{r\!\left(a + \sqrt{a^2 + b^2 q/r}\right)}{b^2}\quad (\text{正定解を選択})$$
+            </div>
+            <p>（正定解を選ぶため $+$ 符号を採用）。最適制御則は</p>
+            <div class="eq">
+              $$u^* = -r^{-1} b\, p\, x = -\frac{a + \sqrt{a^2 + b^2 q/r}}{b}\, x$$
+            </div>
+            <p>閉ループ極は $\sigma_c = a - b^2 p/r = -\sqrt{a^2 + b^2 q/r}$。常に <strong>$\sigma_c < 0$</strong>（$q>0$ のとき真に負、$q=0$ のとき $\sigma_c = -|a|$）であり、開ループが不安定（$a>0$）であっても閉ループは必ず安定。重み比 $q/r$ を大きくすると極が左へ移動し（応答が速くなる）、入力ゲインも大きくなる ── これが LQR の<strong>応答性 vs 省入力</strong>のトレードオフである。</p>
+          </div>
+        </div>
 
         <p style="margin-top: 32px; font-style: italic; color: var(--ink-soft); border-top: 1px solid var(--rule); padding-top: 24px;">
           ── ここに、ワットの遠心調速器から始まった制御理論の旅は、二次形式評価関数の最小化解として導かれる優美な状態フィードバックに到達する。LQRはアポロ計画の月着陸船をはじめ、現代の航空機・宇宙機の姿勢制御に広く用いられている。
