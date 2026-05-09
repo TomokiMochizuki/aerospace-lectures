@@ -939,11 +939,11 @@ MathJax = {
       /* Arrow head at the start of the arc, pointing tangentially */
       const tangAng = arcSa + Math.PI/2;
       const tDir = [Math.cos(tangAng), Math.sin(tangAng)];
-      const headTip = aP1;
-      const headBase1 = [headTip[0] - 9*tDir[0] + 4*Math.cos(arcSa), headTip[1] - 9*tDir[1] + 4*Math.sin(arcSa)];
-      const headBase2 = [headTip[0] - 9*tDir[0] - 4*Math.cos(arcSa), headTip[1] - 9*tDir[1] - 4*Math.sin(arcSa)];
+      const headTip = [aP1[0] - 9*tDir[0], aP1[1] - 9*tDir[1]];
+      const headBase1 = [headTip[0] + 9*tDir[0] - 4*Math.cos(arcSa), headTip[1] + 9*tDir[1] - 4*Math.sin(arcSa)];
+      const headBase2 = [headTip[0] + 10*tDir[0] + 4*Math.cos(arcSa), headTip[1] + 9*tDir[1] + 4*Math.sin(arcSa)];
       arcG.appendChild(el('polygon', {
-        points: `${headTip[0].toFixed(1)},${headTip[0].toFixed(1)} ${headBase1[0].toFixed(1)},${headBase1[1].toFixed(1)} ${headBase2[0].toFixed(1)},${headBase2[1].toFixed(1)}`,
+        points: `${headTip[0].toFixed(1)},${headTip[1].toFixed(1)} ${headBase1[0].toFixed(1)},${headBase1[1].toFixed(1)} ${headBase2[0].toFixed(1)},${headBase2[1].toFixed(1)}`,
         fill: '#c1462b'
       }));
       decoG.appendChild(arcG);
