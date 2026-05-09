@@ -1,0 +1,1677 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>状態空間モデルを直感する — 4つの古典例 | 航空機自動制御</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400;500;700&family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=JetBrains+Mono:wght@400;500&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<script>
+MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$','$$'],['\\[','\\]']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+<style>
+  :root {
+    --ink: #14243d;
+    --ink-soft: #2a3a55;
+    --paper: #f4ecdb;
+    --paper-warm: #ebe2cf;
+    --paper-deep: #ddd0b3;
+    --rule: #b8a988;
+    --accent: #c1462b;
+    --accent-soft: #d97757;
+    --gold: #b08d3c;
+    --teal: #336b6b;
+    --classical: #1f3a5f;
+    --modern: #6b3636;
+    --green: #4a7c59;
+    --shadow: 0 1px 0 rgba(20,36,61,0.06), 0 8px 30px rgba(20,36,61,0.06);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; scroll-padding-top: 70px; }
+  body {
+    font-family: 'Noto Serif JP', 'Cormorant Garamond', serif;
+    color: var(--ink);
+    background: var(--paper);
+    font-weight: 400;
+    line-height: 1.85;
+    font-feature-settings: "palt";
+    background-image:
+      radial-gradient(circle at 25% 10%, rgba(193,70,43,0.04) 0, transparent 40%),
+      radial-gradient(circle at 75% 60%, rgba(31,58,95,0.05) 0, transparent 40%),
+      repeating-linear-gradient(0deg, transparent 0, transparent 39px, rgba(184,169,136,0.07) 39px, rgba(184,169,136,0.07) 40px);
+  }
+
+  /* Topbar */
+  .topbar {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    background: rgba(244,237,224,0.94);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--rule);
+    padding: 14px 32px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .topbar .brand {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 17px;
+    color: var(--ink);
+  }
+  .topbar .brand strong { font-weight: 900; font-style: normal; }
+  .topbar .brand .dot { color: var(--accent); margin: 0 6px; }
+  .topbar nav { display: flex; gap: 22px; font-size: 13px; }
+  .topbar nav a {
+    color: var(--ink-soft); text-decoration: none;
+    border-bottom: 1px solid transparent;
+    transition: border-color 0.2s, color 0.2s;
+    padding-bottom: 2px;
+    font-family: 'Cormorant Garamond', 'Noto Serif JP', serif;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+  }
+  .topbar nav a:hover { color: var(--accent); border-bottom-color: var(--accent); }
+  .topbar nav a.back-home {
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    padding: 4px 12px;
+  }
+  .topbar nav a.back-home:hover { background: var(--accent); color: var(--paper); }
+
+  /* Hero */
+  .hero {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 130px 32px 60px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .hero .eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    color: var(--classical);
+    opacity: 0.75;
+    margin-bottom: 18px;
+  }
+  .hero h1 {
+    font-family: 'Cormorant Garamond', 'Noto Serif JP', serif;
+    font-size: clamp(36px, 5vw, 56px);
+    font-weight: 500;
+    line-height: 1.18;
+    margin-bottom: 14px;
+    color: var(--ink);
+    letter-spacing: 0.01em;
+  }
+  .hero .en {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    color: var(--ink-soft);
+    font-size: 18px;
+    margin-bottom: 28px;
+  }
+  .hero .lede {
+    font-size: 15px;
+    color: var(--ink);
+    line-height: 1.95;
+    max-width: 720px;
+  }
+  .hero .lede strong {
+    background: linear-gradient(to top, rgba(193,70,43,0.18) 0%, rgba(193,70,43,0.18) 35%, transparent 35%);
+    padding: 0 2px;
+  }
+
+  /* Content */
+  main {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 60px 32px 80px;
+  }
+
+  /* Examples */
+  .example {
+    margin-bottom: 80px;
+    padding: 40px 0;
+    border-top: 4px solid var(--classical);
+    background: linear-gradient(180deg, rgba(31,58,95,0.025) 0%, transparent 80%);
+    padding-left: 40px;
+    padding-right: 40px;
+  }
+  .example.car { border-top-color: var(--gold); background: linear-gradient(180deg, rgba(176,141,60,0.04) 0%, transparent 80%); }
+  .example.pendulum { border-top-color: var(--accent); background: linear-gradient(180deg, rgba(193,70,43,0.04) 0%, transparent 80%); }
+  .example.drone { border-top-color: var(--teal); background: linear-gradient(180deg, rgba(51,107,107,0.04) 0%, transparent 80%); }
+
+  .ex-num {
+    display: inline-block;
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 13px;
+    color: var(--ink-soft);
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .example h2 {
+    font-family: 'Cormorant Garamond', 'Noto Serif JP', serif;
+    font-size: 32px;
+    font-weight: 500;
+    color: var(--ink);
+    margin-bottom: 6px;
+    line-height: 1.25;
+  }
+  .example .ex-en {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    color: var(--ink-soft);
+    font-size: 16px;
+    margin-bottom: 28px;
+  }
+
+  .example h3 {
+    font-family: 'Cormorant Garamond', 'Noto Serif JP', serif;
+    font-size: 22px;
+    font-weight: 500;
+    margin: 36px 0 14px;
+    color: var(--classical);
+    border-bottom: 1px solid var(--rule);
+    padding-bottom: 6px;
+  }
+  .example.car h3 { color: var(--gold); }
+  .example.pendulum h3 { color: var(--accent); }
+  .example.drone h3 { color: var(--teal); }
+
+  .example h3 .en {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-size: 14px;
+    margin-left: 12px;
+    color: var(--ink-soft);
+    font-weight: 400;
+  }
+
+  .example p { margin-bottom: 14px; font-size: 15px; }
+  .example p strong {
+    background: linear-gradient(to top, rgba(193,70,43,0.18) 0%, rgba(193,70,43,0.18) 35%, transparent 35%);
+    padding: 0 2px;
+    font-weight: 700;
+  }
+
+  /* Equations */
+  .eq {
+    margin: 20px 0;
+    padding: 18px 28px;
+    background: rgba(20,36,61,0.025);
+    text-align: center;
+    overflow-x: auto;
+    border-top: 1px solid rgba(184,169,136,0.5);
+    border-bottom: 1px solid rgba(184,169,136,0.5);
+  }
+  .eq .eqlabel {
+    float: right;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-soft);
+  }
+
+  /* Callout */
+  .callout {
+    margin: 24px 0;
+    padding: 22px 26px;
+    background: var(--paper);
+    border-left: 4px solid var(--gold);
+  }
+  .callout.warn { border-left-color: var(--accent); background: linear-gradient(90deg, rgba(193,70,43,0.05) 0%, var(--paper) 18%); }
+  .callout.note { border-left-color: var(--classical); }
+  .callout-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--gold);
+    font-weight: 500;
+    margin-bottom: 8px;
+  }
+  .callout.warn .callout-label { color: var(--accent); }
+  .callout.note .callout-label { color: var(--classical); }
+  .callout p:last-child { margin-bottom: 0; }
+
+  /* Tables */
+  table {
+    width: 100%; border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 14px;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--rule);
+  }
+  th {
+    background: var(--ink); color: var(--paper);
+    font-weight: 500;
+    letter-spacing: 0.02em;
+  }
+  td.num, th.num { text-align: center; font-family: 'JetBrains Mono', monospace; }
+
+  /* Two-column */
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    margin: 24px 0;
+  }
+  .col-card {
+    padding: 20px 22px;
+    background: var(--paper);
+    border-top: 3px solid var(--classical);
+    box-shadow: var(--shadow);
+  }
+  .col-card.gold { border-top-color: var(--gold); }
+  .col-card.accent { border-top-color: var(--accent); }
+  .col-card h5 {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-size: 16px;
+    margin-bottom: 8px;
+    color: var(--classical);
+  }
+  .col-card.gold h5 { color: var(--gold); }
+  .col-card.accent h5 { color: var(--accent); }
+  .col-card p { font-size: 14px; line-height: 1.75; }
+
+  /* Animation figure */
+  .anim-figure {
+    margin: 32px auto;
+    padding: 24px;
+    background: var(--paper);
+    border: 1px solid var(--rule);
+  }
+  .anim-figure canvas { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+  .anim-controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    margin-top: 14px;
+  }
+  .anim-controls button {
+    font-family: 'Cormorant Garamond', 'Noto Serif JP', serif;
+    font-size: 14px;
+    letter-spacing: 0.06em;
+    padding: 6px 18px;
+    background: var(--classical);
+    color: var(--paper);
+    border: 1px solid var(--classical);
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .anim-controls button:hover { background: #2a4d7d; }
+  .anim-tlabel {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--ink-soft);
+    letter-spacing: 0.06em;
+  }
+  .anim-caption {
+    font-family: 'Cormorant Garamond', 'Noto Serif JP', serif;
+    font-style: italic;
+    font-size: 14px;
+    color: var(--ink-soft);
+    text-align: center;
+    margin-top: 12px;
+    letter-spacing: 0.03em;
+  }
+  .anim-caption .figno {
+    font-family: 'JetBrains Mono', monospace;
+    font-style: normal;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    color: var(--gold);
+    margin-right: 10px;
+  }
+
+  /* Parameter box */
+  .param-box {
+    margin: 24px 0;
+    padding: 18px 26px;
+    background: rgba(31, 58, 95, 0.04);
+    border: 1px solid var(--rule);
+    border-left: 4px solid var(--classical);
+  }
+  .param-box.gold { border-left-color: var(--gold); background: rgba(176,141,60,0.05); }
+  .param-row {
+    display: flex;
+    align-items: baseline;
+    gap: 18px;
+    padding: 6px 0;
+    border-bottom: 1px dotted rgba(184,169,136,0.55);
+  }
+  .param-row:last-child { border-bottom: none; }
+  .param-label {
+    flex: 0 0 130px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    font-weight: 600;
+    color: var(--ink-soft);
+  }
+  .param-eq { flex: 1; font-size: 14px; }
+
+  /* Static SVG figure */
+  .diagram {
+    margin: 32px auto;
+    text-align: center;
+    padding: 24px;
+    background: var(--paper);
+    border: 1px solid var(--rule);
+  }
+  .diagram svg { max-width: 100%; height: auto; }
+  .diagram-caption {
+    font-family: 'Cormorant Garamond', 'Noto Serif JP', serif;
+    font-style: italic;
+    font-size: 14px;
+    color: var(--ink-soft);
+    margin-top: 12px;
+    letter-spacing: 0.03em;
+  }
+  .diagram-caption .figno {
+    font-family: 'JetBrains Mono', monospace;
+    font-style: normal;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    color: var(--gold);
+    margin-right: 10px;
+  }
+
+  /* Footer */
+  .site-footer {
+    border-top: 1px solid var(--rule);
+    padding: 50px 32px 30px;
+    text-align: center;
+    margin-top: 40px;
+  }
+  .footer-back {
+    display: inline-block;
+    font-family: 'Cormorant Garamond', serif;
+    color: var(--accent);
+    text-decoration: none;
+    font-size: 14px;
+    letter-spacing: 0.06em;
+    padding: 6px 16px;
+    border: 1px solid var(--accent);
+    margin-bottom: 24px;
+    transition: background 0.2s;
+  }
+  .footer-back:hover { background: var(--accent); color: var(--paper); }
+  .footer-mark {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    color: var(--ink-soft);
+    font-size: 14px;
+    margin-bottom: 8px;
+  }
+  .footer-meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-soft);
+    letter-spacing: 0.08em;
+  }
+
+  /* Responsive */
+  @media (max-width: 720px) {
+    .topbar { padding: 12px 18px; }
+    .topbar nav { gap: 12px; font-size: 12px; }
+    .hero { padding: 110px 22px 40px; }
+    .hero h1 { font-size: 32px; }
+    main { padding: 40px 18px 60px; }
+    .example { padding: 28px 18px; }
+    .example h2 { font-size: 24px; }
+    .two-col { grid-template-columns: 1fr; }
+    .param-label { flex: 0 0 90px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand"><strong>Aerospace</strong><span class="dot">·</span><em>Notes</em></div>
+  <nav>
+    <a href="../">← 親ページ（自動制御）</a>
+    <a href="../../" class="back-home">講義一覧</a>
+  </nav>
+</div>
+
+<header class="hero">
+  <div class="eyebrow">Worked Examples · Modern Control</div>
+  <h1>状態空間モデルを直感する</h1>
+  <div class="en">Four worked examples — cart, car, pendulum, drone</div>
+  <p class="lede">
+    現代制御の鍵は <strong>「状態」</strong> という発想にある。
+    本ノートでは、親ページ第 II 部（現代制御）の数式を <strong>身近な4つの動的システム</strong> ── 台車・自動車・倒立振子・ドローン ── に当てはめ、
+    <strong>可制御性・可観測性・状態フィードバック・オブザーバ</strong> までを数値とアニメーションで一気に通して見る。
+    導入には台車が最良で、外乱推定の現実感は車の坂道、現代制御らしさの極致が倒立振子、と例ごとに別の側面を担っている。
+  </p>
+</header>
+
+<main>
+
+<!-- ============================================================ -->
+<!-- EXAMPLE 1: CART POSITION CONTROL                              -->
+<!-- ============================================================ -->
+<article class="example" id="cart">
+  <span class="ex-num">Example 1 · 一番の入門例</span>
+  <h2>台車の位置制御</h2>
+  <div class="ex-en">Cart Position Control — the cleanest entry point</div>
+
+  <h3>直感 <span class="en">Intuition</span></h3>
+  <p>
+    レール上を動く台車を考える。台車には<strong>力 $u$ を加えられ</strong>、<strong>位置 $y$ を測定できる</strong>。目標位置に止めたい。
+    状態は位置と速度の2次元ベクトル
+  </p>
+  <div class="eq">
+    $$x = \begin{bmatrix} 位置 \\ 速度 \end{bmatrix},\qquad u = 加える力,\qquad y = 位置（測定値）$$
+  </div>
+  <p>
+    この例が秀逸なのは、<strong>位置だけを測っていても、その変化から速度を推定できる</strong>点にある。可観測性とオブザーバの説明として、これ以上自然な話はない。
+  </p>
+
+  <h3>離散時間モデル <span class="en">Discrete-time State Equation</span></h3>
+  <p>サンプリング時間 $T = 1$ 秒で素朴に離散化すると</p>
+  <div class="eq">
+    $$x_{k+1} = \underbrace{\begin{bmatrix} 1 & 1 \\ 0 & 1 \end{bmatrix}}_{A}\, x_k + \underbrace{\begin{bmatrix} 0.5 \\ 1 \end{bmatrix}}_{B}\, u_k,\qquad y_k = \underbrace{\begin{bmatrix} 1 & 0 \end{bmatrix}}_{C}\, x_k$$
+    <span class="eqlabel">(1.1)</span>
+  </div>
+  <p>展開すると意味は素直だ。</p>
+  <div class="eq">
+    $$位置_{k+1} = 位置_k + 速度_k + 0.5\, u_k$$
+    $$速度_{k+1} = 速度_k + u_k$$
+  </div>
+  <p>入力 $u$ は加速度に相当する。</p>
+
+  <h3>古典制御の素朴な発想 ── そして失敗 <span class="en">Why Output Feedback Fails</span></h3>
+  <p>
+    最も素朴な発想は、<strong>位置の偏差に比例した力</strong>を加える出力フィードバック
+  </p>
+  <div class="eq">
+    $$u_k = -K_p\, y_k$$
+    <span class="eqlabel">(1.2)</span>
+  </div>
+  <p>つまり「右にいたら左へ、左にいたら右へ」である。だが、ここに落とし穴がある。次の初期状態を考えよう：</p>
+  <div class="eq">
+    $$x_0 = \begin{bmatrix} 0 \\ 5 \end{bmatrix}\quad\Longleftrightarrow\quad 位置は目標ぴったり、しかし右向きに秒速 5\,\text{m/s}$$
+  </div>
+  <p>
+    位置だけを見る制御は $y_0 = 0$ から $u_0 = 0$ と判断し、<strong>ブレーキを一切かけない</strong>。
+    台車は当然そのまま通り過ぎ、その後オーバーシュートして振動する。
+    実際この閉ループ系は<strong>構造的に不安定</strong>であり、$K_p$ をどう選んでも安定にできない。
+  </p>
+
+  <div class="callout warn">
+    <div class="callout-label">Theorem · 構造的不安定性</div>
+    <p>
+      閉ループ行列 $A - B K_p C$ の特性多項式は
+      $$z^2 + (0.5 K_p - 2) z + (1 + 0.5 K_p)$$
+      となり、定数項（極の積）は $1 + 0.5 K_p > 1$ である（任意の $K_p > 0$ について）。
+      よって少なくとも 1 つの極は単位円外にあり、<strong>位置のみを観測する出力フィードバックでは絶対に安定化できない</strong>。
+    </p>
+  </div>
+
+  <h3>状態フィードバック ── 速度も使えば一発で止まる <span class="en">State Feedback</span></h3>
+  <p>状態 $x$ を全て使う制御則</p>
+  <div class="eq">
+    $$u_k = -K\, x_k = -\begin{bmatrix} 0.5 & 1.2 \end{bmatrix} \begin{bmatrix} 位置 \\ 速度 \end{bmatrix} = -0.5\,位置 - 1.2\,速度$$
+    <span class="eqlabel">(1.3)</span>
+  </div>
+  <p>を導入すると、先ほどの初期状態では</p>
+  <div class="eq">
+    $$u_0 = -0.5 \times 0 - 1.2 \times 5 = -6$$
+  </div>
+  <p>と<strong>きちんとブレーキ</strong>がかかる。閉ループ極は $z = 0.115,\ 0.435$ で両方単位円内、よく減衰した安定系となる。</p>
+
+  <h3>シミュレーション ── 失敗例と成功例を並べて <span class="en">Side-by-Side Animation</span></h3>
+  <p>
+    初期状態 $x_0 = \begin{bmatrix} 5 \\ 0 \end{bmatrix}$（目標から 5 m ずれて静止）から、両制御則を 10 ステップ適用する。
+    上段は出力フィードバック（$K_p = 0.5$）、下段は状態フィードバック（$K = [0.5,\ 1.2]$）。同じ初期条件・同じプラントである。
+  </p>
+
+  <div class="param-box">
+    <div class="param-row"><span class="param-label">プラント</span><span class="param-eq">$A = \bigl[\begin{smallmatrix} 1 & 1 \\ 0 & 1 \end{smallmatrix}\bigr],\ B = \bigl[\begin{smallmatrix} 0.5 \\ 1 \end{smallmatrix}\bigr],\ C = [1\ \ 0]$</span></div>
+    <div class="param-row"><span class="param-label" style="color:#c1462b">出力 FB</span><span class="param-eq">$u_k = -K_p\, y_k,\ \ K_p = 0.5$ &nbsp;（不安定）</span></div>
+    <div class="param-row"><span class="param-label" style="color:#1f3a5f">状態 FB</span><span class="param-eq">$u_k = -K\, x_k,\ \ K = [0.5,\ 1.2]$ &nbsp;（極 $z = 0.115,\ 0.435$）</span></div>
+    <div class="param-row"><span class="param-label">初期状態</span><span class="param-eq">$x_0 = [5,\ 0]^\top$</span></div>
+  </div>
+
+  <div class="anim-figure">
+    <canvas id="cart-canvas" width="760" height="480"></canvas>
+    <div class="anim-controls">
+      <button id="cart-replay" type="button">▶ 再生 / Replay</button>
+      <span id="cart-tlabel" class="anim-tlabel">step = 0</span>
+    </div>
+    <div class="anim-caption"><span class="figno">FIG. 1.1</span>同一プラント・同一初期状態における出力フィードバックと状態フィードバックの比較</div>
+  </div>
+
+  <h3>可制御性 <span class="en">Controllability</span></h3>
+  <p>可制御性行列を計算する：</p>
+  <div class="eq">
+    $$\mathcal{C} = \begin{bmatrix} B & AB \end{bmatrix} = \begin{bmatrix} 0.5 & 1.5 \\ 1 & 1 \end{bmatrix},\qquad \det \mathcal{C} = 0.5 \cdot 1 - 1.5 \cdot 1 = -1 \neq 0$$
+    <span class="eqlabel">(1.4)</span>
+  </div>
+  <p>
+    フルランクなので<strong>可制御</strong>。直感的には ── <em>力を加えれば速度が変わり、速度が変われば位置が変わる</em>。
+    したがって位置と速度の両方を、適切な入力列によって望む値へ任意に持っていける。
+  </p>
+
+  <h3>可観測性 <span class="en">Observability</span></h3>
+  <p>観測は位置のみ（$C = [1\ \ 0]$）。可観測性行列は</p>
+  <div class="eq">
+    $$\mathcal{O} = \begin{bmatrix} C \\ CA \end{bmatrix} = \begin{bmatrix} 1 & 0 \\ 1 & 1 \end{bmatrix},\qquad \det \mathcal{O} = 1 \neq 0$$
+    <span class="eqlabel">(1.5)</span>
+  </div>
+  <p>
+    フルランクなので<strong>可観測</strong>。直感的には ── <em>速度計が無くても、1 秒前と今の位置を比べれば速度が分かる</em>。
+    例えば、1 秒前の位置 0 m、今の位置 5 m なら、速度はおおむね 5 m/s と推定できる。
+    これは可観測性の最も分かりやすい例である。
+  </p>
+
+  <h3>オブザーバ ── 位置から速度を推定する <span class="en">Observer Construction</span></h3>
+  <p>速度を直接測れない実機では、<strong>位置だけ</strong>から内部状態を推定する：</p>
+  <div class="eq">
+    $$\hat{x}_{k+1} = A\hat{x}_k + B u_k + L\bigl(\,\underbrace{y_k - C\hat{x}_k}_{\text{innovation}}\,\bigr)$$
+    <span class="eqlabel">(1.6)</span>
+  </div>
+  <p>
+    括弧内 <em>innovation</em> は「実測位置と予測位置のズレ」である。例えばオブザーバが「位置は 2 m のはず」と思っていたのに実測 5 m なら ──
+    <em>思ったより前に進んでいる、ということは速度を低く見積もりすぎていた</em> ── と考えて速度推定値を修正する。これがオブザーバの動作原理だ。
+  </p>
+  <p>オブザーバ極を $z = 0.3,\ 0.5$（フィードバックより速い）に置くと、係数比較から $L = [1.2,\ 0.35]^\top$ が得られる。すると 5〜10 ステップで $\hat{x} \to x$ へ収束する。</p>
+
+  <div class="callout note">
+    <div class="callout-label">Take-away</div>
+    <p>
+      この台車例は、現代制御の <strong>状態 → 状態フィードバック → 可制御性 → 可観測性 → オブザーバ</strong> という流れを、すべて
+      「位置と速度」という最小限の言葉で語り切る。導入用としては最良の例である。
+    </p>
+  </div>
+</article>
+
+<!-- ============================================================ -->
+<!-- EXAMPLE 2: CAR CRUISE CONTROL + SLOPE OBSERVER                -->
+<!-- ============================================================ -->
+<article class="example car" id="car">
+  <span class="ex-num">Example 2 · 外乱推定の真骨頂</span>
+  <h2>車のクルーズコントロールと坂道推定</h2>
+  <div class="ex-en">Cruise Control with Slope Disturbance Observer</div>
+
+  <h3>設定 <span class="en">Setup</span></h3>
+  <p>
+    クルーズコントロールで目標速度 80 km/h を保ちたい。<strong>速度計しか積んでいない</strong>が、上り下りの<strong>坂道は速度に効いてくる</strong>。
+    坂の角度センサは無いものとする。
+  </p>
+  <p>状態を「速度」と「坂道外乱」で構成する：</p>
+  <div class="eq">
+    $$x = \begin{bmatrix} 速度 \\ 坂道外乱 \end{bmatrix},\quad u = アクセル,\quad y = 速度（測定値）$$
+  </div>
+
+  <h3>モデル <span class="en">Augmented State Model</span></h3>
+  <p>離散時間（$T = 0.5$ s）で、坂道は「ゆっくり一定」と仮定すると</p>
+  <div class="eq">
+    $$x_{k+1} = \begin{bmatrix} 0.9 & 1 \\ 0 & 1 \end{bmatrix} x_k + \begin{bmatrix} 1 \\ 0 \end{bmatrix} u_k,\qquad y_k = \begin{bmatrix} 1 & 0 \end{bmatrix} x_k$$
+    <span class="eqlabel">(2.1)</span>
+  </div>
+  <p>展開すると</p>
+  <div class="eq">
+    $$速度_{k+1} = 0.9 \cdot 速度_k + 坂道_k + u_k$$
+    $$坂道_{k+1} = 坂道_k$$
+  </div>
+  <p>第 2 状態の自己ダイナミクスが「定常」というのが鍵だ。これは<strong>外乱を「状態の一部」として組み込む</strong>古典的な手筋（拡大系）で、外乱オブザーバ／カルマンフィルタ／積分項のすべてに通じる。</p>
+
+  <h3>可観測性 <span class="en">Observability</span></h3>
+  <div class="eq">
+    $$\mathcal{O} = \begin{bmatrix} C \\ CA \end{bmatrix} = \begin{bmatrix} 1 & 0 \\ 0.9 & 1 \end{bmatrix},\qquad \det \mathcal{O} = 1 \neq 0$$
+  </div>
+  <p>
+    速度しか測っていないのに <strong>坂道まで観測できる</strong>のは何故か。
+    アクセル踏み込み量 $u$ と速度の応答を突き合わせ、<em>「これだけ踏んでいるのに思ったより速度が落ちている → 上り坂か」</em>と推論できるからである。
+    これが拡大系オブザーバの本質だ。
+  </p>
+
+  <h3>外乱オブザーバの設計 <span class="en">Observer Gains</span></h3>
+  <p>オブザーバ極を $z = 0.5,\ 0.6$ に配置すると、係数比較で</p>
+  <div class="eq">
+    $$L = \begin{bmatrix} 0.8 \\ 0.2 \end{bmatrix}$$
+  </div>
+  <p>が得られる。コントローラは速度誤差に対する単純な P 制御 $u_k = K_p (r - y_k)$, $K_p = 0.5$ を使う（坂道情報はフィードバックしない）。</p>
+
+  <h3>シミュレーション <span class="en">Animation</span></h3>
+  <p>
+    目標速度 $r = 1.0$（正規化値）に対し、$t = 5$ 秒で<strong>登り坂</strong>（外乱 $-0.1$）に入り、$t = 10$ 秒で<strong>下り坂</strong>（外乱 $+0.05$）に切り替える。
+    上のグラフは速度（実値・推定値・目標値）、下のグラフは坂道外乱（実値・推定値）の時系列を、観測なしの仮想シナリオとして示す。
+  </p>
+
+  <div class="param-box gold">
+    <div class="param-row"><span class="param-label">プラント</span><span class="param-eq">$A = \bigl[\begin{smallmatrix} 0.9 & 1 \\ 0 & 1 \end{smallmatrix}\bigr],\ B = \bigl[\begin{smallmatrix} 1 \\ 0 \end{smallmatrix}\bigr],\ C = [1\ \ 0]$</span></div>
+    <div class="param-row"><span class="param-label">コントローラ</span><span class="param-eq">$u_k = K_p (r - y_k),\ \ K_p = 0.5,\ \ r = 1.0$</span></div>
+    <div class="param-row"><span class="param-label">オブザーバ</span><span class="param-eq">$L = [0.8,\ 0.2]^\top$ &nbsp;（極 $0.5,\ 0.6$）</span></div>
+    <div class="param-row"><span class="param-label">外乱列</span><span class="param-eq">$0\ (t<5),\ -0.1\ (5\le t<10),\ +0.05\ (t\ge 10)$</span></div>
+  </div>
+
+  <div class="anim-figure">
+    <canvas id="car-canvas" width="760" height="420"></canvas>
+    <div class="anim-controls">
+      <button id="car-replay" type="button">▶ 再生 / Replay</button>
+      <span id="car-tlabel" class="anim-tlabel">t = 0.0 s</span>
+    </div>
+    <div class="anim-caption"><span class="figno">FIG. 2.1</span>速度のみ観測する車に対し、坂道外乱が拡大系オブザーバで推定されていく様子</div>
+  </div>
+
+  <div class="callout note">
+    <div class="callout-label">Take-away</div>
+    <p>
+      観測値は<strong>速度ひとつ</strong>しかないのに、もうひとつの状態（坂道）が時間とともに<strong>正しく推定されていく</strong>。
+      ここにオブザーバの実用上の威力がある。推定された外乱を<strong>フィードフォワード補償</strong>に回せば、坂道での速度落ち込みも消せる ── これが車の電子制御の中核アイデアの一つだ。
+    </p>
+  </div>
+</article>
+
+<!-- ============================================================ -->
+<!-- EXAMPLE 3: INVERTED PENDULUM                                  -->
+<!-- ============================================================ -->
+<article class="example pendulum" id="pendulum">
+  <span class="ex-num">Example 3 · 現代制御の代表例</span>
+  <h2>倒立振子</h2>
+  <div class="ex-en">Inverted Pendulum on a Cart</div>
+
+  <h3>設定 <span class="en">Setup</span></h3>
+  <p>
+    台車の上に長さ $\ell$ の棒が直立している。台車には水平方向の力 $u$ を加えられる。<strong>棒は重力で倒れようとする</strong> ── 開ループでは絶対に立っていられない不安定系である。
+    入力は台車への力、出力は台車位置と棒の角度。
+  </p>
+
+  <div class="diagram">
+    <svg viewBox="0 0 520 300" xmlns="http://www.w3.org/2000/svg">
+      <!-- ground / track -->
+      <line x1="40" y1="240" x2="480" y2="240" stroke="#14243d" stroke-width="2"/>
+      <!-- ticks on ground -->
+      <g stroke="#b8a988" stroke-width="1">
+        <line x1="80"  y1="240" x2="80"  y2="248"/>
+        <line x1="160" y1="240" x2="160" y2="248"/>
+        <line x1="240" y1="240" x2="240" y2="248"/>
+        <line x1="320" y1="240" x2="320" y2="248"/>
+        <line x1="400" y1="240" x2="400" y2="248"/>
+      </g>
+
+      <!-- cart -->
+      <rect x="220" y="200" width="80" height="40" fill="#fdf6e3" stroke="#1f3a5f" stroke-width="2"/>
+      <!-- wheels -->
+      <circle cx="240" cy="248" r="8" fill="#fdf6e3" stroke="#1f3a5f" stroke-width="2"/>
+      <circle cx="280" cy="248" r="8" fill="#fdf6e3" stroke="#1f3a5f" stroke-width="2"/>
+
+      <!-- pole (tilted slightly) -->
+      <g transform="translate(260,200) rotate(-12)">
+        <line x1="0" y1="0" x2="0" y2="-150" stroke="#c1462b" stroke-width="4"/>
+        <circle cx="0" cy="-150" r="10" fill="#c1462b"/>
+      </g>
+
+      <!-- pivot -->
+      <circle cx="260" cy="200" r="4" fill="#14243d"/>
+
+      <!-- vertical reference -->
+      <line x1="260" y1="200" x2="260" y2="50" stroke="#b8a988" stroke-width="1" stroke-dasharray="4,4"/>
+
+      <!-- labels -->
+      <text x="290" y="60" font-family="Cormorant Garamond" font-style="italic" font-size="18" fill="#c1462b">θ</text>
+      <text x="280" y="120" font-family="Cormorant Garamond" font-style="italic" font-size="14" fill="#14243d">ℓ</text>
+      <text x="260" y="285" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="14" fill="#14243d">p</text>
+      <line x1="260" y1="265" x2="260" y2="275" stroke="#14243d" stroke-width="1"/>
+      <line x1="40" y1="270" x2="260" y2="270" stroke="#14243d" stroke-width="1" marker-start="url(#arr-l)" marker-end="url(#arr-r)"/>
+
+      <!-- force arrow -->
+      <line x1="180" y1="220" x2="220" y2="220" stroke="#1f3a5f" stroke-width="2.5" marker-end="url(#arr-r)"/>
+      <text x="195" y="212" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="14" fill="#1f3a5f">u</text>
+
+      <!-- gravity arrow -->
+      <g transform="translate(260,200) rotate(-12)">
+        <line x1="0" y1="-150" x2="0" y2="-110" stroke="#666" stroke-width="1.5" marker-end="url(#arr-r)"/>
+      </g>
+      <text x="320" y="80" font-family="Cormorant Garamond" font-style="italic" font-size="13" fill="#666">mg</text>
+
+      <defs>
+        <marker id="arr-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#14243d"/>
+        </marker>
+        <marker id="arr-l" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#14243d"/>
+        </marker>
+      </defs>
+    </svg>
+    <div class="diagram-caption"><span class="figno">FIG. 3.1</span>倒立振子 ── 台車位置 $p$、棒の傾き $\theta$、加える力 $u$、棒の長さ $\ell$</div>
+  </div>
+
+  <h3>状態と運動方程式 <span class="en">State Equations</span></h3>
+  <p>状態は 4 次元：</p>
+  <div class="eq">
+    $$x = \begin{bmatrix} p \\ \dot p \\ \theta \\ \dot \theta \end{bmatrix} = \begin{bmatrix} \text{台車位置} \\ \text{台車速度} \\ \text{棒の角度} \\ \text{棒の角速度} \end{bmatrix}$$
+  </div>
+  <p>$\theta \approx 0$ まわりで線形化すると、台車質量 $M$、棒質量 $m$、棒長 $\ell$、重力 $g$ として</p>
+  <div class="eq">
+    $$\dot x = \underbrace{\begin{bmatrix} 0 & 1 & 0 & 0 \\ 0 & 0 & -mg/M & 0 \\ 0 & 0 & 0 & 1 \\ 0 & 0 & (M+m)g/(M\ell) & 0 \end{bmatrix}}_{A} x + \underbrace{\begin{bmatrix} 0 \\ 1/M \\ 0 \\ -1/(M\ell) \end{bmatrix}}_{B} u$$
+    <span class="eqlabel">(3.1)</span>
+  </div>
+  <p>$A$ の固有値には $\sqrt{(M+m)g/(M\ell)} \approx 4.6$ という<strong>右半面の正の実数</strong>が含まれ、開ループは不安定。倒れる時定数は $\sim 0.2$ 秒で、人間の反射では支えきれない。</p>
+
+  <h3>状態フィードバックでの安定化 <span class="en">Stabilization via State Feedback</span></h3>
+  <p>制御則</p>
+  <div class="eq">
+    $$u = -K x = -k_1 p - k_2 \dot p - k_3 \theta - k_4 \dot\theta$$
+  </div>
+  <p>
+    で 4 つの極を望む位置（例えば全て $-2$ 付近）に配置できる ── ただし<strong>可制御性</strong>があれば、の話だ。$\det[\,B\ \ AB\ \ A^2 B\ \ A^3 B\,]$ を計算すれば確かに非ゼロで、可制御である。
+    直感的には、
+  </p>
+  <div class="callout">
+    <div class="callout-label">Intuition</div>
+    <p>棒が右に倒れそうなら、台車を<strong>あえて右へ動かして支える</strong>。すると台車から見て棒は相対的に左へ戻る。 ── これは普通の P 制御では絶対にたどり着けない、状態空間的な発想である。</p>
+  </div>
+  <p>
+    LQR で最適ゲインを設計すれば、$Q,\ R$ を選ぶだけで自動的に $K$ が出る ── 倒立振子は LQR の威力を見せる定番題材であり、アポロ計画の月着陸船以来、現代制御の代名詞となっている。
+  </p>
+
+  <h3>シミュレーション ── 倒れずに立ち続ける <span class="en">Cart-Pole Stabilization Animation</span></h3>
+  <p>
+    線形化モデル（$M=1$ kg, $m=0.1$ kg, $\ell=0.5$ m, $g=9.81$ m/s²）に対し、Routh-Hurwitz で安定化を確認したフィードバックゲインを与える：
+  </p>
+
+  <div class="param-box" style="border-left-color: var(--accent); background: rgba(193,70,43,0.04);">
+    <div class="param-row"><span class="param-label">プラント</span><span class="param-eq">線形化された倒立振子（4状態連続時間モデル, 式 3.1）</span></div>
+    <div class="param-row"><span class="param-label" style="color:#c1462b">状態 FB</span><span class="param-eq">$u = -K x,\ \ K = [-1,\ -2,\ -30,\ -5]$</span></div>
+    <div class="param-row"><span class="param-label">初期状態</span><span class="param-eq">$x_0 = [0,\ 0,\ 0.3\,\text{rad},\ 0]^\top$ &nbsp;（棒は約 17° 右に傾いて静止）</span></div>
+    <div class="param-row"><span class="param-label">数値積分</span><span class="param-eq">4次ルンゲ・クッタ法,&nbsp; $\Delta t = 10$ ms,&nbsp; シミュレーション 8 秒</span></div>
+  </div>
+
+  <div class="anim-figure">
+    <canvas id="pendulum-canvas" width="760" height="360"></canvas>
+    <div class="anim-controls">
+      <button id="pendulum-replay" type="button">▶ 再生 / Replay</button>
+      <span id="pendulum-tlabel" class="anim-tlabel">t = 0.00 s</span>
+    </div>
+    <div class="anim-caption"><span class="figno">FIG. 3.2</span>17° 傾いた状態から状態フィードバックが棒を直立に立て直し、台車が一旦 “走り出してから戻ってくる” 様子</div>
+  </div>
+
+  <p>
+    アニメーションの読みどころ：
+    棒が右に倒れ始めると、状態フィードバックは <strong>台車を右へ走らせて棒の根元を逃がす</strong>。台車から見ると棒は相対的に左へ起き上がる。
+    棒が直立に戻ると今度は <strong>台車を引き戻す</strong>必要があり、$p$ も $\theta$ も同時に 0 へ収束する。
+    出力（位置や角度）だけ見ていては絶対にできない、<strong>状態空間でしか書けない</strong>制御である。
+  </p>
+
+  <h3>導入には不向き、後半に取っておく <span class="en">Hold for Later</span></h3>
+  <p>
+    倒立振子は概念的には豊穣だが、4 状態で可制御性・可観測性行列が $4\times 4$、$8\times 1$ となり、初学者の手計算には荷が重い。
+    本ノートでは台車（例 1）と車（例 2）で基礎概念を獲得した後で、現代制御の<strong>応用例</strong>として倒立振子を持ち出すのが筋が通る。
+  </p>
+</article>
+
+<!-- ============================================================ -->
+<!-- EXAMPLE 4: DRONE ALTITUDE                                     -->
+<!-- ============================================================ -->
+<article class="example drone" id="drone">
+  <span class="ex-num">Example 4 · 現代的な身近さ</span>
+  <h2>ドローンの高度制御</h2>
+  <div class="ex-en">Drone Altitude — same math, fresher framing</div>
+
+  <h3>設定 <span class="en">Setup</span></h3>
+  <p>ドローンを目標高度 10 m に保ちたい。状態は</p>
+  <div class="eq">
+    $$x = \begin{bmatrix} \text{高度} \\ \text{鉛直速度} \end{bmatrix},\quad u = \text{プロペラ推力},\quad y = \text{高度センサ}$$
+  </div>
+  <p>離散モデルは台車とほぼ同じで、$T = 1$ s なら</p>
+  <div class="eq">
+    $$x_{k+1} = \begin{bmatrix} 1 & 1 \\ 0 & 1 \end{bmatrix} x_k + \begin{bmatrix} 0.5 \\ 1 \end{bmatrix} u_k,\qquad y_k = [1\ 0]\, x_k$$
+    <span class="eqlabel">(4.1)</span>
+  </div>
+
+  <h3>台車との違い、つまり違わない <span class="en">Same as the Cart, Modulo Wording</span></h3>
+  <p>
+    違いは語彙だけだ ── 「位置」と「速度」が「高度」と「上昇速度」に置き換わる。
+    可制御性・可観測性・状態フィードバック・オブザーバの議論は<strong>そのまま</strong>移植できる。
+    違いを語るとすれば次の点だろう：
+  </p>
+  <div class="two-col">
+    <div class="col-card accent">
+      <h5>聞き手の親近感</h5>
+      <p>ドローンは多くの人にとって馴染み深く、台車より興味を引きやすい。授業の<strong>導入動機</strong>として強い。</p>
+    </div>
+    <div class="col-card accent">
+      <h5>センサ多様性</h5>
+      <p>高度は気圧センサ・GPS・加速度計など複数経路で測れる。<strong>センサ融合</strong>（カルマンフィルタ）の議論につなげやすい。</p>
+    </div>
+  </div>
+  <p>導入の数式的な単純さは台車に分があり、応用の現代感はドローンに分がある ── 用途で使い分ければよい。</p>
+</article>
+
+<!-- ============================================================ -->
+<!-- SUMMARY                                                       -->
+<!-- ============================================================ -->
+<article class="example" id="summary">
+  <span class="ex-num">Summary · 例の使い分け</span>
+  <h2>結局どの例を、いつ使うか</h2>
+  <div class="ex-en">When to Reach for Which Example</div>
+
+  <table>
+    <thead>
+      <tr><th class="num">順位</th><th>例</th><th>得意な説明</th><th>難度</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="num">1</td>
+        <td>台車の位置制御</td>
+        <td>状態・可制御性・可観測性・オブザーバの<strong>導入</strong></td>
+        <td>低</td>
+      </tr>
+      <tr>
+        <td class="num">2</td>
+        <td>車の速度制御＋坂道推定</td>
+        <td>外乱推定、拡大系オブザーバ、現実感</td>
+        <td>低〜中</td>
+      </tr>
+      <tr>
+        <td class="num">3</td>
+        <td>ドローンの高度制御</td>
+        <td>位置・速度モデルの再演、センサ融合への橋渡し</td>
+        <td>低</td>
+      </tr>
+      <tr>
+        <td class="num">4</td>
+        <td>エアコンと壁温度</td>
+        <td>「内部状態（熱容量）」のたとえ話</td>
+        <td>低</td>
+      </tr>
+      <tr>
+        <td class="num">5</td>
+        <td>倒立振子</td>
+        <td>不安定系の状態 FB、LQR・カルマンフィルタの<strong>応用例</strong></td>
+        <td>高</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>推奨カリキュラム <span class="en">Recommended Sequence</span></h3>
+  <p>制御を初めて聞く人向けには、以下の順序が滑らかである：</p>
+  <ol style="margin-left: 28px; margin-bottom: 18px;">
+    <li><strong>第 1 部 ── 台車</strong> ：「位置だけ見ていても、速度を見ないと止まれない」というキャッチで状態・状態フィードバック・可制御性・可観測性・オブザーバを一通り提示。</li>
+    <li><strong>第 2 部 ── 車の坂道</strong> ：「測っていない外乱も、速度の変化から推定できる」で拡大系オブザーバの実用性を見せる。</li>
+    <li><strong>第 3 部 ── 倒立振子</strong> ：「不安定なものも、状態を見れば立たせられる」でクライマックスへ。LQR・カルマンフィルタはここに乗せる。</li>
+  </ol>
+
+  <div class="callout note">
+    <div class="callout-label">Punchline</div>
+    <p>
+      <strong>可制御性</strong>：力を加えると速度が変わり、速度が変われば位置が変わる。<br>
+      <strong>可観測性</strong>：位置の変化を見れば速度が分かる。<br>
+      <strong>オブザーバ</strong>：速度計が無くても、位置センサだけで速度を推定できる。<br>
+      <strong>状態フィードバック</strong>：位置だけでなく速度も使えば、きれいに止まれる。<br>
+      ── この一連の流れは、ほぼ <em>直感そのまま</em>。台車を最初に持ってくる理由はここに尽きる。
+    </p>
+  </div>
+</article>
+
+</main>
+
+<footer class="site-footer">
+  <a class="footer-back" href="../">← 親ページ（航空機自動制御）へ戻る</a>
+  <div class="footer-mark">State-Space Worked Examples · Companion to Aerospace Automatic Control</div>
+  <p class="footer-meta">© 2026 Tomoki Mochizuki</p>
+</footer>
+
+<script>
+/* ===================================================================
+   Example 1 · CART  ── side-by-side animation
+   ===================================================================
+   Plant (discrete, T=1s):
+     x_{k+1} = [[1,1],[0,1]] x_k + [[0.5],[1]] u_k,   y_k = [1, 0] x_k
+   Two controllers:
+     (a) Output FB:  u_k = -Kp y_k,  Kp = 0.5      → unstable
+     (b) State FB :  u_k = -K x_k,   K = [0.5, 1.2] → stable
+   Initial state x0 = [5, 0]. 10 steps simulated.
+=================================================================== */
+(function () {
+  const canvas = document.getElementById('cart-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+
+  const W = 760, H = 480;
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = W * dpr; canvas.height = H * dpr;
+  canvas.style.width = W + 'px';
+  ctx.scale(dpr, dpr);
+
+  const N_STEPS = 10;
+  const POS_RANGE = 12;       /* track shows ±POS_RANGE m */
+  const A = [[1, 1], [0, 1]];
+  const B = [0.5, 1];
+
+  function step(x, u) {
+    return [
+      A[0][0] * x[0] + A[0][1] * x[1] + B[0] * u,
+      A[1][0] * x[0] + A[1][1] * x[1] + B[1] * u
+    ];
+  }
+
+  /* simulate output FB and state FB */
+  const xs_p = [], xs_s = [], us_p = [], us_s = [];
+  let xp = [5, 0], xs = [5, 0];
+  const Kp = 0.5, K = [0.5, 1.2];
+  for (let k = 0; k <= N_STEPS; k++) {
+    xs_p.push(xp.slice()); xs_s.push(xs.slice());
+    const up = -Kp * xp[0];
+    const us = -(K[0] * xs[0] + K[1] * xs[1]);
+    us_p.push(up); us_s.push(us);
+    xp = step(xp, up);
+    xs = step(xs, us);
+  }
+
+  /* layout */
+  const TRACK1_Y = 50, TRACK2_Y = 130;     /* cart tracks */
+  const TRACK_X0 = 60, TRACK_X1 = 700;
+  const TRACK_CX = (TRACK_X0 + TRACK_X1) / 2;
+
+  /* plot below */
+  const PLOT_TOP = 200, PLOT_BOT = 450;
+  const PLOT_X0 = 60, PLOT_X1 = 700;
+  const TIME_MAX = N_STEPS;
+  const Y_MIN = -12, Y_MAX = 12;
+
+  function posToTrackX(p) {
+    return TRACK_CX + (p / POS_RANGE) * ((TRACK_X1 - TRACK_X0) / 2);
+  }
+  function tToX(t) { return PLOT_X0 + (t / TIME_MAX) * (PLOT_X1 - PLOT_X0); }
+  function yToY(y) { return PLOT_TOP + (PLOT_BOT - PLOT_TOP) * (Y_MAX - y) / (Y_MAX - Y_MIN); }
+
+  function drawTrack(yc, label, sublabel, color) {
+    /* track */
+    ctx.strokeStyle = '#14243d';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(TRACK_X0, yc + 12);
+    ctx.lineTo(TRACK_X1, yc + 12);
+    ctx.stroke();
+
+    /* ticks every 4 m */
+    ctx.strokeStyle = '#b8a988';
+    ctx.lineWidth = 1;
+    for (let p = -POS_RANGE; p <= POS_RANGE; p += 4) {
+      const x = posToTrackX(p);
+      ctx.beginPath();
+      ctx.moveTo(x, yc + 12);
+      ctx.lineTo(x, yc + 18);
+      ctx.stroke();
+    }
+
+    /* target marker */
+    ctx.strokeStyle = '#999';
+    ctx.setLineDash([3, 3]);
+    ctx.beginPath();
+    ctx.moveTo(TRACK_CX, yc - 8);
+    ctx.lineTo(TRACK_CX, yc + 22);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#999';
+    ctx.font = '10px "Cormorant Garamond", serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('target', TRACK_CX, yc - 12);
+
+    /* label */
+    ctx.fillStyle = color;
+    ctx.font = '600 13px "Cormorant Garamond", serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(label, 14, yc - 4);
+    ctx.fillStyle = '#666';
+    ctx.font = '11px "Noto Serif JP", serif';
+    ctx.fillText(sublabel, 14, yc + 14);
+  }
+
+  function drawCart(x, yc, color) {
+    /* clamp x for display */
+    const xClamped = Math.max(-POS_RANGE * 1.05, Math.min(POS_RANGE * 1.05, x));
+    const cx = posToTrackX(xClamped);
+    ctx.fillStyle = '#fdf6e3';
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.fillRect(cx - 16, yc - 6, 32, 14);
+    ctx.strokeRect(cx - 16, yc - 6, 32, 14);
+    /* wheels */
+    ctx.beginPath(); ctx.arc(cx - 9, yc + 11, 3.5, 0, Math.PI * 2); ctx.fillStyle = '#fdf6e3'; ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx + 9, yc + 11, 3.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    /* off-screen indicator */
+    if (Math.abs(x) > POS_RANGE) {
+      ctx.fillStyle = color;
+      ctx.font = 'bold 11px "JetBrains Mono", monospace';
+      ctx.textAlign = x > 0 ? 'right' : 'left';
+      ctx.fillText(x > 0 ? '→ ' + x.toFixed(1) + ' m' : x.toFixed(1) + ' m ←',
+        x > 0 ? TRACK_X1 - 4 : TRACK_X0 + 4, yc - 4);
+    }
+  }
+
+  function drawPlot(progress) {
+    /* background grid */
+    ctx.strokeStyle = 'rgba(184,169,136,0.4)';
+    ctx.lineWidth = 1;
+    for (let t = 1; t <= TIME_MAX; t++) {
+      ctx.beginPath();
+      ctx.moveTo(tToX(t), PLOT_TOP);
+      ctx.lineTo(tToX(t), PLOT_BOT);
+      ctx.stroke();
+    }
+    for (let y = -10; y <= 10; y += 5) {
+      ctx.beginPath();
+      ctx.moveTo(PLOT_X0, yToY(y));
+      ctx.lineTo(PLOT_X1, yToY(y));
+      ctx.stroke();
+    }
+
+    /* zero line */
+    ctx.strokeStyle = '#888';
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(PLOT_X0, yToY(0));
+    ctx.lineTo(PLOT_X1, yToY(0));
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    /* axes */
+    ctx.strokeStyle = '#14243d';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(PLOT_X0, PLOT_TOP);
+    ctx.lineTo(PLOT_X0, PLOT_BOT);
+    ctx.lineTo(PLOT_X1, PLOT_BOT);
+    ctx.stroke();
+
+    /* tick labels */
+    ctx.fillStyle = '#14243d';
+    ctx.font = '11px "JetBrains Mono", monospace';
+    ctx.textAlign = 'center';
+    for (let t = 0; t <= TIME_MAX; t += 2) {
+      ctx.fillText(t.toString(), tToX(t), PLOT_BOT + 14);
+    }
+    ctx.textAlign = 'right';
+    for (let y = -10; y <= 10; y += 5) {
+      ctx.fillText(y.toString(), PLOT_X0 - 6, yToY(y) + 4);
+    }
+
+    /* axis titles */
+    ctx.font = 'italic 13px "Cormorant Garamond", serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('step k', (PLOT_X0 + PLOT_X1) / 2, PLOT_BOT + 32);
+    ctx.save();
+    ctx.translate(18, (PLOT_TOP + PLOT_BOT) / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.fillText('position [m]', 0, 0);
+    ctx.restore();
+
+    /* trajectories */
+    drawTraj(xs_p, '#c1462b', progress);
+    drawTraj(xs_s, '#1f3a5f', progress);
+
+    /* legend */
+    ctx.font = '600 12px "Cormorant Garamond", serif';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#c1462b';
+    ctx.fillRect(PLOT_X1 - 200, PLOT_TOP + 6, 16, 3);
+    ctx.fillStyle = '#14243d';
+    ctx.fillText('output FB (unstable)', PLOT_X1 - 178, PLOT_TOP + 11);
+    ctx.fillStyle = '#1f3a5f';
+    ctx.fillRect(PLOT_X1 - 200, PLOT_TOP + 22, 16, 3);
+    ctx.fillStyle = '#14243d';
+    ctx.fillText('state FB (stable)', PLOT_X1 - 178, PLOT_TOP + 27);
+  }
+
+  function drawTraj(traj, color, progress) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    let started = false;
+    for (let k = 0; k <= N_STEPS; k++) {
+      if (k > progress) break;
+      const x = tToX(k);
+      const y = yToY(Math.max(Y_MIN, Math.min(Y_MAX, traj[k][0])));
+      if (!started) { ctx.moveTo(x, y); started = true; }
+      else ctx.lineTo(x, y);
+    }
+    /* fractional segment */
+    const kInt = Math.floor(progress);
+    const frac = progress - kInt;
+    if (kInt < N_STEPS && frac > 0) {
+      const xPrev = traj[kInt][0];
+      const xNext = traj[kInt + 1][0];
+      const xInterp = xPrev + frac * (xNext - xPrev);
+      const x = tToX(progress);
+      const y = yToY(Math.max(Y_MIN, Math.min(Y_MAX, xInterp)));
+      ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+
+  function render(progress) {
+    ctx.fillStyle = '#f4ecdb';
+    ctx.fillRect(0, 0, W, H);
+
+    drawTrack(TRACK1_Y, '出力 FB · u = −Kₚ y', 'Kₚ = 0.5  →  発散', '#c1462b');
+    drawTrack(TRACK2_Y, '状態 FB · u = −K x', 'K = [0.5, 1.2]  →  収束', '#1f3a5f');
+
+    /* interpolate cart positions */
+    const kInt = Math.floor(progress);
+    const frac = progress - kInt;
+    const kClamp = Math.min(N_STEPS, kInt);
+    const kNext = Math.min(N_STEPS, kInt + 1);
+    const xpInterp = xs_p[kClamp][0] + frac * (xs_p[kNext][0] - xs_p[kClamp][0]);
+    const xsInterp = xs_s[kClamp][0] + frac * (xs_s[kNext][0] - xs_s[kClamp][0]);
+
+    drawCart(xpInterp, TRACK1_Y, '#c1462b');
+    drawCart(xsInterp, TRACK2_Y, '#1f3a5f');
+
+    drawPlot(progress);
+
+    const lbl = document.getElementById('cart-tlabel');
+    if (lbl) lbl.textContent = 'step = ' + Math.min(N_STEPS, progress).toFixed(1);
+  }
+
+  let raf = null, startTime = null;
+  const DURATION_MS = 5500;
+  function frame(now) {
+    if (startTime === null) startTime = now;
+    const elapsed = now - startTime;
+    const p = Math.min(elapsed / DURATION_MS, 1);
+    const progress = p * N_STEPS;
+    render(progress);
+    if (p < 1) raf = requestAnimationFrame(frame);
+    else raf = null;
+  }
+  function start() {
+    if (raf !== null) cancelAnimationFrame(raf);
+    startTime = null;
+    raf = requestAnimationFrame(frame);
+  }
+  render(0);
+  document.getElementById('cart-replay').addEventListener('click', start);
+  if ('IntersectionObserver' in window) {
+    const obs = new IntersectionObserver(function (entries) {
+      for (const e of entries) {
+        if (e.isIntersecting) { start(); obs.unobserve(canvas); }
+      }
+    }, { threshold: 0.3 });
+    obs.observe(canvas);
+  } else { start(); }
+})();
+
+/* ===================================================================
+   Example 2 · CAR cruise + slope observer
+   ===================================================================
+   Plant (T=0.5s):
+     speed_{k+1} = 0.9 speed_k + slope_ext_k + u_k
+   Observer (assumes slope constant):
+     x̂_{k+1} = A x̂_k + B u_k + L (y - C x̂_k),  L = [0.8, 0.2]
+   Controller: u_k = Kp (r - y), Kp = 0.5, r = 1.0
+   Disturbance schedule (real, externally injected):
+     0      for t < 5
+     -0.10  for 5 ≤ t < 10
+     +0.05  for t ≥ 10
+=================================================================== */
+(function () {
+  const canvas = document.getElementById('car-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+
+  const W = 760, H = 420;
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = W * dpr; canvas.height = H * dpr;
+  canvas.style.width = W + 'px';
+  ctx.scale(dpr, dpr);
+
+  const T = 0.5;
+  const N = 30;                /* steps */
+  const T_MAX = N * T;         /* 15 s */
+
+  const A = [[0.9, 1], [0, 1]];
+  const B = [1, 0];
+  const L = [0.8, 0.2];
+  const Kp = 0.5;
+  const r = 1.0;
+
+  function slopeAt(t) {
+    if (t < 5) return 0;
+    if (t < 10) return -0.10;
+    return 0.05;
+  }
+
+  /* simulate */
+  const ts = new Array(N + 1);
+  const speedReal = new Array(N + 1);
+  const slopeReal = new Array(N + 1);
+  const speedHat = new Array(N + 1);
+  const slopeHat = new Array(N + 1);
+
+  let speed = 0;
+  let xhat = [0, 0];
+  for (let k = 0; k <= N; k++) {
+    const t = k * T;
+    ts[k] = t;
+    const s = slopeAt(t);
+    speedReal[k] = speed;
+    slopeReal[k] = s;
+    speedHat[k] = xhat[0];
+    slopeHat[k] = xhat[1];
+
+    const y = speed;
+    const u = Kp * (r - y);
+    const innov = y - xhat[0];
+    /* observer next */
+    const xhatNext = [
+      A[0][0] * xhat[0] + A[0][1] * xhat[1] + B[0] * u + L[0] * innov,
+      A[1][0] * xhat[0] + A[1][1] * xhat[1] + B[1] * u + L[1] * innov
+    ];
+    /* real next */
+    const speedNext = 0.9 * speed + s + u;
+    speed = speedNext;
+    xhat = xhatNext;
+  }
+
+  /* layout: two stacked plots */
+  const ML = 60, MR = 30;
+  const PW = W - ML - MR;
+
+  const TOP1 = 30, TOP2 = 230;
+  const PH1 = 160, PH2 = 150;
+
+  const Y1_MIN = -0.2, Y1_MAX = 1.3;     /* speed */
+  const Y2_MIN = -0.2, Y2_MAX = 0.15;    /* slope */
+
+  function tToX(t) { return ML + (t / T_MAX) * PW; }
+  function y1ToY(y) { return TOP1 + PH1 * (Y1_MAX - y) / (Y1_MAX - Y1_MIN); }
+  function y2ToY(y) { return TOP2 + PH2 * (Y2_MAX - y) / (Y2_MAX - Y2_MIN); }
+
+  function drawAxes(top, ph, yMin, yMax, yToY, title, ticks) {
+    /* grid */
+    ctx.strokeStyle = 'rgba(184,169,136,0.4)';
+    ctx.lineWidth = 1;
+    for (let t = 0; t <= T_MAX; t += 2.5) {
+      ctx.beginPath();
+      ctx.moveTo(tToX(t), top);
+      ctx.lineTo(tToX(t), top + ph);
+      ctx.stroke();
+    }
+    for (const v of ticks) {
+      ctx.beginPath();
+      ctx.moveTo(ML, yToY(v));
+      ctx.lineTo(ML + PW, yToY(v));
+      ctx.stroke();
+    }
+
+    /* zero or target line */
+    ctx.strokeStyle = '#888';
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(ML, yToY(0));
+    ctx.lineTo(ML + PW, yToY(0));
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    /* axes */
+    ctx.strokeStyle = '#14243d';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(ML, top);
+    ctx.lineTo(ML, top + ph);
+    ctx.lineTo(ML + PW, top + ph);
+    ctx.stroke();
+
+    /* tick labels */
+    ctx.fillStyle = '#14243d';
+    ctx.font = '10px "JetBrains Mono", monospace';
+    ctx.textAlign = 'center';
+    for (let t = 0; t <= T_MAX; t += 2.5) {
+      ctx.fillText(t.toFixed(t % 1 === 0 ? 0 : 1), tToX(t), top + ph + 13);
+    }
+    ctx.textAlign = 'right';
+    for (const v of ticks) {
+      ctx.fillText(v.toFixed(2), ML - 6, yToY(v) + 4);
+    }
+
+    /* title */
+    ctx.fillStyle = '#14243d';
+    ctx.font = '600 13px "Cormorant Garamond", serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(title, ML + 4, top - 6);
+  }
+
+  function drawTraj(arr, color, dashed, progress) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    if (dashed) ctx.setLineDash([5, 4]); else ctx.setLineDash([]);
+    ctx.beginPath();
+    let started = false;
+    for (let k = 0; k <= N; k++) {
+      const t = ts[k];
+      if (t > progress) break;
+      const x = tToX(t);
+      const yMap = arr === speedReal || arr === speedHat ? y1ToY : y2ToY;
+      const y = yMap(arr[k]);
+      if (!started) { ctx.moveTo(x, y); started = true; }
+      else ctx.lineTo(x, y);
+    }
+    /* fractional */
+    const kInt = Math.floor(progress / T);
+    const frac = (progress - kInt * T) / T;
+    if (kInt < N && frac > 0) {
+      const interp = arr[kInt] + frac * (arr[kInt + 1] - arr[kInt]);
+      const x = tToX(progress);
+      const yMap = arr === speedReal || arr === speedHat ? y1ToY : y2ToY;
+      const y = yMap(interp);
+      ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  function drawTargetLine() {
+    ctx.strokeStyle = 'rgba(20,36,61,0.4)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([2, 4]);
+    ctx.beginPath();
+    ctx.moveTo(ML, y1ToY(1));
+    ctx.lineTo(ML + PW, y1ToY(1));
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#666';
+    ctx.font = '11px "Cormorant Garamond", serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('r = 1.0', ML + PW - 50, y1ToY(1) - 4);
+  }
+
+  function render(progress) {
+    ctx.fillStyle = '#f4ecdb';
+    ctx.fillRect(0, 0, W, H);
+
+    drawAxes(TOP1, PH1, Y1_MIN, Y1_MAX, y1ToY, '速度  Speed', [0, 0.5, 1.0]);
+    drawAxes(TOP2, PH2, Y2_MIN, Y2_MAX, y2ToY, '坂道外乱  Slope disturbance', [-0.1, 0, 0.1]);
+    drawTargetLine();
+
+    /* trajectories */
+    drawTraj(speedReal, '#1f3a5f', false, progress);
+    drawTraj(speedHat, '#c1462b', true, progress);
+    drawTraj(slopeReal, '#1f3a5f', false, progress);
+    drawTraj(slopeHat, '#c1462b', true, progress);
+
+    /* axis labels */
+    ctx.fillStyle = '#14243d';
+    ctx.font = 'italic 13px "Cormorant Garamond", serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('t  [s]', ML + PW / 2, TOP2 + PH2 + 30);
+
+    /* legend */
+    ctx.font = '600 12px "Cormorant Garamond", serif';
+    ctx.textAlign = 'left';
+    /* real */
+    ctx.strokeStyle = '#1f3a5f'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(ML + PW - 220, TOP1 + 12); ctx.lineTo(ML + PW - 200, TOP1 + 12); ctx.stroke();
+    ctx.fillStyle = '#14243d';
+    ctx.fillText('real (true)', ML + PW - 196, TOP1 + 16);
+    /* hat */
+    ctx.strokeStyle = '#c1462b'; ctx.lineWidth = 2;
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath(); ctx.moveTo(ML + PW - 110, TOP1 + 12); ctx.lineTo(ML + PW - 90, TOP1 + 12); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#14243d';
+    ctx.fillText('observer x̂', ML + PW - 86, TOP1 + 16);
+
+    const lbl = document.getElementById('car-tlabel');
+    if (lbl) lbl.textContent = 't = ' + progress.toFixed(1) + ' s';
+  }
+
+  let raf = null, startTime = null;
+  const DURATION_MS = 7000;
+  function frame(now) {
+    if (startTime === null) startTime = now;
+    const elapsed = now - startTime;
+    const p = Math.min(elapsed / DURATION_MS, 1);
+    const progress = p * T_MAX;
+    render(progress);
+    if (p < 1) raf = requestAnimationFrame(frame);
+    else raf = null;
+  }
+  function start() {
+    if (raf !== null) cancelAnimationFrame(raf);
+    startTime = null;
+    raf = requestAnimationFrame(frame);
+  }
+  render(0);
+  document.getElementById('car-replay').addEventListener('click', start);
+  if ('IntersectionObserver' in window) {
+    const obs = new IntersectionObserver(function (entries) {
+      for (const e of entries) {
+        if (e.isIntersecting) { start(); obs.unobserve(canvas); }
+      }
+    }, { threshold: 0.3 });
+    obs.observe(canvas);
+  } else { start(); }
+})();
+
+/* ===================================================================
+   Example 3 · INVERTED PENDULUM cart-pole animation
+   ===================================================================
+   Linearized continuous-time model:
+     ẍ_p     = -m g/M · θ + u/M
+     θ̈      = (M+m) g/(M ℓ) · θ - u/(M ℓ)
+   Parameters: M=1, m=0.1, ℓ=0.5, g=9.81.
+   Feedback : u = -K x,  K = [-1, -2, -30, -5]
+              (Routh-stable: char poly s⁴ + 8s³ + 37.4s² + 39.2s + 19.6).
+   Initial  : x₀ = [0, 0, 0.3, 0]   (pole tilted 17° to the right, at rest)
+   Integration: RK4, dt = 10 ms.
+=================================================================== */
+(function () {
+  const canvas = document.getElementById('pendulum-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+
+  const W = 760, H = 360;
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = W * dpr; canvas.height = H * dpr;
+  canvas.style.width = W + 'px';
+  ctx.scale(dpr, dpr);
+
+  const M = 1, m = 0.1, L = 0.5, g = 9.81;
+  const K = [-1, -2, -30, -5];
+
+  function dyn(x, u) {
+    return [
+      x[1],
+      -m * g / M * x[2] + u / M,
+      x[3],
+      (M + m) * g / (M * L) * x[2] - u / (M * L)
+    ];
+  }
+  function rk4(x, u, dt) {
+    const k1 = dyn(x, u);
+    const x2 = x.map(function (v, i) { return v + dt / 2 * k1[i]; });
+    const k2 = dyn(x2, u);
+    const x3 = x.map(function (v, i) { return v + dt / 2 * k2[i]; });
+    const k3 = dyn(x3, u);
+    const x4 = x.map(function (v, i) { return v + dt * k3[i]; });
+    const k4 = dyn(x4, u);
+    return x.map(function (v, i) {
+      return v + dt / 6 * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]);
+    });
+  }
+
+  /* pre-simulate */
+  const dt = 0.01;
+  const T_MAX = 8.0;
+  const N = Math.floor(T_MAX / dt) + 1;
+  const traj = new Array(N);
+  let x = [0, 0, 0.3, 0];
+  for (let i = 0; i < N; i++) {
+    const u = -(K[0] * x[0] + K[1] * x[1] + K[2] * x[2] + K[3] * x[3]);
+    traj[i] = { t: i * dt, x: x.slice(), u: u };
+    x = rk4(x, u, dt);
+  }
+
+  /* layout */
+  const TRACK_Y = 250;
+  const SCALE = 100;          /* px per metre */
+  const POLE_LEN = L * 220;   /* visual pole length in px */
+  const TRACK_X0 = 60, TRACK_X1 = 700;
+  const TRACK_CX = (TRACK_X0 + TRACK_X1) / 2;
+
+  /* trace history of pole tip */
+  function render(progress) {
+    const idx = Math.min(N - 1, Math.floor(progress / dt));
+    const state = traj[idx].x;
+    const p = state[0];
+    const theta = state[2];
+    const u = traj[idx].u;
+
+    ctx.fillStyle = '#f4ecdb';
+    ctx.fillRect(0, 0, W, H);
+
+    /* rail / track */
+    ctx.strokeStyle = '#14243d';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(TRACK_X0, TRACK_Y);
+    ctx.lineTo(TRACK_X1, TRACK_Y);
+    ctx.stroke();
+
+    /* ticks */
+    ctx.strokeStyle = '#b8a988';
+    ctx.lineWidth = 1;
+    ctx.font = '9px "JetBrains Mono", monospace';
+    ctx.fillStyle = '#888';
+    ctx.textAlign = 'center';
+    for (let pp = -3; pp <= 3; pp++) {
+      const tx = TRACK_CX + pp * SCALE;
+      if (tx >= TRACK_X0 && tx <= TRACK_X1) {
+        ctx.beginPath(); ctx.moveTo(tx, TRACK_Y); ctx.lineTo(tx, TRACK_Y + 7); ctx.stroke();
+        ctx.fillText(pp + ' m', tx, TRACK_Y + 18);
+      }
+    }
+
+    /* target line */
+    ctx.strokeStyle = '#999';
+    ctx.setLineDash([3, 3]);
+    ctx.beginPath();
+    ctx.moveTo(TRACK_CX, TRACK_Y - 220);
+    ctx.lineTo(TRACK_CX, TRACK_Y + 6);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    /* cart */
+    const cx = TRACK_CX + p * SCALE;
+    const CART_W = 70, CART_H = 36;
+    const cartTop = TRACK_Y - CART_H;
+    ctx.fillStyle = '#fdf6e3';
+    ctx.strokeStyle = '#1f3a5f';
+    ctx.lineWidth = 2;
+    ctx.fillRect(cx - CART_W / 2, cartTop, CART_W, CART_H);
+    ctx.strokeRect(cx - CART_W / 2, cartTop, CART_W, CART_H);
+    /* wheels */
+    ctx.beginPath(); ctx.arc(cx - 20, TRACK_Y - 4, 6, 0, Math.PI * 2); ctx.fillStyle = '#fdf6e3'; ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx + 20, TRACK_Y - 4, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    /* pivot */
+    const pivotX = cx, pivotY = cartTop;
+    ctx.fillStyle = '#14243d';
+    ctx.beginPath(); ctx.arc(pivotX, pivotY, 4, 0, Math.PI * 2); ctx.fill();
+
+    /* pole */
+    const tipX = pivotX + Math.sin(theta) * POLE_LEN;
+    const tipY = pivotY - Math.cos(theta) * POLE_LEN;
+    ctx.strokeStyle = '#c1462b';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(pivotX, pivotY);
+    ctx.lineTo(tipX, tipY);
+    ctx.stroke();
+    /* mass at tip */
+    ctx.fillStyle = '#c1462b';
+    ctx.beginPath(); ctx.arc(tipX, tipY, 11, 0, Math.PI * 2); ctx.fill();
+
+    /* force arrow on cart */
+    if (Math.abs(u) > 0.1) {
+      const fScale = 8;
+      const fx = Math.max(-40, Math.min(40, u * fScale));
+      const arrowY = TRACK_Y - CART_H / 2;
+      ctx.strokeStyle = '#1f3a5f';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(cx - Math.sign(fx) * (CART_W / 2 + 30), arrowY);
+      ctx.lineTo(cx - Math.sign(fx) * (CART_W / 2 + 4), arrowY);
+      ctx.stroke();
+      /* arrow head */
+      const tipDir = Math.sign(fx);
+      const headX = cx - tipDir * (CART_W / 2 + 4);
+      ctx.beginPath();
+      ctx.moveTo(headX, arrowY);
+      ctx.lineTo(headX + tipDir * 6, arrowY - 5);
+      ctx.lineTo(headX + tipDir * 6, arrowY + 5);
+      ctx.closePath();
+      ctx.fillStyle = '#1f3a5f';
+      ctx.fill();
+      ctx.fillStyle = '#1f3a5f';
+      ctx.font = 'italic 12px "Cormorant Garamond", serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('u = ' + u.toFixed(1) + ' N', cx - tipDir * (CART_W / 2 + 18), arrowY - 8);
+    }
+
+    /* numerical readouts */
+    ctx.fillStyle = '#14243d';
+    ctx.font = '600 11px "JetBrains Mono", monospace';
+    ctx.textAlign = 'left';
+    const padL = 30, lineH = 16, top = 28;
+    ctx.fillStyle = 'rgba(255,255,255,0.65)';
+    ctx.fillRect(padL - 6, top - 14, 130, 78);
+    ctx.fillStyle = '#14243d';
+    ctx.fillText('t  = ' + traj[idx].t.toFixed(2) + ' s', padL, top);
+    ctx.fillText('p  = ' + p.toFixed(3) + ' m', padL, top + lineH);
+    ctx.fillText('θ  = ' + (theta * 180 / Math.PI).toFixed(2) + '°', padL, top + 2 * lineH);
+    ctx.fillText('u  = ' + u.toFixed(2) + ' N', padL, top + 3 * lineH);
+
+    const lbl = document.getElementById('pendulum-tlabel');
+    if (lbl) lbl.textContent = 't = ' + traj[idx].t.toFixed(2) + ' s';
+  }
+
+  let raf = null, startTime = null;
+  const DURATION_MS = T_MAX * 1000;     /* real-time playback */
+  function frame(now) {
+    if (startTime === null) startTime = now;
+    const elapsed = (now - startTime) / 1000;
+    const t = Math.min(T_MAX, elapsed);
+    render(t);
+    if (elapsed < T_MAX) raf = requestAnimationFrame(frame);
+    else raf = null;
+  }
+  function start() {
+    if (raf !== null) cancelAnimationFrame(raf);
+    startTime = null;
+    raf = requestAnimationFrame(frame);
+  }
+  render(0);
+  document.getElementById('pendulum-replay').addEventListener('click', start);
+  if ('IntersectionObserver' in window) {
+    const obs = new IntersectionObserver(function (entries) {
+      for (const e of entries) {
+        if (e.isIntersecting) { start(); obs.unobserve(canvas); }
+      }
+    }, { threshold: 0.3 });
+    obs.observe(canvas);
+  } else { start(); }
+})();
+</script>
+
+</body>
+</html>
