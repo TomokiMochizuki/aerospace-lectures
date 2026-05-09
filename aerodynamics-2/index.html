@@ -943,7 +943,7 @@ MathJax = {
       const headBase1 = [headTip[0] - 9*tDir[0] + 4*Math.cos(arcSa), headTip[1] - 9*tDir[1] + 4*Math.sin(arcSa)];
       const headBase2 = [headTip[0] - 9*tDir[0] - 4*Math.cos(arcSa), headTip[1] - 9*tDir[1] - 4*Math.sin(arcSa)];
       arcG.appendChild(el('polygon', {
-        points: `${headTip[0].toFixed(1)},${headTip[1].toFixed(1)} ${headBase1[0].toFixed(1)},${headBase1[1].toFixed(1)} ${headBase2[0].toFixed(1)},${headBase2[1].toFixed(1)}`,
+        points: `${headTip[0].toFixed(1)},${headTip[0].toFixed(1)} ${headBase1[0].toFixed(1)},${headBase1[1].toFixed(1)} ${headBase2[0].toFixed(1)},${headBase2[1].toFixed(1)}`,
         fill: '#c1462b'
       }));
       decoG.appendChild(arcG);
@@ -1147,10 +1147,13 @@ MathJax = {
 
           const M = { l: 80, r: 90, t: 28, b: 44 };
           const PW = W - M.l - M.r, PH = H - M.t - M.b;
+          /* Layout: wall is the vertical y-axis on the left.
+             X-axis = y (distance from wall, growing rightward).
+             Y-axis = u/U (velocity, pinned at the top at the wall). */
           const Y_MAX = 2.6;            /* visible distance from wall (with ν=1, max δ ≈ 2.45) */
           const U_VIS = 1.08;
-          function xC(u) { return M.l + (u/U_VIS)*PW; }
-          function yC(y) { return M.t + PH - (y/Y_MAX)*PH; }
+          function xC(yDist) { return M.l + (yDist/Y_MAX)*PW; }
+          function yC(uVal)  { return M.t + PH - (uVal/U_VIS)*PH; }
 
           /* Abramowitz & Stegun rational approximation for erf, max error 1.5e-7 */
           function erf(x) {
@@ -1175,78 +1178,78 @@ MathJax = {
             ctx.fillStyle = '#f4ede0';
             ctx.fillRect(0, 0, W, H);
 
-            /* grid */
+            /* grid (verticals at y-values, horizontals at u-values) */
             ctx.strokeStyle = 'rgba(184,169,136,0.45)';
             ctx.lineWidth = 1;
-            for (let uV = 0; uV <= 1; uV += 0.2) {
-              ctx.beginPath(); ctx.moveTo(xC(uV), M.t); ctx.lineTo(xC(uV), M.t+PH); ctx.stroke();
-            }
             for (let yV = 0; yV <= Y_MAX; yV += 0.5) {
-              ctx.beginPath(); ctx.moveTo(M.l, yC(yV)); ctx.lineTo(M.l+PW, yC(yV)); ctx.stroke();
+              ctx.beginPath(); ctx.moveTo(xC(yV), M.t); ctx.lineTo(xC(yV), M.t+PH); ctx.stroke();
+            }
+            for (let uV = 0; uV <= 1; uV += 0.2) {
+              ctx.beginPath(); ctx.moveTo(M.l, yC(uV)); ctx.lineTo(M.l+PW, yC(uV)); ctx.stroke();
             }
 
-            /* wall (shaded strip on left) */
-            ctx.fillStyle = 'rgba(20,36,61,0.18)';
+            /* wall — vertical shaded strip on the left (the y-axis side IS the wall) */
+            ctx.fillStyle = 'rgba(20,36,61,0.20)';
             ctx.fillRect(M.l-14, M.t, 14, PH);
 
-            /* ghost profiles at fixed multiples (1×, 2×, 4× of current t) for "trail" effect */
+            /* ghost profiles at earlier times for the spreading trail */
             const ghosts = [tNow*0.25, tNow*0.5];
             ctx.strokeStyle = 'rgba(51,107,107,0.28)';
             ctx.lineWidth = 1.4;
             for (const tg of ghosts) {
               if (tg < 1e-6) continue;
               ctx.beginPath();
-              const N = 120;
+              const N = 160;
               for (let i = 0; i <= N; i++) {
                 const yV = (i/N)*Y_MAX;
                 const uV = u(tg, yV);
-                const cx = xC(uV), cy = yC(yV);
+                const cx = xC(yV), cy = yC(uV);
                 if (i === 0) ctx.moveTo(cx, cy); else ctx.lineTo(cx, cy);
               }
               ctx.stroke();
             }
 
-            /* current-time velocity profile */
+            /* current-time velocity profile (u plotted vertically vs y horizontally) */
             ctx.strokeStyle = '#336b6b';
             ctx.lineWidth = 2.6;
             ctx.beginPath();
-            const N = 200;
+            const N = 220;
             for (let i = 0; i <= N; i++) {
               const yV = (i/N)*Y_MAX;
               const uV = u(tNow, yV);
-              const cx = xC(uV), cy = yC(yV);
+              const cx = xC(yV), cy = yC(uV);
               if (i === 0) ctx.moveTo(cx, cy); else ctx.lineTo(cx, cy);
             }
             ctx.stroke();
 
-            /* fill the area u>0 to emphasise the spreading boundary layer */
+            /* fill the area between the profile and the u = 0 baseline */
             ctx.fillStyle = 'rgba(51,107,107,0.10)';
             ctx.beginPath();
             ctx.moveTo(xC(0), yC(0));
             for (let i = 0; i <= N; i++) {
               const yV = (i/N)*Y_MAX;
-              ctx.lineTo(xC(u(tNow, yV)), yC(yV));
+              ctx.lineTo(xC(yV), yC(u(tNow, yV)));
             }
-            ctx.lineTo(xC(0), yC(Y_MAX));
+            ctx.lineTo(xC(Y_MAX), yC(0));
             ctx.closePath();
             ctx.fill();
 
-            /* δ marker (y = 2√(νt)) */
+            /* δ marker — vertical dashed line at y = 2√(νt) */
             if (tNow > 1e-6) {
               const delta = 2*Math.sqrt(tNow);
               if (delta < Y_MAX*1.05) {
-                const cy = yC(Math.min(delta, Y_MAX));
+                const cx = xC(Math.min(delta, Y_MAX));
                 ctx.strokeStyle = '#c1462b';
                 ctx.lineWidth = 1.4;
                 ctx.setLineDash([4, 4]);
                 ctx.beginPath();
-                ctx.moveTo(M.l, cy); ctx.lineTo(M.l+PW, cy);
+                ctx.moveTo(cx, M.t); ctx.lineTo(cx, M.t+PH);
                 ctx.stroke();
                 ctx.setLineDash([]);
                 ctx.fillStyle = '#c1462b';
                 ctx.font = 'italic 13px "Cormorant Garamond", serif';
                 ctx.textAlign = 'left';
-                ctx.fillText('δ = 2√(νt)', M.l+PW+6, cy+4);
+                ctx.fillText('δ = 2√(νt)', cx + 6, M.t + 14);
               }
             }
 
@@ -1262,29 +1265,34 @@ MathJax = {
             ctx.fillStyle = '#14243d';
             ctx.font = '10px "JetBrains Mono", monospace';
             ctx.textAlign = 'center';
-            for (let uV = 0; uV <= 1; uV += 0.25) {
-              ctx.fillText(uV.toFixed(2), xC(uV), M.t+PH+13);
+            for (let yV = 0; yV <= Y_MAX; yV += 0.5) {
+              ctx.fillText(yV.toFixed(1), xC(yV), M.t+PH+13);
             }
             ctx.textAlign = 'right';
-            for (let yV = 0; yV <= Y_MAX; yV += 0.5) {
-              ctx.fillText(yV.toFixed(1), M.l-8, yC(yV)+3);
+            for (let uV = 0; uV <= 1; uV += 0.25) {
+              ctx.fillText(uV.toFixed(2), M.l-8, yC(uV)+3);
             }
 
             /* axis titles */
             ctx.font = 'italic 13px "Cormorant Garamond", serif';
             ctx.textAlign = 'center';
-            ctx.fillText('u / U  (流速の壁速度に対する比)', M.l+PW/2, M.t+PH+30);
+            ctx.fillText('y  (壁からの距離)', M.l+PW/2, M.t+PH+30);
             ctx.save();
             ctx.translate(20, M.t+PH/2);
             ctx.rotate(-Math.PI/2);
-            ctx.fillText('y  (壁からの距離)', 0, 0);
+            ctx.fillText('u / U  (流速)', 0, 0);
             ctx.restore();
 
-            /* "wall is moving →" annotation */
+            /* wall annotation — short label above the shaded strip */
             ctx.fillStyle = '#14243d';
             ctx.font = '10px "JetBrains Mono", monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText('wall', M.l - 7, M.t - 6);
+            /* u = U at the wall — small annotation just inside the top */
+            ctx.fillStyle = '#336b6b';
+            ctx.font = 'italic 11px "Cormorant Garamond", serif';
             ctx.textAlign = 'left';
-            ctx.fillText('wall · u = U', M.l+4, M.t+PH-6);
+            ctx.fillText('u = U', M.l + 6, yC(1.0) + 12);
 
             /* update label */
             const tLab = document.getElementById('rayleigh-tlabel');
