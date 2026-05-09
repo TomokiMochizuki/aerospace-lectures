@@ -1,0 +1,1133 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>ポテンシャル流のシミュレーション — 円柱とジュコフスキー翼 | 空気力学第二</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400;500;700&family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=JetBrains+Mono:wght@400;500&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<script>
+MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$','$$'],['\\[','\\]']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+<style>
+  :root {
+    --ink: #14243d;
+    --ink-soft: #2a3a55;
+    --paper: #f4ede0;
+    --paper-warm: #ebe2cf;
+    --paper-deep: #ddd0b3;
+    --rule: #b8a988;
+    --accent: #2d6a8f;          /* potential-flow blue */
+    --accent-soft: #4f8aaf;
+    --gold: #b08d3c;
+    --teal: #336b6b;
+    --vortex: #c1462b;
+    --damp: #1f3a5f;
+    --shadow: 0 1px 0 rgba(20,36,61,0.06), 0 8px 30px rgba(20,36,61,0.06);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; scroll-padding-top: 70px; }
+  body {
+    font-family: 'Noto Serif JP', 'Cormorant Garamond', serif;
+    color: var(--ink);
+    background: var(--paper);
+    font-weight: 400;
+    line-height: 1.85;
+    font-feature-settings: "palt";
+    background-image:
+      radial-gradient(circle at 20% 12%, rgba(45,106,143,0.05) 0, transparent 40%),
+      radial-gradient(circle at 80% 70%, rgba(193,70,43,0.04) 0, transparent 40%),
+      repeating-linear-gradient(0deg, transparent 0, transparent 39px, rgba(184,169,136,0.07) 39px, rgba(184,169,136,0.07) 40px);
+  }
+
+  .topbar {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    background: rgba(244,237,224,0.94);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--rule);
+    padding: 14px 32px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .topbar .brand {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 17px;
+    color: var(--ink);
+  }
+  .topbar .brand strong { font-weight: 900; font-style: normal; }
+  .topbar .brand .dot { color: var(--accent); margin: 0 6px; }
+  .topbar nav { display: flex; gap: 22px; font-size: 13px; }
+  .topbar nav a {
+    color: var(--ink-soft); text-decoration: none;
+    border-bottom: 1px solid transparent;
+    transition: border-color 0.2s, color 0.2s;
+    padding-bottom: 2px;
+    font-family: 'Cormorant Garamond', 'Noto Serif JP', serif;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+  }
+  .topbar nav a:hover { color: var(--accent); border-bottom-color: var(--accent); }
+  .topbar nav a.back-home {
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    padding: 4px 12px;
+  }
+  .topbar nav a.back-home:hover { background: var(--accent); color: var(--paper); }
+
+  .hero {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 130px 32px 60px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .hero .eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    color: var(--accent);
+    opacity: 0.85;
+    margin-bottom: 18px;
+  }
+  .hero h1 {
+    font-family: 'Cormorant Garamond', 'Noto Serif JP', serif;
+    font-size: clamp(34px, 5vw, 52px);
+    font-weight: 500;
+    line-height: 1.18;
+    margin-bottom: 14px;
+    color: var(--ink);
+  }
+  .hero .en {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    color: var(--ink-soft);
+    font-size: 18px;
+    margin-bottom: 28px;
+  }
+  .hero .lede {
+    font-size: 15px;
+    color: var(--ink);
+    line-height: 1.95;
+    max-width: 720px;
+  }
+  .hero .lede strong {
+    background: linear-gradient(to top, rgba(45,106,143,0.18) 0%, rgba(45,106,143,0.18) 35%, transparent 35%);
+    padding: 0 2px;
+  }
+
+  main {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 60px 32px 80px;
+  }
+
+  .demo {
+    margin-bottom: 80px;
+    padding: 40px;
+    border-top: 4px solid var(--accent);
+    background: linear-gradient(180deg, rgba(45,106,143,0.04) 0%, transparent 80%);
+  }
+  .demo.airfoil {
+    border-top-color: var(--vortex);
+    background: linear-gradient(180deg, rgba(193,70,43,0.04) 0%, transparent 80%);
+  }
+  .demo .demo-num {
+    display: inline-block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 12px;
+  }
+  .demo.airfoil .demo-num { color: var(--vortex); }
+  .demo h2 {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1.25;
+    margin-bottom: 8px;
+  }
+  .demo .demo-en {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    color: var(--ink-soft);
+    font-size: 17px;
+    margin-bottom: 24px;
+  }
+  .demo h3 {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 18px;
+    font-weight: 700;
+    margin: 28px 0 12px;
+    padding-left: 12px;
+    border-left: 3px solid var(--accent);
+    line-height: 1.5;
+  }
+  .demo.airfoil h3 { border-left-color: var(--vortex); }
+  .demo h3 .en {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-weight: 400;
+    color: var(--ink-soft);
+    font-size: 0.85em;
+    margin-left: 8px;
+  }
+  .demo p { margin-bottom: 12px; font-size: 15px; }
+  .demo strong {
+    background: linear-gradient(to top, rgba(45,106,143,0.18) 0%, rgba(45,106,143,0.18) 35%, transparent 35%);
+    padding: 0 2px;
+    font-weight: 700;
+  }
+  .demo.airfoil strong {
+    background: linear-gradient(to top, rgba(193,70,43,0.18) 0%, rgba(193,70,43,0.18) 35%, transparent 35%);
+  }
+
+  /* Sliders */
+  .controls {
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    padding: 18px 24px;
+    margin: 18px 0;
+  }
+  .ctrl-row {
+    display: grid;
+    grid-template-columns: 130px 1fr 80px;
+    align-items: center;
+    gap: 16px;
+    padding: 6px 0;
+  }
+  .ctrl-row label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    color: var(--ink-soft);
+    text-transform: uppercase;
+  }
+  .ctrl-row input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent);
+  }
+  .demo.airfoil .ctrl-row input[type="range"] { accent-color: var(--vortex); }
+  .ctrl-row .val {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--ink);
+    text-align: right;
+    font-weight: 500;
+  }
+
+  /* Canvas */
+  .canvas-wrap {
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    padding: 14px;
+    margin: 18px 0;
+    text-align: center;
+  }
+  .canvas-wrap canvas {
+    max-width: 100%;
+    display: block;
+    margin: 0 auto;
+  }
+  .canvas-caption {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-size: 13px;
+    color: var(--ink-soft);
+    margin-top: 8px;
+  }
+  .canvas-caption .figno {
+    font-family: 'JetBrains Mono', monospace;
+    font-style: normal;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    color: var(--gold);
+    margin-right: 10px;
+  }
+
+  /* Output cards */
+  .output {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin: 16px 0;
+  }
+  .output .out-card {
+    padding: 12px 16px;
+    background: var(--paper-warm);
+    border: 1px solid var(--rule);
+    text-align: center;
+  }
+  .output .out-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    margin-bottom: 4px;
+  }
+  .output .out-val {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--accent);
+  }
+  .demo.airfoil .output .out-val { color: var(--vortex); }
+
+  .eq {
+    margin: 14px auto;
+    padding: 10px 16px;
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    text-align: center;
+    font-size: 16px;
+  }
+
+  .callout {
+    margin: 20px 0;
+    padding: 18px 22px;
+    background: var(--paper);
+    border-left: 4px solid var(--gold);
+  }
+  .callout-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--gold);
+    font-weight: 500;
+    margin-bottom: 6px;
+  }
+  .callout p:last-child { margin-bottom: 0; }
+
+  .site-footer {
+    border-top: 1px solid var(--rule);
+    padding: 50px 32px 30px;
+    text-align: center;
+    margin-top: 40px;
+  }
+  .footer-back {
+    display: inline-block;
+    font-family: 'Cormorant Garamond', serif;
+    color: var(--accent);
+    text-decoration: none;
+    font-size: 14px;
+    letter-spacing: 0.06em;
+    padding: 6px 16px;
+    border: 1px solid var(--accent);
+    margin-bottom: 24px;
+  }
+  .footer-back:hover { background: var(--accent); color: var(--paper); }
+  .footer-mark {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    color: var(--ink-soft);
+    font-size: 14px;
+    margin-bottom: 8px;
+  }
+  .footer-meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-soft);
+    letter-spacing: 0.08em;
+  }
+
+  @media (max-width: 720px) {
+    .topbar { padding: 12px 18px; }
+    .topbar nav { gap: 12px; font-size: 12px; }
+    .hero { padding: 110px 22px 40px; }
+    .hero h1 { font-size: 28px; }
+    main { padding: 40px 18px 60px; }
+    .demo { padding: 24px 18px; }
+    .ctrl-row { grid-template-columns: 90px 1fr 60px; gap: 10px; }
+    .output { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand"><strong>Aerospace</strong><span class="dot">·</span><em>Notes</em></div>
+  <nav>
+    <a href="../">← 親ページ（空気力学第二）</a>
+    <a href="../../" class="back-home">講義一覧</a>
+  </nav>
+</div>
+
+<header class="hero">
+  <div class="eyebrow">Interactive Simulation · Potential Flow</div>
+  <h1>ポテンシャル流のシミュレーション</h1>
+  <div class="en">Cylinder flow & Joukowski airfoil — interactive sandbox</div>
+  <p class="lede">
+    親ページ第 3・4 章で導入した <strong>複素速度ポテンシャル</strong> と <strong>ジュコフスキー変換</strong> を、
+    実際にスライダーで動かして直観する。
+    まず<strong>循環付きの円柱まわり</strong>で「循環＝揚力」のメカニズム（Magnus 効果）を確かめ、
+    次に円を翼型に写像した<strong>ジュコフスキー翼</strong>で、迎角・キャンバー・翼厚を変えながら流線・圧力分布・揚力係数の変化を観察する。
+    流れはすべて解析解（複素速度ポテンシャル）を直接評価しているので、CFD 的な数値拡散は混入しない。
+  </p>
+</header>
+
+<main>
+
+<!-- ====================================================== -->
+<!-- DEMO 1: CYLINDER FLOW                                  -->
+<!-- ====================================================== -->
+<article class="demo" id="cylinder">
+  <span class="demo-num">Demo 1 · 基本ケース</span>
+  <h2>循環付き円柱まわりのポテンシャル流</h2>
+  <div class="demo-en">Uniform Flow Past a Circle with Circulation</div>
+
+  <h3>複素ポテンシャル <span class="en">Complex Potential</span></h3>
+  <p>
+    半径 $a$ の円柱（中心は原点）に対し、迎角 $\alpha$ の一様流 $U_\infty$ と循環 $\Gamma$ を加えた流れの複素速度ポテンシャルは
+  </p>
+  <div class="eq">
+    $$f(z) = U_\infty\left(z\,e^{-i\alpha} + \frac{a^2 e^{i\alpha}}{z}\right) + \frac{i\Gamma}{2\pi}\ln z$$
+  </div>
+  <p>
+    第 1 項が一様流＋鏡像 doublet で、$|z|=a$ 上で法線速度 0 を満たす。第 2 項の<strong>循環</strong>を加えても境界条件は保たれる
+    （対数項の流線関数は $\psi = (\Gamma/2\pi)\ln|z|$ で、円柱表面上の値は定数）。
+    Kutta–Joukowski の定理から揚力 $L = -\rho U_\infty \Gamma$ が生じる ── これが<strong>Magnus 効果</strong>そのものであり、
+    抵抗は d'Alembert のパラドクスから 0 になる。
+  </p>
+
+  <h3>パラメータ <span class="en">Parameters</span></h3>
+  <div class="controls">
+    <div class="ctrl-row">
+      <label>Γ (循環)</label>
+      <input type="range" id="cyl-gamma" min="-15" max="15" step="0.1" value="0">
+      <span class="val" id="cyl-gamma-val">0.0</span>
+    </div>
+    <div class="ctrl-row">
+      <label>α (迎角)</label>
+      <input type="range" id="cyl-alpha" min="-30" max="30" step="0.5" value="0">
+      <span class="val" id="cyl-alpha-val">0.0°</span>
+    </div>
+  </div>
+
+  <div class="output">
+    <div class="out-card">
+      <div class="out-label">Cl  (per chord 2a)</div>
+      <div class="out-val" id="cyl-cl">0.000</div>
+    </div>
+    <div class="out-card">
+      <div class="out-label">Stagnation #1</div>
+      <div class="out-val" id="cyl-stag1">—</div>
+    </div>
+    <div class="out-card">
+      <div class="out-label">Stagnation #2</div>
+      <div class="out-val" id="cyl-stag2">—</div>
+    </div>
+  </div>
+
+  <div class="canvas-wrap">
+    <canvas id="cyl-canvas" width="800" height="500"></canvas>
+    <div class="canvas-caption"><span class="figno">FIG. 1</span>
+      青：流線、●：よどみ点、左下：自由流方向 U∞
+    </div>
+  </div>
+
+  <div class="callout">
+    <div class="callout-label">Observe</div>
+    <p>
+      $\Gamma$ を増やすほどよどみ点が下側へ押され、$|\Gamma| = 4\pi U_\infty a$ で円柱の最下点に集まり、これを超えると表面から離れて 1 つの停滞点が円柱下方に出現する ──
+      この閾値で「循環で囲まれた渦」が円柱直下に閉じ込められる。揚力係数（弦長 $2a$ 基準）は $C_l = -\Gamma/(U_\infty a)$。
+      $\alpha$ は流れ全体の見かけだけを変え、絶対値の揚力は<em>循環だけ</em>で決まる。
+    </p>
+  </div>
+</article>
+
+<!-- ====================================================== -->
+<!-- DEMO 2: JOUKOWSKI AIRFOIL                              -->
+<!-- ====================================================== -->
+<article class="demo airfoil" id="airfoil">
+  <span class="demo-num">Demo 2 · 翼型化</span>
+  <h2>ジュコフスキー翼まわりのポテンシャル流</h2>
+  <div class="demo-en">Joukowski Airfoil — Conformal Mapping in Action</div>
+
+  <h3>変換戦略 <span class="en">Mapping Strategy</span></h3>
+  <p>
+    Demo 1 の循環付き円柱を出発点に、$z$ 平面で円の中心を $Z_c = a\,e^{i(\pi - \beta)} + c$ にずらし、
+    ジュコフスキー変換 $\zeta = Z + c^2/Z$ で $\zeta$ 平面の翼型に写像する。
+    $\beta$ がキャンバー（中心線の反り）、$a/c$ が翼厚を支配し、$a = c$ の極限で厚さ 0 の薄翼板になる。
+  </p>
+  <div class="eq">
+    $$\zeta = Z + \frac{c^2}{Z},\quad Z = z\,e^{i\alpha} + Z_c,\quad \Gamma = 4\pi U_\infty a \sin(\alpha + \beta)$$
+  </div>
+  <p>
+    循環 $\Gamma$ は<strong>Kutta 条件</strong>（後縁 $Z = c$ で速度有限）から一意に決まる。揚力係数は弦長 $4c$ 基準で
+    $C_l = (2\pi a / c)\sin(\alpha + \beta)$。
+    抵抗は $C_d = 0$（d'Alembert）。
+  </p>
+
+  <h3>パラメータ <span class="en">Parameters</span></h3>
+  <div class="controls">
+    <div class="ctrl-row">
+      <label>α (迎角)</label>
+      <input type="range" id="afl-alpha" min="-10" max="15" step="0.25" value="5">
+      <span class="val" id="afl-alpha-val">5.00°</span>
+    </div>
+    <div class="ctrl-row">
+      <label>β (キャンバー)</label>
+      <input type="range" id="afl-beta" min="0" max="25" step="0.5" value="15">
+      <span class="val" id="afl-beta-val">15.0°</span>
+    </div>
+    <div class="ctrl-row">
+      <label>a (円半径)</label>
+      <input type="range" id="afl-a" min="0.52" max="0.72" step="0.005" value="0.6">
+      <span class="val" id="afl-a-val">0.600</span>
+    </div>
+  </div>
+
+  <div class="output">
+    <div class="out-card">
+      <div class="out-label">Cl  (Kutta–J)</div>
+      <div class="out-val" id="afl-cl">—</div>
+    </div>
+    <div class="out-card">
+      <div class="out-label">Cl  (圧力積分)</div>
+      <div class="out-val" id="afl-cl-int">—</div>
+    </div>
+    <div class="out-card">
+      <div class="out-label">Cd  (圧力積分)</div>
+      <div class="out-val" id="afl-cd-int">—</div>
+    </div>
+  </div>
+
+  <div class="canvas-wrap">
+    <canvas id="afl-canvas" width="800" height="500"></canvas>
+    <div class="canvas-caption"><span class="figno">FIG. 2</span>
+      ζ 平面（翼型）における流線。後縁から流れがスムーズに離脱（Kutta 条件）
+    </div>
+  </div>
+
+  <div class="canvas-wrap">
+    <canvas id="afl-cp" width="800" height="240"></canvas>
+    <div class="canvas-caption"><span class="figno">FIG. 3</span>
+      翼面の圧力係数 $C_p$ 分布（青：上面の吸引、赤：下面の圧縮）。$-C_p$ が大きいほど揚力に寄与
+    </div>
+  </div>
+
+  <div class="callout">
+    <div class="callout-label">Observe</div>
+    <p>
+      <strong>α</strong> を上げると上面の負圧が深くなり $C_l$ が増える ── 揚力勾配 $dC_l/d\alpha = 2\pi a/c$。
+      <strong>β</strong> を増やすと $\alpha = 0$ でも揚力が出る（<strong>キャンバー揚力</strong>）。
+      <strong>a</strong> を $c = 0.5$ に近づけると翼が薄くなり、$a = c$ の極限で $C_l = 2\pi\sin(\alpha + \beta)$ という<strong>薄翼理論</strong>の古典結果に一致する。
+      圧力積分の $C_d$ がほぼ 0 になっているのが、d'Alembert のパラドクスの数値的確認である。
+    </p>
+  </div>
+</article>
+
+</main>
+
+<footer class="site-footer">
+  <a class="footer-back" href="../">← 親ページ（空気力学第二）へ戻る</a>
+  <div class="footer-mark">Potential Flow Sandbox · Companion to Aerodynamics II</div>
+  <p class="footer-meta">© 2026 Tomoki Mochizuki</p>
+</footer>
+
+<script>
+/* ============================================================
+   Demo 1 · CYLINDER FLOW
+   ============================================================
+   z-plane: circle of radius a centered at origin,
+            free stream at angle α with circulation Γ.
+
+   f(z)   = U∞ (z e^{-iα} + a² e^{iα}/z) + (iΓ/2π) ln z
+   df/dz  = U∞ (e^{-iα} - a² e^{iα}/z²) + iΓ/(2π z)
+   (u,v)  = (Re(df/dz), -Im(df/dz))
+============================================================ */
+(function() {
+  const canvas = document.getElementById('cyl-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W = 800, H = 500;
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = W * dpr; canvas.height = H * dpr;
+  canvas.style.width = W + 'px';
+  canvas.style.height = H + 'px';
+  ctx.scale(dpr, dpr);
+
+  const a = 1.0;
+  const Uinf = 1.0;
+  /* world bounds: aspect 1.6 matches canvas 800×500 */
+  const X_MIN = -3, X_MAX = 3;
+  const Y_MIN = -1.875, Y_MAX = 1.875;
+  function wx(x) { return (x - X_MIN) / (X_MAX - X_MIN) * W; }
+  function wy(y) { return (Y_MAX - y) / (Y_MAX - Y_MIN) * H; }
+
+  let gamma = 0, alpha = 0;
+
+  function dfdz(zr, zi) {
+    /* df/dz = Uinf (e^{-iα} - a² e^{iα}/z²) + iΓ/(2π z) */
+    const ca = Math.cos(alpha), sa = Math.sin(alpha);
+    /* term 1: Uinf · e^{-iα} */
+    let r = Uinf * ca, i = -Uinf * sa;
+    /* term 2: -Uinf · a² e^{iα} / z² */
+    const z2r = zr*zr - zi*zi, z2i = 2*zr*zi;
+    const z2sq = z2r*z2r + z2i*z2i;
+    if (z2sq < 1e-12) return [0, 0];
+    /* (a² Uinf e^{iα}) / z²  = (a² Uinf (ca + i sa))(z2r - i z2i) / z2sq */
+    const ar = a*a * Uinf * ca, ai = a*a * Uinf * sa;
+    const t2r = (ar*z2r + ai*z2i) / z2sq;
+    const t2i = (ai*z2r - ar*z2i) / z2sq;
+    r -= t2r; i -= t2i;
+    /* term 3: iΓ / (2π z) = iΓ(zr - i zi) / (2π (zr²+zi²)) */
+    const zsq = zr*zr + zi*zi;
+    if (zsq < 1e-12) return [0, 0];
+    const k = gamma / (2 * Math.PI);
+    r += k * zi / zsq;
+    i += k * zr / zsq;
+    return [r, i];
+  }
+
+  function vel(zr, zi) {
+    const [dr, di] = dfdz(zr, zi);
+    return [dr, -di];
+  }
+
+  function trace(z0r, z0i, dt, maxSteps) {
+    /* RK4 streamline tracing in z-plane */
+    const pts = [[z0r, z0i]];
+    let zr = z0r, zi = z0i;
+    for (let s = 0; s < maxSteps; s++) {
+      const [k1u, k1v] = vel(zr, zi);
+      const [k2u, k2v] = vel(zr + dt*k1u/2, zi + dt*k1v/2);
+      const [k3u, k3v] = vel(zr + dt*k2u/2, zi + dt*k2v/2);
+      const [k4u, k4v] = vel(zr + dt*k3u, zi + dt*k3v);
+      zr += dt * (k1u + 2*k2u + 2*k3u + k4u) / 6;
+      zi += dt * (k1v + 2*k2v + 2*k3v + k4v) / 6;
+      const r = Math.hypot(zr, zi);
+      if (r < a*0.99) break;
+      if (zr < X_MIN-0.5 || zr > X_MAX+0.5 || zi < Y_MIN-0.8 || zi > Y_MAX+0.8) break;
+      pts.push([zr, zi]);
+    }
+    return pts;
+  }
+
+  function stagPoints() {
+    /* Solve  Uinf e^{-iα} z² + (iΓ/2π) z - Uinf a² e^{iα} = 0
+       z = (-(iΓ/2π) ± √((iΓ/2π)² + 4 Uinf² a²)) / (2 Uinf e^{-iα})
+       discriminant (real-valued) = -k² + 4 Uinf² a²,  where k = Γ/(2π)
+    */
+    const k = gamma / (2 * Math.PI);
+    const disc = 4*Uinf*Uinf*a*a - k*k;
+    /* denom: 2 Uinf e^{-iα} = 2 Uinf (ca - i sa) */
+    const ca = Math.cos(alpha), sa = Math.sin(alpha);
+    const denomR = 2*Uinf*ca, denomI = -2*Uinf*sa;
+    const denomMag = denomR*denomR + denomI*denomI;
+    function div(numR, numI) {
+      return [(numR*denomR + numI*denomI)/denomMag,
+              (numI*denomR - numR*denomI)/denomMag];
+    }
+    if (disc >= 0) {
+      const sq = Math.sqrt(disc);
+      /* num1 = sq + i(-k);  num2 = -sq + i(-k) */
+      return [div(sq, -k), div(-sq, -k)];
+    } else {
+      const sq = Math.sqrt(-disc);
+      /* num = i(±sq - k) → numR = 0, numI = ±sq - k */
+      return [div(0, sq - k), div(0, -sq - k)];
+    }
+  }
+
+  function render() {
+    ctx.fillStyle = '#f4ede0';
+    ctx.fillRect(0, 0, W, H);
+
+    /* faint axes */
+    ctx.strokeStyle = 'rgba(184,169,136,0.55)';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(0, wy(0)); ctx.lineTo(W, wy(0)); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(wx(0), 0); ctx.lineTo(wx(0), H); ctx.stroke();
+
+    /* streamlines: seeds at far upstream (in α-rotated frame: tilt seed line) */
+    ctx.strokeStyle = '#2d6a8f';
+    ctx.lineWidth = 1;
+    ctx.globalAlpha = 0.7;
+    const NS = 27;
+    const ca = Math.cos(alpha), sa = Math.sin(alpha);
+    const seedDist = 2.8;
+    for (let s = 0; s < NS; s++) {
+      const ys = Y_MIN*0.95 + (s + 0.5) / NS * (Y_MAX - Y_MIN)*0.95;
+      /* seed orthogonal to U∞ direction (rotated by α) */
+      const seedR = -seedDist*ca - ys*sa;
+      const seedI = -seedDist*sa + ys*ca;
+      const pts = trace(seedR, seedI, 0.04, 350);
+      ctx.beginPath();
+      let first = true;
+      for (let i = 0; i < pts.length; i++) {
+        const [px, py] = pts[i];
+        if (first) { ctx.moveTo(wx(px), wy(py)); first = false; }
+        else ctx.lineTo(wx(px), wy(py));
+      }
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+
+    /* circle */
+    ctx.fillStyle = 'rgba(20,36,61,0.10)';
+    ctx.strokeStyle = '#14243d';
+    ctx.lineWidth = 2;
+    const rPx = wx(a) - wx(0);
+    ctx.beginPath();
+    ctx.arc(wx(0), wy(0), rPx, 0, 2*Math.PI);
+    ctx.fill();
+    ctx.stroke();
+
+    /* circulation arrow inside the circle */
+    if (Math.abs(gamma) > 0.05) {
+      ctx.strokeStyle = '#c1462b';
+      ctx.fillStyle = '#c1462b';
+      ctx.lineWidth = 1.6;
+      const rIn = rPx * 0.55;
+      const cx = wx(0), cy = wy(0);
+      const sweep = Math.PI * 1.5;
+      const startA = -Math.PI*0.25, endA = startA + (gamma > 0 ? -sweep : sweep);
+      ctx.beginPath();
+      ctx.arc(cx, cy, rIn, startA, endA, gamma > 0);
+      ctx.stroke();
+      /* arrow head at end */
+      const dirSign = gamma > 0 ? -1 : 1;
+      const tEnd = endA;
+      const headX = cx + rIn*Math.cos(tEnd);
+      const headY = cy + rIn*Math.sin(tEnd);
+      const tx = -Math.sin(tEnd) * dirSign, ty = Math.cos(tEnd) * dirSign;
+      const nx = Math.cos(tEnd), ny = Math.sin(tEnd);
+      ctx.beginPath();
+      ctx.moveTo(headX, headY);
+      ctx.lineTo(headX - 7*tx + 4*nx, headY - 7*ty + 4*ny);
+      ctx.lineTo(headX - 7*tx - 4*nx, headY - 7*ty - 4*ny);
+      ctx.closePath();
+      ctx.fill();
+      /* Γ label */
+      ctx.font = 'italic 14px "Cormorant Garamond", serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Γ', cx, cy + 5);
+    }
+
+    /* stagnation points */
+    const stags = stagPoints();
+    ctx.fillStyle = '#c1462b';
+    const stagText = ['—', '—'];
+    for (let s = 0; s < stags.length; s++) {
+      const [zx, zy] = stags[s];
+      const r = Math.hypot(zx, zy);
+      if (r > a*1.6 || isNaN(zx)) continue;
+      ctx.beginPath();
+      ctx.arc(wx(zx), wy(zy), 5.5, 0, 2*Math.PI);
+      ctx.fill();
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      stagText[s] = `(${zx.toFixed(2)}, ${zy.toFixed(2)})`;
+    }
+    document.getElementById('cyl-stag1').textContent = stagText[0];
+    document.getElementById('cyl-stag2').textContent = stagText[1];
+
+    /* free-stream arrow (upper-left corner) */
+    ctx.strokeStyle = '#1f3a5f';
+    ctx.fillStyle = '#1f3a5f';
+    ctx.lineWidth = 2;
+    const ax0 = 30, ay0 = 50;
+    const aLen = 60;
+    const ax1 = ax0 + aLen*Math.cos(alpha), ay1 = ay0 - aLen*Math.sin(alpha);
+    ctx.beginPath();
+    ctx.moveTo(ax0, ay0); ctx.lineTo(ax1, ay1); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(ax1, ay1);
+    ctx.lineTo(ax1 - 9*Math.cos(alpha-0.4), ay1 + 9*Math.sin(alpha-0.4));
+    ctx.lineTo(ax1 - 9*Math.cos(alpha+0.4), ay1 + 9*Math.sin(alpha+0.4));
+    ctx.closePath();
+    ctx.fill();
+    ctx.font = 'italic 14px "Cormorant Garamond", serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('U∞', ax1 + 8, ay1 + 5);
+
+    /* Cl per chord 2a:  Cl = -Γ/(Uinf · a) */
+    const Cl = -gamma / (Uinf * a);
+    document.getElementById('cyl-cl').textContent = Cl.toFixed(3);
+  }
+
+  function update() {
+    gamma = parseFloat(document.getElementById('cyl-gamma').value);
+    alpha = parseFloat(document.getElementById('cyl-alpha').value) * Math.PI / 180;
+    document.getElementById('cyl-gamma-val').textContent = gamma.toFixed(1);
+    document.getElementById('cyl-alpha-val').textContent =
+      (alpha*180/Math.PI).toFixed(1) + '°';
+    render();
+  }
+
+  ['cyl-gamma', 'cyl-alpha'].forEach(id => {
+    document.getElementById(id).addEventListener('input', update);
+  });
+  update();
+})();
+
+/* ============================================================
+   Demo 2 · JOUKOWSKI AIRFOIL
+   ============================================================
+   z-plane: circle |z|=a at origin, free stream along +x, with circulation Γ
+            chosen by Kutta condition.
+   Z = z e^{iα} + Z_c     (rotate + translate: shifts circle and tilts free stream)
+   ζ = Z + c²/Z          (Joukowski transform → airfoil)
+
+   df/dz   = Uinf(1 - a²/z²) + iΓ/(2π z)             (in z-plane)
+   dζ/dz   = (1 - c²/Z²) e^{iα}
+   wζ      = (df/dz) / (dζ/dz)
+   Cp      = 1 - |wζ|²/Uinf²
+============================================================ */
+(function() {
+  const canvas = document.getElementById('afl-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W = 800, H = 500;
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = W * dpr; canvas.height = H * dpr;
+  canvas.style.width = W + 'px';
+  canvas.style.height = H + 'px';
+  ctx.scale(dpr, dpr);
+
+  const cpCanvas = document.getElementById('afl-cp');
+  const Wcp = 800, Hcp = 240;
+  cpCanvas.width = Wcp * dpr; cpCanvas.height = Hcp * dpr;
+  cpCanvas.style.width = Wcp + 'px';
+  cpCanvas.style.height = Hcp + 'px';
+  const cpCtx = cpCanvas.getContext('2d');
+  cpCtx.scale(dpr, dpr);
+
+  const Uinf = 1.0;
+  const c = 0.5;             /* the c in ζ = Z + c²/Z */
+  const X_MIN = -2.0, X_MAX = 1.5;
+  const Y_MIN = -0.875, Y_MAX = 0.875;
+  function wx(x) { return (x - X_MIN) / (X_MAX - X_MIN) * W; }
+  function wy(y) { return (Y_MAX - y) / (Y_MAX - Y_MIN) * H; }
+
+  let alpha = 5*Math.PI/180, beta = 15*Math.PI/180, a = 0.6;
+  let Zc_r, Zc_i, gamma;
+
+  function dfdz(zr, zi) {
+    /* df/dz = Uinf (1 - a²/z²) + iΓ/(2π z) (in z-plane) */
+    const z2r = zr*zr - zi*zi, z2i = 2*zr*zi;
+    const z2sq = z2r*z2r + z2i*z2i;
+    if (z2sq < 1e-12) return [0, 0];
+    /* a²/z²  = a² (z2r - i z2i)/z2sq */
+    const t2r = a*a * z2r / z2sq;
+    const t2i = -a*a * z2i / z2sq;
+    let dr = Uinf * (1 - t2r);
+    let di = Uinf * (-t2i);
+    const zsq = zr*zr + zi*zi;
+    if (zsq < 1e-12) return [0, 0];
+    const k = gamma / (2*Math.PI);
+    /* iΓ/(2π z) = (Γ zi + i Γ zr)/(2π (zr²+zi²)) */
+    dr += k * zi / zsq;
+    di += k * zr / zsq;
+    return [dr, di];
+  }
+
+  function velZ(zr, zi) {
+    /* (u, v) for tracing in z-plane */
+    const [dr, di] = dfdz(zr, zi);
+    return [dr, -di];
+  }
+
+  function zToZeta(zr, zi) {
+    const ca = Math.cos(alpha), sa = Math.sin(alpha);
+    const Zr = zr * ca - zi * sa + Zc_r;
+    const Zi = zr * sa + zi * ca + Zc_i;
+    const Zsq = Zr*Zr + Zi*Zi;
+    if (Zsq < 1e-12) return [Zr, Zi];
+    const ZetaR = Zr + c*c * Zr / Zsq;
+    const ZetaI = Zi - c*c * Zi / Zsq;
+    return [ZetaR, ZetaI];
+  }
+
+  function trace(z0r, z0i, dt, maxSteps) {
+    /* RK4 streamline tracing in z-plane → return array of ζ-points */
+    const out = [];
+    let zr = z0r, zi = z0i;
+    out.push(zToZeta(zr, zi));
+    for (let s = 0; s < maxSteps; s++) {
+      const [k1u, k1v] = velZ(zr, zi);
+      const [k2u, k2v] = velZ(zr + dt*k1u/2, zi + dt*k1v/2);
+      const [k3u, k3v] = velZ(zr + dt*k2u/2, zi + dt*k2v/2);
+      const [k4u, k4v] = velZ(zr + dt*k3u, zi + dt*k3v);
+      zr += dt * (k1u + 2*k2u + 2*k3u + k4u) / 6;
+      zi += dt * (k1v + 2*k2v + 2*k3v + k4v) / 6;
+      const r = Math.hypot(zr, zi);
+      if (r < a*0.995 || r > 10) break;
+      out.push(zToZeta(zr, zi));
+    }
+    return out;
+  }
+
+  function airfoilShape() {
+    /* image of |z|=a circle under z → Z → ζ */
+    const N = 240;
+    const pts = [];
+    for (let k = 0; k <= N; k++) {
+      const th = 2*Math.PI*k/N;
+      pts.push(zToZeta(a*Math.cos(th), a*Math.sin(th)));
+    }
+    return pts;
+  }
+
+  function surfaceCp() {
+    /* Cp on |z|=a, i.e. on the airfoil surface in ζ.
+       Walk CCW around the z-circle starting just past the TE θ_TE = -(α+β)
+       so the first half of points becomes the upper surface (verified for the
+       symmetric case α=β=0, and the upper/lower assignment is preserved
+       under conformal continuation as parameters vary). */
+    const N = 360;
+    const out = [];
+    const thTE = -(alpha + beta);
+    for (let k = 0; k < N; k++) {
+      const frac = (k + 0.5) / N;
+      const th = thTE + 2*Math.PI*frac;
+      const zr = a*Math.cos(th), zi = a*Math.sin(th);
+      const [dfr, dfi] = dfdz(zr, zi);
+      const ca = Math.cos(alpha), sa = Math.sin(alpha);
+      const Zr = zr*ca - zi*sa + Zc_r;
+      const Zi = zr*sa + zi*ca + Zc_i;
+      const Z2r = Zr*Zr - Zi*Zi, Z2i = 2*Zr*Zi;
+      const Z2sq = Z2r*Z2r + Z2i*Z2i;
+      /* dζ/dZ = 1 - c²/Z² */
+      const dzdZ_r = 1 - c*c*Z2r/Z2sq;
+      const dzdZ_i =     c*c*Z2i/Z2sq;
+      /* dζ/dz = (dζ/dZ) e^{iα} */
+      const dz_r = dzdZ_r*ca - dzdZ_i*sa;
+      const dz_i = dzdZ_r*sa + dzdZ_i*ca;
+      /* wζ = (df/dz)/(dζ/dz) — complex division */
+      const dsq = dz_r*dz_r + dz_i*dz_i;
+      if (dsq < 1e-10) continue;  /* skip TE neighbourhood (Kutta makes it 0/0 finite) */
+      const wr = (dfr*dz_r + dfi*dz_i)/dsq;
+      const wi = (dfi*dz_r - dfr*dz_i)/dsq;
+      const speedSq = wr*wr + wi*wi;
+      const Cp = 1 - speedSq/(Uinf*Uinf);
+      const [zetaX, zetaY] = zToZeta(zr, zi);
+      out.push({ x: zetaX, y: zetaY, cp: Cp, upper: frac < 0.5 });
+    }
+    return out;
+  }
+
+  function integrateForces(surfPts) {
+    /* Integrate Cp around the airfoil to get Cx, Cy via outward normals.
+       Following the notebook convention. */
+    let cxp = 0, cyp = 0;
+    for (let l = 0; l < surfPts.length-1; l++) {
+      const p0 = surfPts[l], p1 = surfPts[l+1];
+      const dxw = p1.x - p0.x, dyw = p1.y - p0.y;
+      const dnx = dyw, dny = -dxw;
+      const cpm = (p0.cp + p1.cp)/2;
+      cxp -= cpm*dnx;
+      cyp -= cpm*dny;
+    }
+    cxp /= (4*c);
+    cyp /= (4*c);
+    const cdp = cxp*Math.cos(alpha) + cyp*Math.sin(alpha);
+    const clp = cyp*Math.cos(alpha) - cxp*Math.sin(alpha);
+    return { Cl: clp, Cd: cdp };
+  }
+
+  function recompute() {
+    Zc_r = a*Math.cos(Math.PI - beta) + c;
+    Zc_i = a*Math.sin(Math.PI - beta);
+    gamma = 4*Math.PI*Uinf*a*Math.sin(alpha + beta);
+  }
+
+  function render() {
+    recompute();
+
+    /* MAIN canvas */
+    ctx.fillStyle = '#f4ede0';
+    ctx.fillRect(0, 0, W, H);
+
+    /* axes */
+    ctx.strokeStyle = 'rgba(184,169,136,0.55)';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(0, wy(0)); ctx.lineTo(W, wy(0)); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(wx(0), 0); ctx.lineTo(wx(0), H); ctx.stroke();
+
+    /* streamlines */
+    ctx.strokeStyle = '#2d6a8f';
+    ctx.lineWidth = 1;
+    ctx.globalAlpha = 0.65;
+    const NS = 33;
+    const seedR = -4.5;  /* far upstream in z-plane (below leading edge of airfoil) */
+    for (let s = 0; s < NS; s++) {
+      const ys = -2.0 + (s + 0.5) / NS * 4.0;
+      const pts = trace(seedR, ys, 0.025, 600);
+      if (pts.length < 2) continue;
+      ctx.beginPath();
+      let first = true;
+      for (let i = 0; i < pts.length; i++) {
+        const [px, py] = pts[i];
+        const inside =
+          (px >= X_MIN-0.2) && (px <= X_MAX+0.2) &&
+          (py >= Y_MIN-0.2) && (py <= Y_MAX+0.2);
+        if (!inside) { first = true; continue; }
+        if (first) { ctx.moveTo(wx(px), wy(py)); first = false; }
+        else ctx.lineTo(wx(px), wy(py));
+      }
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+
+    /* airfoil */
+    const shape = airfoilShape();
+    ctx.fillStyle = 'rgba(20,36,61,0.85)';
+    ctx.strokeStyle = '#14243d';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    for (let i = 0; i < shape.length; i++) {
+      const [zx, zy] = shape[i];
+      if (i === 0) ctx.moveTo(wx(zx), wy(zy));
+      else ctx.lineTo(wx(zx), wy(zy));
+    }
+    ctx.fill();
+    ctx.stroke();
+
+    /* free-stream arrow (upper-left) */
+    ctx.strokeStyle = '#1f3a5f';
+    ctx.fillStyle = '#1f3a5f';
+    ctx.lineWidth = 2;
+    const ax0 = 30, ay0 = 50;
+    const aLen = 60;
+    const ax1 = ax0 + aLen*Math.cos(alpha), ay1 = ay0 - aLen*Math.sin(alpha);
+    ctx.beginPath();
+    ctx.moveTo(ax0, ay0); ctx.lineTo(ax1, ay1); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(ax1, ay1);
+    ctx.lineTo(ax1 - 9*Math.cos(alpha-0.4), ay1 + 9*Math.sin(alpha-0.4));
+    ctx.lineTo(ax1 - 9*Math.cos(alpha+0.4), ay1 + 9*Math.sin(alpha+0.4));
+    ctx.closePath();
+    ctx.fill();
+    ctx.font = 'italic 14px "Cormorant Garamond", serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('U∞', ax1 + 8, ay1 + 5);
+
+    /* CP canvas */
+    const surf = surfaceCp();
+    const CP_MIN = -3.5, CP_MAX = 1.3;
+    cpCtx.fillStyle = '#f4ede0';
+    cpCtx.fillRect(0, 0, Wcp, Hcp);
+    const M = { l: 55, r: 30, t: 32, b: 42 };
+    const PW = Wcp - M.l - M.r, PH = Hcp - M.t - M.b;
+    function px(x) { return M.l + (x - X_MIN)/(X_MAX-X_MIN)*PW; }
+    function py(cp) { return M.t + (CP_MAX - cp)/(CP_MAX-CP_MIN)*PH; }
+
+    /* zero line + grid */
+    cpCtx.strokeStyle = 'rgba(184,169,136,0.6)';
+    cpCtx.lineWidth = 1;
+    for (let cp = -3; cp <= 1; cp++) {
+      cpCtx.beginPath();
+      cpCtx.moveTo(M.l, py(cp)); cpCtx.lineTo(M.l+PW, py(cp));
+      cpCtx.stroke();
+    }
+    cpCtx.strokeStyle = '#888';
+    cpCtx.setLineDash([4,4]);
+    cpCtx.beginPath();
+    cpCtx.moveTo(M.l, py(0)); cpCtx.lineTo(M.l+PW, py(0));
+    cpCtx.stroke();
+    cpCtx.setLineDash([]);
+    /* axes */
+    cpCtx.strokeStyle = '#14243d';
+    cpCtx.lineWidth = 1.4;
+    cpCtx.beginPath();
+    cpCtx.moveTo(M.l, M.t); cpCtx.lineTo(M.l, M.t+PH);
+    cpCtx.lineTo(M.l+PW, M.t+PH);
+    cpCtx.stroke();
+    /* tick labels */
+    cpCtx.fillStyle = '#14243d';
+    cpCtx.font = '10px "JetBrains Mono", monospace';
+    cpCtx.textAlign = 'right';
+    for (let cp = -3; cp <= 1; cp++) {
+      cpCtx.fillText(cp.toString(), M.l-6, py(cp)+3);
+    }
+    cpCtx.textAlign = 'center';
+    for (let xl = -2; xl <= 1; xl += 0.5) {
+      cpCtx.fillText(xl.toFixed(1), px(xl), M.t+PH+14);
+    }
+    cpCtx.font = 'italic 12px "Cormorant Garamond", serif';
+    cpCtx.fillText('ζₓ  (chord position)', M.l + PW/2, M.t+PH+30);
+    cpCtx.save();
+    cpCtx.translate(15, M.t+PH/2);
+    cpCtx.rotate(-Math.PI/2);
+    cpCtx.fillText('Cp', 0, 0);
+    cpCtx.restore();
+
+    /* split into upper / lower by θ-walk index (set during surfaceCp) */
+    const upper = surf.filter(p => p.upper);
+    const lower = surf.filter(p => !p.upper);
+    upper.sort((a,b)=>a.x-b.x);
+    lower.sort((a,b)=>a.x-b.x);
+
+    /* lower (red) */
+    cpCtx.strokeStyle = '#c1462b';
+    cpCtx.lineWidth = 2;
+    cpCtx.beginPath();
+    for (let i = 0; i < lower.length; i++) {
+      const cp = Math.max(CP_MIN, Math.min(CP_MAX, lower[i].cp));
+      const x = px(lower[i].x), y = py(cp);
+      if (i === 0) cpCtx.moveTo(x, y); else cpCtx.lineTo(x, y);
+    }
+    cpCtx.stroke();
+    /* upper (blue) */
+    cpCtx.strokeStyle = '#2d6a8f';
+    cpCtx.beginPath();
+    for (let i = 0; i < upper.length; i++) {
+      const cp = Math.max(CP_MIN, Math.min(CP_MAX, upper[i].cp));
+      const x = px(upper[i].x), y = py(cp);
+      if (i === 0) cpCtx.moveTo(x, y); else cpCtx.lineTo(x, y);
+    }
+    cpCtx.stroke();
+    /* legend */
+    cpCtx.font = '11px "Cormorant Garamond", serif';
+    cpCtx.textAlign = 'left';
+    cpCtx.fillStyle = '#2d6a8f';
+    cpCtx.fillRect(M.l+10, M.t-16, 14, 3);
+    cpCtx.fillStyle = '#14243d';
+    cpCtx.fillText('upper surface', M.l+30, M.t-12);
+    cpCtx.fillStyle = '#c1462b';
+    cpCtx.fillRect(M.l+150, M.t-16, 14, 3);
+    cpCtx.fillStyle = '#14243d';
+    cpCtx.fillText('lower surface', M.l+170, M.t-12);
+
+    /* outputs */
+    const Cl_kj = 2*Math.PI * (a/c) * Math.sin(alpha + beta);
+    const f = integrateForces(surf);
+    document.getElementById('afl-cl').textContent = Cl_kj.toFixed(3);
+    document.getElementById('afl-cl-int').textContent = f.Cl.toFixed(3);
+    /* Cd is theoretically 0; show with small precision */
+    document.getElementById('afl-cd-int').textContent =
+      Math.abs(f.Cd) < 1e-3 ? f.Cd.toExponential(2) : f.Cd.toFixed(3);
+  }
+
+  function update() {
+    alpha = parseFloat(document.getElementById('afl-alpha').value) * Math.PI/180;
+    beta  = parseFloat(document.getElementById('afl-beta').value)  * Math.PI/180;
+    a     = parseFloat(document.getElementById('afl-a').value);
+    document.getElementById('afl-alpha-val').textContent =
+      (alpha*180/Math.PI).toFixed(2) + '°';
+    document.getElementById('afl-beta-val').textContent =
+      (beta*180/Math.PI).toFixed(1) + '°';
+    document.getElementById('afl-a-val').textContent = a.toFixed(3);
+    render();
+  }
+
+  ['afl-alpha', 'afl-beta', 'afl-a'].forEach(id => {
+    document.getElementById(id).addEventListener('input', update);
+  });
+  update();
+})();
+</script>
+</body>
+</html>
