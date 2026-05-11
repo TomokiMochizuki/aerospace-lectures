@@ -1310,6 +1310,197 @@ MathJax = {
         </ul>
         <p>実際の振動は、これら 2 つの固有振動モードの線形結合である。</p>
 
+        <div class="diagram">
+          <svg id="mode-anim-2dof" viewBox="0 0 720 220" xmlns="http://www.w3.org/2000/svg">
+            <!-- Title bars -->
+            <g font-family="Cormorant Garamond" font-style="italic">
+              <text x="190" y="22" text-anchor="middle" font-size="14" fill="#2d6a8f">第 1 モード · ω₁² = k/m</text>
+              <text x="190" y="40" text-anchor="middle" font-size="11" fill="#2d6a8f">同位相 — 中央ばね不動</text>
+              <text x="530" y="22" text-anchor="middle" font-size="14" fill="#c1462b">第 2 モード · ω₂² = (k + 2k₃)/m</text>
+              <text x="530" y="40" text-anchor="middle" font-size="11" fill="#c1462b">逆位相 — 中央ばね伸縮</text>
+            </g>
+
+            <!-- Mode 1 panel (in-phase) -->
+            <g>
+              <!-- Walls -->
+              <rect x="36" y="76" width="10" height="38" fill="#666"/>
+              <rect x="334" y="76" width="10" height="38" fill="#666"/>
+              <!-- Wall hatching -->
+              <g stroke="#666" stroke-width="0.6">
+                <line x1="36" y1="78" x2="32" y2="74"/>
+                <line x1="36" y1="84" x2="32" y2="80"/>
+                <line x1="36" y1="90" x2="32" y2="86"/>
+                <line x1="36" y1="96" x2="32" y2="92"/>
+                <line x1="36" y1="102" x2="32" y2="98"/>
+                <line x1="36" y1="108" x2="32" y2="104"/>
+                <line x1="344" y1="78" x2="348" y2="74"/>
+                <line x1="344" y1="84" x2="348" y2="80"/>
+                <line x1="344" y1="90" x2="348" y2="86"/>
+                <line x1="344" y1="96" x2="348" y2="92"/>
+                <line x1="344" y1="102" x2="348" y2="98"/>
+                <line x1="344" y1="108" x2="348" y2="104"/>
+              </g>
+              <!-- Springs (updated by JS) -->
+              <path id="m1-spring1" d="" fill="none" stroke="#888" stroke-width="1.5"/>
+              <path id="m1-spring3" d="" fill="none" stroke="#888" stroke-width="1.5"/>
+              <path id="m1-spring2" d="" fill="none" stroke="#888" stroke-width="1.5"/>
+              <!-- Masses (translated by JS via groups) -->
+              <g id="m1-mass1-g">
+                <rect x="115" y="79" width="30" height="32" fill="#2d6a8f" stroke="#1a3d50" stroke-width="1" rx="2"/>
+                <text x="130" y="100" text-anchor="middle" font-family="JetBrains Mono" font-size="11" fill="#fff" font-weight="bold">m₁</text>
+              </g>
+              <g id="m1-mass2-g">
+                <rect x="225" y="79" width="30" height="32" fill="#2d6a8f" stroke="#1a3d50" stroke-width="1" rx="2"/>
+                <text x="240" y="100" text-anchor="middle" font-family="JetBrains Mono" font-size="11" fill="#fff" font-weight="bold">m₂</text>
+              </g>
+              <!-- Spring labels -->
+              <text x="80" y="142" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#666">k₁</text>
+              <text x="190" y="142" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#666">k₃</text>
+              <text x="300" y="142" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#666">k₂</text>
+              <!-- Direction arrows (motion hint) -->
+              <g stroke="#2d6a8f" stroke-width="1.4" fill="#2d6a8f">
+                <line x1="160" y1="165" x2="175" y2="165" marker-end="url(#arrow2dof-1)"/>
+                <line x1="270" y1="165" x2="285" y2="165" marker-end="url(#arrow2dof-1)"/>
+              </g>
+              <text x="190" y="190" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="12" fill="#2d6a8f">両質量 同方向 · 同振幅</text>
+            </g>
+
+            <!-- Mode 2 panel (anti-phase) -->
+            <g>
+              <rect x="396" y="76" width="10" height="38" fill="#666"/>
+              <rect x="694" y="76" width="10" height="38" fill="#666"/>
+              <g stroke="#666" stroke-width="0.6">
+                <line x1="396" y1="78" x2="392" y2="74"/>
+                <line x1="396" y1="84" x2="392" y2="80"/>
+                <line x1="396" y1="90" x2="392" y2="86"/>
+                <line x1="396" y1="96" x2="392" y2="92"/>
+                <line x1="396" y1="102" x2="392" y2="98"/>
+                <line x1="396" y1="108" x2="392" y2="104"/>
+                <line x1="704" y1="78" x2="708" y2="74"/>
+                <line x1="704" y1="84" x2="708" y2="80"/>
+                <line x1="704" y1="90" x2="708" y2="86"/>
+                <line x1="704" y1="96" x2="708" y2="92"/>
+                <line x1="704" y1="102" x2="708" y2="98"/>
+                <line x1="704" y1="108" x2="708" y2="104"/>
+              </g>
+              <path id="m2-spring1" d="" fill="none" stroke="#888" stroke-width="1.5"/>
+              <path id="m2-spring3" d="" fill="none" stroke="#888" stroke-width="1.5"/>
+              <path id="m2-spring2" d="" fill="none" stroke="#888" stroke-width="1.5"/>
+              <g id="m2-mass1-g">
+                <rect x="475" y="79" width="30" height="32" fill="#c1462b" stroke="#7a2916" stroke-width="1" rx="2"/>
+                <text x="490" y="100" text-anchor="middle" font-family="JetBrains Mono" font-size="11" fill="#fff" font-weight="bold">m₁</text>
+              </g>
+              <g id="m2-mass2-g">
+                <rect x="585" y="79" width="30" height="32" fill="#c1462b" stroke="#7a2916" stroke-width="1" rx="2"/>
+                <text x="600" y="100" text-anchor="middle" font-family="JetBrains Mono" font-size="11" fill="#fff" font-weight="bold">m₂</text>
+              </g>
+              <text x="440" y="142" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#666">k₁</text>
+              <text x="550" y="142" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#666">k₃</text>
+              <text x="660" y="142" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#666">k₂</text>
+              <g stroke="#c1462b" stroke-width="1.4" fill="#c1462b">
+                <line x1="520" y1="165" x2="505" y2="165" marker-end="url(#arrow2dof-2)"/>
+                <line x1="610" y1="165" x2="625" y2="165" marker-end="url(#arrow2dof-2)"/>
+              </g>
+              <text x="530" y="190" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="12" fill="#c1462b">両質量 逆方向 · 対称</text>
+            </g>
+
+            <defs>
+              <marker id="arrow2dof-1" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 0 L 8 4 L 0 8 Z" fill="#2d6a8f"/>
+              </marker>
+              <marker id="arrow2dof-2" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 0 L 8 4 L 0 8 Z" fill="#c1462b"/>
+              </marker>
+            </defs>
+          </svg>
+          <div class="diagram-caption"><span class="figno">FIG. 2–1b</span>対称 2 自由度系の 2 つの固有振動モード（アニメーション）── $k_3 = k$ のとき $\omega_2/\omega_1 = \sqrt 3 \approx 1.73$</div>
+        </div>
+
+        <script>
+        (function () {
+          const svg = document.getElementById('mode-anim-2dof');
+          if (!svg) return;
+
+          function springPath(x1, x2, y, coils, amp) {
+            const length = x2 - x1;
+            if (length < 6) return `M ${x1} ${y} L ${x2} ${y}`;
+            const margin = Math.min(4, length / 5);
+            const innerLen = length - 2 * margin;
+            const segs = coils * 2;
+            const segLen = innerLen / segs;
+            let d = `M ${x1} ${y} L ${(x1 + margin).toFixed(2)} ${y} `;
+            let xCurr = x1 + margin;
+            for (let i = 0; i < segs; i++) {
+              xCurr += segLen;
+              const yOff = (i % 2 === 0) ? -amp : amp;
+              d += `L ${xCurr.toFixed(2)} ${(y + yOff).toFixed(2)} `;
+            }
+            d += `L ${(x2 - margin).toFixed(2)} ${y} L ${x2} ${y}`;
+            return d;
+          }
+
+          const A = 18;
+          const baseOmega = 1.6;
+          const ratio = Math.sqrt(3);
+
+          const m1_wall1 = 46, m1_wall2 = 334;
+          const m1_base1 = 130, m1_base2 = 240;
+          const m2_wall1 = 406, m2_wall2 = 694;
+          const m2_base1 = 490, m2_base2 = 600;
+          const yc = 95;
+
+          const m1g1 = document.getElementById('m1-mass1-g');
+          const m1g2 = document.getElementById('m1-mass2-g');
+          const m1s1 = document.getElementById('m1-spring1');
+          const m1s3 = document.getElementById('m1-spring3');
+          const m1s2 = document.getElementById('m1-spring2');
+          const m2g1 = document.getElementById('m2-mass1-g');
+          const m2g2 = document.getElementById('m2-mass2-g');
+          const m2s1 = document.getElementById('m2-spring1');
+          const m2s3 = document.getElementById('m2-spring3');
+          const m2s2 = document.getElementById('m2-spring2');
+
+          let rafId = null, running = false;
+          const t0 = performance.now();
+
+          function update() {
+            if (!running) return;
+            const t = (performance.now() - t0) / 1000;
+
+            // Mode 1: in-phase
+            const dx1 = A * Math.sin(baseOmega * t);
+            m1g1.setAttribute('transform', `translate(${dx1.toFixed(2)} 0)`);
+            m1g2.setAttribute('transform', `translate(${dx1.toFixed(2)} 0)`);
+            m1s1.setAttribute('d', springPath(m1_wall1, m1_base1 - 15 + dx1, yc, 6, 4));
+            m1s3.setAttribute('d', springPath(m1_base1 + 15 + dx1, m1_base2 - 15 + dx1, yc, 6, 4));
+            m1s2.setAttribute('d', springPath(m1_base2 + 15 + dx1, m1_wall2, yc, 6, 4));
+
+            // Mode 2: anti-phase
+            const dx2 = A * Math.sin(baseOmega * ratio * t);
+            m2g1.setAttribute('transform', `translate(${dx2.toFixed(2)} 0)`);
+            m2g2.setAttribute('transform', `translate(${(-dx2).toFixed(2)} 0)`);
+            m2s1.setAttribute('d', springPath(m2_wall1, m2_base1 - 15 + dx2, yc, 6, 4));
+            m2s3.setAttribute('d', springPath(m2_base1 + 15 + dx2, m2_base2 - 15 - dx2, yc, 6, 4));
+            m2s2.setAttribute('d', springPath(m2_base2 + 15 - dx2, m2_wall2, yc, 6, 4));
+
+            rafId = requestAnimationFrame(update);
+          }
+
+          const io = new IntersectionObserver(entries => {
+            for (const e of entries) {
+              if (e.isIntersecting && !running) {
+                running = true;
+                rafId = requestAnimationFrame(update);
+              } else if (!e.isIntersecting) {
+                running = false;
+                if (rafId) cancelAnimationFrame(rafId);
+              }
+            }
+          }, { threshold: 0.1 });
+          io.observe(svg);
+        })();
+        </script>
+
         <div class="callout theorem">
           <div class="callout-label">Definition · 固有振動モード</div>
           <p>$n$ 自由度非減衰系 $\mathbf{M}\ddot{\vec q} + \mathbf{K}\vec q = \vec 0$ について、$\vec q = \vec a\,e^{i\omega t}$ を仮定して得られる固有値問題 $(-\omega^2\mathbf{M} + \mathbf{K})\vec a = \vec 0$ の固有値・固有ベクトルの組を、<strong>固有周波数 (natural frequency)</strong> および<strong>固有振動モード (natural mode of vibration)</strong> と呼ぶ。最も低い固有周波数の振動を<strong>基本振動 (fundamental)</strong>、それから順に第 2 振動、第 3 振動 …… と数える。</p>
@@ -1399,42 +1590,141 @@ MathJax = {
         </ul>
 
         <div class="diagram">
-          <svg viewBox="0 0 720 240" xmlns="http://www.w3.org/2000/svg">
-            <g font-family="Cormorant Garamond" font-style="italic" font-size="13" fill="#14243d">
-
-              <!-- Mode 1: ratios (1, √2, 1) — masses joined by straight string segments -->
-              <text x="120" y="22" text-anchor="middle">第 1 モード（基本振動）</text>
-              <line x1="40" y1="60" x2="200" y2="60" stroke="#888" stroke-width="0.6"/>
-              <path d="M 40 60 L 80 42 L 120 35 L 160 42 L 200 60" fill="none" stroke="#2d6a8f" stroke-width="2"/>
-              <circle cx="80"  cy="42" r="3.5" fill="#2d6a8f"/>
-              <circle cx="120" cy="35" r="3.5" fill="#2d6a8f"/>
-              <circle cx="160" cy="42" r="3.5" fill="#2d6a8f"/>
-              <text x="120" y="80" text-anchor="middle" font-size="11">a₂/a₁ = √2,  a₃/a₁ = 1</text>
-
-              <!-- Mode 2: ratios (1, 0, −1) — middle mass is a node -->
-              <text x="360" y="22" text-anchor="middle">第 2 モード</text>
-              <line x1="280" y1="60" x2="440" y2="60" stroke="#888" stroke-width="0.6"/>
-              <path d="M 280 60 L 320 42 L 360 60 L 400 78 L 440 60" fill="none" stroke="#b08d3c" stroke-width="2"/>
-              <circle cx="320" cy="42" r="3.5" fill="#b08d3c"/>
-              <circle cx="360" cy="60" r="3.5" fill="#b08d3c"/>
-              <circle cx="400" cy="78" r="3.5" fill="#b08d3c"/>
-              <text x="360" y="92" text-anchor="middle" font-size="11">a₂/a₁ = 0,  a₃/a₁ = −1</text>
-
-              <!-- Mode 3: ratios (1, −√2, 1) — middle mass swings opposite to outer pair -->
-              <text x="600" y="22" text-anchor="middle">第 3 モード</text>
-              <line x1="520" y1="60" x2="680" y2="60" stroke="#888" stroke-width="0.6"/>
-              <path d="M 520 60 L 560 42 L 600 85 L 640 42 L 680 60" fill="none" stroke="#c1462b" stroke-width="2"/>
-              <circle cx="560" cy="42" r="3.5" fill="#c1462b"/>
-              <circle cx="600" cy="85" r="3.5" fill="#c1462b"/>
-              <circle cx="640" cy="42" r="3.5" fill="#c1462b"/>
-              <text x="600" y="105" text-anchor="middle" font-size="11">a₂/a₁ = −√2,  a₃/a₁ = 1</text>
-
-              <text x="360" y="180" text-anchor="middle" font-size="13">3 個の質量と弦の系における 3 つの固有振動モード</text>
-              <text x="360" y="205" text-anchor="middle" font-size="11" fill="#666">節（変位 0 の点）の数が モード番号 − 1 だけ増える</text>
+          <svg id="mode-anim-3mass" viewBox="0 0 720 280" xmlns="http://www.w3.org/2000/svg">
+            <!-- Headers -->
+            <g font-family="Cormorant Garamond" font-style="italic">
+              <text x="120" y="22" text-anchor="middle" font-size="14" fill="#2d6a8f">第 1 モード（基本振動）</text>
+              <text x="120" y="40" text-anchor="middle" font-size="11" fill="#2d6a8f">ω₁ = √((2−√2)·T/ml)</text>
+              <text x="360" y="22" text-anchor="middle" font-size="14" fill="#b08d3c">第 2 モード</text>
+              <text x="360" y="40" text-anchor="middle" font-size="11" fill="#b08d3c">ω₂ = √(2·T/ml)</text>
+              <text x="600" y="22" text-anchor="middle" font-size="14" fill="#c1462b">第 3 モード</text>
+              <text x="600" y="40" text-anchor="middle" font-size="11" fill="#c1462b">ω₃ = √((2+√2)·T/ml)</text>
             </g>
+
+            <!-- Equilibrium reference lines -->
+            <g opacity="0.4">
+              <line x1="40" y1="140" x2="200" y2="140" stroke="#888" stroke-width="0.6" stroke-dasharray="2,3"/>
+              <line x1="280" y1="140" x2="440" y2="140" stroke="#888" stroke-width="0.6" stroke-dasharray="2,3"/>
+              <line x1="520" y1="140" x2="680" y2="140" stroke="#888" stroke-width="0.6" stroke-dasharray="2,3"/>
+            </g>
+
+            <!-- Wall anchors (string endpoints) -->
+            <g fill="#666">
+              <rect x="36" y="135" width="8" height="10"/>
+              <rect x="196" y="135" width="8" height="10"/>
+              <rect x="276" y="135" width="8" height="10"/>
+              <rect x="436" y="135" width="8" height="10"/>
+              <rect x="516" y="135" width="8" height="10"/>
+              <rect x="676" y="135" width="8" height="10"/>
+            </g>
+
+            <!-- Mode 1: string + 3 masses -->
+            <path id="m1-string" d="M 40 140 L 80 140 L 120 140 L 160 140 L 200 140" fill="none" stroke="#2d6a8f" stroke-width="2"/>
+            <circle id="m1-mass1" cx="80"  cy="140" r="6" fill="#2d6a8f"/>
+            <circle id="m1-mass2" cx="120" cy="140" r="6" fill="#2d6a8f"/>
+            <circle id="m1-mass3" cx="160" cy="140" r="6" fill="#2d6a8f"/>
+
+            <!-- Mode 2 -->
+            <path id="m2-string" d="M 280 140 L 320 140 L 360 140 L 400 140 L 440 140" fill="none" stroke="#b08d3c" stroke-width="2"/>
+            <circle id="m2-mass1" cx="320" cy="140" r="6" fill="#b08d3c"/>
+            <circle id="m2-mass2" cx="360" cy="140" r="6" fill="#b08d3c"/>
+            <circle id="m2-mass3" cx="400" cy="140" r="6" fill="#b08d3c"/>
+
+            <!-- Mode 3 -->
+            <path id="m3-string" d="M 520 140 L 560 140 L 600 140 L 640 140 L 680 140" fill="none" stroke="#c1462b" stroke-width="2"/>
+            <circle id="m3-mass1" cx="560" cy="140" r="6" fill="#c1462b"/>
+            <circle id="m3-mass2" cx="600" cy="140" r="6" fill="#c1462b"/>
+            <circle id="m3-mass3" cx="640" cy="140" r="6" fill="#c1462b"/>
+
+            <!-- Mode descriptions -->
+            <g font-family="Cormorant Garamond" font-style="italic" font-size="12">
+              <text x="120" y="218" text-anchor="middle" fill="#2d6a8f">(a₁ : a₂ : a₃) = (1 : √2 : 1)</text>
+              <text x="120" y="236" text-anchor="middle" font-size="11" fill="#666">節 0 個</text>
+              <text x="360" y="218" text-anchor="middle" fill="#b08d3c">(a₁ : a₂ : a₃) = (1 : 0 : −1)</text>
+              <text x="360" y="236" text-anchor="middle" font-size="11" fill="#666">節 1 個（中央が静止）</text>
+              <text x="600" y="218" text-anchor="middle" fill="#c1462b">(a₁ : a₂ : a₃) = (1 : −√2 : 1)</text>
+              <text x="600" y="236" text-anchor="middle" font-size="11" fill="#666">節 2 個</text>
+            </g>
+
+            <text x="360" y="266" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="13" fill="#2a3a55">高次モードほど節が増え、振動数も高くなる</text>
           </svg>
-          <div class="diagram-caption"><span class="figno">FIG. 2–2</span>弦上の 3 質量系の固有振動モード</div>
+          <div class="diagram-caption"><span class="figno">FIG. 2–2</span>弦上の 3 質量系の固有振動モード（アニメーション）── 振動数比 $\omega_1 : \omega_2 : \omega_3 \approx 1 : 1.85 : 2.41$</div>
         </div>
+
+        <script>
+        (function () {
+          const svg = document.getElementById('mode-anim-3mass');
+          if (!svg) return;
+
+          const baseY = 140;
+          const A = 35;
+          const SQRT2 = Math.SQRT2;
+
+          // Angular frequencies: base ω for mode 1, others scaled by physical ratio
+          const omega0 = 1.7;
+          const modes = [
+            { factors: [1, SQRT2, 1],  omega: omega0 },
+            { factors: [1, 0, -1],     omega: omega0 * Math.sqrt(2 / (2 - SQRT2)) },
+            { factors: [1, -SQRT2, 1], omega: omega0 * Math.sqrt((2 + SQRT2) / (2 - SQRT2)) }
+          ];
+
+          const panels = [
+            { x0: 40,  xm: [80,  120, 160], x4: 200 },
+            { x0: 280, xm: [320, 360, 400], x4: 440 },
+            { x0: 520, xm: [560, 600, 640], x4: 680 }
+          ];
+
+          const els = [];
+          for (let i = 0; i < 3; i++) {
+            const idx = i + 1;
+            els.push({
+              m: [
+                document.getElementById(`m${idx}-mass1`),
+                document.getElementById(`m${idx}-mass2`),
+                document.getElementById(`m${idx}-mass3`)
+              ],
+              str: document.getElementById(`m${idx}-string`)
+            });
+          }
+
+          let rafId = null, running = false;
+          const t0 = performance.now();
+
+          function update() {
+            if (!running) return;
+            const t = (performance.now() - t0) / 1000;
+            for (let i = 0; i < 3; i++) {
+              const m = modes[i];
+              const phase = Math.sin(m.omega * t);
+              const p = panels[i];
+              const e = els[i];
+              const y1 = baseY - m.factors[0] * A * phase;
+              const y2 = baseY - m.factors[1] * A * phase;
+              const y3 = baseY - m.factors[2] * A * phase;
+              e.m[0].setAttribute('cy', y1.toFixed(2));
+              e.m[1].setAttribute('cy', y2.toFixed(2));
+              e.m[2].setAttribute('cy', y3.toFixed(2));
+              e.str.setAttribute('d',
+                `M ${p.x0} ${baseY} L ${p.xm[0]} ${y1.toFixed(2)} L ${p.xm[1]} ${y2.toFixed(2)} L ${p.xm[2]} ${y3.toFixed(2)} L ${p.x4} ${baseY}`
+              );
+            }
+            rafId = requestAnimationFrame(update);
+          }
+
+          const io = new IntersectionObserver(entries => {
+            for (const e of entries) {
+              if (e.isIntersecting && !running) {
+                running = true;
+                rafId = requestAnimationFrame(update);
+              } else if (!e.isIntersecting) {
+                running = false;
+                if (rafId) cancelAnimationFrame(rafId);
+              }
+            }
+          }, { threshold: 0.1 });
+          io.observe(svg);
+        })();
+        </script>
 
         <!-- ─── 減衰系 ─── -->
         <h4>2.2.4　減衰系の自由振動とフルビッツ判別 <span class="en">Damped Free Vibration & Hurwitz Criterion</span></h4>
