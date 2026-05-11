@@ -1747,6 +1747,170 @@ MathJax = {
           <div class="param-row"><span class="param-label">姿勢制御</span><span class="param-eq">3 軸制御（リアクションホイール + ヒドラジンスラスタ）, アースセンサ・サンセンサ・IRU</span></div>
         </div>
 
+        <h4>宇宙機を構成するサブシステム／機器一覧 <span class="en">Spacecraft Subsystems &amp; Component Inventory</span></h4>
+
+        <p>
+          通信衛星のような<strong>宇宙機</strong>は、ミッションを問わず概ね <strong>8 つのサブシステム</strong>の組み合わせとして設計される。
+          <strong>リアクションホイール</strong>や <strong>IRU</strong>（慣性基準装置）のように単体では何の役にも立たない機器も、
+          <strong>姿勢・軌道制御系（AOCS）</strong>として束ねれば「衛星を所定の姿勢に保つ」という一つの仕事を担う ──
+          という整理が宇宙機設計の出発点になる。
+          以下にサブシステムの一般構成と、本プロジェクトで搭載した機器の<strong>インベントリ表</strong>を示す。
+        </p>
+
+        <div class="two-col">
+          <div class="col-card">
+            <h5>① 構造系 <span class="en">Structure · STR</span></h5>
+            <p>機体骨格・推力伝達・機器搭載面の提供。打ち上げ加速度（数 g）と軌道上の熱変位に耐える設計。</p>
+            <ul>
+              <li><strong>主構造パネル</strong> — 6 面の外板。機器の取り付け面であり、同時に熱の放熱／断熱境界面でもある。</li>
+              <li><strong>バルクヘッド</strong> — 内部を 4 空間に仕切り、温度的・電気的に独立した機器配置を可能にする。</li>
+              <li><strong>スラストチューブ</strong> — アポジモータからの推力（数 t）を機体全体に伝達する円筒構造。</li>
+              <li><strong>アンテナタワー</strong> — アンテナを本体から離し、機体の熱・電波干渉から隔離する支柱。</li>
+              <li><strong>ハーネス</strong> — 機器間の電力・信号配線。質量で機器の数 % を占める。</li>
+              <li><strong>分離機構</strong> — ロケット上段との結合をパイロ／低衝撃機構で切り離す。</li>
+            </ul>
+          </div>
+
+          <div class="col-card">
+            <h5>② 推進系 <span class="en">Propulsion · PRP</span></h5>
+            <p>軌道変更と姿勢制御の $\Delta V$ を供給。大 $\Delta V$（アポジ）と小 $\Delta V$（軌道維持）の二系統に分けるのが定石。</p>
+            <ul>
+              <li><strong>アポジモータ</strong> — GTO の遠地点で 1 回噴射、GEO に円化する大推力エンジン（$\Delta V \sim 1.9$ km/s）。</li>
+              <li><strong>軌道制御スラスタ（ヒドラジン）</strong> — 寿命中の南北／東西方向の摂動補正用。$I_\text{sp} = 170$ s 級、小推力で頻繁に噴射。</li>
+              <li><strong>姿勢制御スラスタ</strong> — リアクションホイールのアンローディング（モーメント解放）と粗姿勢制御用。</li>
+              <li><strong>推進剤タンク</strong> — ヒドラジン用（$\phi$70 cm ×2）とアポジ用（$\phi$150 cm）。球形が圧力容器として最適。</li>
+              <li><strong>バルブ・レギュレータ・配管</strong> — 圧力制御と流量分配。冗長設計が必須。</li>
+            </ul>
+          </div>
+
+          <div class="col-card">
+            <h5>③ 電源系 <span class="en">Electrical Power · EPS</span></h5>
+            <p>発電・蓄電・配電。日照中は太陽光発電、食期間と過渡負荷はバッテリで賄う。GEO は食が少なく EPS が楽。</p>
+            <ul>
+              <li><strong>太陽電池パドル</strong> — 太陽光を電力に変換（GaAs マルチジャンクションで効率 30 % 超）。GEO 通信衛星では数 kW 規模。</li>
+              <li><strong>パドル駆動モータ（SADM）</strong> — パドルを常に太陽指向に保つステッピングモータ。1 日 1 回転（GEO の場合）。</li>
+              <li><strong>バッテリ</strong> — 食期間・打ち上げ初期・ピーク負荷時の電力供給。Li-ion / NiH₂。深放電と熱は厳禁。</li>
+              <li><strong>電源制御部（PCU/PDU）</strong> — パドル出力を母線電圧（典型 28 V/50 V/100 V）に整流し、各機器へ分配。シャント・MPPT 制御。</li>
+            </ul>
+          </div>
+
+          <div class="col-card">
+            <h5>④ 姿勢・軌道制御系 <span class="en">AOCS</span></h5>
+            <p>姿勢決定（センサ）→ 演算（AOCE）→ 制御（アクチュエータ）の閉ループ。3 軸制御の中核。</p>
+            <ul>
+              <li><strong>アースセンサ</strong> — 地球輪郭（赤外線）を検出してピッチ・ロール方向の姿勢を測る。GEO 通信衛星の定番。</li>
+              <li><strong>サンセンサ</strong> — 太陽方向ベクトルを測定。粗姿勢決定とセーフモード用。</li>
+              <li><strong>スタートラッカ</strong> — 恒星画像から 3 軸姿勢を 1 アーク秒級の精度で決定。高精度ミッションでは必須。</li>
+              <li><strong>IRU（慣性基準装置）</strong> — ジャイロで<strong>角速度</strong>を積分し、姿勢を短時間追跡。スター更新と組み合わせて使う。</li>
+              <li><strong>リアクションホイール</strong> — フライホイールの回転数変化で<strong>反作用トルク</strong>を発生させ機体を回転させる。推進剤不要で高精度。最低 3 台（通常 4 台冗長）必要。</li>
+              <li><strong>CMG（コントロールモーメントジャイロ）</strong> — 高速回転するホイールの軸を傾けてジャイロ効果でトルクを得る。大トルク用。ISS や偵察衛星で使用。</li>
+              <li><strong>磁気トルカ</strong> — 地磁気との相互作用でトルク発生。LEO 限定（GEO では地磁気が弱すぎる）。リアクションホイールのアンローディングに使う。</li>
+              <li><strong>AOCE</strong> — センサ入力 → 制御則演算 → アクチュエータ駆動司令を行う専用電子部。OBC とは別冗長系。</li>
+            </ul>
+          </div>
+
+          <div class="col-card">
+            <h5>⑤ 通信系 <span class="en">TT&amp;C · Telemetry, Tracking, Command</span></h5>
+            <p>地上局とテレメトリ送信・コマンド受信・測距を行う。ミッションペイロードとは別系統で<strong>常時運用</strong>。</p>
+            <ul>
+              <li><strong>TT&amp;C ユニット</strong> — テレメトリ（衛星状態）送信、コマンド受信・復調、レンジング応答。S バンドが定番。</li>
+              <li><strong>低利得アンテナ（LGA）</strong> — 全方位（ほぼ無指向）。姿勢が崩れたセーフモードでも地上から指令を届かせるための「救命綱」。</li>
+              <li><strong>高利得アンテナ（HGA）</strong> — 通常運用時に使うパラボラ。利得が高い分、地球指向の姿勢制御が必要。</li>
+              <li><strong>トランスポンダ</strong> — 地上から送られた信号に応答して測距を可能にする中継機。軌道決定の基本ツール。</li>
+            </ul>
+          </div>
+
+          <div class="col-card">
+            <h5>⑥ 計算機系 <span class="en">C&amp;DH · Command &amp; Data Handling</span></h5>
+            <p>ハウスキーピング・テレメトリ収集・姿勢制御演算・ペイロード制御を司る「<strong>衛星の脳</strong>」。</p>
+            <ul>
+              <li><strong>オンボード計算機（OBC）</strong> — 衛星全体の制御フローを実行する中央計算機。耐放射線 CPU（RAD750 等）が定番。</li>
+              <li><strong>データバス</strong> — 機器間のデータ交換路。MIL-STD-1553（古典）、SpaceWire（高速）、CAN（小型衛星）等。</li>
+              <li><strong>データレコーダ</strong> — 観測データを地上局通過時までバッファ。SSR（Solid State Recorder）が主流。</li>
+              <li><strong>FDIR ロジック</strong> — Fault Detection, Isolation &amp; Recovery。異常検知 → 故障切り離し → セーフモード移行までを自律実行。</li>
+            </ul>
+          </div>
+
+          <div class="col-card">
+            <h5>⑦ 熱制御系 <span class="en">Thermal Control · TCS</span></h5>
+            <p>全機器を許容温度範囲内に保つ。受動（放熱面・断熱材）+ 能動（ヒータ・ヒートパイプ）の組み合わせ。</p>
+            <ul>
+              <li><strong>放熱面（OSR / ホワイトペイント / AI テフロン）</strong> — 太陽吸収率 $\alpha$ 低・赤外放射率 $\varepsilon$ 高の表面材。機器の発熱を宇宙空間に放出する「窓」。</li>
+              <li><strong>多層断熱材（MLI）</strong> — 数十層のアルミ蒸着フィルム。輻射熱を遮断し、機器を太陽・地球輻射から守る「毛布」。</li>
+              <li><strong>ヒートパイプ</strong> — 内部の作動液の蒸発／凝縮で熱を等温的に運ぶ。集中発熱（中継機）を放熱面まで広く分散させる。</li>
+              <li><strong>ヒータ</strong> — 低温時にバッテリ・推進剤・センサを暖める電熱抵抗器。サーミスタと閉ループ制御。</li>
+              <li><strong>サーミスタ</strong> — 温度計測（ヒータ制御と地上テレメトリ用）。1 衛星で数百個。</li>
+            </ul>
+          </div>
+
+          <div class="col-card">
+            <h5>⑧ ミッション機器 <span class="en">Payload · P/L</span></h5>
+            <p>ミッション固有の機器。「<strong>そのためにこの衛星を打ち上げる</strong>」核心部。他のサブシステムはすべてこれを支えるためにある。</p>
+            <ul>
+              <li><strong>中継機（トランスポンダ）</strong> — 通信衛星の場合のメインペイロード。地上からのアップリンク信号を増幅／周波数変換してダウンリンクする。</li>
+              <li><strong>ミッションアンテナ</strong> — パラボラ（指向性）、ホーン（粗指向）、フェーズドアレイ（電子走査）。本機では Ka/S バンドのパラボラを 4 面搭載。</li>
+              <li><strong>アンテナタワー</strong> — アンテナを衛星本体から離して指向誤差・熱影響を最小化。</li>
+              <li>（観測衛星の場合）<strong>光学カメラ・SAR・分光計</strong> — それぞれ可視光・マイクロ波・分光画像でリモートセンシング。</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="callout note">
+          <div class="callout-label">Note · インベントリ表の読み方</div>
+          <p>
+          下表は本プロジェクトで搭載した全機器を、上の 8 サブシステムで分類したもの。
+          「電力」列が <strong>0</strong> の機器（アンテナ・タワー・タンク等）は<strong>受動部品</strong>、
+          「許容温度」列で範囲が狭いもの（バッテリ 5–20 °C など）は熱設計上の<strong>クリティカルアイテム</strong>。
+          機器合計質量は 810 kg、ここに構造系 (10%) ・計装 (7%) ・マージン (7%) を上乗せして<strong>ドライ重量 1251 kg</strong> となる。
+          </p>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>サブシステム</th>
+              <th>機器</th>
+              <th>役割</th>
+              <th class="num">数</th>
+              <th class="num">質量 [kg]<small style="font-weight:400">/個</small></th>
+              <th class="num">電力 [W]</th>
+              <th class="num">許容温度 [°C]</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td rowspan="7"><strong>⑧ ミッション機器</strong></td><td>パラボラアンテナ (S, uplink, $\phi$0.7 m)</td><td>地上→衛星の S バンドコマンド受信</td><td class="num">1</td><td class="num">5</td><td class="num">0</td><td class="num">10 – 40</td></tr>
+            <tr><td>パラボラアンテナ (Ka, uplink, $\phi$1.5 m)</td><td>地上→衛星の Ka バンド高速データ受信</td><td class="num">1</td><td class="num">23</td><td class="num">0</td><td class="num">10 – 40</td></tr>
+            <tr><td>パラボラアンテナ (S, downlink, $\phi$0.8 m)</td><td>衛星→地上の S バンド送信</td><td class="num">1</td><td class="num">6</td><td class="num">0</td><td class="num">10 – 40</td></tr>
+            <tr><td>パラボラアンテナ (Ka, downlink, $\phi$1.6 m)</td><td>衛星→地上の Ka バンド高速送信</td><td class="num">1</td><td class="num">26</td><td class="num">0</td><td class="num">10 – 40</td></tr>
+            <tr><td>アンテナタワー</td><td>アンテナを本体から離して干渉・熱影響を回避</td><td class="num">1</td><td class="num">70</td><td class="num">0</td><td class="num">−45 – 65</td></tr>
+            <tr><td>Ka バンド中継機（トランスポンダ）</td><td>Ka バンド信号の増幅／周波数変換</td><td class="num">1</td><td class="num">180</td><td class="num">867</td><td class="num">5 – 40</td></tr>
+            <tr><td>S バンド中継機（トランスポンダ）</td><td>S バンド信号の増幅／周波数変換</td><td class="num">1</td><td class="num">60</td><td class="num">330</td><td class="num">5 – 40</td></tr>
+
+            <tr><td rowspan="5"><strong>④ AOCS</strong></td><td>アースセンサ</td><td>地球輪郭（赤外線）検出でピッチ・ロール姿勢決定</td><td class="num">1</td><td class="num">25</td><td class="num">6</td><td class="num">0 – 50</td></tr>
+            <tr><td>サンセンサ</td><td>太陽方向ベクトル測定（粗姿勢決定／セーフモード）</td><td class="num">2</td><td class="num">4.5</td><td class="num">6</td><td class="num">0 – 50</td></tr>
+            <tr><td>IRU（慣性基準装置）</td><td>ジャイロで角速度を積分し短時間姿勢追跡</td><td class="num">1</td><td class="num">22</td><td class="num">10</td><td class="num">0 – 40</td></tr>
+            <tr><td>AOCE（姿勢軌道制御電子部）</td><td>センサ → 制御則 → アクチュエータ司令の演算</td><td class="num">1</td><td class="num">10</td><td class="num">50</td><td class="num">−5 – 40</td></tr>
+            <tr><td><strong>リアクションホイール</strong></td><td>フライホイール回転数変化で反作用トルク発生 → 姿勢制御</td><td class="num">1</td><td class="num">24</td><td class="num">60</td><td class="num">0 – 45</td></tr>
+
+            <tr><td rowspan="2"><strong>⑤ 通信系 / ⑥ C&amp;DH</strong></td><td>TT&amp;C ユニット</td><td>テレメトリ送信・コマンド受信・測距応答</td><td class="num">1</td><td class="num">60</td><td class="num">35</td><td class="num">0 – 50</td></tr>
+            <tr><td>オンボード計算機（OBC）</td><td>衛星全体の制御フロー実行・FDIR・テレメトリ収集</td><td class="num">1</td><td class="num">20</td><td class="num">120</td><td class="num">−5 – 40</td></tr>
+
+            <tr><td rowspan="3"><strong>② 推進系</strong></td><td>ヒドラジンスラスタ</td><td>軌道維持 $\Delta V$ 供給・ホイールアンローディング</td><td class="num">2</td><td class="num">10</td><td class="num">—</td><td class="num">9 – 40</td></tr>
+            <tr><td>ヒドラジンタンク ($\phi$70 cm)</td><td>軌道維持用ヒドラジン（338 kg）の貯蔵</td><td class="num">2</td><td class="num">16.9</td><td class="num">—</td><td class="num">9 – 40</td></tr>
+            <tr><td>アポジタンク ($\phi$150 cm)</td><td>アポジモータ固体推進剤（1551 kg）の収容</td><td class="num">1</td><td class="num">155.1</td><td class="num">—</td><td class="num">9 – 40</td></tr>
+
+            <tr><td rowspan="4"><strong>③ 電源系</strong></td><td>太陽電池パドル</td><td>太陽光を電力に変換（衛星の発電所）</td><td class="num">2</td><td class="num">77</td><td class="num">—</td><td class="num">—</td></tr>
+            <tr><td>パドル駆動モータ（SADM）</td><td>パドルを常に太陽指向に保つ駆動</td><td class="num">2</td><td class="num">13</td><td class="num">10</td><td class="num">0 – 40</td></tr>
+            <tr><td>バッテリ</td><td>食期間・過渡負荷時の電力供給</td><td class="num">2</td><td class="num">25</td><td class="num">—</td><td class="num">5 – 20</td></tr>
+            <tr><td>電源制御部（PCU）</td><td>母線電圧整流・分配・シャント制御</td><td class="num">2</td><td class="num">10</td><td class="num">25</td><td class="num">0 – 40</td></tr>
+          </tbody>
+        </table>
+
+        <p>
+          表に出ていない<strong>構造系 (①)</strong>と<strong>熱制御系 (⑦)</strong>は単体機器というよりは「<strong>パネルとMLI／放熱面の設計</strong>」として現れる ── それぞれ機器合計の 10 %（構造）、放熱面・断熱面の<strong>面積配分</strong>として表現される。
+          リアクションホイール 1 台では衛星の 3 軸姿勢制御は不可能（最低 3 台必要、通常は冗長で 4 台）だが、本演習では「最低構成」として 1 台のみとしている点に注意。
+        </p>
+
         <h4>① $\Delta V$ の見積り <span class="en">Delta-V Budget</span></h4>
         <p>
           GTO アポジで GEO に投入する $\Delta V_{GTO,A}$ を、ケプラー第二法則とエネルギー保存則から速度三角形で求める：
