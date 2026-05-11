@@ -2474,75 +2474,297 @@ mjx-container { max-width: 100%; overflow-x: auto; overflow-y: hidden; }
     <p>機体に横すべり角 $\beta$ が生じると，垂直尾翼に迎角がつき，<strong>負の横力 $Y$ と正のヨーイング・モーメント $N$</strong> を発生する。</p>
 
     <div class="figure-frame">
-      <svg viewBox="0 0 720 380" xmlns="http://www.w3.org/2000/svg">
+      <svg id="fig9-1-svg" viewBox="0 0 720 480" xmlns="http://www.w3.org/2000/svg">
         <defs>
-          <marker id="arr-9-k" markerWidth="11" markerHeight="11" refX="10" refY="3.5" orient="auto">
-            <polygon points="0 0, 11 3.5, 0 7" fill="#0a1628"/>
-          </marker>
-          <marker id="arr-9-r" markerWidth="11" markerHeight="11" refX="10" refY="3.5" orient="auto">
+          <marker id="fig9-arr-r" markerWidth="11" markerHeight="11" refX="10" refY="3.5" orient="auto">
             <polygon points="0 0, 11 3.5, 0 7" fill="#d97757"/>
           </marker>
-          <marker id="arr-9-b" markerWidth="11" markerHeight="11" refX="10" refY="3.5" orient="auto">
+          <marker id="fig9-arr-b" markerWidth="11" markerHeight="11" refX="10" refY="3.5" orient="auto">
             <polygon points="0 0, 11 3.5, 0 7" fill="#3b6db8"/>
           </marker>
+          <linearGradient id="fig9-fin-grad" x1="0" x2="0" y1="0" y2="1">
+            <stop offset="0%" stop-color="#e89a7b"/>
+            <stop offset="100%" stop-color="#b85a3a"/>
+          </linearGradient>
         </defs>
 
-        <text x="360" y="22" fill="#0a1628" font-family="Noto Serif JP" font-size="13" font-weight="600" text-anchor="middle">真上から見た図 — 横すべり β &gt; 0 と垂直尾翼の復元作用</text>
+        <text x="360" y="22" fill="#0a1628" font-family="Noto Serif JP" font-size="13" font-weight="600" text-anchor="middle">真上から見た図 — 横すべり β と垂直尾翼の復元作用</text>
+        <text x="360" y="40" fill="#888" font-family="Cormorant Garamond" font-style="italic" font-size="11" text-anchor="middle">下のスライダで β を変更（β = 0 のとき横力もモーメントもゼロ）</text>
 
-        <g transform="translate(360, 200)">
-          <!-- Body x-axis (dashed centerline) -->
-          <line x1="-220" y1="0" x2="240" y2="0" stroke="#aaa" stroke-width="0.7" stroke-dasharray="4,3"/>
+        <!-- Aircraft + dynamic elements, centered at (360, 220) -->
+        <g transform="translate(360, 220)">
+
+          <!-- Body x-axis (centerline) -->
+          <line x1="-220" y1="0" x2="240" y2="0" stroke="#bbb" stroke-width="0.7" stroke-dasharray="4,3"/>
           <text x="246" y="4" fill="#888" font-family="Cormorant Garamond" font-style="italic" font-size="11">x_body</text>
 
-          <!-- WINGS -->
-          <path d="M -10 -3 L -50 -78 L 18 -78 L 5 -3 Z" fill="rgba(212, 192, 152, 0.5)" stroke="#0a1628" stroke-width="1.2"/>
-          <path d="M -10  3 L -50  78 L 18  78 L 5  3 Z" fill="rgba(212, 192, 152, 0.5)" stroke="#0a1628" stroke-width="1.2"/>
+          <!-- Wind continuation dashed line (drawn first, behind everything) -->
+          <line id="fig9-wind-dash" x1="0" y1="0" x2="100" y2="0"
+                stroke="#3b6db8" stroke-width="0.6" stroke-dasharray="3,3" opacity="0.5"/>
 
-          <!-- FUSELAGE -->
-          <path d="M -132 0 L -122 -9 L 95 -9 L 117 -3 L 117 3 L 95 9 L -122 9 Z" fill="#faf6ec" stroke="#0a1628" stroke-width="1.5"/>
-          <path d="M 117 -3 L 134 0 L 117 3 Z" fill="#0a1628"/>
+          <!-- ===== Main wings: properly swept-back trapezoids ===== -->
+          <!-- Right wing (+y_body, below in figure) -->
+          <path d="M 25 6 L -22 95 L -52 95 L -45 6 Z"
+                fill="rgba(212, 192, 152, 0.55)" stroke="#0a1628" stroke-width="1.2" stroke-linejoin="round"/>
+          <!-- Left wing (-y_body, above in figure) -->
+          <path d="M 25 -6 L -22 -95 L -52 -95 L -45 -6 Z"
+                fill="rgba(212, 192, 152, 0.55)" stroke="#0a1628" stroke-width="1.2" stroke-linejoin="round"/>
 
-          <!-- VERTICAL FIN — top-down projection as a small chord pill -->
-          <ellipse cx="92" cy="0" rx="20" ry="3" fill="#d97757" stroke="#8b3a1e" stroke-width="1.2"/>
-          <text x="142" y="-2" fill="#d97757" font-family="Cormorant Garamond" font-style="italic" font-size="12" font-weight="700">vertical fin</text>
-          <text x="142" y="12" fill="#888" font-family="Cormorant Garamond" font-style="italic" font-size="9">(edge-on from above)</text>
+          <!-- ===== Horizontal stabilizer (smaller, at tail) ===== -->
+          <path d="M -65 6 L -80 30 L -100 30 L -100 6 Z"
+                fill="rgba(212, 192, 152, 0.6)" stroke="#0a1628" stroke-width="1" stroke-linejoin="round"/>
+          <path d="M -65 -6 L -80 -30 L -100 -30 L -100 -6 Z"
+                fill="rgba(212, 192, 152, 0.6)" stroke="#0a1628" stroke-width="1" stroke-linejoin="round"/>
 
-          <!-- CG marker -->
+          <!-- ===== Fuselage (smooth tapered body) ===== -->
+          <path d="M -100 0 L -96 -7 L 90 -7 L 115 -3 L 120 0 L 115 3 L 90 7 L -96 7 Z"
+                fill="#faf6ec" stroke="#0a1628" stroke-width="1.5" stroke-linejoin="round"/>
+          <!-- Nose cap (filled) -->
+          <path d="M 110 -3 L 120 0 L 110 3 Z" fill="#0a1628"/>
+
+          <!-- ===== Vertical fin (triangular, protruding "up" in figure) ===== -->
+          <!-- Shadow under fin to give 3D effect -->
+          <ellipse cx="-78" cy="0" rx="20" ry="2.5" fill="rgba(139, 58, 30, 0.3)"/>
+          <!-- Fin body -->
+          <path d="M -97 -7 L -60 -7 L -75 -46 Z"
+                fill="url(#fig9-fin-grad)" stroke="#8b3a1e" stroke-width="1.3" stroke-linejoin="round"/>
+          <!-- Fin chord (top edge highlight) -->
+          <line x1="-97" y1="-7" x2="-60" y2="-7" stroke="#5a2a16" stroke-width="0.8"/>
+          <!-- Fin label -->
+          <text x="-75" y="-64" fill="#8b3a1e" font-family="Cormorant Garamond" font-style="italic"
+                font-size="12" font-weight="700" text-anchor="middle">vertical fin</text>
+
+          <!-- ===== CG marker ===== -->
           <circle cx="0" cy="0" r="5.5" fill="#fff" stroke="#0a1628" stroke-width="1.5"/>
           <circle cx="0" cy="0" r="1.8" fill="#0a1628"/>
-          <text x="-10" y="-13" fill="#666" font-family="Cormorant Garamond" font-style="italic" font-size="11" text-anchor="end">CG</text>
+          <text x="11" y="-9" fill="#666" font-family="Cormorant Garamond" font-style="italic" font-size="11">CG</text>
 
-          <!-- INCOMING WIND V_∞ -->
-          <line x1="-260" y1="-105" x2="-150" y2="-48" stroke="#3b6db8" stroke-width="2.8" stroke-linecap="round" marker-end="url(#arr-9-b)"/>
-          <text x="-258" y="-126" fill="#3b6db8" font-family="Cormorant Garamond" font-style="italic" font-size="18" font-weight="700">V<tspan font-size="11" baseline-shift="-4">∞</tspan></text>
-          <text x="-220" y="-126" fill="#888" font-family="Noto Serif JP" font-size="11">（相対風）</text>
+          <!-- ===== Wind arrow V_∞ (updated by JS) ===== -->
+          <line id="fig9-wind-line" x1="-180" y1="0" x2="-80" y2="0"
+                stroke="#3b6db8" stroke-width="2.8" stroke-linecap="round" marker-end="url(#fig9-arr-b)"/>
+          <text id="fig9-wind-label" x="-200" y="-12"
+                fill="#3b6db8" font-family="Cormorant Garamond" font-style="italic" font-size="17" font-weight="700"
+                text-anchor="middle">V<tspan font-size="10" baseline-shift="-4">∞</tspan></text>
 
-          <!-- Continue wind line through CG (dashed) -->
-          <line x1="-150" y1="-48" x2="60" y2="60" stroke="#3b6db8" stroke-width="0.6" stroke-dasharray="3,3" opacity="0.55"/>
+          <!-- ===== β angle arc (updated by JS) ===== -->
+          <path id="fig9-beta-arc" d="" fill="none" stroke="#0a1628" stroke-width="2"/>
+          <text id="fig9-beta-label" x="-72" y="-12"
+                fill="#0a1628" font-family="Cormorant Garamond" font-style="italic" font-size="17"
+                font-weight="700" text-anchor="middle">β</text>
 
-          <!-- β angle arc (small, near CG, between -x_body axis and incoming-wind direction) -->
-          <path d="M -65 0 A 65 65 0 0 0 -58 -31" fill="none" stroke="#0a1628" stroke-width="2"/>
-          <text x="-75" y="-13" fill="#0a1628" font-family="Cormorant Garamond" font-style="italic" font-size="18" font-weight="700" text-anchor="end">β</text>
-          <text x="-73" y="21" fill="#888" font-family="Noto Serif JP" font-size="10" text-anchor="middle">横すべり角</text>
+          <!-- ===== Y_fin side force (updated by JS) ===== -->
+          <line id="fig9-yfin-line" x1="-75" y1="-7" x2="-75" y2="-40"
+                stroke="#d97757" stroke-width="3" stroke-linecap="round" marker-end="url(#fig9-arr-r)"/>
+          <text id="fig9-yfin-label" x="-62" y="-32"
+                fill="#d97757" font-family="Cormorant Garamond" font-style="italic" font-size="14" font-weight="700"
+                >Y<tspan font-size="9" baseline-shift="-4">fin</tspan></text>
 
-          <!-- Y_fin: side force on vertical fin (perpendicular to fuselage) -->
-          <line x1="92" y1="-3" x2="92" y2="-82" stroke="#d97757" stroke-width="3" stroke-linecap="round" marker-end="url(#arr-9-r)"/>
-          <text x="100" y="-58" fill="#d97757" font-family="Cormorant Garamond" font-style="italic" font-size="16" font-weight="700">Y<tspan font-size="10" baseline-shift="-4">fin</tspan></text>
+          <!-- ===== l_f distance bracket (between CG and fin AC) ===== -->
+          <line x1="0" y1="118" x2="-75" y2="118" stroke="#888" stroke-width="0.8" stroke-dasharray="3,2"/>
+          <line x1="0" y1="114" x2="0" y2="122" stroke="#888" stroke-width="0.8"/>
+          <line x1="-75" y1="114" x2="-75" y2="122" stroke="#888" stroke-width="0.8"/>
+          <text x="-37" y="132" fill="#888" font-family="Cormorant Garamond" font-style="italic"
+                font-size="12" text-anchor="middle" font-weight="600">l<tspan font-size="9" baseline-shift="-2">f</tspan></text>
 
-          <!-- l_f distance bracket (above aircraft, CG → fin AC) -->
-          <line x1="0" y1="-105" x2="92" y2="-105" stroke="#888" stroke-width="0.8" stroke-dasharray="3,2"/>
-          <line x1="0" y1="-101" x2="0" y2="-109" stroke="#888" stroke-width="0.8"/>
-          <line x1="92" y1="-101" x2="92" y2="-109" stroke="#888" stroke-width="0.8"/>
-          <text x="46" y="-114" fill="#888" font-family="Cormorant Garamond" font-style="italic" font-size="13" font-weight="600" text-anchor="middle">l<tspan font-size="9" baseline-shift="-2">f</tspan></text>
+          <!-- ===== N moment arc (updated by JS) ===== -->
+          <path id="fig9-n-arc" d="" fill="none" stroke="#d97757"
+                stroke-width="2.6" stroke-linecap="round" marker-end="url(#fig9-arr-r)"/>
+          <text id="fig9-n-label" x="0" y="170"
+                fill="#d97757" font-family="Cormorant Garamond" font-style="italic" font-size="14"
+                font-weight="700" text-anchor="middle">N</text>
+        </g>
 
-          <!-- Restoring yaw moment N: large prominent arc below CG -->
-          <path d="M 70 100 A 85 85 0 0 1 -70 100" fill="none" stroke="#d97757" stroke-width="2.6" stroke-linecap="round" marker-end="url(#arr-9-r)"/>
-          <text x="-78" y="106" fill="#d97757" font-family="Cormorant Garamond" font-style="italic" font-size="15" font-weight="700" text-anchor="end">N &gt; 0</text>
-          <text x="-78" y="120" fill="#888" font-family="Noto Serif JP" font-size="10" text-anchor="end">復元ヨーモーメント</text>
+        <!-- ===== β slider ===== -->
+        <text id="fig9-beta-display" x="360" y="402" fill="#0a1628"
+              font-family="JetBrains Mono" font-size="14" font-weight="600" text-anchor="middle">β = +15°</text>
+
+        <g transform="translate(360, 430)" id="fig9-slider-group">
+          <!-- Track background (clickable) -->
+          <rect id="fig9-slider-track" x="-260" y="-12" width="520" height="24" fill="transparent" cursor="pointer"/>
+          <line x1="-250" y1="0" x2="250" y2="0" stroke="#ddd" stroke-width="6" stroke-linecap="round"/>
+          <!-- Center mark -->
+          <line x1="0" y1="-7" x2="0" y2="7" stroke="#aaa" stroke-width="1"/>
+          <!-- Tick labels -->
+          <g font-family="JetBrains Mono" font-size="10" fill="#888" text-anchor="middle">
+            <text x="-250" y="22">−30°</text>
+            <text x="-125" y="22">−15°</text>
+            <text x="0" y="22">0</text>
+            <text x="125" y="22">+15°</text>
+            <text x="250" y="22">+30°</text>
+          </g>
+          <!-- Handle -->
+          <circle id="fig9-slider-handle" cx="125" cy="0" r="10"
+                  fill="#d97757" stroke="#8b3a1e" stroke-width="1.5" cursor="grab"/>
         </g>
       </svg>
-      <div class="caption"><strong>FIG. 9.1</strong>横すべり角 $\beta$ に対する垂直尾翼の復元作用（真上から見た図）。$\beta > 0$ で尾翼に左向きの空気流入 → 横力 $Y_{\text{fin}}$ → 重心まわりに正のヨーイング・モーメント $N$ → 機首が風上へ戻る。$C_{n\beta} > 0$（=方向静安定）が成り立つ機体は，外乱で横滑りしても風見鶏（weathercock）のように機首を自然に風上に戻す。</div>
+      <div class="caption"><strong>FIG. 9.1</strong>横すべり角 $\beta$ に対する垂直尾翼の復元作用（インタラクティブ）。スライダで $\beta$ を動かすと、横力 $Y_{\text{fin}}$ と復元ヨーモーメント $N$ が連動する。$C_{n\beta} > 0$（=方向静安定）が成り立つ機体は、外乱で横滑りしても風見鶏（weathercock）のように機首を自然に風上に戻す。</div>
     </div>
+
+    <script>
+    (function () {
+      const svg = document.getElementById('fig9-1-svg');
+      if (!svg) return;
+
+      const handle      = document.getElementById('fig9-slider-handle');
+      const track       = document.getElementById('fig9-slider-track');
+      const display     = document.getElementById('fig9-beta-display');
+      const windLine    = document.getElementById('fig9-wind-line');
+      const windLabel   = document.getElementById('fig9-wind-label');
+      const windDash    = document.getElementById('fig9-wind-dash');
+      const betaArc     = document.getElementById('fig9-beta-arc');
+      const betaLabel   = document.getElementById('fig9-beta-label');
+      const yfinLine    = document.getElementById('fig9-yfin-line');
+      const yfinLabel   = document.getElementById('fig9-yfin-label');
+      const nArc        = document.getElementById('fig9-n-arc');
+      const nLabel      = document.getElementById('fig9-n-label');
+
+      const FIN_X       = -75;     // body-x of the fin AC (tail side)
+      const SRC_R       = 180;     // wind source distance from CG
+      const TIP_R       = 78;      // wind arrow tip distance from CG
+      const ARC_R       = 55;      // β arc radius
+      const MAX_BETA    = 30;      // slider range ±30°
+
+      let beta = 15;               // initial value
+
+      // ────────────────────────────────────────────────────────────
+      // Render the figure for the current β
+      // ────────────────────────────────────────────────────────────
+      function update() {
+        // β = 0 → wind source at body -x axis (180°). β > 0 → CCW visually toward upper-left.
+        const srcAngleRad = (180 - beta) * Math.PI / 180;
+        const dx =  Math.cos(srcAngleRad);
+        const dy = -Math.sin(srcAngleRad);   // SVG y is inverted
+
+        // Wind arrow: from source (R) → tip (closer to CG)
+        const srcX = SRC_R * dx, srcY = SRC_R * dy;
+        const tipX = TIP_R * dx, tipY = TIP_R * dy;
+        windLine.setAttribute('x1', srcX.toFixed(2));
+        windLine.setAttribute('y1', srcY.toFixed(2));
+        windLine.setAttribute('x2', tipX.toFixed(2));
+        windLine.setAttribute('y2', tipY.toFixed(2));
+
+        // V∞ label: just beyond the source, offset perpendicular to the wind line
+        const perpX = -dy, perpY = dx;
+        const labelR = SRC_R + 6;
+        windLabel.setAttribute('x', (labelR * dx + perpX * 14).toFixed(2));
+        windLabel.setAttribute('y', (labelR * dy + perpY * 14 + 5).toFixed(2));
+
+        // Continuation dashed line on the far side of CG
+        const farX = -120 * dx, farY = -120 * dy;
+        windDash.setAttribute('x1', tipX.toFixed(2));
+        windDash.setAttribute('y1', tipY.toFixed(2));
+        windDash.setAttribute('x2', farX.toFixed(2));
+        windDash.setAttribute('y2', farY.toFixed(2));
+
+        // β arc: from (-r, 0) along the -x axis to (r·dx, r·dy) (the wind ray)
+        const arcEndX = ARC_R * dx;
+        const arcEndY = ARC_R * dy;
+        const sweep = beta > 0 ? 1 : 0;
+        if (Math.abs(beta) < 0.5) {
+          betaArc.setAttribute('d', '');
+          betaLabel.setAttribute('opacity', '0.3');
+        } else {
+          betaArc.setAttribute('d',
+            'M ' + (-ARC_R) + ' 0 A ' + ARC_R + ' ' + ARC_R + ' 0 0 ' + sweep + ' '
+              + arcEndX.toFixed(2) + ' ' + arcEndY.toFixed(2));
+          betaLabel.setAttribute('opacity', '1');
+        }
+
+        // β label: at the midline of the arc
+        const midAngleRad = (180 - beta / 2) * Math.PI / 180;
+        const labelArcR = ARC_R + 16;
+        betaLabel.setAttribute('x', (labelArcR * Math.cos(midAngleRad)).toFixed(2));
+        betaLabel.setAttribute('y', (-labelArcR * Math.sin(midAngleRad) + 5).toFixed(2));
+
+        // Y_fin: side force on vertical fin (perpendicular to body axis)
+        // β > 0 → force direction up in screen (matching the figure convention)
+        const forceMag  = Math.min(45, 1.5 * Math.abs(beta));
+        const forceDir  = -Math.sign(beta);
+        const fusEdge   = forceDir * 7;                       // start at top or bottom of fuselage
+        const yfinTipY  = fusEdge + forceDir * forceMag;
+        if (Math.abs(beta) < 0.5) {
+          yfinLine.setAttribute('opacity', '0');
+          yfinLabel.setAttribute('opacity', '0');
+        } else {
+          yfinLine.setAttribute('opacity', '1');
+          yfinLabel.setAttribute('opacity', '1');
+          yfinLine.setAttribute('x1', FIN_X);
+          yfinLine.setAttribute('y1', fusEdge);
+          yfinLine.setAttribute('x2', FIN_X);
+          yfinLine.setAttribute('y2', yfinTipY.toFixed(2));
+          yfinLabel.setAttribute('x', FIN_X + 12);
+          yfinLabel.setAttribute('y', (fusEdge + forceDir * (forceMag * 0.55)).toFixed(2));
+        }
+
+        // N moment arc (below the aircraft) — CCW visually for β > 0
+        if (Math.abs(beta) < 0.5) {
+          nArc.setAttribute('d', '');
+          nLabel.setAttribute('opacity', '0');
+        } else {
+          const opacity = Math.min(1, Math.abs(beta) / 15) * 0.85;
+          nArc.setAttribute('opacity', opacity.toFixed(2));
+          nLabel.setAttribute('opacity', opacity.toFixed(2));
+          if (beta > 0) {
+            nArc.setAttribute('d', 'M 70 115 A 85 85 0 0 1 -70 115');
+            nLabel.textContent = 'N > 0   (機首が風上へ)';
+          } else {
+            nArc.setAttribute('d', 'M -70 115 A 85 85 0 0 1 70 115');
+            nLabel.textContent = 'N < 0';
+          }
+        }
+
+        // Header readout + slider handle position
+        const sign = beta >= 0 ? '+' : '';
+        display.textContent = 'β = ' + sign + beta.toFixed(0) + '°';
+        handle.setAttribute('cx', (beta / MAX_BETA * 250).toFixed(2));
+      }
+
+      // ────────────────────────────────────────────────────────────
+      // Pointer handling — drag the handle or click anywhere on the track
+      // ────────────────────────────────────────────────────────────
+      let dragging = false;
+
+      function clientXToBeta(clientX) {
+        const ctm = svg.getScreenCTM();
+        if (!ctm) return beta;
+        const pt = svg.createSVGPoint();
+        pt.x = clientX;
+        pt.y = 0;
+        const local = pt.matrixTransform(ctm.inverse());
+        // Slider group is translated by (360, 430); handle moves along x ∈ [-250, +250]
+        const sx = Math.max(-250, Math.min(250, local.x - 360));
+        return sx / 250 * MAX_BETA;
+      }
+
+      function onPointerDown(evt) {
+        dragging = true;
+        handle.setAttribute('cursor', 'grabbing');
+        try { evt.target.setPointerCapture(evt.pointerId); } catch (_) {}
+        beta = clientXToBeta(evt.clientX);
+        update();
+        evt.preventDefault();
+      }
+      function onPointerMove(evt) {
+        if (!dragging) return;
+        beta = clientXToBeta(evt.clientX);
+        update();
+        evt.preventDefault();
+      }
+      function onPointerUp() {
+        if (!dragging) return;
+        dragging = false;
+        handle.setAttribute('cursor', 'grab');
+      }
+
+      handle.addEventListener('pointerdown', onPointerDown);
+      track .addEventListener('pointerdown', onPointerDown);
+      window.addEventListener('pointermove', onPointerMove);
+      window.addEventListener('pointerup',   onPointerUp);
+      window.addEventListener('pointercancel', onPointerUp);
+
+      update();
+    })();
+    </script>
 
     <p>尾翼揚力傾斜を $(C_{L\alpha})_{\text{fin}}$，重心から尾翼空力中心までの距離を $l_f$，垂直尾翼面積を $S_f$，<strong>サイドウォッシュ角</strong> を $\sigma$（主翼から発生する $y$ 方向誘導流。$\partial\sigma/\partial\beta < 0$）とすると：</p>
 
