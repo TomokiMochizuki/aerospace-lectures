@@ -2494,45 +2494,42 @@ mjx-container { max-width: 100%; overflow-x: auto; overflow-y: hidden; }
         <!-- Aircraft + dynamic elements, centered at (360, 220) -->
         <g transform="translate(360, 220)">
 
-          <!-- Body x-axis (centerline) -->
-          <line x1="-220" y1="0" x2="240" y2="0" stroke="#bbb" stroke-width="0.7" stroke-dasharray="4,3"/>
-          <text x="246" y="4" fill="#888" font-family="Cormorant Garamond" font-style="italic" font-size="11">x_body</text>
+          <!-- Body x-axis (centerline) — nose at the LEFT, tail at the RIGHT -->
+          <line x1="-240" y1="0" x2="220" y2="0" stroke="#bbb" stroke-width="0.7" stroke-dasharray="4,3"/>
+          <text x="-246" y="4" fill="#888" font-family="Cormorant Garamond" font-style="italic" font-size="11"
+                text-anchor="end">x_body</text>
 
           <!-- Wind continuation dashed line (drawn first, behind everything) -->
           <line id="fig9-wind-dash" x1="0" y1="0" x2="100" y2="0"
                 stroke="#3b6db8" stroke-width="0.6" stroke-dasharray="3,3" opacity="0.5"/>
 
-          <!-- ===== Main wings: properly swept-back trapezoids ===== -->
+          <!-- ===== Main wings: properly swept-back trapezoids (nose at -x, so LE is at the LEFT) ===== -->
           <!-- Right wing (+y_body, below in figure) -->
-          <path d="M 25 6 L -22 95 L -52 95 L -45 6 Z"
+          <path d="M -25 6 L 22 95 L 52 95 L 45 6 Z"
                 fill="rgba(212, 192, 152, 0.55)" stroke="#0a1628" stroke-width="1.2" stroke-linejoin="round"/>
           <!-- Left wing (-y_body, above in figure) -->
-          <path d="M 25 -6 L -22 -95 L -52 -95 L -45 -6 Z"
+          <path d="M -25 -6 L 22 -95 L 52 -95 L 45 -6 Z"
                 fill="rgba(212, 192, 152, 0.55)" stroke="#0a1628" stroke-width="1.2" stroke-linejoin="round"/>
 
-          <!-- ===== Horizontal stabilizer (smaller, at tail) ===== -->
-          <path d="M -65 6 L -80 30 L -100 30 L -100 6 Z"
+          <!-- ===== Horizontal stabilizer (smaller, at tail = right) ===== -->
+          <path d="M 65 6 L 80 30 L 100 30 L 100 6 Z"
                 fill="rgba(212, 192, 152, 0.6)" stroke="#0a1628" stroke-width="1" stroke-linejoin="round"/>
-          <path d="M -65 -6 L -80 -30 L -100 -30 L -100 -6 Z"
+          <path d="M 65 -6 L 80 -30 L 100 -30 L 100 -6 Z"
                 fill="rgba(212, 192, 152, 0.6)" stroke="#0a1628" stroke-width="1" stroke-linejoin="round"/>
 
-          <!-- ===== Fuselage (smooth tapered body) ===== -->
-          <path d="M -100 0 L -96 -7 L 90 -7 L 115 -3 L 120 0 L 115 3 L 90 7 L -96 7 Z"
+          <!-- ===== Fuselage (smooth tapered body, nose at -x) ===== -->
+          <path d="M 100 0 L 96 -7 L -90 -7 L -115 -3 L -120 0 L -115 3 L -90 7 L 96 7 Z"
                 fill="#faf6ec" stroke="#0a1628" stroke-width="1.5" stroke-linejoin="round"/>
-          <!-- Nose cap (filled) -->
-          <path d="M 110 -3 L 120 0 L 110 3 Z" fill="#0a1628"/>
+          <!-- Nose cap (filled, pointing LEFT) -->
+          <path d="M -110 -3 L -120 0 L -110 3 Z" fill="#0a1628"/>
 
-          <!-- ===== Vertical fin (triangular, protruding "up" in figure) ===== -->
-          <!-- Shadow under fin to give 3D effect -->
-          <ellipse cx="-78" cy="0" rx="20" ry="2.5" fill="rgba(139, 58, 30, 0.3)"/>
-          <!-- Fin body -->
-          <path d="M -97 -7 L -60 -7 L -75 -46 Z"
-                fill="url(#fig9-fin-grad)" stroke="#8b3a1e" stroke-width="1.3" stroke-linejoin="round"/>
-          <!-- Fin chord (top edge highlight) -->
-          <line x1="-97" y1="-7" x2="-60" y2="-7" stroke="#5a2a16" stroke-width="0.8"/>
-          <!-- Fin label -->
-          <text x="-75" y="-64" fill="#8b3a1e" font-family="Cormorant Garamond" font-style="italic"
-                font-size="12" font-weight="700" text-anchor="middle">vertical fin</text>
+          <!-- ===== Vertical fin (top-down projection: chord pill on fuselage centerline at tail) ===== -->
+          <ellipse cx="78" cy="0" rx="22" ry="4" fill="#d97757" stroke="#8b3a1e" stroke-width="1.4"/>
+          <!-- Fin label to the side -->
+          <text x="108" y="2" fill="#8b3a1e" font-family="Cormorant Garamond" font-style="italic"
+                font-size="12" font-weight="700">vertical fin</text>
+          <text x="108" y="15" fill="#888" font-family="Cormorant Garamond" font-style="italic"
+                font-size="9">(edge-on from above)</text>
 
           <!-- ===== CG marker ===== -->
           <circle cx="0" cy="0" r="5.5" fill="#fff" stroke="#0a1628" stroke-width="1.5"/>
@@ -2576,7 +2573,7 @@ mjx-container { max-width: 100%; overflow-x: auto; overflow-y: hidden; }
 
         <!-- ===== β slider ===== -->
         <text id="fig9-beta-display" x="360" y="402" fill="#0a1628"
-              font-family="JetBrains Mono" font-size="14" font-weight="600" text-anchor="middle">β = +15°</text>
+              font-family="JetBrains Mono" font-size="14" font-weight="600" text-anchor="middle">β = +18°</text>
 
         <g transform="translate(360, 430)" id="fig9-slider-group">
           <!-- Track background (clickable) -->
@@ -2618,13 +2615,13 @@ mjx-container { max-width: 100%; overflow-x: auto; overflow-y: hidden; }
       const nArc        = document.getElementById('fig9-n-arc');
       const nLabel      = document.getElementById('fig9-n-label');
 
-      const FIN_X       = -75;     // body-x of the fin AC (tail side)
+      const FIN_X       = 75;      // body-x of the fin AC (tail side — now on the right after mirroring)
       const SRC_R       = 180;     // wind source distance from CG
       const TIP_R       = 78;      // wind arrow tip distance from CG
       const ARC_R       = 55;      // β arc radius
       const MAX_BETA    = 30;      // slider range ±30°
 
-      let beta = 15;               // initial value
+      let beta = 18;               // initial value (mid-range so the response is clearly visible)
 
       // ────────────────────────────────────────────────────────────
       // Render the figure for the current β
@@ -2678,9 +2675,9 @@ mjx-container { max-width: 100%; overflow-x: auto; overflow-y: hidden; }
 
         // Y_fin: side force on vertical fin (perpendicular to body axis)
         // β > 0 → force direction up in screen (matching the figure convention)
-        const forceMag  = Math.min(45, 1.5 * Math.abs(beta));
+        const forceMag  = Math.min(28, 1.0 * Math.abs(beta));    // small arrow, capped at 28
         const forceDir  = -Math.sign(beta);
-        const fusEdge   = forceDir * 7;                       // start at top or bottom of fuselage
+        const fusEdge   = forceDir * 7;                          // start at top or bottom of fuselage
         const yfinTipY  = fusEdge + forceDir * forceMag;
         if (Math.abs(beta) < 0.5) {
           yfinLine.setAttribute('opacity', '0');
@@ -2692,11 +2689,12 @@ mjx-container { max-width: 100%; overflow-x: auto; overflow-y: hidden; }
           yfinLine.setAttribute('y1', fusEdge);
           yfinLine.setAttribute('x2', FIN_X);
           yfinLine.setAttribute('y2', yfinTipY.toFixed(2));
-          yfinLabel.setAttribute('x', FIN_X + 12);
+          yfinLabel.setAttribute('x', FIN_X + 10);
           yfinLabel.setAttribute('y', (fusEdge + forceDir * (forceMag * 0.55)).toFixed(2));
         }
 
-        // N moment arc (below the aircraft) — CCW visually for β > 0
+        // N moment arc (below the aircraft) — restoring direction depends on β
+        // After mirroring (nose at LEFT), β > 0 → visual CW restoring rotation
         if (Math.abs(beta) < 0.5) {
           nArc.setAttribute('d', '');
           nLabel.setAttribute('opacity', '0');
@@ -2705,10 +2703,12 @@ mjx-container { max-width: 100%; overflow-x: auto; overflow-y: hidden; }
           nArc.setAttribute('opacity', opacity.toFixed(2));
           nLabel.setAttribute('opacity', opacity.toFixed(2));
           if (beta > 0) {
-            nArc.setAttribute('d', 'M 70 115 A 85 85 0 0 1 -70 115');
+            // visual CW: arc bulges UP through (0, ~38), arrowhead at (70, 115) pointing lower-right
+            nArc.setAttribute('d', 'M -70 115 A 85 85 0 0 1 70 115');
             nLabel.textContent = 'N > 0   (機首が風上へ)';
           } else {
-            nArc.setAttribute('d', 'M -70 115 A 85 85 0 0 1 70 115');
+            // visual CCW
+            nArc.setAttribute('d', 'M 70 115 A 85 85 0 0 1 -70 115');
             nLabel.textContent = 'N < 0';
           }
         }
