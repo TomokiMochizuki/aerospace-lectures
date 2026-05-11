@@ -2474,79 +2474,72 @@ mjx-container { max-width: 100%; overflow-x: auto; overflow-y: hidden; }
     <p>機体に横すべり角 $\beta$ が生じると，垂直尾翼に迎角がつき，<strong>負の横力 $Y$ と正のヨーイング・モーメント $N$</strong> を発生する。</p>
 
     <div class="figure-frame">
-      <svg viewBox="0 0 760 380" xmlns="http://www.w3.org/2000/svg" style="max-width: 720px;">
+      <svg viewBox="0 0 720 380" xmlns="http://www.w3.org/2000/svg">
         <defs>
-          <marker id="arr-9" markerWidth="11" markerHeight="11" refX="10" refY="3.5" orient="auto">
+          <marker id="arr-9-k" markerWidth="11" markerHeight="11" refX="10" refY="3.5" orient="auto">
             <polygon points="0 0, 11 3.5, 0 7" fill="#0a1628"/>
           </marker>
-          <marker id="arr-9r" markerWidth="11" markerHeight="11" refX="10" refY="3.5" orient="auto">
+          <marker id="arr-9-r" markerWidth="11" markerHeight="11" refX="10" refY="3.5" orient="auto">
             <polygon points="0 0, 11 3.5, 0 7" fill="#d97757"/>
           </marker>
-          <marker id="arr-9b" markerWidth="11" markerHeight="11" refX="10" refY="3.5" orient="auto">
+          <marker id="arr-9-b" markerWidth="11" markerHeight="11" refX="10" refY="3.5" orient="auto">
             <polygon points="0 0, 11 3.5, 0 7" fill="#3b6db8"/>
           </marker>
         </defs>
 
-        <text x="380" y="22" fill="#0a1628" font-family="Noto Serif JP" font-size="12" text-anchor="middle" font-weight="600">真上から見た図 — 横すべり β &gt; 0 のとき垂直尾翼が復元モーメントを生む</text>
+        <text x="360" y="22" fill="#0a1628" font-family="Noto Serif JP" font-size="13" font-weight="600" text-anchor="middle">真上から見た図 — 横すべり β &gt; 0 と垂直尾翼の復元作用</text>
 
-        <!-- Top-down aircraft (nose pointing right along +x_body) -->
-        <g transform="translate(380, 200)">
-          <!-- Body x-axis reference (centerline) -->
-          <line x1="-220" y1="0" x2="245" y2="0" stroke="#666" stroke-width="0.8" stroke-dasharray="3,3"/>
-          <text x="250" y="4" fill="#666" font-family="Cormorant Garamond" font-style="italic" font-size="11">x_body</text>
+        <g transform="translate(360, 200)">
+          <!-- Body x-axis (dashed centerline) -->
+          <line x1="-220" y1="0" x2="240" y2="0" stroke="#aaa" stroke-width="0.7" stroke-dasharray="4,3"/>
+          <text x="246" y="4" fill="#888" font-family="Cormorant Garamond" font-style="italic" font-size="11">x_body</text>
 
-          <!-- WINGS (drawn first, behind fuselage) -->
-          <path d="M -10 -3 L -45 -75 L 10 -75 L 5 -3 Z" fill="rgba(212, 192, 152, 0.55)" stroke="#0a1628" stroke-width="1.2"/>
-          <path d="M -10 3 L -45 75 L 10 75 L 5 3 Z" fill="rgba(212, 192, 152, 0.55)" stroke="#0a1628" stroke-width="1.2"/>
-
-          <!-- HORIZONTAL STABILIZER -->
-          <path d="M 90 -2 L 78 -22 L 105 -22 L 110 -2 Z" fill="rgba(212, 192, 152, 0.55)" stroke="#0a1628" stroke-width="1"/>
-          <path d="M 90 2 L 78 22 L 105 22 L 110 2 Z" fill="rgba(212, 192, 152, 0.55)" stroke="#0a1628" stroke-width="1"/>
+          <!-- WINGS -->
+          <path d="M -10 -3 L -50 -78 L 18 -78 L 5 -3 Z" fill="rgba(212, 192, 152, 0.5)" stroke="#0a1628" stroke-width="1.2"/>
+          <path d="M -10  3 L -50  78 L 18  78 L 5  3 Z" fill="rgba(212, 192, 152, 0.5)" stroke="#0a1628" stroke-width="1.2"/>
 
           <!-- FUSELAGE -->
-          <path d="M -130 0 L -120 -8 L 95 -8 L 115 -3 L 115 3 L 95 8 L -120 8 Z" fill="#faf6ec" stroke="#0a1628" stroke-width="1.4"/>
-          <path d="M 115 -3 L 130 0 L 115 3 Z" fill="#0a1628"/>
+          <path d="M -132 0 L -122 -9 L 95 -9 L 117 -3 L 117 3 L 95 9 L -122 9 Z" fill="#faf6ec" stroke="#0a1628" stroke-width="1.5"/>
+          <path d="M 117 -3 L 134 0 L 117 3 Z" fill="#0a1628"/>
 
-          <!-- VERTICAL FIN (edge-on) -->
-          <line x1="78" y1="-1.5" x2="110" y2="-1.5" stroke="#d97757" stroke-width="3.4"/>
-          <line x1="78" y1="1.5" x2="110" y2="1.5" stroke="#d97757" stroke-width="3.4"/>
-          <text x="135" y="-2" fill="#d97757" font-family="Cormorant Garamond" font-style="italic" font-size="11" font-weight="600">vertical fin</text>
-          <text x="135" y="11" fill="#666" font-family="Cormorant Garamond" font-style="italic" font-size="9">(edge-on)</text>
+          <!-- VERTICAL FIN — top-down projection as a small chord pill -->
+          <ellipse cx="92" cy="0" rx="20" ry="3" fill="#d97757" stroke="#8b3a1e" stroke-width="1.2"/>
+          <text x="142" y="-2" fill="#d97757" font-family="Cormorant Garamond" font-style="italic" font-size="12" font-weight="700">vertical fin</text>
+          <text x="142" y="12" fill="#888" font-family="Cormorant Garamond" font-style="italic" font-size="9">(edge-on from above)</text>
 
           <!-- CG marker -->
-          <circle cx="0" cy="0" r="4" fill="#fff" stroke="#0a1628" stroke-width="1.4"/>
-          <circle cx="0" cy="0" r="1.4" fill="#0a1628"/>
-          <text x="-7" y="-13" fill="#666" font-family="Cormorant Garamond" font-style="italic" font-size="10" text-anchor="end">CG</text>
+          <circle cx="0" cy="0" r="5.5" fill="#fff" stroke="#0a1628" stroke-width="1.5"/>
+          <circle cx="0" cy="0" r="1.8" fill="#0a1628"/>
+          <text x="-10" y="-13" fill="#666" font-family="Cormorant Garamond" font-style="italic" font-size="11" text-anchor="end">CG</text>
 
-          <!-- INCOMING WIND (V_C) — solid blue arrow -->
-          <line x1="-260" y1="-95" x2="-145" y2="-37" stroke="#3b6db8" stroke-width="2.6" stroke-linecap="round" marker-end="url(#arr-9b)"/>
-          <!-- V_C label cleanly above the arrow start, well clear of the line -->
-          <text x="-258" y="-115" fill="#3b6db8" font-family="Cormorant Garamond" font-style="italic" font-size="18" font-weight="700">V<tspan font-size="11" baseline-shift="-4">C</tspan></text>
-          <text x="-225" y="-115" fill="#666" font-family="Noto Serif JP" font-size="10">相対風</text>
+          <!-- INCOMING WIND V_∞ -->
+          <line x1="-260" y1="-105" x2="-150" y2="-48" stroke="#3b6db8" stroke-width="2.8" stroke-linecap="round" marker-end="url(#arr-9-b)"/>
+          <text x="-258" y="-126" fill="#3b6db8" font-family="Cormorant Garamond" font-style="italic" font-size="18" font-weight="700">V<tspan font-size="11" baseline-shift="-4">∞</tspan></text>
+          <text x="-220" y="-126" fill="#888" font-family="Noto Serif JP" font-size="11">（相対風）</text>
 
-          <!-- continue dashed wind line through CG -->
-          <line x1="-145" y1="-37" x2="40" y2="56" stroke="#3b6db8" stroke-width="0.6" stroke-dasharray="3,3" opacity="0.6"/>
+          <!-- Continue wind line through CG (dashed) -->
+          <line x1="-150" y1="-48" x2="60" y2="60" stroke="#3b6db8" stroke-width="0.6" stroke-dasharray="3,3" opacity="0.55"/>
 
-          <!-- β angle arc (between body x-axis and wind direction) -->
-          <path d="M -110 0 A 110 110 0 0 0 -97 -52" fill="none" stroke="#0a1628" stroke-width="1.8"/>
-          <text x="-118" y="-28" fill="#0a1628" font-family="Cormorant Garamond" font-style="italic" font-size="18" font-weight="700" text-anchor="end">β</text>
-          <text x="-105" y="20" fill="#666" font-family="Noto Serif JP" font-size="10" text-anchor="middle">横すべり角</text>
+          <!-- β angle arc (small, near CG, between -x_body axis and incoming-wind direction) -->
+          <path d="M -65 0 A 65 65 0 0 0 -58 -31" fill="none" stroke="#0a1628" stroke-width="2"/>
+          <text x="-75" y="-13" fill="#0a1628" font-family="Cormorant Garamond" font-style="italic" font-size="18" font-weight="700" text-anchor="end">β</text>
+          <text x="-73" y="21" fill="#888" font-family="Noto Serif JP" font-size="10" text-anchor="middle">横すべり角</text>
 
-          <!-- Y_fin: side force on vertical fin (start above fin so arrow base is visually clear) -->
-          <line x1="94" y1="-3" x2="94" y2="-66" stroke="#d97757" stroke-width="2.8" stroke-linecap="round" marker-end="url(#arr-9r)"/>
-          <text x="100" y="-72" fill="#d97757" font-family="Cormorant Garamond" font-style="italic" font-size="16" font-weight="700">Y<tspan font-size="10" baseline-shift="-4">fin</tspan></text>
+          <!-- Y_fin: side force on vertical fin (perpendicular to fuselage) -->
+          <line x1="92" y1="-3" x2="92" y2="-82" stroke="#d97757" stroke-width="3" stroke-linecap="round" marker-end="url(#arr-9-r)"/>
+          <text x="100" y="-58" fill="#d97757" font-family="Cormorant Garamond" font-style="italic" font-size="16" font-weight="700">Y<tspan font-size="10" baseline-shift="-4">fin</tspan></text>
 
-          <!-- l_f distance bracket (CG → fin AC) -->
-          <line x1="0" y1="50" x2="94" y2="50" stroke="#666" stroke-width="0.8" stroke-dasharray="3,2"/>
-          <line x1="0" y1="46" x2="0" y2="54" stroke="#666" stroke-width="0.8"/>
-          <line x1="94" y1="46" x2="94" y2="54" stroke="#666" stroke-width="0.8"/>
-          <text x="47" y="64" fill="#666" font-family="Cormorant Garamond" font-style="italic" font-size="13" text-anchor="middle" font-weight="600">l<tspan font-size="9" baseline-shift="-2">f</tspan></text>
+          <!-- l_f distance bracket (above aircraft, CG → fin AC) -->
+          <line x1="0" y1="-105" x2="92" y2="-105" stroke="#888" stroke-width="0.8" stroke-dasharray="3,2"/>
+          <line x1="0" y1="-101" x2="0" y2="-109" stroke="#888" stroke-width="0.8"/>
+          <line x1="92" y1="-101" x2="92" y2="-109" stroke="#888" stroke-width="0.8"/>
+          <text x="46" y="-114" fill="#888" font-family="Cormorant Garamond" font-style="italic" font-size="13" font-weight="600" text-anchor="middle">l<tspan font-size="9" baseline-shift="-2">f</tspan></text>
 
-          <!-- restoring yaw moment N: prominent arc below CG -->
-          <path d="M 55 110 A 70 70 0 0 1 -55 110" fill="none" stroke="#d97757" stroke-width="2.4" stroke-linecap="round" marker-end="url(#arr-9r)"/>
-          <text x="0" y="148" fill="#d97757" font-family="Cormorant Garamond" font-style="italic" font-size="14" text-anchor="middle" font-weight="700">N &gt; 0 (restoring)</text>
+          <!-- Restoring yaw moment N: large prominent arc below CG -->
+          <path d="M 70 100 A 85 85 0 0 1 -70 100" fill="none" stroke="#d97757" stroke-width="2.6" stroke-linecap="round" marker-end="url(#arr-9-r)"/>
+          <text x="-78" y="106" fill="#d97757" font-family="Cormorant Garamond" font-style="italic" font-size="15" font-weight="700" text-anchor="end">N &gt; 0</text>
+          <text x="-78" y="120" fill="#888" font-family="Noto Serif JP" font-size="10" text-anchor="end">復元ヨーモーメント</text>
         </g>
-
       </svg>
       <div class="caption"><strong>FIG. 9.1</strong>横すべり角 $\beta$ に対する垂直尾翼の復元作用（真上から見た図）。$\beta > 0$ で尾翼に左向きの空気流入 → 横力 $Y_{\text{fin}}$ → 重心まわりに正のヨーイング・モーメント $N$ → 機首が風上へ戻る。$C_{n\beta} > 0$（=方向静安定）が成り立つ機体は，外乱で横滑りしても風見鶏（weathercock）のように機首を自然に風上に戻す。</div>
     </div>
