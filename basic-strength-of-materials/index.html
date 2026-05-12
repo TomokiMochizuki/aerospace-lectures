@@ -842,7 +842,19 @@ MathJax = {
     justify-content: center;
     gap: 8px;
   }
-  .bk-formula sub { font-size: 0.7em; font-style: normal; }
+  .bk-formula sub {
+    font-size: 0.62em;
+    font-style: normal;
+    vertical-align: sub;
+    line-height: 0;
+  }
+  .bk-formula .lhs {
+    display: inline-block;     /* keep "P_cr =" together so <sub> aligns */
+    white-space: nowrap;
+  }
+  .bk-formula .g {
+    font-size: 0.88em;         /* Greek π in Cormorant runs slightly taller */
+  }
   .bk-formula .frac {
     display: inline-flex;
     flex-direction: column;
@@ -2988,8 +3000,8 @@ MathJax = {
             <aside class="bk-info">
               <h5>Euler 臨界荷重</h5>
               <div class="bk-formula">
-                P<sub>cr</sub> =
-                <span class="frac"><span class="num">π² EI</span><span class="den">L<sub>e</sub>²</span></span>
+                <span class="lhs">P<sub>cr</sub> =</span>
+                <span class="frac"><span class="num"><span class="g">π</span>² EI</span><span class="den">L<sub>e</sub>²</span></span>
               </div>
               <dl class="bk-vars">
                 <dt>END</dt>          <dd id="bk-end-t">pinned-pinned</dd>
