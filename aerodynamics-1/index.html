@@ -1043,8 +1043,133 @@ MathJax = {
           <span class="eqlabel">(5.4)</span>
         </div>
         <p>
-          流量計や噴霧器（ベンチュリの低圧部に液を吸い上げる）の原理。
+          流量計や噴霧器（ベンチュリの低圧部に液を吸い上げる）の原理。下の図は粒子の動きと圧力柱を同時に示している（断面積が約 1/2.5 になるスロート部で速度は 2.5 倍、圧力は大きく低下）。
         </p>
+
+        <div class="diagram">
+          <svg id="fig5-venturi" viewBox="0 0 720 340" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="fig5-flow" x1="0" x2="0" y1="0" y2="1">
+                <stop offset="0"   stop-color="rgba(45,106,143,0.10)"/>
+                <stop offset="1"   stop-color="rgba(45,106,143,0.05)"/>
+              </linearGradient>
+            </defs>
+
+            <text x="360" y="22" text-anchor="middle" font-family="Noto Serif JP" font-size="13" font-weight="600" fill="#0a1628">ベンチュリ管 — 断面積が狭まると速度が増し、圧力が下がる</text>
+
+            <!-- Tube fill region -->
+            <path d="M 60 110 L 220 110 Q 260 110 300 140 L 380 140 Q 420 140 460 110 L 660 110 L 660 210 L 460 210 Q 420 210 380 180 L 300 180 Q 260 210 220 210 L 60 210 Z"
+                  fill="url(#fig5-flow)"/>
+
+            <!-- Tube walls -->
+            <path d="M 60 110 L 220 110 Q 260 110 300 140 L 380 140 Q 420 140 460 110 L 660 110" fill="none" stroke="#0a1628" stroke-width="2.5"/>
+            <path d="M 60 210 L 220 210 Q 260 210 300 180 L 380 180 Q 420 180 460 210 L 660 210" fill="none" stroke="#0a1628" stroke-width="2.5"/>
+
+            <!-- Animated particles -->
+            <g id="fig5-particles"></g>
+
+            <!-- ===== Manometer tubes ===== -->
+            <!-- Inlet manometer (x=130) — high pressure → tall liquid column -->
+            <rect x="125" y="40" width="10" height="70" fill="#faf6ec" stroke="#0a1628" stroke-width="1"/>
+            <rect x="125" y="50" width="10" height="60" fill="#3b6db8" opacity="0.78"/>
+            <text x="130" y="32" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="13" font-weight="700" fill="#3b6db8">p₁</text>
+
+            <!-- Throat manometer (x=340) — low pressure → short column -->
+            <rect x="335" y="40" width="10" height="100" fill="#faf6ec" stroke="#0a1628" stroke-width="1"/>
+            <rect x="335" y="90" width="10" height="50" fill="#3b6db8" opacity="0.78"/>
+            <text x="340" y="32" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="13" font-weight="700" fill="#c1462b">p₂</text>
+
+            <!-- Outlet manometer (x=560) — pressure recovered → tall again -->
+            <rect x="555" y="40" width="10" height="70" fill="#faf6ec" stroke="#0a1628" stroke-width="1"/>
+            <rect x="555" y="52" width="10" height="58" fill="#3b6db8" opacity="0.78"/>
+            <text x="560" y="32" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="13" font-weight="700" fill="#3b6db8">p₃</text>
+
+            <!-- Δh indicator showing pressure difference -->
+            <line x1="142" y1="50" x2="328" y2="50" stroke="#888" stroke-width="0.6" stroke-dasharray="3,3"/>
+            <line x1="142" y1="90" x2="328" y2="90" stroke="#888" stroke-width="0.6" stroke-dasharray="3,3"/>
+            <line x1="234" y1="50" x2="234" y2="90" stroke="#0a1628" stroke-width="1.2"/>
+            <text x="240" y="74" font-family="Cormorant Garamond" font-style="italic" font-size="12" fill="#0a1628">Δh ∝ p₁ − p₂</text>
+
+            <!-- Cross-section labels -->
+            <g font-family="JetBrains Mono" font-size="11" fill="#666" text-anchor="middle">
+              <text x="140" y="240">S₁</text>
+              <text x="340" y="240">S₂</text>
+              <text x="560" y="240">S₁</text>
+            </g>
+
+            <!-- Flow direction indicator -->
+            <text x="70" y="320" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#666">流れ →</text>
+
+            <!-- Velocity description -->
+            <text x="140" y="280" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#2d6a8f">v₁ (低速)</text>
+            <text x="340" y="280" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#c1462b">v₂ = (S₁/S₂)·v₁ (高速)</text>
+            <text x="560" y="280" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#2d6a8f">v₃ ≈ v₁</text>
+          </svg>
+          <div class="diagram-caption"><span class="figno">FIG. 5.1</span>ベンチュリ管の粒子アニメーション。スロート (S₂) で粒子が加速し、対応する圧力 (マノメータ液柱) が低下、出口で圧力が回復する。Δh が圧力差 $p_1 - p_2$ に対応。</div>
+        </div>
+
+        <script>
+        (function () {
+          const svg = document.getElementById('fig5-venturi');
+          if (!svg) return;
+          const g = document.getElementById('fig5-particles');
+
+          const N = 56;
+          const ps = [];
+
+          function gap(x) {
+            if (x < 220) return 100;
+            if (x < 300) return 100 - 60 * (x - 220) / 80;
+            if (x < 380) return 40;
+            if (x < 460) return 40 + 60 * (x - 380) / 80;
+            return 100;
+          }
+          function topY(x) { return 160 - gap(x) / 2; }
+          function vel(x)  { return 0.060 * 100 / gap(x); }   // 基本速度 0.06 px/ms
+
+          for (let i = 0; i < N; i++) {
+            const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+            c.setAttribute('r', 1.8);
+            c.setAttribute('fill', '#2d6a8f');
+            c.setAttribute('opacity', '0.6');
+            g.appendChild(c);
+            ps.push({ x: 60 + Math.random() * 600, ry: 0.1 + Math.random() * 0.8, el: c });
+          }
+
+          let running = false;
+          let last = 0;
+          let raf = null;
+
+          function frame(t) {
+            if (!running) return;
+            const dt = Math.min(t - last, 40);
+            last = t;
+            for (const p of ps) {
+              p.x += vel(p.x) * dt;
+              if (p.x > 660) {
+                p.x = 60;
+                p.ry = 0.1 + Math.random() * 0.8;
+              }
+              p.el.setAttribute('cx', p.x.toFixed(2));
+              p.el.setAttribute('cy', (topY(p.x) + gap(p.x) * p.ry).toFixed(2));
+            }
+            raf = requestAnimationFrame(frame);
+          }
+
+          const io = new IntersectionObserver(es => {
+            for (const e of es) {
+              if (e.isIntersecting && !running) {
+                running = true; last = performance.now();
+                raf = requestAnimationFrame(frame);
+              } else if (!e.isIntersecting) {
+                running = false;
+                if (raf) cancelAnimationFrame(raf);
+              }
+            }
+          }, { threshold: 0.1 });
+          io.observe(svg);
+        })();
+        </script>
 
         <div class="callout theorem">
           <div class="callout-label">Theorem · Bernoulli の式の本質</div>
@@ -1163,6 +1288,145 @@ MathJax = {
           流量が $a^4$ に比例する ── 配管の管径が少し変わるだけで流量が大きく変わる、典型的な<strong>Hagen–Poiseuille の法則</strong>。
         </p>
 
+        <div class="diagram">
+          <svg viewBox="0 0 720 360" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="fig7-arr-c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="#2d6a8f"/>
+              </marker>
+              <marker id="fig7-arr-U" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="#c1462b"/>
+              </marker>
+            </defs>
+
+            <!-- ============ Couette panel (left) ============ -->
+            <g transform="translate(60, 26)">
+              <text x="135" y="0" text-anchor="middle" font-family="Noto Serif JP" font-size="13" font-weight="600" fill="#0a1628">Couette 流</text>
+              <text x="135" y="18" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#666">上板を U で平行移動 (圧力勾配なし)</text>
+
+              <!-- Top wall: moving with U (red) -->
+              <line x1="0" y1="50" x2="270" y2="50" stroke="#c1462b" stroke-width="3.4" stroke-linecap="round"/>
+              <line x1="135" y1="38" x2="220" y2="38" stroke="#c1462b" stroke-width="2.4" marker-end="url(#fig7-arr-U)"/>
+              <text x="178" y="32" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="13" font-weight="700" fill="#c1462b">U</text>
+
+              <!-- Bottom wall: stationary (with hatching) -->
+              <line x1="0" y1="230" x2="270" y2="230" stroke="#0a1628" stroke-width="3"/>
+              <g stroke="#666" stroke-width="0.7">
+                <line x1="0"   y1="232" x2="-6"  y2="240"/>
+                <line x1="22"  y1="232" x2="16"  y2="240"/>
+                <line x1="44"  y1="232" x2="38"  y2="240"/>
+                <line x1="66"  y1="232" x2="60"  y2="240"/>
+                <line x1="88"  y1="232" x2="82"  y2="240"/>
+                <line x1="110" y1="232" x2="104" y2="240"/>
+                <line x1="132" y1="232" x2="126" y2="240"/>
+                <line x1="154" y1="232" x2="148" y2="240"/>
+                <line x1="176" y1="232" x2="170" y2="240"/>
+                <line x1="198" y1="232" x2="192" y2="240"/>
+                <line x1="220" y1="232" x2="214" y2="240"/>
+                <line x1="242" y1="232" x2="236" y2="240"/>
+                <line x1="264" y1="232" x2="258" y2="240"/>
+              </g>
+
+              <!-- Linear velocity profile (filled triangle) -->
+              <path d="M 0 50 L 200 50 L 0 230 Z" fill="rgba(45,106,143,0.15)" stroke="none"/>
+              <!-- Profile line -->
+              <line x1="200" y1="50" x2="0" y2="230" stroke="#2d6a8f" stroke-width="2.2"/>
+
+              <!-- Velocity arrows at sample heights -->
+              <g stroke="#2d6a8f" stroke-width="1.5" fill="#2d6a8f">
+                <line x1="0" y1="80"  x2="167" y2="80"  marker-end="url(#fig7-arr-c)"/>
+                <line x1="0" y1="110" x2="133" y2="110" marker-end="url(#fig7-arr-c)"/>
+                <line x1="0" y1="140" x2="100" y2="140" marker-end="url(#fig7-arr-c)"/>
+                <line x1="0" y1="170" x2="67"  y2="170" marker-end="url(#fig7-arr-c)"/>
+                <line x1="0" y1="200" x2="33"  y2="200" marker-end="url(#fig7-arr-c)"/>
+              </g>
+
+              <!-- y-axis -->
+              <line x1="-12" y1="50" x2="-12" y2="230" stroke="#888" stroke-width="0.7"/>
+              <text x="-16" y="55" text-anchor="end" font-family="Cormorant Garamond" font-style="italic" font-size="10" fill="#888">y=h</text>
+              <text x="-16" y="234" text-anchor="end" font-family="Cormorant Garamond" font-style="italic" font-size="10" fill="#888">y=0</text>
+
+              <!-- Equation -->
+              <text x="135" y="270" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="14" fill="#0a1628">u(y) = U · y / h</text>
+              <text x="135" y="290" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#888">線形分布 — 剪断応力 τ = μU/h は一定</text>
+            </g>
+
+            <!-- ============ Poiseuille panel (right) ============ -->
+            <g transform="translate(420, 26)">
+              <text x="135" y="0" text-anchor="middle" font-family="Noto Serif JP" font-size="13" font-weight="600" fill="#0a1628">Poiseuille 流</text>
+              <text x="135" y="18" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#666">圧力勾配 dp/dx で円管内を駆動</text>
+
+              <!-- Top wall: stationary -->
+              <line x1="0" y1="50" x2="270" y2="50" stroke="#0a1628" stroke-width="3"/>
+              <g stroke="#666" stroke-width="0.7">
+                <line x1="0"   y1="48" x2="-6"  y2="40"/>
+                <line x1="22"  y1="48" x2="16"  y2="40"/>
+                <line x1="44"  y1="48" x2="38"  y2="40"/>
+                <line x1="66"  y1="48" x2="60"  y2="40"/>
+                <line x1="88"  y1="48" x2="82"  y2="40"/>
+                <line x1="110" y1="48" x2="104" y2="40"/>
+                <line x1="132" y1="48" x2="126" y2="40"/>
+                <line x1="154" y1="48" x2="148" y2="40"/>
+                <line x1="176" y1="48" x2="170" y2="40"/>
+                <line x1="198" y1="48" x2="192" y2="40"/>
+                <line x1="220" y1="48" x2="214" y2="40"/>
+                <line x1="242" y1="48" x2="236" y2="40"/>
+                <line x1="264" y1="48" x2="258" y2="40"/>
+              </g>
+
+              <!-- Bottom wall: stationary -->
+              <line x1="0" y1="230" x2="270" y2="230" stroke="#0a1628" stroke-width="3"/>
+              <g stroke="#666" stroke-width="0.7">
+                <line x1="0"   y1="232" x2="-6"  y2="240"/>
+                <line x1="22"  y1="232" x2="16"  y2="240"/>
+                <line x1="44"  y1="232" x2="38"  y2="240"/>
+                <line x1="66"  y1="232" x2="60"  y2="240"/>
+                <line x1="88"  y1="232" x2="82"  y2="240"/>
+                <line x1="110" y1="232" x2="104" y2="240"/>
+                <line x1="132" y1="232" x2="126" y2="240"/>
+                <line x1="154" y1="232" x2="148" y2="240"/>
+                <line x1="176" y1="232" x2="170" y2="240"/>
+                <line x1="198" y1="232" x2="192" y2="240"/>
+                <line x1="220" y1="232" x2="214" y2="240"/>
+                <line x1="242" y1="232" x2="236" y2="240"/>
+                <line x1="264" y1="232" x2="258" y2="240"/>
+              </g>
+
+              <!-- Parabolic profile (filled region: 13 sample points) -->
+              <path d="M 0 50 L 61 65 L 111 80 L 150 95 L 178 110 L 194 125 L 200 140 L 194 155 L 178 170 L 150 185 L 111 200 L 61 215 L 0 230 Z"
+                    fill="rgba(45,106,143,0.15)" stroke="none"/>
+              <!-- Parabolic profile line -->
+              <path d="M 0 50 L 61 65 L 111 80 L 150 95 L 178 110 L 194 125 L 200 140 L 194 155 L 178 170 L 150 185 L 111 200 L 61 215 L 0 230"
+                    fill="none" stroke="#2d6a8f" stroke-width="2.2"/>
+
+              <!-- Velocity arrows at sample heights -->
+              <g stroke="#2d6a8f" stroke-width="1.5" fill="#2d6a8f">
+                <line x1="0" y1="65"  x2="55"  y2="65"  marker-end="url(#fig7-arr-c)"/>
+                <line x1="0" y1="95"  x2="144" y2="95"  marker-end="url(#fig7-arr-c)"/>
+                <line x1="0" y1="125" x2="188" y2="125" marker-end="url(#fig7-arr-c)"/>
+                <line x1="0" y1="140" x2="195" y2="140" marker-end="url(#fig7-arr-c)"/>
+                <line x1="0" y1="155" x2="188" y2="155" marker-end="url(#fig7-arr-c)"/>
+                <line x1="0" y1="185" x2="144" y2="185" marker-end="url(#fig7-arr-c)"/>
+                <line x1="0" y1="215" x2="55"  y2="215" marker-end="url(#fig7-arr-c)"/>
+              </g>
+
+              <!-- Center line -->
+              <line x1="0" y1="140" x2="270" y2="140" stroke="#aaa" stroke-width="0.5" stroke-dasharray="3,3"/>
+
+              <!-- y-axis -->
+              <line x1="-12" y1="50" x2="-12" y2="230" stroke="#888" stroke-width="0.7"/>
+              <text x="-16" y="55" text-anchor="end" font-family="Cormorant Garamond" font-style="italic" font-size="10" fill="#888">r=a</text>
+              <text x="-16" y="144" text-anchor="end" font-family="Cormorant Garamond" font-style="italic" font-size="10" fill="#888">r=0</text>
+              <text x="-16" y="234" text-anchor="end" font-family="Cormorant Garamond" font-style="italic" font-size="10" fill="#888">r=a</text>
+
+              <!-- Equation -->
+              <text x="135" y="270" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="14" fill="#0a1628">u(r) = u_max · (1 − r²/a²)</text>
+              <text x="135" y="290" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#888">放物線分布 — 中心で最大、壁で 0</text>
+            </g>
+          </svg>
+          <div class="diagram-caption"><span class="figno">FIG. 7.1</span>Couette 流 (左) と Poiseuille 流 (右) の速度分布。Couette は線形 (剪断応力一定)、Poiseuille は放物線 (壁で速度 0、中心で最大)。</div>
+        </div>
+
         <div class="callout">
           <div class="callout-label">層流の特徴</div>
           <p>
@@ -1226,6 +1490,236 @@ MathJax = {
           理論解析（Blasius の解）は <strong>$\delta/l = 5.2/\sqrt{\mathrm{Re}}$</strong> と少しだけ正確な係数を与える。
           重要なのは、$U, \mu, \rho, l$ が変わっても $\mathrm{Re}$ が同じなら $\delta/l$ は同じ（レイノルズの相似則の現れ）。
         </p>
+
+        <div class="diagram">
+          <svg id="fig8-bl" viewBox="0 0 720 380" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="fig8-bl-fill" x1="0" x2="0" y1="0" y2="1">
+                <stop offset="0" stop-color="rgba(45,106,143,0.05)"/>
+                <stop offset="1" stop-color="rgba(45,106,143,0.30)"/>
+              </linearGradient>
+              <marker id="fig8-arr-U" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="#2d6a8f"/>
+              </marker>
+            </defs>
+
+            <text x="360" y="22" text-anchor="middle" font-family="Noto Serif JP" font-size="13" font-weight="600" fill="#0a1628">平板上の境界層成長 δ(x) ∝ √(x/Re)</text>
+            <text x="360" y="40" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#888">下のスライダで Re を変えると境界層の厚さが変化する</text>
+
+            <!-- Freestream arrows on the left -->
+            <g stroke="#2d6a8f" stroke-width="1.6" fill="#2d6a8f">
+              <line x1="14" y1="100" x2="72" y2="100" marker-end="url(#fig8-arr-U)"/>
+              <line x1="14" y1="140" x2="72" y2="140" marker-end="url(#fig8-arr-U)"/>
+              <line x1="14" y1="180" x2="72" y2="180" marker-end="url(#fig8-arr-U)"/>
+              <line x1="14" y1="220" x2="72" y2="220" marker-end="url(#fig8-arr-U)"/>
+            </g>
+            <text x="32" y="80" font-family="Cormorant Garamond" font-style="italic" font-size="13" font-weight="700" fill="#2d6a8f">U<tspan font-size="9" baseline-shift="-3">∞</tspan></text>
+
+            <!-- Boundary layer region (filled) -->
+            <path id="fig8-bl-region" d="" fill="url(#fig8-bl-fill)" stroke="none"/>
+            <!-- BL edge curve δ(x) -->
+            <path id="fig8-bl-edge" d="" fill="none" stroke="#c1462b" stroke-width="2"/>
+
+            <!-- Velocity profile at sample position (inside the BL) -->
+            <path id="fig8-profile" d="" fill="rgba(193,70,43,0.10)" stroke="#c1462b" stroke-width="1.4"/>
+            <line id="fig8-profile-baseline" stroke="#c1462b" stroke-width="0.8" stroke-dasharray="3,2"/>
+            <g id="fig8-profile-arrows"></g>
+
+            <!-- Plate -->
+            <line x1="80" y1="240" x2="660" y2="240" stroke="#0a1628" stroke-width="3"/>
+            <g stroke="#666" stroke-width="0.7">
+              <line x1="80"  y1="242" x2="74"  y2="250"/>
+              <line x1="110" y1="242" x2="104" y2="250"/>
+              <line x1="140" y1="242" x2="134" y2="250"/>
+              <line x1="170" y1="242" x2="164" y2="250"/>
+              <line x1="200" y1="242" x2="194" y2="250"/>
+              <line x1="230" y1="242" x2="224" y2="250"/>
+              <line x1="260" y1="242" x2="254" y2="250"/>
+              <line x1="290" y1="242" x2="284" y2="250"/>
+              <line x1="320" y1="242" x2="314" y2="250"/>
+              <line x1="350" y1="242" x2="344" y2="250"/>
+              <line x1="380" y1="242" x2="374" y2="250"/>
+              <line x1="410" y1="242" x2="404" y2="250"/>
+              <line x1="440" y1="242" x2="434" y2="250"/>
+              <line x1="470" y1="242" x2="464" y2="250"/>
+              <line x1="500" y1="242" x2="494" y2="250"/>
+              <line x1="530" y1="242" x2="524" y2="250"/>
+              <line x1="560" y1="242" x2="554" y2="250"/>
+              <line x1="590" y1="242" x2="584" y2="250"/>
+              <line x1="620" y1="242" x2="614" y2="250"/>
+              <line x1="650" y1="242" x2="644" y2="250"/>
+            </g>
+            <text x="370" y="266" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#888">平板 (Leading edge at x=0)</text>
+
+            <!-- δ label at downstream -->
+            <text id="fig8-delta-label" x="0" y="0" font-family="Cormorant Garamond" font-style="italic" font-size="12" fill="#c1462b" font-weight="700">δ</text>
+
+            <!-- Display -->
+            <text id="fig8-display" x="360" y="295" text-anchor="middle" font-family="JetBrains Mono" font-size="13" font-weight="600" fill="#0a1628">Re = 1.00 × 10⁵, δ(L) ≈ 8.5 px</text>
+
+            <!-- Slider -->
+            <g transform="translate(360, 335)">
+              <rect id="fig8-track" x="-260" y="-14" width="520" height="28" fill="transparent" cursor="pointer"/>
+              <line x1="-250" y1="0" x2="250" y2="0" stroke="#ddd" stroke-width="6" stroke-linecap="round"/>
+              <g font-family="JetBrains Mono" font-size="9" fill="#888" text-anchor="middle">
+                <text x="-250" y="22">10³</text>
+                <text x="-83.3" y="22">10⁴</text>
+                <text x="83.3"  y="22">10⁵</text>
+                <text x="250" y="22">10⁶</text>
+              </g>
+              <text x="0" y="-15" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#888">Re_L (log scale)</text>
+              <circle id="fig8-handle" cx="83.3" cy="0" r="10" fill="#c1462b" stroke="#8b3a1e" stroke-width="1.5" cursor="grab"/>
+            </g>
+          </svg>
+          <div class="diagram-caption"><span class="figno">FIG. 8.1</span>平板上の境界層成長 (Blasius解 $\delta = 5.0\sqrt{\nu x/U}$)。Re が高いほど境界層は薄くなり、$\delta \propto \sqrt{x}$ で前縁から成長する。サンプル位置に Blasius 速度プロファイル ($u/U = 1.5(y/\delta) - 0.5(y/\delta)^3$ の近似) を重ねた。</div>
+        </div>
+
+        <script>
+        (function () {
+          const svg = document.getElementById('fig8-bl');
+          if (!svg) return;
+          const handle = document.getElementById('fig8-handle');
+          const track  = document.getElementById('fig8-track');
+          const region = document.getElementById('fig8-bl-region');
+          const edge   = document.getElementById('fig8-bl-edge');
+          const disp   = document.getElementById('fig8-display');
+          const dLbl   = document.getElementById('fig8-delta-label');
+          const prof   = document.getElementById('fig8-profile');
+          const profBL = document.getElementById('fig8-profile-baseline');
+          const profA  = document.getElementById('fig8-profile-arrows');
+
+          // Slider: log scale Re from 10^3 to 10^6
+          // sx in [-250, +250] ↔ log10(Re) in [3, 6]
+          function sxToLogRe(sx) { return 3 + (sx + 250) / 500 * 3; }
+          function logReToSx(lr) { return -250 + (lr - 3) / 3 * 500; }
+
+          // Plate from x=80 to x=620, leading edge at x=80, length = 540
+          const x0 = 80, xL = 620, yPlate = 240;
+          const Lpx = xL - x0;          // 540 px
+          const sampleX = 500;          // velocity-profile sample x
+
+          let Re = 1e5;                 // initial
+
+          function deltaPx(xRel, Re) {
+            // δ(x) = 5.0 * sqrt(x * Lpx / Re) in our px scale
+            return 5.0 * Math.sqrt(Math.max(xRel, 0) * Lpx / Re);
+          }
+
+          function update() {
+            // Build BL edge / region paths
+            const N = 60;
+            const pts = [];
+            for (let i = 0; i <= N; i++) {
+              const xRel = (i / N) * Lpx;
+              const x = x0 + xRel;
+              const d = deltaPx(xRel, Re);
+              pts.push({ x: x.toFixed(2), y: (yPlate - d).toFixed(2) });
+            }
+            const edgeD   = 'M ' + pts.map(p => p.x + ' ' + p.y).join(' L ');
+            const regionD = edgeD + ' L ' + xL + ' ' + yPlate + ' L ' + x0 + ' ' + yPlate + ' Z';
+            edge.setAttribute('d', edgeD);
+            region.setAttribute('d', regionD);
+
+            // Velocity profile at sampleX
+            const xRelS = sampleX - x0;
+            const dS = deltaPx(xRelS, Re);
+            const dispProf = dS > 4;
+            if (dispProf) {
+              // arrow_max in px
+              const arrowMax = 35;
+              // Build cubic Blasius approx u/U = 1.5*(y/d) - 0.5*(y/d)^3
+              const Np = 16;
+              const prPts = [];
+              for (let j = 0; j <= Np; j++) {
+                const yRel = j / Np;
+                const uU = 1.5 * yRel - 0.5 * yRel * yRel * yRel;
+                const px = sampleX + arrowMax * uU;
+                const py = yPlate - yRel * dS;
+                prPts.push(px.toFixed(2) + ' ' + py.toFixed(2));
+              }
+              prof.setAttribute('d',
+                'M ' + sampleX + ' ' + yPlate +
+                ' L ' + prPts.join(' L ') +
+                ' L ' + sampleX + ' ' + (yPlate - dS).toFixed(2) + ' Z');
+              prof.style.display = '';
+              profBL.setAttribute('x1', sampleX);
+              profBL.setAttribute('y1', yPlate);
+              profBL.setAttribute('x2', sampleX);
+              profBL.setAttribute('y2', (yPlate - dS).toFixed(2));
+              profBL.style.display = '';
+
+              // sample arrows
+              while (profA.firstChild) profA.removeChild(profA.firstChild);
+              for (const yRel of [0.2, 0.5, 0.8, 1.0]) {
+                const uU = 1.5 * yRel - 0.5 * yRel * yRel * yRel;
+                const px = sampleX + 35 * uU;
+                const py = yPlate - yRel * dS;
+                const ln = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                ln.setAttribute('x1', sampleX);
+                ln.setAttribute('y1', py);
+                ln.setAttribute('x2', px.toFixed(2));
+                ln.setAttribute('y2', py);
+                ln.setAttribute('stroke', '#c1462b');
+                ln.setAttribute('stroke-width', '1.2');
+                ln.setAttribute('opacity', '0.6');
+                profA.appendChild(ln);
+              }
+            } else {
+              prof.style.display = 'none';
+              profBL.style.display = 'none';
+              while (profA.firstChild) profA.removeChild(profA.firstChild);
+            }
+
+            // δ label at downstream
+            const dL = deltaPx(Lpx, Re);
+            dLbl.setAttribute('x', (xL + 8).toFixed(2));
+            dLbl.setAttribute('y', (yPlate - dL / 2 + 4).toFixed(2));
+
+            // Display
+            const re_mantissa = Re / Math.pow(10, Math.floor(Math.log10(Re)));
+            const re_exp = Math.floor(Math.log10(Re));
+            const supDigits = ['⁰','¹','²','³','⁴','⁵','⁶','⁷','⁸','⁹'];
+            const re_exp_str = String(re_exp).split('').map(c => c === '-' ? '⁻' : supDigits[parseInt(c)]).join('');
+            disp.textContent = 'Re = ' + re_mantissa.toFixed(2) + ' × 10' + re_exp_str + ',   δ(L) ≈ ' + dL.toFixed(1) + ' px';
+
+            handle.setAttribute('cx', logReToSx(Math.log10(Re)).toFixed(2));
+          }
+
+          // Drag
+          let dragging = false;
+          function clientToRe(cx) {
+            const ctm = svg.getScreenCTM();
+            if (!ctm) return Re;
+            const pt = svg.createSVGPoint();
+            pt.x = cx; pt.y = 0;
+            const loc = pt.matrixTransform(ctm.inverse());
+            const sx = Math.max(-250, Math.min(250, loc.x - 360));
+            return Math.pow(10, sxToLogRe(sx));
+          }
+          function onDown(e) {
+            dragging = true;
+            handle.setAttribute('cursor', 'grabbing');
+            try { e.target.setPointerCapture(e.pointerId); } catch(_) {}
+            Re = clientToRe(e.clientX); update(); e.preventDefault();
+          }
+          function onMove(e) {
+            if (!dragging) return;
+            Re = clientToRe(e.clientX); update(); e.preventDefault();
+          }
+          function onUp() {
+            if (!dragging) return;
+            dragging = false;
+            handle.setAttribute('cursor', 'grab');
+          }
+          handle.addEventListener('pointerdown', onDown);
+          track .addEventListener('pointerdown', onDown);
+          window.addEventListener('pointermove', onMove);
+          window.addEventListener('pointerup',   onUp);
+          window.addEventListener('pointercancel', onUp);
+
+          update();
+        })();
+        </script>
 
         <h4>境界層内のスケーリング <span class="en">Scaling Inside the Boundary Layer</span></h4>
         <div class="param-box">
@@ -1427,7 +1921,113 @@ MathJax = {
         </div>
         <p>
           これらが<strong>等エントロピー関係式</strong>。圧縮性流体での「ピトー管圧力 vs 静圧」の関係を与え、超音速航空機の対気速度計の校正にも使われる。
+          下の図にマッハ数に対する 3 つの比の変化を示す（縦軸は対数）。$M$ が増えると $T/T_0$ より $p/p_0$ や $\rho/\rho_0$ の方が急激に減少することがわかる。
         </p>
+
+        <div class="diagram">
+          <svg id="fig10-isentropic" viewBox="0 0 720 380" xmlns="http://www.w3.org/2000/svg">
+            <!-- Grid -->
+            <g stroke="#ddd" stroke-width="0.5">
+              <!-- vertical grid (M = 1, 2, 3, 4) -->
+              <line x1="200" y1="50" x2="200" y2="320"/>
+              <line x1="320" y1="50" x2="320" y2="320"/>
+              <line x1="440" y1="50" x2="440" y2="320"/>
+              <line x1="560" y1="50" x2="560" y2="320"/>
+              <!-- horizontal grid (log scale: 10^-3 ... 10^0) -->
+              <line x1="80" y1="50"  x2="680" y2="50"/>   <!-- 1 -->
+              <line x1="80" y1="140" x2="680" y2="140"/>  <!-- 0.1 -->
+              <line x1="80" y1="230" x2="680" y2="230"/>  <!-- 0.01 -->
+              <line x1="80" y1="320" x2="680" y2="320"/>  <!-- 0.001 -->
+            </g>
+
+            <!-- Axes -->
+            <line x1="80" y1="50" x2="80" y2="320" stroke="#0a1628" stroke-width="1"/>
+            <line x1="80" y1="320" x2="680" y2="320" stroke="#0a1628" stroke-width="1"/>
+
+            <!-- Y-axis labels (log scale) -->
+            <g font-family="JetBrains Mono" font-size="11" fill="#666" text-anchor="end">
+              <text x="74" y="54">10⁰</text>
+              <text x="74" y="144">10⁻¹</text>
+              <text x="74" y="234">10⁻²</text>
+              <text x="74" y="324">10⁻³</text>
+            </g>
+            <text x="32" y="185" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="12" fill="#666" transform="rotate(-90 32 185)">比 (ratio, log scale)</text>
+
+            <!-- X-axis labels -->
+            <g font-family="JetBrains Mono" font-size="11" fill="#666" text-anchor="middle">
+              <text x="80" y="340">0</text>
+              <text x="200" y="340">1</text>
+              <text x="320" y="340">2</text>
+              <text x="440" y="340">3</text>
+              <text x="560" y="340">4</text>
+              <text x="680" y="340">5</text>
+            </g>
+            <text x="380" y="368" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="13" fill="#0a1628">マッハ数 M</text>
+
+            <!-- Curves: filled in by inline JS -->
+            <path id="fig10-curve-T"   d="" fill="none" stroke="#c1462b" stroke-width="2.2"/>
+            <path id="fig10-curve-rho" d="" fill="none" stroke="#336b6b" stroke-width="2.2"/>
+            <path id="fig10-curve-p"   d="" fill="none" stroke="#2d6a8f" stroke-width="2.2"/>
+
+            <!-- M = 1 marker (sonic line) -->
+            <line x1="200" y1="50" x2="200" y2="320" stroke="#888" stroke-width="0.6" stroke-dasharray="3,2"/>
+            <text x="200" y="44" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#888">M = 1 (sonic)</text>
+
+            <!-- Legend -->
+            <g transform="translate(540, 65)" font-family="Cormorant Garamond" font-size="13">
+              <rect x="-8" y="-4" width="135" height="68" fill="#faf6ec" stroke="#b8a988" stroke-width="0.6" opacity="0.92"/>
+              <line x1="0"  y1="8"  x2="22" y2="8"  stroke="#c1462b" stroke-width="2.2"/>
+              <text x="28" y="12" fill="#0a1628">T / T₀</text>
+              <line x1="0"  y1="28" x2="22" y2="28" stroke="#336b6b" stroke-width="2.2"/>
+              <text x="28" y="32" fill="#0a1628">ρ / ρ₀</text>
+              <line x1="0"  y1="48" x2="22" y2="48" stroke="#2d6a8f" stroke-width="2.2"/>
+              <text x="28" y="52" fill="#0a1628">p / p₀</text>
+            </g>
+
+            <!-- Sample value annotation at M = 2 -->
+            <g font-family="JetBrains Mono" font-size="10" fill="#666">
+              <line x1="320" y1="105" x2="320" y2="210" stroke="#aaa" stroke-width="0.5" stroke-dasharray="2,2"/>
+              <text x="324" y="103" fill="#c1462b">T/T₀ = 0.56</text>
+              <text x="324" y="170" fill="#336b6b">ρ/ρ₀ = 0.23</text>
+              <text x="324" y="208" fill="#2d6a8f">p/p₀ = 0.128</text>
+            </g>
+          </svg>
+          <div class="diagram-caption"><span class="figno">FIG. 10.1</span>等エントロピー関係式 $T/T_0, p/p_0, \rho/\rho_0$ のマッハ数依存（$\gamma=1.4$, 対数縦軸）。$M=2$ で密度は約 1/4, 圧力は約 1/8 まで落ちる。</div>
+        </div>
+
+        <script>
+        (function () {
+          const svg = document.getElementById('fig10-isentropic');
+          if (!svg) return;
+
+          const gamma = 1.4;
+          const Mmax = 5;
+          const xL = 80, xR = 680, yT = 50, yB = 320;
+          const logMin = -3, logMax = 0;
+
+          function xOf(M) { return xL + (M / Mmax) * (xR - xL); }
+          function yOf(r) {
+            const lr = Math.log10(Math.max(r, 1e-4));
+            return yT + (logMax - lr) / (logMax - logMin) * (yB - yT);
+          }
+          function path(fn) {
+            const N = 240;
+            const pts = [];
+            for (let i = 0; i <= N; i++) {
+              const M = (i / N) * Mmax;
+              pts.push(xOf(M).toFixed(2) + ',' + yOf(fn(M)).toFixed(2));
+            }
+            return 'M ' + pts.join(' L ');
+          }
+          const T   = M => 1 / (1 + (gamma - 1) / 2 * M * M);
+          const p   = M => Math.pow(T(M), gamma / (gamma - 1));
+          const rho = M => Math.pow(T(M), 1 / (gamma - 1));
+
+          document.getElementById('fig10-curve-T'  ).setAttribute('d', path(T));
+          document.getElementById('fig10-curve-rho').setAttribute('d', path(rho));
+          document.getElementById('fig10-curve-p'  ).setAttribute('d', path(p));
+        })();
+        </script>
 
         <div class="callout note">
           <div class="callout-label">Note · エントロピー条件</div>
@@ -1489,6 +2089,83 @@ MathJax = {
           <li>スロート：$M = 1$（チョーク）</li>
           <li>膨張部（$M > 1$）：断面積増加 → さらに加速</li>
         </ul>
+
+        <div class="diagram">
+          <svg viewBox="0 0 720 380" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="fig11-flow" x1="0" x2="1" y1="0" y2="0">
+                <stop offset="0%"   stop-color="#3b6db8" stop-opacity="0.35"/>
+                <stop offset="42%"  stop-color="#faf6ec" stop-opacity="0.18"/>
+                <stop offset="50%"  stop-color="#b08d3c" stop-opacity="0.25"/>
+                <stop offset="58%"  stop-color="#faf6ec" stop-opacity="0.18"/>
+                <stop offset="100%" stop-color="#c1462b" stop-opacity="0.45"/>
+              </linearGradient>
+              <marker id="fig11-arr-flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="#0a1628"/>
+              </marker>
+              <marker id="fig11-arr-area" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="#888"/>
+              </marker>
+            </defs>
+
+            <text x="360" y="22" text-anchor="middle" font-family="Noto Serif JP" font-size="13" font-weight="600" fill="#0a1628">ラバール管 (収縮 — 発散ノズル)</text>
+            <text x="360" y="40" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#888">亜音速 → スロート (M=1) → 超音速 への加速</text>
+
+            <!-- Flow region (gradient fill) -->
+            <path d="M 80 80 Q 200 100 300 170 Q 450 140 620 110 L 620 250 Q 450 220 300 190 Q 200 260 80 280 Z"
+                  fill="url(#fig11-flow)" stroke="none"/>
+
+            <!-- Top wall -->
+            <path d="M 80 80 Q 200 100 300 170 Q 450 140 620 110"
+                  fill="none" stroke="#0a1628" stroke-width="2.5" stroke-linejoin="round"/>
+            <!-- Bottom wall -->
+            <path d="M 80 280 Q 200 260 300 190 Q 450 220 620 250"
+                  fill="none" stroke="#0a1628" stroke-width="2.5" stroke-linejoin="round"/>
+
+            <!-- Inlet / outlet vertical caps -->
+            <line x1="80" y1="80"  x2="80" y2="280" stroke="#0a1628" stroke-width="2.5"/>
+            <line x1="620" y1="110" x2="620" y2="250" stroke="#0a1628" stroke-width="2.5"/>
+
+            <!-- Throat highlight -->
+            <line x1="300" y1="170" x2="300" y2="190" stroke="#c1462b" stroke-width="1.6" stroke-dasharray="3,2"/>
+            <text x="300" y="160" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="12" font-weight="700" fill="#c1462b">throat</text>
+
+            <!-- Flow direction arrows (inside the channel) -->
+            <line x1="120" y1="180" x2="190" y2="180" stroke="#0a1628" stroke-width="1.8" marker-end="url(#fig11-arr-flow)"/>
+            <line x1="245" y1="180" x2="280" y2="180" stroke="#0a1628" stroke-width="2" marker-end="url(#fig11-arr-flow)"/>
+            <line x1="320" y1="180" x2="380" y2="180" stroke="#0a1628" stroke-width="2.2" marker-end="url(#fig11-arr-flow)"/>
+            <line x1="460" y1="180" x2="560" y2="180" stroke="#0a1628" stroke-width="2.8" marker-end="url(#fig11-arr-flow)"/>
+
+            <!-- Region labels (top) -->
+            <text x="170" y="65" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#888">dS &lt; 0,  du &gt; 0</text>
+            <text x="490" y="92" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#888">dS &gt; 0,  du &gt; 0</text>
+
+            <!-- Region labels (bottom) -->
+            <g font-family="JetBrains Mono" font-size="11" text-anchor="middle">
+              <text x="170" y="325" fill="#3b6db8" font-weight="600">subsonic</text>
+              <text x="170" y="342" fill="#3b6db8">M &lt; 1</text>
+
+              <text x="300" y="325" fill="#b08d3c" font-weight="600">sonic</text>
+              <text x="300" y="342" fill="#b08d3c">M = 1</text>
+
+              <text x="490" y="325" fill="#c1462b" font-weight="600">supersonic</text>
+              <text x="490" y="342" fill="#c1462b">M &gt; 1</text>
+            </g>
+
+            <!-- Inlet/outlet labels -->
+            <text x="60" y="184" text-anchor="end" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#888">inlet</text>
+            <text x="640" y="184" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#888">outlet</text>
+
+            <!-- Area indicators (S₁, S*, S₂) -->
+            <g font-family="JetBrains Mono" font-size="11" fill="#0a1628" text-anchor="middle">
+              <text x="80" y="298">S₁</text>
+              <text x="300" y="208">S*</text>
+              <text x="620" y="268">S₂</text>
+            </g>
+          </svg>
+          <div class="diagram-caption"><span class="figno">FIG. 11.1</span>ラバール管の流れ。$M&lt;1$ では断面積を狭めると加速 (収縮ノズル) し、$M=1$ で<strong>チョーク</strong>。$M&gt;1$ では断面積を広げて加速する (拡大ノズル)。スロートでのみ $M=1$ が実現する。</div>
+        </div>
+
         <p>
           ラバール管の作動状態（過膨張・最適膨張・不足膨張）の詳細は<em>空気力学第三</em>と<em>宇宙工学演習</em>（推進系課題）で扱う。
         </p>
@@ -1515,6 +2192,189 @@ MathJax = {
           $$\sin\beta \;=\; \dfrac{a}{u} \;=\; \dfrac{1}{M}$$
           <span class="eqlabel">(12.1)</span>
         </div>
+
+        <div class="diagram">
+          <svg id="fig12-mach" viewBox="0 0 720 400" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="fig12-arr-v" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="#c1462b"/>
+              </marker>
+            </defs>
+
+            <text x="360" y="22" text-anchor="middle" font-family="Noto Serif JP" font-size="13" font-weight="600" fill="#0a1628">音源が右に動くときの波面とマッハ円錐</text>
+            <text x="360" y="40" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#888">下のスライダで音源速度を変えると、円錐角 β がリアルタイムで変化する</text>
+
+            <!-- Trajectory line -->
+            <line x1="80" y1="190" x2="600" y2="190" stroke="#aaa" stroke-width="0.7" stroke-dasharray="3,3"/>
+            <text x="608" y="194" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#888">飛行経路</text>
+
+            <!-- Wavefronts (filled in by JS) -->
+            <g id="fig12-waves"></g>
+
+            <!-- Mach cone lines -->
+            <line id="fig12-cone-u" stroke="#c1462b" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="0"/>
+            <line id="fig12-cone-l" stroke="#c1462b" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="0"/>
+
+            <!-- Beta angle arc -->
+            <path id="fig12-beta-arc" d="" fill="none" stroke="#0a1628" stroke-width="1.4"/>
+            <text id="fig12-beta-label" x="0" y="0" fill="#0a1628" font-family="Cormorant Garamond" font-style="italic" font-size="14" font-weight="700">β</text>
+
+            <!-- Object at current position -->
+            <circle cx="560" cy="190" r="7" fill="#c1462b" stroke="#8b3a1e" stroke-width="1.5"/>
+            <line x1="566" y1="190" x2="598" y2="190" stroke="#c1462b" stroke-width="2.5" marker-end="url(#fig12-arr-v)"/>
+            <text x="572" y="178" font-family="Cormorant Garamond" font-style="italic" font-size="14" font-weight="700" fill="#c1462b">V</text>
+            <text x="556" y="207" font-family="Cormorant Garamond" font-style="italic" font-size="9" fill="#888" text-anchor="end">(現在位置)</text>
+
+            <!-- Readout -->
+            <text id="fig12-display" x="360" y="320" text-anchor="middle" font-family="JetBrains Mono" font-size="14" font-weight="600" fill="#0a1628">M = 1.50,  β = 41.8°</text>
+
+            <!-- Slider -->
+            <g transform="translate(360, 355)">
+              <rect id="fig12-track" x="-260" y="-14" width="520" height="28" fill="transparent" cursor="pointer"/>
+              <line x1="-250" y1="0" x2="250" y2="0" stroke="#ddd" stroke-width="6" stroke-linecap="round"/>
+              <!-- Tick: M=1 (sonic, at sx ≈ -167) -->
+              <line x1="-167" y1="-7" x2="-167" y2="7" stroke="#888" stroke-width="1"/>
+              <text x="-167" y="22" text-anchor="middle" font-family="JetBrains Mono" font-size="9" fill="#888">M=1</text>
+              <text x="-250" y="22" text-anchor="middle" font-family="JetBrains Mono" font-size="9" fill="#888">0.5</text>
+              <text x="0"    y="22" text-anchor="middle" font-family="JetBrains Mono" font-size="9" fill="#888">2.0</text>
+              <text x="250"  y="22" text-anchor="middle" font-family="JetBrains Mono" font-size="9" fill="#888">3.5</text>
+              <circle id="fig12-handle" cx="-83" cy="0" r="10" fill="#c1462b" stroke="#8b3a1e" stroke-width="1.5" cursor="grab"/>
+            </g>
+          </svg>
+          <div class="diagram-caption"><span class="figno">FIG. 12.1</span>音源（飛行体）が右に向かって速度 $V$ で動くとき、過去の位置から放射された音波の包絡線がマッハ円錐を作る。$M > 1$ でのみ円錐が形成され、$\sin\beta = 1/M$。</div>
+        </div>
+
+        <script>
+        (function () {
+          const svg = document.getElementById('fig12-mach');
+          if (!svg) return;
+
+          const handle = document.getElementById('fig12-handle');
+          const track  = document.getElementById('fig12-track');
+          const disp   = document.getElementById('fig12-display');
+          const wavesG = document.getElementById('fig12-waves');
+          const coneU  = document.getElementById('fig12-cone-u');
+          const coneL  = document.getElementById('fig12-cone-l');
+          const bArc   = document.getElementById('fig12-beta-arc');
+          const bLbl   = document.getElementById('fig12-beta-label');
+
+          const objX = 560, objY = 190;
+          const spacing = 56;
+          const nWaves = 5;
+          const Mmin = 0.5, Mmax = 3.5;
+
+          // slider x in [-250, +250] ↔ M in [Mmin, Mmax]
+          function MtoSx(M) { return -250 + (M - Mmin) / (Mmax - Mmin) * 500; }
+          function SxtoM(sx) { return Mmin + (sx + 250) / 500 * (Mmax - Mmin); }
+
+          let M = 1.5;
+
+          function update() {
+            // clear wavefronts
+            while (wavesG.firstChild) wavesG.removeChild(wavesG.firstChild);
+
+            for (let k = 1; k <= nWaves; k++) {
+              const pastX = objX - k * spacing;
+              const r = k * spacing / M;
+              // wavefront circle
+              const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+              c.setAttribute('cx', pastX);
+              c.setAttribute('cy', objY);
+              c.setAttribute('r', r.toFixed(2));
+              c.setAttribute('fill', 'none');
+              c.setAttribute('stroke', '#3b6db8');
+              c.setAttribute('stroke-width', '1.2');
+              c.setAttribute('opacity', (0.75 - k * 0.07).toFixed(2));
+              wavesG.appendChild(c);
+              // past position dot
+              const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+              dot.setAttribute('cx', pastX);
+              dot.setAttribute('cy', objY);
+              dot.setAttribute('r', 2.4);
+              dot.setAttribute('fill', '#3b6db8');
+              dot.setAttribute('opacity', 0.55);
+              wavesG.appendChild(dot);
+            }
+
+            if (M > 1.001) {
+              const beta = Math.asin(1 / M);
+              const len = 320;
+              const dx = len * Math.cos(beta);
+              const dy = len * Math.sin(beta);
+              coneU.setAttribute('x1', objX);
+              coneU.setAttribute('y1', objY);
+              coneU.setAttribute('x2', (objX - dx).toFixed(2));
+              coneU.setAttribute('y2', (objY - dy).toFixed(2));
+              coneL.setAttribute('x1', objX);
+              coneL.setAttribute('y1', objY);
+              coneL.setAttribute('x2', (objX - dx).toFixed(2));
+              coneL.setAttribute('y2', (objY + dy).toFixed(2));
+              coneU.style.display = '';
+              coneL.style.display = '';
+
+              const arcR = 56;
+              const endX = objX - arcR * Math.cos(beta);
+              const endY = objY - arcR * Math.sin(beta);
+              bArc.setAttribute('d',
+                'M ' + (objX - arcR) + ' ' + objY +
+                ' A ' + arcR + ' ' + arcR + ' 0 0 1 ' + endX.toFixed(2) + ' ' + endY.toFixed(2));
+              bLbl.setAttribute('x', (objX - 55).toFixed(2));
+              bLbl.setAttribute('y', (objY - 12).toFixed(2));
+              bArc.style.display = '';
+              bLbl.style.display = '';
+
+              disp.textContent = 'M = ' + M.toFixed(2) + ',  β = ' + (beta * 180 / Math.PI).toFixed(1) + '°';
+            } else {
+              coneU.style.display = 'none';
+              coneL.style.display = 'none';
+              bArc.style.display = 'none';
+              bLbl.style.display = 'none';
+              if (M < 0.999) {
+                disp.textContent = 'M = ' + M.toFixed(2) + '  (亜音速 — 波は前方にも届く・円錐なし)';
+              } else {
+                disp.textContent = 'M = 1.00  (Mach wave: 平面波)';
+              }
+            }
+
+            handle.setAttribute('cx', MtoSx(M).toFixed(2));
+          }
+
+          // pointer drag
+          let dragging = false;
+          function clientToM(clientX) {
+            const ctm = svg.getScreenCTM();
+            if (!ctm) return M;
+            const pt = svg.createSVGPoint();
+            pt.x = clientX; pt.y = 0;
+            const loc = pt.matrixTransform(ctm.inverse());
+            const sx = Math.max(-250, Math.min(250, loc.x - 360));
+            return SxtoM(sx);
+          }
+          function onDown(e) {
+            dragging = true;
+            handle.setAttribute('cursor', 'grabbing');
+            try { e.target.setPointerCapture(e.pointerId); } catch (_) {}
+            M = clientToM(e.clientX); update(); e.preventDefault();
+          }
+          function onMove(e) {
+            if (!dragging) return;
+            M = clientToM(e.clientX); update(); e.preventDefault();
+          }
+          function onUp() {
+            if (!dragging) return;
+            dragging = false;
+            handle.setAttribute('cursor', 'grab');
+          }
+          handle.addEventListener('pointerdown', onDown);
+          track .addEventListener('pointerdown', onDown);
+          window.addEventListener('pointermove', onMove);
+          window.addEventListener('pointerup',   onUp);
+          window.addEventListener('pointercancel', onUp);
+
+          update();
+        })();
+        </script>
+
         <p>
           壁面が曲がる場合：
         </p>
