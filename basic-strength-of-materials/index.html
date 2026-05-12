@@ -737,8 +737,6 @@ MathJax = {
     border-radius: 2px;
     text-align: right;
     white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
   .ifig-controls select, .ifig-controls button {
     font-family: 'JetBrains Mono', monospace;
@@ -812,28 +810,27 @@ MathJax = {
     flex: 1 1 auto;
     min-width: 0;
   }
-  /* FIG 11.A info panel typography
+  /* FIG 11.A info panel typography (compact auxiliary info card)
      ------------------------------------------------------------
-     Type scale (consistent hierarchy, all anchored to body 16px):
-       h5 heading  14px  Noto Serif JP / 700 — section title
-       formula     14px  serif — display formula (centerpiece, \dfrac kept)
-       base        13px  — paragraph default
-       variables   12px  JetBrains Mono — tabular data (dt/dd)
-       note        11px  JetBrains Mono — auxiliary remarks
-     MathJax inside vars/note rendered at 88% so the italic math glyphs
-     visually align with the monospace numbers next to them. */
+     h5 heading  12.5px  small sub-heading
+     formula     13px    inline-math with \frac (compact, not \dfrac)
+     base        11.5px  default
+     variables   11px    JetBrains Mono — tabular data (dt/dd)
+     note        10px    JetBrains Mono — auxiliary remarks
+     MathJax inside vars/note rendered at 90% so italic math aligns with
+     surrounding monospace text. */
   .bk-info {
     flex: 1 1 320px;
     min-width: 280px;
-    padding: 18px 22px;
+    padding: 14px 18px;
     background: var(--paper);
     border: 1px solid var(--rule);
-    font-size: 13px;
+    font-size: 11.5px;
     color: var(--ink);
   }
   .bk-info h5 {
     font-family: 'Noto Serif JP', serif;
-    font-size: 14px;
+    font-size: 12.5px;
     margin-bottom: 4px;
     font-weight: 700;
     color: var(--ink);
@@ -841,33 +838,34 @@ MathJax = {
   }
   .bk-formula {
     text-align: center;
-    margin: 2px 0 14px;
-    font-size: 14px;
+    margin: 2px 0 12px;
+    font-size: 13px;
     color: var(--accent);
     line-height: 1.3;
   }
   .bk-formula mjx-container { margin: 0 !important; }
   .bk-vars {
     font-family: 'JetBrains Mono', monospace;
-    font-size: 12px;
+    font-size: 11px;
     display: grid;
     grid-template-columns: auto 1fr;
-    gap: 5px 14px;
+    gap: 4px 12px;
     margin-bottom: 10px;
     align-items: baseline;
   }
   .bk-vars dt { color: var(--ink-soft); }
   .bk-vars dd { color: var(--rust); font-weight: 500; word-break: break-all; }
   .bk-vars mjx-container,
-  .bk-note mjx-container {
-    font-size: 88% !important;
+  .bk-note mjx-container,
+  .bk-formula mjx-container {
+    font-size: 92% !important;
     margin: 0 1px !important;
   }
   .bk-note {
     font-family: 'JetBrains Mono', monospace;
-    font-size: 11px;
+    font-size: 10px;
     color: var(--ink-soft);
-    line-height: 1.7;
+    line-height: 1.65;
     border-top: 1px dashed var(--rule);
     padding-top: 8px;
     margin-top: 4px;
@@ -2979,7 +2977,7 @@ MathJax = {
             </svg>
             <aside class="bk-info">
               <h5>Euler 臨界荷重</h5>
-              <div class="bk-formula">$P_{cr} = \dfrac{\pi^2 EI}{L_e^2}$</div>
+              <div class="bk-formula">$P_{cr} = \frac{\pi^2 EI}{L_e^2}$</div>
               <dl class="bk-vars">
                 <dt>END</dt>          <dd id="bk-end-t">pinned-pinned</dd>
                 <dt>$K$</dt>          <dd id="bk-K-t">1.000</dd>
@@ -2997,9 +2995,9 @@ MathJax = {
             <div><b>$K$</b><span id="bk-out-K">1.000</span></div>
             <div><b>$L_e$</b><span id="bk-out-Le">3.00</span> m</div>
             <div><b>細長比 $L_e/k$</b><span id="bk-out-slen">─</span></div>
-            <div><b>$P_{cr}$</b><span id="bk-out-Pcr">─</span> kN <small style="opacity:.6;font-size:11px;">(EI = 2 MN·m²)</small></div>
+            <div><b>$P_{cr}$</b><span id="bk-out-Pcr">─</span> kN</div>
           </div>
-          <div class="ifig-caption"><span class="figno">FIG 11.A</span>端末条件で等価長さ $L_e = K L$ が変わる。実線：座屈形状、点線：未変形位置。</div>
+          <div class="ifig-caption"><span class="figno">FIG 11.A</span>端末条件で等価長さ $L_e = K L$ が変わる。$P_{cr}$ は $EI = 2\;\text{MN·m}^2$ を仮定した数値。</div>
         </div>
         <script>
           (function(){
