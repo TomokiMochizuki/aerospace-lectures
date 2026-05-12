@@ -815,43 +815,46 @@ MathJax = {
     min-width: 0;
   }
   .bk-info {
-    flex: 0 0 260px;
-    padding: 18px 22px;
+    flex: 0 0 240px;
+    padding: 14px 16px;
     background: var(--paper);
     border: 1px solid var(--rule);
-    font-size: 13px;
+    font-size: 11px;
     color: var(--ink);
   }
   .bk-info h5 {
     font-family: 'Noto Serif JP', serif;
-    font-size: 15px;
-    margin-bottom: 6px;
+    font-size: 12px;
+    margin-bottom: 2px;
     font-weight: 700;
     color: var(--ink);
+    letter-spacing: 0.02em;
   }
   .bk-formula {
     text-align: center;
-    margin: 4px 0 16px;
-    font-size: 17px;
+    margin: 0 0 10px;
+    font-size: 12px;
     color: var(--accent);
   }
+  .bk-formula mjx-container { margin: 0 !important; }
   .bk-vars {
     font-family: 'JetBrains Mono', monospace;
-    font-size: 12px;
+    font-size: 10.5px;
     display: grid;
     grid-template-columns: auto 1fr;
-    gap: 6px 12px;
-    margin-bottom: 12px;
+    gap: 4px 10px;
+    margin-bottom: 8px;
   }
   .bk-vars dt { color: var(--ink-soft); }
   .bk-vars dd { color: var(--rust); font-weight: 500; }
   .bk-note {
     font-family: 'JetBrains Mono', monospace;
-    font-size: 10px;
+    font-size: 9.5px;
     color: var(--ink-soft);
-    line-height: 1.7;
+    line-height: 1.6;
     border-top: 1px dashed var(--rule);
-    padding-top: 10px;
+    padding-top: 8px;
+    margin-top: 4px;
   }
   @media (max-width: 720px) {
     .ifig-stage.bk-stage { flex-direction: column; }
@@ -2960,7 +2963,7 @@ MathJax = {
             </svg>
             <aside class="bk-info">
               <h5>Euler 臨界荷重</h5>
-              <div class="bk-formula">$$P_{cr} = \dfrac{\pi^2 EI}{L_e^2}$$</div>
+              <div class="bk-formula">$P_{cr} = \dfrac{\pi^2 EI}{L_e^2}$</div>
               <dl class="bk-vars">
                 <dt>END</dt>          <dd id="bk-end-t">pinned-pinned</dd>
                 <dt>$K$</dt>          <dd id="bk-K-t">1.000</dd>
