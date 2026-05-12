@@ -669,6 +669,132 @@ MathJax = {
     content: ''; width: 80px; height: 1px; background: var(--accent);
   }
 
+  /* ===== Interactive Figures (JS-driven) ===== */
+  .ifig {
+    margin: 36px 0;
+    padding: 28px 30px;
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    border-left: 5px solid var(--accent);
+    box-shadow: var(--shadow);
+    position: relative;
+  }
+  .ifig::before {
+    content: 'INTERACTIVE';
+    position: absolute;
+    top: -1px; right: -1px;
+    background: var(--accent);
+    color: var(--paper);
+    padding: 4px 14px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.25em;
+    font-weight: 500;
+  }
+  .ifig-title {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 6px;
+  }
+  .ifig-sub {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    color: var(--ink-soft);
+    font-size: 13px;
+    margin-bottom: 18px;
+  }
+  .ifig-controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px 28px;
+    margin: 16px 0 22px;
+  }
+  .ifig-controls .row {
+    display: grid;
+    grid-template-columns: 90px 1fr 60px;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+  }
+  .ifig-controls .lbl {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-soft);
+    letter-spacing: 0.06em;
+  }
+  .ifig-controls input[type=range] {
+    accent-color: var(--accent);
+    width: 100%;
+  }
+  .ifig-controls .val {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--ink);
+    background: var(--paper-warm);
+    padding: 2px 8px;
+    border-radius: 2px;
+    text-align: right;
+  }
+  .ifig-controls select, .ifig-controls button {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    padding: 6px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-warm);
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .ifig-controls select { width: 100%; }
+  .ifig-controls button:hover { background: var(--accent); color: var(--paper); }
+  .ifig-stage {
+    width: 100%;
+    background: var(--paper-warm);
+    border: 1px solid var(--rule);
+    padding: 12px;
+  }
+  .ifig-stage svg { display: block; width: 100%; height: auto; }
+  .ifig-readout {
+    margin-top: 16px;
+    padding: 14px 18px;
+    background: var(--paper-warm);
+    border-left: 3px solid var(--rust);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--ink);
+    line-height: 1.95;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 6px 18px;
+  }
+  .ifig-readout b {
+    color: var(--rust);
+    font-weight: 500;
+    margin-right: 6px;
+  }
+  .ifig-caption {
+    font-family: 'Cormorant Garamond', 'Noto Serif JP', serif;
+    font-style: italic;
+    font-size: 14px;
+    color: var(--ink-soft);
+    margin-top: 14px;
+    text-align: center;
+    letter-spacing: 0.03em;
+  }
+  .ifig-caption .figno {
+    font-family: 'JetBrains Mono', monospace;
+    font-style: normal;
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 0.15em;
+    margin-right: 10px;
+  }
+  @media (max-width: 720px) {
+    .ifig-controls { grid-template-columns: 1fr; }
+    .ifig-controls .row { grid-template-columns: 80px 1fr 55px; }
+  }
+
   /* Section background variants */
   #part-found   { background: linear-gradient(180deg, var(--paper) 0%, #ece3cf 100%); }
   #part-axial   { background: var(--paper); }
@@ -1213,6 +1339,183 @@ MathJax = {
           <li><strong>破断点</strong>：荷重伝達能力の消滅。</li>
         </ul>
 
+        <!-- ===== Interactive Figure: σ-ε curve ===== -->
+        <div class="ifig" id="if-sigeps">
+          <div class="ifig-title">引張試験のシミュレーション</div>
+          <div class="ifig-sub">Tensile Test Simulation — slide the load to trace the σ–ε curve</div>
+          <div class="ifig-controls">
+            <div class="row">
+              <span class="lbl">荷重 P</span>
+              <input type="range" id="se-load" min="0" max="100" value="0" step="0.5">
+              <span class="val" id="se-load-v">0%</span>
+            </div>
+            <div class="row">
+              <span class="lbl">再生</span>
+              <button id="se-play">▶ Auto load</button>
+              <span class="val" id="se-phase">弾性</span>
+            </div>
+          </div>
+          <div class="ifig-stage">
+            <svg viewBox="0 0 760 340" xmlns="http://www.w3.org/2000/svg">
+              <!-- LEFT: σ-ε plot -->
+              <g transform="translate(40 30)">
+                <!-- axes -->
+                <line x1="0" y1="270" x2="380" y2="270" stroke="#1a2330" stroke-width="1.2"/>
+                <line x1="0" y1="270" x2="0"   y2="0"   stroke="#1a2330" stroke-width="1.2"/>
+                <text x="385" y="274" font-family="Playfair Display" font-style="italic" font-size="13" fill="#1a2330">ε</text>
+                <text x="-12" y="-5"  font-family="Playfair Display" font-style="italic" font-size="13" fill="#1a2330">σ</text>
+                <!-- grid -->
+                <g stroke="#b0a07f" stroke-width="0.4" stroke-dasharray="2 3">
+                  <line x1="0" y1="50"  x2="380" y2="50"/>
+                  <line x1="0" y1="110" x2="380" y2="110"/>
+                  <line x1="0" y1="170" x2="380" y2="170"/>
+                  <line x1="0" y1="220" x2="380" y2="220"/>
+                </g>
+                <!-- Reference σ-ε curve (mild steel idealization) -->
+                <path id="se-curve-bg"
+                      d="M 0 270 L 60 90 L 80 100 L 130 100 L 200 60 L 280 80 L 340 150 L 365 200"
+                      fill="none" stroke="#b0a07f" stroke-width="1.4" stroke-dasharray="3 3"/>
+                <!-- Active path drawn as user drags -->
+                <path id="se-curve-active" d="M 0 270" fill="none" stroke="#a6532a" stroke-width="2.4"/>
+
+                <!-- Phase markers -->
+                <circle cx="60"  cy="90"  r="3.5" fill="#8a3a1f"/>
+                <text   x="68"   y="86"   font-family="Playfair Display" font-style="italic" font-size="12" fill="#8a3a1f">σ_y</text>
+                <circle cx="200" cy="60"  r="3.5" fill="#a6532a"/>
+                <text   x="208"  y="56"   font-family="Playfair Display" font-style="italic" font-size="12" fill="#a6532a">σ_u</text>
+                <circle cx="365" cy="200" r="3.5" fill="#1a2330"/>
+                <text   x="330"  y="220"  font-family="Noto Serif JP" font-size="11" fill="#1a2330">破断</text>
+
+                <!-- Moving stress dot -->
+                <circle id="se-dot" cx="0" cy="270" r="5" fill="#455a6e" stroke="#1a2330" stroke-width="1"/>
+                <line   id="se-vbar" x1="0" y1="270" x2="0" y2="270" stroke="#455a6e" stroke-width="0.6" stroke-dasharray="3 3"/>
+                <line   id="se-hbar" x1="0" y1="270" x2="0" y2="270" stroke="#455a6e" stroke-width="0.6" stroke-dasharray="3 3"/>
+                <text   x="190" y="295" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#38465e" letter-spacing="1">ENGINEERING σ–ε</text>
+              </g>
+
+              <!-- RIGHT: specimen visualization -->
+              <g id="se-specimen" transform="translate(530 50)">
+                <!-- grips -->
+                <rect x="0"  y="20" width="30" height="56" fill="#455a6e" stroke="#1a2330" stroke-width="1.2"/>
+                <rect x="0"  y="190" width="30" height="56" fill="#455a6e" stroke="#1a2330" stroke-width="1.2"/>
+                <!-- gauge section: dynamic height for elongation, width for necking -->
+                <rect id="se-gauge" x="6" y="76" width="18" height="114" fill="#f1e9d6" stroke="#1a2330" stroke-width="1.4"/>
+                <!-- Pull arrows -->
+                <line x1="15" y1="0"  x2="15" y2="20"  stroke="#8a3a1f" stroke-width="1.6" marker-end="url(#dn1)"/>
+                <line x1="15" y1="270" x2="15" y2="246" stroke="#8a3a1f" stroke-width="1.6" marker-end="url(#dn2)"/>
+                <text x="50" y="14"  font-family="Playfair Display" font-style="italic" font-size="13" fill="#8a3a1f">P</text>
+                <text x="50" y="268" font-family="Playfair Display" font-style="italic" font-size="13" fill="#8a3a1f">P</text>
+                <text x="50" y="135" font-family="JetBrains Mono" font-size="10" fill="#38465e" letter-spacing="1">L₀ + δ</text>
+              </g>
+              <defs>
+                <marker id="dn1" viewBox="0 0 10 10" refX="5" refY="9" markerWidth="7" markerHeight="7" orient="auto"><path d="M 0 0 L 5 9 L 10 0 z" fill="#8a3a1f"/></marker>
+                <marker id="dn2" viewBox="0 0 10 10" refX="5" refY="1" markerWidth="7" markerHeight="7" orient="auto"><path d="M 0 9 L 5 1 L 10 9 z" fill="#8a3a1f"/></marker>
+              </defs>
+            </svg>
+          </div>
+          <div class="ifig-readout">
+            <div><b>ε</b><span id="se-eps">0.0000</span></div>
+            <div><b>σ</b><span id="se-sig">0</span> MPa</div>
+            <div><b>δ/L₀</b><span id="se-elong">0.0%</span></div>
+            <div><b>段階</b><span id="se-phase2">— 未荷重 —</span></div>
+          </div>
+          <div class="ifig-caption"><span class="figno">FIG 3.A</span>軟鋼の引張試験 ── 弾性 → 降伏 → 加工硬化 → くびれ → 破断</div>
+        </div>
+        <script>
+          (function(){
+            const curve = [
+              {e:0.000, s:0,   p:0,   ph:'未荷重'},
+              {e:0.001, s:206, p:0.158, ph:'弾性'},
+              {e:0.002, s:240, p:0.158, ph:'降伏'},
+              {e:0.02,  s:240, p:0.211, ph:'降伏伸び'},
+              {e:0.08,  s:380, p:0.342, ph:'加工硬化'},
+              {e:0.20,  s:440, p:0.526, ph:'引張強さ'},
+              {e:0.30,  s:400, p:0.737, ph:'くびれ'},
+              {e:0.40,  s:300, p:0.961, ph:'破断直前'},
+            ];
+            // path map: u=0..1 → svg (x,y) within 0..380, 0..270
+            const xMax=380, yMax=270;
+            const xPath=[0,60,80,130,200,280,340,365];
+            const yPath=[270,90,100,100,60,80,150,200];
+            function lerp(a,b,t){return a+(b-a)*t;}
+            function svgPos(u){
+              const seg = Math.min(curve.length-2, Math.floor(u*(curve.length-1)));
+              const f = u*(curve.length-1) - seg;
+              return {x: lerp(xPath[seg], xPath[seg+1], f), y: lerp(yPath[seg], yPath[seg+1], f)};
+            }
+            function state(u){
+              const seg = Math.min(curve.length-2, Math.floor(u*(curve.length-1)));
+              const f = u*(curve.length-1) - seg;
+              return {
+                e: lerp(curve[seg].e, curve[seg+1].e, f),
+                s: lerp(curve[seg].s, curve[seg+1].s, f),
+                ph: curve[seg+1].ph
+              };
+            }
+            const dot=document.getElementById('se-dot');
+            const vbar=document.getElementById('se-vbar');
+            const hbar=document.getElementById('se-hbar');
+            const active=document.getElementById('se-curve-active');
+            const gauge=document.getElementById('se-gauge');
+            const slider=document.getElementById('se-load');
+            const playBtn=document.getElementById('se-play');
+            const elE=document.getElementById('se-eps');
+            const elS=document.getElementById('se-sig');
+            const elElong=document.getElementById('se-elong');
+            const elPhase=document.getElementById('se-phase');
+            const elPhase2=document.getElementById('se-phase2');
+            const elLoad=document.getElementById('se-load-v');
+            function update(u){
+              const p=svgPos(u), st=state(u);
+              dot.setAttribute('cx',p.x); dot.setAttribute('cy',p.y);
+              vbar.setAttribute('x1',p.x); vbar.setAttribute('x2',p.x);
+              vbar.setAttribute('y1',270); vbar.setAttribute('y2',p.y);
+              hbar.setAttribute('x1',0);   hbar.setAttribute('x2',p.x);
+              hbar.setAttribute('y1',p.y); hbar.setAttribute('y2',p.y);
+              // build active path
+              const n=Math.max(2, Math.floor(u*60));
+              let d='M 0 270';
+              for(let i=1;i<=n;i++){
+                const uu=u*i/n, pp=svgPos(uu);
+                d += ` L ${pp.x.toFixed(1)} ${pp.y.toFixed(1)}`;
+              }
+              active.setAttribute('d',d);
+              // specimen elongation: 0% → 35% extension visually; necking near end
+              const baseH=114;
+              const stretch = 1 + 0.45*Math.min(st.e/0.30, 1);
+              const newH=baseH*stretch;
+              gauge.setAttribute('height',newH);
+              gauge.setAttribute('y', 76 + (114-newH)/2);
+              // necking after u>0.7
+              const neck = u>0.7 ? 1 - 0.5*(u-0.7)/0.3 : 1;
+              gauge.setAttribute('width', 18*neck);
+              gauge.setAttribute('x', 6 + 9*(1-neck));
+              // readout
+              elE.textContent = st.e.toFixed(4);
+              elS.textContent = Math.round(st.s);
+              elElong.textContent = (st.e*100).toFixed(1)+'%';
+              elPhase.textContent = st.ph;
+              elPhase2.textContent = st.ph;
+              elLoad.textContent = (u*100).toFixed(0)+'%';
+            }
+            slider.addEventListener('input', e => update(+e.target.value/100));
+            let playing=false, raf=null, t0=0, dur=6000;
+            playBtn.addEventListener('click', ()=>{
+              if(playing){ playing=false; cancelAnimationFrame(raf); playBtn.textContent='▶ Auto load'; return; }
+              playing=true; playBtn.textContent='⏸ Pause'; t0=performance.now();
+              function step(t){
+                if(!playing) return;
+                const u = Math.min(1,(t-t0)/dur);
+                slider.value = u*100; update(u);
+                if(u<1) raf=requestAnimationFrame(step);
+                else { playing=false; playBtn.textContent='▶ Auto load'; }
+              }
+              raf=requestAnimationFrame(step);
+            });
+            update(0);
+          })();
+        </script>
+
         <div class="callout warn">
           <div class="callout-label">公称 vs. 真応力</div>
           <p>
@@ -1594,6 +1897,245 @@ MathJax = {
           <div class="diagram-caption"><span class="figno">FIG 6.1</span>Mohr の応力円。中心 $C = (\sigma_x+\sigma_y)/2$、半径 $\tau_{\max}$、主応力 $\sigma_{1,2}$ は水平軸との交点。</div>
         </div>
 
+        <!-- ===== Interactive Figure: Mohr's circle ===== -->
+        <div class="ifig" id="if-mohr">
+          <div class="ifig-title">Mohr の応力円 ── スライダで動かす</div>
+          <div class="ifig-sub">Drag the sliders to see the stress element rotate and the circle update in real time</div>
+          <div class="ifig-controls">
+            <div class="row">
+              <span class="lbl">σ_x [MPa]</span>
+              <input type="range" id="mc-sx" min="-150" max="150" value="80" step="5">
+              <span class="val" id="mc-sx-v">80</span>
+            </div>
+            <div class="row">
+              <span class="lbl">σ_y [MPa]</span>
+              <input type="range" id="mc-sy" min="-150" max="150" value="-40" step="5">
+              <span class="val" id="mc-sy-v">-40</span>
+            </div>
+            <div class="row">
+              <span class="lbl">τ_xy [MPa]</span>
+              <input type="range" id="mc-txy" min="-100" max="100" value="30" step="2">
+              <span class="val" id="mc-txy-v">30</span>
+            </div>
+            <div class="row">
+              <span class="lbl">θ [deg]</span>
+              <input type="range" id="mc-th" min="0" max="180" value="0" step="1">
+              <span class="val" id="mc-th-v">0°</span>
+            </div>
+          </div>
+          <div class="ifig-stage">
+            <svg viewBox="0 0 760 380" xmlns="http://www.w3.org/2000/svg">
+              <!-- LEFT: stress element rotation -->
+              <g transform="translate(150 190)">
+                <!-- reference axes -->
+                <line x1="-130" y1="0" x2="130" y2="0" stroke="#b0a07f" stroke-width="0.6" stroke-dasharray="3 3"/>
+                <line x1="0" y1="-130" x2="0" y2="130" stroke="#b0a07f" stroke-width="0.6" stroke-dasharray="3 3"/>
+                <text x="135" y="4"   font-family="Playfair Display" font-style="italic" font-size="12" fill="#38465e">x</text>
+                <text x="-4"  y="-135" font-family="Playfair Display" font-style="italic" font-size="12" fill="#38465e">y</text>
+                <!-- rotating element -->
+                <g id="mc-elem">
+                  <rect x="-60" y="-60" width="120" height="120" fill="rgba(69,90,110,0.10)" stroke="#1a2330" stroke-width="1.6"/>
+                  <!-- σ_x arrows on right face -->
+                  <g id="mc-arr-sx">
+                    <line id="mc-sx-r" x1="60" y1="0" x2="100" y2="0" stroke="#a6532a" stroke-width="2" marker-end="url(#mcArr)"/>
+                    <line id="mc-sx-l" x1="-60" y1="0" x2="-100" y2="0" stroke="#a6532a" stroke-width="2" marker-end="url(#mcArr)"/>
+                  </g>
+                  <!-- σ_y arrows on top face -->
+                  <g id="mc-arr-sy">
+                    <line id="mc-sy-t" x1="0" y1="-60" x2="0" y2="-100" stroke="#a6532a" stroke-width="2" marker-end="url(#mcArr)"/>
+                    <line id="mc-sy-b" x1="0" y1="60"  x2="0" y2="100"  stroke="#a6532a" stroke-width="2" marker-end="url(#mcArr)"/>
+                  </g>
+                  <!-- τ arrows -->
+                  <g id="mc-arr-t">
+                    <line x1="60"  y1="-30" x2="60"  y2="-60" stroke="#455a6e" stroke-width="1.6" marker-end="url(#mcArrB)"/>
+                    <line x1="60"  y1="30"  x2="60"  y2="60"  stroke="#455a6e" stroke-width="1.6" marker-end="url(#mcArrB)"/>
+                    <line x1="-60" y1="-30" x2="-60" y2="-60" stroke="#455a6e" stroke-width="1.6" marker-end="url(#mcArrB)"/>
+                    <line x1="-60" y1="30"  x2="-60" y2="60"  stroke="#455a6e" stroke-width="1.6" marker-end="url(#mcArrB)"/>
+                  </g>
+                  <text id="mc-lbl-sx" x="80"  y="-6" font-family="Playfair Display" font-style="italic" font-size="13" fill="#a6532a">σ_x'</text>
+                  <text id="mc-lbl-sy" x="6"   y="-78" font-family="Playfair Display" font-style="italic" font-size="13" fill="#a6532a">σ_y'</text>
+                  <text id="mc-lbl-t"  x="68"  y="-38" font-family="Playfair Display" font-style="italic" font-size="11" fill="#455a6e">τ'</text>
+                </g>
+                <text x="0" y="170" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#38465e" letter-spacing="1.5">STRESS ELEMENT @ θ</text>
+              </g>
+
+              <!-- RIGHT: Mohr's circle -->
+              <g transform="translate(490 190)">
+                <line x1="-180" y1="0" x2="180" y2="0" stroke="#1a2330" stroke-width="1.2" marker-end="url(#mcAx)"/>
+                <line x1="0" y1="160" x2="0" y2="-160" stroke="#1a2330" stroke-width="1.2" marker-end="url(#mcAx)"/>
+                <text x="180" y="-6" font-family="Playfair Display" font-style="italic" font-size="13" fill="#1a2330">σ</text>
+                <text x="6"   y="-160" font-family="Playfair Display" font-style="italic" font-size="13" fill="#1a2330">τ</text>
+                <!-- circle -->
+                <circle id="mc-circle" cx="0" cy="0" r="80" fill="none" stroke="#455a6e" stroke-width="2"/>
+                <!-- center -->
+                <circle id="mc-center" cx="0" cy="0" r="3" fill="#1a2330"/>
+                <!-- principal stress points -->
+                <circle id="mc-p1" cx="80" cy="0"  r="4" fill="#a6532a"/>
+                <circle id="mc-p2" cx="-80" cy="0" r="4" fill="#a6532a"/>
+                <text   id="mc-lbl1" x="86"  y="-8" font-family="Playfair Display" font-style="italic" font-size="13" fill="#a6532a">σ_1</text>
+                <text   id="mc-lbl2" x="-92" y="-8" font-family="Playfair Display" font-style="italic" font-size="13" fill="#a6532a">σ_2</text>
+                <!-- current (σ_x, τ) and (σ_y, -τ) on circle -->
+                <line id="mc-diam" x1="0" y1="0" x2="0" y2="0" stroke="#8a3a1f" stroke-width="1.2" stroke-dasharray="3 3"/>
+                <circle id="mc-cur1" cx="0" cy="0" r="4" fill="#8a3a1f"/>
+                <circle id="mc-cur2" cx="0" cy="0" r="4" fill="#8a3a1f"/>
+                <!-- 2θ arc indicator -->
+                <path id="mc-arc" d="" fill="none" stroke="#a8862d" stroke-width="1.4"/>
+                <text id="mc-arc-lbl" x="0" y="0" font-family="JetBrains Mono" font-size="11" fill="#a8862d">2θ</text>
+
+                <text x="0" y="180" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#38465e" letter-spacing="1.5">MOHR'S CIRCLE</text>
+              </g>
+
+              <defs>
+                <marker id="mcArr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#a6532a"/></marker>
+                <marker id="mcArrB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#455a6e"/></marker>
+                <marker id="mcAx"   viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#1a2330"/></marker>
+              </defs>
+            </svg>
+          </div>
+          <div class="ifig-readout">
+            <div><b>σ_x'</b><span id="mc-out-sx">0</span> MPa</div>
+            <div><b>σ_y'</b><span id="mc-out-sy">0</span> MPa</div>
+            <div><b>τ'</b><span id="mc-out-t">0</span> MPa</div>
+            <div><b>σ_1</b><span id="mc-out-s1">0</span> MPa</div>
+            <div><b>σ_2</b><span id="mc-out-s2">0</span> MPa</div>
+            <div><b>τ_max</b><span id="mc-out-tmax">0</span> MPa</div>
+            <div><b>θ_p</b><span id="mc-out-tp">0</span>°</div>
+            <div><b>R</b><span id="mc-out-r">0</span> MPa</div>
+          </div>
+          <div class="ifig-caption"><span class="figno">FIG 6.2</span>左：物体内の応力要素を $\theta$ だけ回転。右：Mohr 円上で $2\theta$ 回転した点が現れる。</div>
+        </div>
+        <script>
+          (function(){
+            const sxIn=document.getElementById('mc-sx');
+            const syIn=document.getElementById('mc-sy');
+            const txyIn=document.getElementById('mc-txy');
+            const thIn=document.getElementById('mc-th');
+            const ids = ['sx','sy','t','s1','s2','tmax','tp','r'];
+            const out = Object.fromEntries(ids.map(k=>[k,document.getElementById('mc-out-'+k)]));
+            const sxV=document.getElementById('mc-sx-v');
+            const syV=document.getElementById('mc-sy-v');
+            const txyV=document.getElementById('mc-txy-v');
+            const thV=document.getElementById('mc-th-v');
+
+            // Mohr's circle scale: 1 MPa = 0.55 px (so 150 MPa ≈ 82 px, fits 180-radius range)
+            const SCALE = 0.55;
+
+            function update(){
+              const sx=+sxIn.value, sy=+syIn.value, txy=+txyIn.value;
+              const th=+thIn.value;
+              sxV.textContent=sx; syV.textContent=sy; txyV.textContent=txy; thV.textContent=th+'°';
+
+              const c=(sx+sy)/2;
+              const R=Math.sqrt(((sx-sy)/2)**2 + txy*txy);
+              const s1=c+R, s2=c-R;
+              const tp = (Math.atan2(2*txy, sx-sy) * 90/Math.PI); // degrees, principal angle
+
+              // Transformed stresses
+              const th2 = 2*th*Math.PI/180;
+              const sxp = c + (sx-sy)/2*Math.cos(th2) + txy*Math.sin(th2);
+              const syp = c - (sx-sy)/2*Math.cos(th2) - txy*Math.sin(th2);
+              const tp_xy = -(sx-sy)/2*Math.sin(th2) + txy*Math.cos(th2);
+
+              // ===== Update Mohr circle =====
+              const cPx = c*SCALE;
+              const rPx = R*SCALE;
+              document.getElementById('mc-circle').setAttribute('cx', cPx);
+              document.getElementById('mc-circle').setAttribute('r', rPx);
+              document.getElementById('mc-center').setAttribute('cx', cPx);
+              document.getElementById('mc-p1').setAttribute('cx', cPx+rPx);
+              document.getElementById('mc-p2').setAttribute('cx', cPx-rPx);
+              document.getElementById('mc-lbl1').setAttribute('x', cPx+rPx+8);
+              document.getElementById('mc-lbl2').setAttribute('x', cPx-rPx-26);
+
+              // Current point on circle: at angle (2θ + 2θ_p_orig) from σ-axis
+              // For SVG, τ axis points DOWN, but we want positive τ UP, so flip y
+              const phi = Math.atan2(2*txy, sx-sy);  // initial angle from horizontal in Mohr
+              const phiNow = phi - th2;              // rotate by -2θ
+              const px1 = cPx + rPx*Math.cos(phiNow);
+              const py1 = -rPx*Math.sin(phiNow);  // negative for SVG y-down
+              const px2 = cPx - rPx*Math.cos(phiNow);
+              const py2 =  rPx*Math.sin(phiNow);
+              document.getElementById('mc-cur1').setAttribute('cx', px1);
+              document.getElementById('mc-cur1').setAttribute('cy', py1);
+              document.getElementById('mc-cur2').setAttribute('cx', px2);
+              document.getElementById('mc-cur2').setAttribute('cy', py2);
+              document.getElementById('mc-diam').setAttribute('x1', px1);
+              document.getElementById('mc-diam').setAttribute('y1', py1);
+              document.getElementById('mc-diam').setAttribute('x2', px2);
+              document.getElementById('mc-diam').setAttribute('y2', py2);
+
+              // 2θ arc (from current point to principal)
+              if(rPx > 2){
+                const r2 = Math.min(28, rPx*0.45);
+                const start = phiNow;
+                const end = 0;  // principal at angle 0 from center
+                const sweep = (end-start);
+                const x0 = cPx + r2*Math.cos(start), y0 = -r2*Math.sin(start);
+                const x1 = cPx + r2*Math.cos(end),   y1 = -r2*Math.sin(end);
+                const largeArc = Math.abs(sweep) > Math.PI ? 1 : 0;
+                const sweepFlag = sweep > 0 ? 0 : 1;
+                document.getElementById('mc-arc').setAttribute('d',
+                  `M ${x0.toFixed(2)} ${y0.toFixed(2)} A ${r2} ${r2} 0 ${largeArc} ${sweepFlag} ${x1.toFixed(2)} ${y1.toFixed(2)}`);
+                const midAng = (start+end)/2;
+                document.getElementById('mc-arc-lbl').setAttribute('x', cPx + (r2+10)*Math.cos(midAng));
+                document.getElementById('mc-arc-lbl').setAttribute('y', -(r2+10)*Math.sin(midAng)+3);
+              } else {
+                document.getElementById('mc-arc').setAttribute('d','');
+              }
+
+              // ===== Update stress element rotation =====
+              const elem = document.getElementById('mc-elem');
+              elem.setAttribute('transform', `rotate(${-th})`);
+
+              // Update arrow magnitudes/directions: scale arrows by stress magnitude
+              const arrScale = v => Math.sign(v) * (20 + Math.min(40, Math.abs(v)*0.35));
+              const lenSx = arrScale(sxp);
+              const lenSy = arrScale(syp);
+              const lenT  = Math.sign(tp_xy)*(8 + Math.min(35, Math.abs(tp_xy)*0.32));
+
+              // Right face σ_x' (outward when positive = tension)
+              document.getElementById('mc-sx-r').setAttribute('x2', 60+lenSx);
+              document.getElementById('mc-sx-l').setAttribute('x2', -60-lenSx);
+              document.getElementById('mc-sy-t').setAttribute('y2', -60-lenSy);
+              document.getElementById('mc-sy-b').setAttribute('y2',  60+lenSy);
+
+              // τ arrows: direction depends on sign — show on top face going right when positive
+              const tArr = document.getElementById('mc-arr-t');
+              while(tArr.firstChild) tArr.removeChild(tArr.firstChild);
+              const tdir = tp_xy >= 0 ? 1 : -1;
+              const tmag = Math.min(30, Math.abs(tp_xy)*0.32);
+              if(tmag > 1){
+                // right face (vertical shear arrow)
+                const arr = (x1,y1,x2,y2) => {
+                  const l=document.createElementNS('http://www.w3.org/2000/svg','line');
+                  l.setAttribute('x1',x1); l.setAttribute('y1',y1);
+                  l.setAttribute('x2',x2); l.setAttribute('y2',y2);
+                  l.setAttribute('stroke','#455a6e');
+                  l.setAttribute('stroke-width','1.6');
+                  l.setAttribute('marker-end','url(#mcArrB)');
+                  tArr.appendChild(l);
+                };
+                arr( 60, 0,  60, -tmag*tdir);
+                arr(-60, 0, -60,  tmag*tdir);
+                arr( 0,  60,  tmag*tdir, 60);
+                arr( 0, -60, -tmag*tdir,-60);
+              }
+
+              // Update readout
+              out.sx.textContent = sxp.toFixed(1);
+              out.sy.textContent = syp.toFixed(1);
+              out.t.textContent  = tp_xy.toFixed(1);
+              out.s1.textContent = s1.toFixed(1);
+              out.s2.textContent = s2.toFixed(1);
+              out.tmax.textContent = R.toFixed(1);
+              out.tp.textContent = tp.toFixed(1);
+              out.r.textContent  = R.toFixed(1);
+            }
+            [sxIn,syIn,txyIn,thIn].forEach(el => el.addEventListener('input', update));
+            update();
+          })();
+        </script>
+
         <h4>弾性係数間の関係 <span class="en">Relations among E, G, ν, K</span></h4>
         <div class="eq">
           $$G = \frac{E}{2(1+\nu)},\qquad K = \frac{E}{3(1-2\nu)}$$
@@ -1733,6 +2275,259 @@ MathJax = {
           長方形断面では放物線分布で中立軸で最大 $\tau_{\max} = \frac{3 Q}{2 A}$、円形断面では $\tau_{\max} = \frac{4 Q}{3 A}$。
           曲げ応力に比べてせん断応力は通常小さいが、薄壁断面や短いはりでは無視できない。
         </p>
+
+        <!-- ===== Interactive Figure: SFD / BMD / Deflection ===== -->
+        <div class="ifig" id="if-beam">
+          <div class="ifig-title">SFD / BMD / たわみ ── 荷重ケース切り替え</div>
+          <div class="ifig-sub">Switch boundary &amp; load case to see shear, bending moment and deflection update together</div>
+          <div class="ifig-controls">
+            <div class="row">
+              <span class="lbl">荷重ケース</span>
+              <select id="bm-case">
+                <option value="ss-center">単純はり・中央集中</option>
+                <option value="ss-udl">単純はり・等分布</option>
+                <option value="cant-tip">片持はり・先端集中</option>
+                <option value="cant-udl">片持はり・等分布</option>
+                <option value="ss-point" selected>単純はり・任意位置集中</option>
+              </select>
+              <span></span>
+            </div>
+            <div class="row">
+              <span class="lbl">荷重 P [kN]</span>
+              <input type="range" id="bm-P" min="1" max="50" value="12" step="1">
+              <span class="val" id="bm-P-v">12</span>
+            </div>
+            <div class="row">
+              <span class="lbl">位置 a/L</span>
+              <input type="range" id="bm-a" min="0.05" max="0.95" value="0.5" step="0.01">
+              <span class="val" id="bm-a-v">0.50</span>
+            </div>
+            <div class="row">
+              <span class="lbl">EI [kN·m²]</span>
+              <input type="range" id="bm-EI" min="100" max="5000" value="2000" step="50">
+              <span class="val" id="bm-EI-v">2000</span>
+            </div>
+          </div>
+          <div class="ifig-stage">
+            <svg viewBox="0 0 760 460" xmlns="http://www.w3.org/2000/svg">
+              <!-- Beam diagram -->
+              <g id="bm-beam" transform="translate(40 50)">
+                <line x1="0" y1="20" x2="680" y2="20" stroke="#1a2330" stroke-width="3"/>
+                <g id="bm-supports"></g>
+                <g id="bm-loads"></g>
+                <text x="-22" y="24" font-family="JetBrains Mono" font-size="10" fill="#38465e" letter-spacing="1">BEAM</text>
+              </g>
+              <!-- SFD -->
+              <g transform="translate(40 130)">
+                <line x1="0" y1="40" x2="680" y2="40" stroke="#1a2330" stroke-width="1.2"/>
+                <path id="bm-sfd" d="" fill="rgba(69,90,110,0.18)" stroke="#455a6e" stroke-width="1.8"/>
+                <text x="-22" y="44" font-family="JetBrains Mono" font-size="10" fill="#38465e" letter-spacing="1">SFD</text>
+                <text x="690" y="44" font-family="Playfair Display" font-style="italic" font-size="13" fill="#455a6e">Q(x)</text>
+              </g>
+              <!-- BMD -->
+              <g transform="translate(40 240)">
+                <line x1="0" y1="50" x2="680" y2="50" stroke="#1a2330" stroke-width="1.2"/>
+                <path id="bm-bmd" d="" fill="rgba(166,83,42,0.18)" stroke="#a6532a" stroke-width="1.8"/>
+                <text x="-22" y="54" font-family="JetBrains Mono" font-size="10" fill="#38465e" letter-spacing="1">BMD</text>
+                <text x="690" y="54" font-family="Playfair Display" font-style="italic" font-size="13" fill="#a6532a">M(x)</text>
+              </g>
+              <!-- Deflection -->
+              <g transform="translate(40 360)">
+                <line x1="0" y1="30" x2="680" y2="30" stroke="#b0a07f" stroke-width="0.8" stroke-dasharray="3 3"/>
+                <path id="bm-defl" d="" fill="none" stroke="#8a3a1f" stroke-width="2.2"/>
+                <text x="-22" y="34" font-family="JetBrains Mono" font-size="10" fill="#38465e" letter-spacing="1">δ(x)</text>
+                <text x="690" y="34" font-family="Playfair Display" font-style="italic" font-size="13" fill="#8a3a1f">y(x)</text>
+              </g>
+            </svg>
+          </div>
+          <div class="ifig-readout">
+            <div><b>Q_max</b><span id="bm-qmax">0</span> kN</div>
+            <div><b>M_max</b><span id="bm-mmax">0</span> kN·m</div>
+            <div><b>δ_max</b><span id="bm-dmax">0</span> mm</div>
+            <div><b>L</b>4.0 m（固定）</div>
+          </div>
+          <div class="ifig-caption"><span class="figno">FIG 7.A</span>各荷重ケースで SFD・BMD・たわみが同時にどう変化するかを比較できる。</div>
+        </div>
+        <script>
+          (function(){
+            const L=4.0;  // m
+            const W=680;  // px
+            const sfdH=70, bmdH=90, defH=60;
+            const caseSel=document.getElementById('bm-case');
+            const Pin=document.getElementById('bm-P');
+            const Ain=document.getElementById('bm-a');
+            const EIin=document.getElementById('bm-EI');
+            const Pv=document.getElementById('bm-P-v');
+            const Av=document.getElementById('bm-a-v');
+            const EIv=document.getElementById('bm-EI-v');
+            const sfdPath=document.getElementById('bm-sfd');
+            const bmdPath=document.getElementById('bm-bmd');
+            const defPath=document.getElementById('bm-defl');
+            const supG=document.getElementById('bm-supports');
+            const loadG=document.getElementById('bm-loads');
+            const qOut=document.getElementById('bm-qmax');
+            const mOut=document.getElementById('bm-mmax');
+            const dOut=document.getElementById('bm-dmax');
+
+            function x2px(x){ return x/L*W; }
+
+            function compute(c, P, a, EI){
+              const N=121;
+              const xs=[], Q=[], M=[], y=[];
+              const PN = P*1000;       // N
+              const EIN = EI*1000;     // N·m²
+              if(c==='ss-center'){
+                a=L/2;
+                for(let i=0;i<N;i++){
+                  const x=L*i/(N-1); xs.push(x);
+                  let q,m,d;
+                  if(x<=a){
+                    q = P/2; m = P/2*x;
+                    d = -PN*x*(3*L*L - 4*x*x)/(48*EIN);
+                  } else {
+                    q = -P/2; m = P/2*(L-x);
+                    const xr=L-x;
+                    d = -PN*xr*(3*L*L - 4*xr*xr)/(48*EIN);
+                  }
+                  Q.push(q); M.push(m); y.push(d);
+                }
+              } else if(c==='ss-udl'){
+                const w=P;  // kN/m (re-use P)
+                const wN=w*1000;
+                for(let i=0;i<N;i++){
+                  const x=L*i/(N-1); xs.push(x);
+                  const q = w*L/2 - w*x;
+                  const m = w*x/2*(L-x);
+                  const d = -wN*x*(L*L*L - 2*L*x*x + x*x*x)/(24*EIN);
+                  Q.push(q); M.push(m); y.push(d);
+                }
+              } else if(c==='cant-tip'){
+                for(let i=0;i<N;i++){
+                  const x=L*i/(N-1); xs.push(x);
+                  const q = P;
+                  const m = -P*(L-x);  // negative bending (top fiber tension)
+                  const d = -PN*x*x*(3*L - x)/(6*EIN);
+                  Q.push(q); M.push(m); y.push(d);
+                }
+              } else if(c==='cant-udl'){
+                const w=P;
+                const wN=w*1000;
+                for(let i=0;i<N;i++){
+                  const x=L*i/(N-1); xs.push(x);
+                  const q = w*(L-x);
+                  const m = -w*(L-x)*(L-x)/2;
+                  const d = -wN*x*x*(6*L*L - 4*L*x + x*x)/(24*EIN);
+                  Q.push(q); M.push(m); y.push(d);
+                }
+              } else if(c==='ss-point'){
+                // Simple beam, point load at x=a (general)
+                const b=L-a;
+                const Ra=P*b/L, Rb=P*a/L;
+                for(let i=0;i<N;i++){
+                  const x=L*i/(N-1); xs.push(x);
+                  let q,m,d;
+                  if(x<=a){
+                    q = Ra; m = Ra*x;
+                    d = -PN*b*x/(6*L*EIN) * (L*L - b*b - x*x);
+                  } else {
+                    q = Ra - P; m = Ra*x - P*(x-a);
+                    d = -PN*a*(L-x)/(6*L*EIN) * (2*L*x - a*a - x*x);
+                  }
+                  Q.push(q); M.push(m); y.push(d);
+                }
+              }
+              return {xs,Q,M,y};
+            }
+
+            function buildPath(xs, vals, height, baseline, sign){
+              const maxAbs = Math.max(...vals.map(Math.abs), 1e-9);
+              const scale = (height/2 - 4) / maxAbs;
+              let d = `M ${x2px(xs[0])} ${baseline}`;
+              for(let i=0;i<xs.length;i++){
+                d += ` L ${x2px(xs[i]).toFixed(2)} ${(baseline - vals[i]*scale*sign).toFixed(2)}`;
+              }
+              d += ` L ${x2px(xs[xs.length-1]).toFixed(2)} ${baseline} Z`;
+              return d;
+            }
+
+            function buildPathLine(xs, vals, height, baseline){
+              const maxAbs = Math.max(...vals.map(Math.abs), 1e-9);
+              const scale = (height/2 - 4) / maxAbs;
+              let d = '';
+              for(let i=0;i<xs.length;i++){
+                const px = x2px(xs[i]);
+                const py = baseline - vals[i]*scale;
+                d += (i===0?'M ':' L ') + `${px.toFixed(2)} ${py.toFixed(2)}`;
+              }
+              return d;
+            }
+
+            function drawSupports(c){
+              supG.innerHTML='';
+              loadG.innerHTML='';
+              const baseY = 20;
+              const triangle = (x, label) => {
+                supG.innerHTML += `<polygon points="${x},${baseY} ${x-9},${baseY+14} ${x+9},${baseY+14}" fill="#455a6e" stroke="#1a2330" stroke-width="1"/>`;
+                if(label) supG.innerHTML += `<text x="${x}" y="${baseY+28}" text-anchor="middle" font-family="JetBrains Mono" font-size="9" fill="#38465e">${label}</text>`;
+              };
+              const fixed = (x) => {
+                supG.innerHTML += `<rect x="${x-4}" y="${baseY-20}" width="8" height="40" fill="#1a2330"/>`;
+                for(let i=0;i<5;i++){
+                  supG.innerHTML += `<line x1="${x-4}" y1="${baseY-18+i*9}" x2="${x-12}" y2="${baseY-12+i*9}" stroke="#1a2330" stroke-width="1"/>`;
+                }
+              };
+              if(c.startsWith('ss')){
+                triangle(0,'pin'); triangle(W,'roller');
+              } else if(c.startsWith('cant')){
+                fixed(0);
+              }
+            }
+
+            function drawLoads(c, P, a){
+              let html='';
+              if(c==='ss-center'){
+                const xp = W/2;
+                html += `<line x1="${xp}" y1="-30" x2="${xp}" y2="16" stroke="#8a3a1f" stroke-width="2" marker-end="url(#bmArr)"/>`;
+                html += `<text x="${xp+8}" y="-18" font-family="Playfair Display" font-style="italic" font-size="13" fill="#8a3a1f">P=${P} kN</text>`;
+              } else if(c==='ss-point' || c==='cant-tip'){
+                const xp = c==='cant-tip' ? W : a/L*W;
+                html += `<line x1="${xp}" y1="-30" x2="${xp}" y2="16" stroke="#8a3a1f" stroke-width="2" marker-end="url(#bmArr)"/>`;
+                html += `<text x="${xp+8}" y="-18" font-family="Playfair Display" font-style="italic" font-size="13" fill="#8a3a1f">P=${P} kN</text>`;
+              } else if(c==='ss-udl' || c==='cant-udl'){
+                html += `<rect x="0" y="-22" width="${W}" height="14" fill="rgba(138,58,31,0.15)" stroke="#8a3a1f" stroke-width="1.2"/>`;
+                for(let i=0;i<=10;i++){
+                  const xp = i*W/10;
+                  html += `<line x1="${xp}" y1="-22" x2="${xp}" y2="16" stroke="#8a3a1f" stroke-width="1" marker-end="url(#bmArr)"/>`;
+                }
+                html += `<text x="${W/2}" y="-30" text-anchor="middle" font-family="Playfair Display" font-style="italic" font-size="13" fill="#8a3a1f">w=${P} kN/m</text>`;
+              }
+              // arrow marker def
+              loadG.innerHTML = `<defs><marker id="bmArr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#8a3a1f"/></marker></defs>` + html;
+            }
+
+            function update(){
+              const c=caseSel.value;
+              const P=+Pin.value, a=+Ain.value * L, EI=+EIin.value;
+              Pv.textContent=P; Av.textContent=(a/L).toFixed(2); EIv.textContent=EI;
+              // hide a slider for cases that don't use position
+              Ain.disabled = !(c==='ss-point');
+              const data = compute(c, P, a, EI);
+              const qmax = Math.max(...data.Q.map(Math.abs));
+              const mmax = Math.max(...data.M.map(Math.abs));
+              const dmax = Math.max(...data.y.map(Math.abs));
+              sfdPath.setAttribute('d', buildPath(data.xs, data.Q, sfdH, 40, 1));
+              bmdPath.setAttribute('d', buildPath(data.xs, data.M, bmdH, 50, 1));
+              defPath.setAttribute('d', buildPathLine(data.xs, data.y, defH, 30));
+              drawSupports(c);
+              drawLoads(c, P, a);
+              qOut.textContent = qmax.toFixed(1);
+              mOut.textContent = mmax.toFixed(2);
+              dOut.textContent = (dmax*1000).toFixed(2);
+            }
+            [caseSel,Pin,Ain,EIin].forEach(el => el.addEventListener('input', update));
+            update();
+          })();
+        </script>
 
       </div>
     </article>
@@ -2022,6 +2817,200 @@ MathJax = {
           <p>Euler 座屈は完全弾性域での解。$\sigma_{cr} > \sigma_y$ となる「短柱」では塑性座屈が支配し、
           Johnson の放物線公式や Tetmajer の経験式で評価する。実用ではこの 2 つの境界を結ぶ折れ線で設計するのが一般的。</p>
         </div>
+
+        <!-- ===== Interactive Figure: Buckling modes ===== -->
+        <div class="ifig" id="if-buck">
+          <div class="ifig-title">座屈モード形状の比較</div>
+          <div class="ifig-sub">End conditions and mode number determine the buckled shape and critical load</div>
+          <div class="ifig-controls">
+            <div class="row">
+              <span class="lbl">端末条件</span>
+              <select id="bk-end">
+                <option value="pp" selected>両端ピン (K=1.0)</option>
+                <option value="ff">両端固定 (K=0.5)</option>
+                <option value="fp">片端固定・片端ピン (K=0.7)</option>
+                <option value="fr">片端固定・片端自由 (K=2.0)</option>
+              </select>
+              <span></span>
+            </div>
+            <div class="row">
+              <span class="lbl">モード n</span>
+              <input type="range" id="bk-mode" min="1" max="3" value="1" step="1">
+              <span class="val" id="bk-mode-v">1</span>
+            </div>
+            <div class="row">
+              <span class="lbl">振幅</span>
+              <input type="range" id="bk-amp" min="0" max="100" value="60" step="2">
+              <span class="val" id="bk-amp-v">60%</span>
+            </div>
+            <div class="row">
+              <span class="lbl">L [m]</span>
+              <input type="range" id="bk-L" min="0.5" max="6" value="3" step="0.1">
+              <span class="val" id="bk-L-v">3.0</span>
+            </div>
+          </div>
+          <div class="ifig-stage">
+            <svg viewBox="0 0 760 420" xmlns="http://www.w3.org/2000/svg">
+              <!-- 4 columns: original vs buckled, side by side -->
+              <g transform="translate(80 30)">
+                <!-- straight reference -->
+                <line x1="0" y1="0" x2="0" y2="360" stroke="#b0a07f" stroke-width="1.4" stroke-dasharray="3 3"/>
+                <text x="-22" y="-8" font-family="JetBrains Mono" font-size="10" fill="#38465e" letter-spacing="1">未荷重</text>
+              </g>
+              <g transform="translate(240 30)">
+                <!-- buckled shape -->
+                <path id="bk-shape" d="" fill="none" stroke="#a6532a" stroke-width="2.8"/>
+                <line x1="0" y1="0" x2="0" y2="360" stroke="#b0a07f" stroke-width="0.5" stroke-dasharray="2 4"/>
+                <g id="bk-support-top"></g>
+                <g id="bk-support-bot"></g>
+                <!-- Pcr arrow at top -->
+                <line x1="0" y1="-32" x2="0" y2="-6" stroke="#8a3a1f" stroke-width="2.4" marker-end="url(#bkArr)"/>
+                <text x="10" y="-18" font-family="Playfair Display" font-style="italic" font-size="14" fill="#8a3a1f">P</text>
+                <text x="-90" y="-8" font-family="JetBrains Mono" font-size="10" fill="#38465e" letter-spacing="1">座屈モード</text>
+                <!-- effective length L_e indicator -->
+                <g id="bk-Le-ind">
+                  <line id="bk-Le-l1" x1="80" y1="0" x2="80" y2="360" stroke="#a8862d" stroke-width="1" stroke-dasharray="2 3"/>
+                  <line id="bk-Le-l2" x1="76" y1="0" x2="84" y2="0" stroke="#a8862d" stroke-width="1.5"/>
+                  <line id="bk-Le-l3" x1="76" y1="360" x2="84" y2="360" stroke="#a8862d" stroke-width="1.5"/>
+                  <text id="bk-Le-lbl" x="92" y="184" font-family="Playfair Display" font-style="italic" font-size="13" fill="#a8862d">L_e</text>
+                </g>
+              </g>
+              <!-- text panel right -->
+              <g transform="translate(440 60)">
+                <rect x="0" y="0" width="290" height="290" fill="rgba(241,233,214,0.5)" stroke="#b0a07f" stroke-width="1"/>
+                <text x="20" y="34" font-family="Noto Serif JP" font-size="14" fill="#1a2330" font-weight="700">Euler 臨界荷重</text>
+                <text x="20" y="76" font-family="Playfair Display" font-style="italic" font-size="16" fill="#455a6e">P_cr = π² EI / L_e²</text>
+                <text x="20" y="120" font-family="JetBrains Mono" font-size="11" fill="#38465e">END:        <tspan id="bk-end-t" fill="#a6532a">pinned-pinned</tspan></text>
+                <text x="20" y="142" font-family="JetBrains Mono" font-size="11" fill="#38465e">K:          <tspan id="bk-K-t" fill="#a6532a">1.000</tspan></text>
+                <text x="20" y="164" font-family="JetBrains Mono" font-size="11" fill="#38465e">L_e:        <tspan id="bk-Le-t" fill="#a6532a">3.000 m</tspan></text>
+                <text x="20" y="186" font-family="JetBrains Mono" font-size="11" fill="#38465e">MODE n:     <tspan id="bk-n-t" fill="#a6532a">1</tspan></text>
+                <text x="20" y="208" font-family="JetBrains Mono" font-size="11" fill="#38465e">P_cr,n / P_cr,1:</text>
+                <text x="20" y="226" font-family="JetBrains Mono" font-size="11" fill="#a6532a"><tspan id="bk-ratio-t">1.000</tspan></text>
+                <text x="20" y="260" font-family="JetBrains Mono" font-size="10" fill="#38465e">(高次モードは仮想的）</text>
+                <text x="20" y="276" font-family="JetBrains Mono" font-size="10" fill="#38465e">(最小は n=1 で起こる)</text>
+              </g>
+              <defs>
+                <marker id="bkArr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#8a3a1f"/></marker>
+              </defs>
+            </svg>
+          </div>
+          <div class="ifig-readout">
+            <div><b>K</b><span id="bk-out-K">1.000</span></div>
+            <div><b>L_e</b><span id="bk-out-Le">3.00</span> m</div>
+            <div><b>細長比 L_e/k</b><span id="bk-out-slen">─</span></div>
+            <div><b>P_cr (EI=2000 kN·m²)</b><span id="bk-out-Pcr">─</span> kN</div>
+          </div>
+          <div class="ifig-caption"><span class="figno">FIG 11.A</span>端末条件で等価長さ $L_e = K L$ が変わる。実線：座屈形状、点線：未変形位置。</div>
+        </div>
+        <script>
+          (function(){
+            const Hpx = 360;  // column drawn height
+            const endSel = document.getElementById('bk-end');
+            const modeIn = document.getElementById('bk-mode');
+            const ampIn  = document.getElementById('bk-amp');
+            const Lin    = document.getElementById('bk-L');
+            const modeV  = document.getElementById('bk-mode-v');
+            const ampV   = document.getElementById('bk-amp-v');
+            const LV     = document.getElementById('bk-L-v');
+            const shape  = document.getElementById('bk-shape');
+            const supT   = document.getElementById('bk-support-top');
+            const supB   = document.getElementById('bk-support-bot');
+            const Kmap = {pp:1.0, ff:0.5, fp:0.7, fr:2.0};
+            const labels = {pp:'pinned-pinned', ff:'fixed-fixed', fp:'fixed-pinned', fr:'fixed-free'};
+
+            // Mode shapes y(s) for s in [0,1], based on classic Euler buckling eigenfunctions
+            // (approximate but qualitatively correct)
+            function mode(cond, n, s){
+              if(cond==='pp')  return Math.sin(n*Math.PI*s);
+              if(cond==='ff'){
+                // fixed-fixed n=1 gives full-cosine bowing, then higher harmonics
+                if(n===1) return (1 - Math.cos(2*Math.PI*s))/2;
+                if(n===2) return Math.sin(2*Math.PI*s);
+                return (1 - Math.cos(2*n*Math.PI*s))/2;
+              }
+              if(cond==='fp'){
+                // fixed at s=0, pinned at s=1: eigenvalues βL satisfy tan(βL) = βL
+                // n=1: 4.4934, n=2: 7.7253, n=3: 10.9041
+                const eigs = [4.4934, 7.7253, 10.9041];
+                const bL = eigs[Math.min(n-1, 2)];
+                // φ(s) = sin(βLs) + βL·(1 - cos(βLs)) - βL·s
+                return Math.sin(bL*s) + bL*(1 - Math.cos(bL*s)) - bL*s;
+              }
+              if(cond==='fr'){
+                // fixed at s=0, free at s=1: shape ∝ 1 - cos((2n-1) π s / 2)
+                return 1 - Math.cos((2*n-1)*Math.PI*s/2);
+              }
+              return Math.sin(n*Math.PI*s);
+            }
+
+            function drawSupports(cond){
+              supT.innerHTML=''; supB.innerHTML='';
+              const hatch = (g, y, dir) => {
+                let h = `<rect x="-22" y="${y - (dir>0?2:14)}" width="44" height="16" fill="#1a2330"/>`;
+                for(let i=0;i<6;i++){
+                  const xs = -22 + i*8;
+                  h += `<line x1="${xs}" y1="${y+(dir>0?16:-2)}" x2="${xs+6}" y2="${y+(dir>0?22:-8)}" stroke="#1a2330" stroke-width="1"/>`;
+                }
+                g.innerHTML = h;
+              };
+              const pin = (g, y) => {
+                g.innerHTML = `<polygon points="0,${y} -10,${y+(y===0?-14:14)} 10,${y+(y===0?-14:14)}" fill="#455a6e" stroke="#1a2330" stroke-width="1"/>`;
+              };
+              if(cond==='pp'){ pin(supT, 0); pin(supB, Hpx); }
+              else if(cond==='ff'){ hatch(supT, 0, -1); hatch(supB, Hpx, 1); }
+              else if(cond==='fp'){ hatch(supT, 0, -1); pin(supB, Hpx); }
+              else if(cond==='fr'){ supT.innerHTML=''; hatch(supB, Hpx, 1); }
+            }
+
+            function update(){
+              const cond=endSel.value;
+              const n=+modeIn.value;
+              const amp=+ampIn.value/100 * 60;  // amp in px, max 60
+              const L=+Lin.value;
+              modeV.textContent=n;
+              ampV.textContent=(+ampIn.value).toFixed(0)+'%';
+              LV.textContent = L.toFixed(1);
+              const K=Kmap[cond], Le=K*L;
+              document.getElementById('bk-end-t').textContent = labels[cond];
+              document.getElementById('bk-K-t').textContent = K.toFixed(3);
+              document.getElementById('bk-Le-t').textContent = Le.toFixed(3)+' m';
+              document.getElementById('bk-n-t').textContent = n;
+              const ratio = n*n;
+              document.getElementById('bk-ratio-t').textContent = ratio.toFixed(0);
+
+              // Build path
+              const N=80;
+              const fns = [];
+              for(let i=0;i<=N;i++) fns.push(mode(cond, n, i/N));
+              const maxAbs = Math.max(...fns.map(Math.abs), 1e-6);
+              const norm = fns.map(v => v/maxAbs);
+              let d='';
+              for(let i=0;i<=N;i++){
+                const s=i/N;
+                const y=Hpx*s;
+                const x=norm[i]*amp;
+                d += (i===0?'M ':' L ') + `${x.toFixed(2)} ${y.toFixed(2)}`;
+              }
+              shape.setAttribute('d', d);
+              drawSupports(cond);
+
+              // Bottom readout
+              document.getElementById('bk-out-K').textContent = K.toFixed(3);
+              document.getElementById('bk-out-Le').textContent = Le.toFixed(2);
+              // Slenderness assumes I=8.33e-9 m^4, A=2.5e-3 m^2 (typical 50x50 square) → k = sqrt(I/A) ~ 0.01443
+              const k = 0.01443;
+              const slen = Le/k;
+              document.getElementById('bk-out-slen').textContent = slen.toFixed(0);
+              // Pcr for n=1, EI=2000 kN·m² = 2e6 N·m²
+              const EI = 2e6;
+              const Pcr = Math.PI*Math.PI*EI / (Le*Le);
+              const PcrN = Pcr * ratio;  // mode n
+              document.getElementById('bk-out-Pcr').textContent = (PcrN/1000).toFixed(1);
+            }
+            [endSel, modeIn, ampIn, Lin].forEach(el => el.addEventListener('input', update));
+            update();
+          })();
+        </script>
 
         <!-- ===== Exercise 11.1 ===== -->
         <div class="exercise">
