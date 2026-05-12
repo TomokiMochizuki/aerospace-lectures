@@ -713,7 +713,7 @@ MathJax = {
   }
   .ifig-controls .row {
     display: grid;
-    grid-template-columns: 90px 1fr 60px;
+    grid-template-columns: 90px 1fr 110px;
     align-items: center;
     gap: 10px;
     font-size: 13px;
@@ -736,6 +736,9 @@ MathJax = {
     padding: 2px 8px;
     border-radius: 2px;
     text-align: right;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .ifig-controls select, .ifig-controls button {
     font-family: 'JetBrains Mono', monospace;
@@ -765,8 +768,13 @@ MathJax = {
     color: var(--ink);
     line-height: 1.95;
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
     gap: 6px 18px;
+  }
+  .ifig-readout > div {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .ifig-readout b {
     color: var(--rust);
@@ -793,6 +801,61 @@ MathJax = {
   @media (max-width: 720px) {
     .ifig-controls { grid-template-columns: 1fr; }
     .ifig-controls .row { grid-template-columns: 80px 1fr 55px; }
+  }
+
+  /* ===== Buckling figure info panel (HTML side, MathJax-rendered) ===== */
+  .ifig-stage.bk-stage {
+    display: flex;
+    gap: 16px;
+    align-items: stretch;
+    background: var(--paper-warm);
+  }
+  .ifig-stage.bk-stage > svg {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .bk-info {
+    flex: 0 0 260px;
+    padding: 18px 22px;
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    font-size: 13px;
+    color: var(--ink);
+  }
+  .bk-info h5 {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 15px;
+    margin-bottom: 6px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .bk-formula {
+    text-align: center;
+    margin: 4px 0 16px;
+    font-size: 17px;
+    color: var(--accent);
+  }
+  .bk-vars {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 6px 12px;
+    margin-bottom: 12px;
+  }
+  .bk-vars dt { color: var(--ink-soft); }
+  .bk-vars dd { color: var(--rust); font-weight: 500; }
+  .bk-note {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--ink-soft);
+    line-height: 1.7;
+    border-top: 1px dashed var(--rule);
+    padding-top: 10px;
+  }
+  @media (max-width: 720px) {
+    .ifig-stage.bk-stage { flex-direction: column; }
+    .bk-info { flex: 1 1 auto; width: 100%; }
   }
 
   /* Section background variants */
@@ -1351,7 +1414,7 @@ MathJax = {
             </div>
             <div class="row">
               <span class="lbl">再生</span>
-              <button id="se-play">▶ Auto load</button>
+              <button id="se-play" type="button">▶ 自動再生</button>
               <span class="val" id="se-phase">弾性</span>
             </div>
           </div>
@@ -1376,7 +1439,7 @@ MathJax = {
                       d="M 0 270 L 60 90 L 80 100 L 130 100 L 200 60 L 280 80 L 340 150 L 365 200"
                       fill="none" stroke="#b0a07f" stroke-width="1.4" stroke-dasharray="3 3"/>
                 <!-- Active path drawn as user drags -->
-                <path id="se-curve-active" d="M 0 270" fill="none" stroke="#a6532a" stroke-width="2.4"/>
+                <path id="se-curve-active" d="M 0 270" fill="none" stroke="#a6532a" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
 
                 <!-- Phase markers -->
                 <circle cx="60"  cy="90"  r="3.5" fill="#8a3a1f"/>
@@ -1387,7 +1450,7 @@ MathJax = {
                 <text   x="330"  y="220"  font-family="Noto Serif JP" font-size="11" fill="#1a2330">破断</text>
 
                 <!-- Moving stress dot -->
-                <circle id="se-dot" cx="0" cy="270" r="5" fill="#455a6e" stroke="#1a2330" stroke-width="1"/>
+                <circle id="se-dot" cx="0" cy="270" r="7" fill="#a6532a" stroke="#f1e9d6" stroke-width="2"/>
                 <line   id="se-vbar" x1="0" y1="270" x2="0" y2="270" stroke="#455a6e" stroke-width="0.6" stroke-dasharray="3 3"/>
                 <line   id="se-hbar" x1="0" y1="270" x2="0" y2="270" stroke="#455a6e" stroke-width="0.6" stroke-dasharray="3 3"/>
                 <text   x="190" y="295" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#38465e" letter-spacing="1">ENGINEERING σ–ε</text>
@@ -1498,18 +1561,36 @@ MathJax = {
               elLoad.textContent = (u*100).toFixed(0)+'%';
             }
             slider.addEventListener('input', e => update(+e.target.value/100));
-            let playing=false, raf=null, t0=0, dur=6000;
-            playBtn.addEventListener('click', ()=>{
-              if(playing){ playing=false; cancelAnimationFrame(raf); playBtn.textContent='▶ Auto load'; return; }
-              playing=true; playBtn.textContent='⏸ Pause'; t0=performance.now();
-              function step(t){
-                if(!playing) return;
-                const u = Math.min(1,(t-t0)/dur);
-                slider.value = u*100; update(u);
-                if(u<1) raf=requestAnimationFrame(step);
-                else { playing=false; playBtn.textContent='▶ Auto load'; }
+            let playing=false, raf=null, t0=0, u0=0;
+            const DUR = 10000;  // 10 sec full traversal
+            function stopPlay(){
+              playing=false;
+              if(raf){ cancelAnimationFrame(raf); raf=null; }
+              playBtn.textContent='▶ 自動再生';
+            }
+            playBtn.addEventListener('click', function(){
+              if(playing){ stopPlay(); return; }
+              // If slider is at the end, rewind to 0 before playing
+              if(+slider.value >= 99.5){
+                slider.value = 0;
+                update(0);
               }
-              raf=requestAnimationFrame(step);
+              u0 = +slider.value / 100;
+              playing = true;
+              playBtn.textContent = '⏸ 一時停止';
+              t0 = performance.now();
+              function step(now){
+                if(!playing) return;
+                const u = Math.min(1, u0 + (now-t0)/DUR);
+                slider.value = (u*100).toFixed(1);
+                update(u);
+                if(u < 1){
+                  raf = requestAnimationFrame(step);
+                } else {
+                  stopPlay();
+                }
+              }
+              raf = requestAnimationFrame(step);
             });
             update(0);
           })();
@@ -2848,9 +2929,8 @@ MathJax = {
               <span class="val" id="bk-L-v">3.0</span>
             </div>
           </div>
-          <div class="ifig-stage">
-            <svg viewBox="0 0 760 420" xmlns="http://www.w3.org/2000/svg">
-              <!-- 4 columns: original vs buckled, side by side -->
+          <div class="ifig-stage bk-stage">
+            <svg viewBox="0 0 400 420" xmlns="http://www.w3.org/2000/svg">
               <g transform="translate(80 30)">
                 <!-- straight reference -->
                 <line x1="0" y1="0" x2="0" y2="360" stroke="#b0a07f" stroke-width="1.4" stroke-dasharray="3 3"/>
@@ -2874,24 +2954,25 @@ MathJax = {
                   <text id="bk-Le-lbl" x="92" y="184" font-family="Playfair Display" font-style="italic" font-size="13" fill="#a8862d">L_e</text>
                 </g>
               </g>
-              <!-- text panel right -->
-              <g transform="translate(440 60)">
-                <rect x="0" y="0" width="290" height="290" fill="rgba(241,233,214,0.5)" stroke="#b0a07f" stroke-width="1"/>
-                <text x="20" y="34" font-family="Noto Serif JP" font-size="14" fill="#1a2330" font-weight="700">Euler 臨界荷重</text>
-                <text x="20" y="76" font-family="Playfair Display" font-style="italic" font-size="16" fill="#455a6e">P_cr = π² EI / L_e²</text>
-                <text x="20" y="120" font-family="JetBrains Mono" font-size="11" fill="#38465e">END:        <tspan id="bk-end-t" fill="#a6532a">pinned-pinned</tspan></text>
-                <text x="20" y="142" font-family="JetBrains Mono" font-size="11" fill="#38465e">K:          <tspan id="bk-K-t" fill="#a6532a">1.000</tspan></text>
-                <text x="20" y="164" font-family="JetBrains Mono" font-size="11" fill="#38465e">L_e:        <tspan id="bk-Le-t" fill="#a6532a">3.000 m</tspan></text>
-                <text x="20" y="186" font-family="JetBrains Mono" font-size="11" fill="#38465e">MODE n:     <tspan id="bk-n-t" fill="#a6532a">1</tspan></text>
-                <text x="20" y="208" font-family="JetBrains Mono" font-size="11" fill="#38465e">P_cr,n / P_cr,1:</text>
-                <text x="20" y="226" font-family="JetBrains Mono" font-size="11" fill="#a6532a"><tspan id="bk-ratio-t">1.000</tspan></text>
-                <text x="20" y="260" font-family="JetBrains Mono" font-size="10" fill="#38465e">(高次モードは仮想的）</text>
-                <text x="20" y="276" font-family="JetBrains Mono" font-size="10" fill="#38465e">(最小は n=1 で起こる)</text>
-              </g>
               <defs>
                 <marker id="bkArr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#8a3a1f"/></marker>
               </defs>
             </svg>
+            <aside class="bk-info">
+              <h5>Euler 臨界荷重</h5>
+              <div class="bk-formula">$$P_{cr} = \dfrac{\pi^2 EI}{L_e^2}$$</div>
+              <dl class="bk-vars">
+                <dt>END</dt>          <dd id="bk-end-t">pinned-pinned</dd>
+                <dt>$K$</dt>          <dd id="bk-K-t">1.000</dd>
+                <dt>$L_e$</dt>        <dd id="bk-Le-t">3.000 m</dd>
+                <dt>MODE $n$</dt>     <dd id="bk-n-t">1</dd>
+                <dt>$P_{cr,n}/P_{cr,1}$</dt><dd id="bk-ratio-t">1</dd>
+              </dl>
+              <p class="bk-note">
+                $P_{cr,n} = n^2 P_{cr,1}$（高次モードは仮想的）<br>
+                実際の座屈は最小の $n=1$ で起こる
+              </p>
+            </aside>
           </div>
           <div class="ifig-readout">
             <div><b>K</b><span id="bk-out-K">1.000</span></div>
