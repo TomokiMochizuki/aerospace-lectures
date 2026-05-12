@@ -1,0 +1,2179 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>基礎材料力学 — Foundations of Strength of Materials</title>
+<meta name="description" content="基礎材料力学の講義資料：応力とひずみ、引張・ねじり・曲げ、Mohr 円と降伏条件、はりの変形、座屈、ひずみエネルギー原理まで。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400;500;700&family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=JetBrains+Mono:wght@400;500&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<script>
+MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$','$$'],['\\[','\\]']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+<style>
+  :root {
+    --ink: #1a2330;
+    --ink-soft: #38465e;
+    --paper: #f1e9d6;
+    --paper-warm: #e8dfc7;
+    --paper-deep: #d6c8a3;
+    --rule: #b0a07f;
+    --accent: #455a6e;          /* steel blue — primary */
+    --accent-soft: #6b8197;
+    --rust: #a6532a;            /* copper / oxidized iron */
+    --rust-soft: #c47648;
+    --gold: #a8862d;
+    --teal: #2f5d5d;
+    --yield: #8a3a1f;           /* deep oxblood — for failure / yielding */
+    --elastic: #344e6b;         /* deep navy — for elastic / stable */
+    --shadow: 0 1px 0 rgba(26,35,48,0.06), 0 8px 30px rgba(26,35,48,0.06);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; scroll-padding-top: 70px; }
+  body {
+    font-family: 'Noto Serif JP', 'Cormorant Garamond', serif;
+    color: var(--ink);
+    background: var(--paper);
+    font-weight: 400;
+    line-height: 1.85;
+    font-feature-settings: "palt";
+    background-image:
+      radial-gradient(circle at 20% 12%, rgba(69,90,110,0.05) 0, transparent 40%),
+      radial-gradient(circle at 80% 70%, rgba(166,83,42,0.04) 0, transparent 40%),
+      repeating-linear-gradient(0deg, transparent 0, transparent 39px, rgba(176,160,127,0.07) 39px, rgba(176,160,127,0.07) 40px);
+  }
+
+  /* ===== Top Navigation Bar ===== */
+  .topbar {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    background: rgba(241,233,214,0.94);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--rule);
+    padding: 14px 32px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .topbar .brand {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 18px;
+    color: var(--ink);
+    letter-spacing: 0.02em;
+  }
+  .topbar .brand strong { font-weight: 900; font-style: normal; letter-spacing: -0.01em; }
+  .topbar .brand .dot { color: var(--accent); margin: 0 6px; }
+  .topbar nav { display: flex; gap: 24px; font-size: 13px; flex-wrap: wrap; }
+  .topbar nav a {
+    color: var(--ink-soft); text-decoration: none;
+    border-bottom: 1px solid transparent;
+    transition: border-color 0.2s, color 0.2s;
+    padding-bottom: 2px;
+    font-family: 'Cormorant Garamond', 'Noto Serif JP', serif;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+  }
+  .topbar nav a:hover { color: var(--accent); border-bottom-color: var(--accent); }
+  .topbar nav a.back-home {
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    padding: 4px 12px;
+    margin-right: 6px;
+    letter-spacing: 0.08em;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    border-bottom: 1px solid var(--accent);
+    transition: background 0.2s, color 0.2s;
+  }
+  .topbar nav a.back-home:hover { background: var(--accent); color: var(--paper); }
+
+  /* ===== Hero ===== */
+  .hero {
+    min-height: 100vh;
+    padding: 140px 60px 80px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 60px;
+    align-items: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: 80px; right: -200px;
+    width: 700px; height: 700px;
+    border: 1px solid var(--rule);
+    border-radius: 50%;
+    opacity: 0.5;
+    pointer-events: none;
+  }
+  .hero::after {
+    content: '';
+    position: absolute;
+    top: 180px; right: -100px;
+    width: 500px; height: 500px;
+    border: 1px solid var(--rule);
+    border-radius: 50%;
+    opacity: 0.5;
+    pointer-events: none;
+  }
+  .hero-left { position: relative; z-index: 2; }
+  .hero .meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.3em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 32px;
+    display: flex; align-items: center; gap: 14px;
+  }
+  .hero .meta::before { content: ''; width: 50px; height: 1px; background: var(--accent); }
+  .hero h1 {
+    font-family: 'Playfair Display', 'Noto Serif JP', serif;
+    font-size: clamp(46px, 6vw, 84px);
+    line-height: 0.98;
+    font-weight: 900;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    margin-bottom: 24px;
+  }
+  .hero h1 .em {
+    font-style: italic; font-weight: 400;
+    color: var(--accent);
+    display: block;
+    font-size: 0.7em;
+    margin-top: 8px;
+    letter-spacing: 0.01em;
+  }
+  .hero h1 .jp {
+    display: block;
+    font-family: 'Noto Serif JP', serif;
+    font-size: 0.30em;
+    font-weight: 500;
+    color: var(--ink-soft);
+    margin-top: 22px;
+    letter-spacing: 0.04em;
+  }
+  .hero .lede {
+    font-size: 16px;
+    line-height: 1.95;
+    color: var(--ink-soft);
+    max-width: 480px;
+    margin-top: 28px;
+    font-weight: 400;
+  }
+  .hero .stats {
+    display: flex; gap: 40px;
+    margin-top: 56px;
+    padding-top: 32px;
+    border-top: 1px solid var(--rule);
+    max-width: 480px;
+    flex-wrap: wrap;
+  }
+  .hero .stat .num {
+    font-family: 'Playfair Display', serif;
+    font-size: 38px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1;
+  }
+  .hero .stat .lbl {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    color: var(--ink-soft);
+    text-transform: uppercase;
+    margin-top: 8px;
+  }
+  .hero-right { position: relative; z-index: 1; }
+  .schematic { width: 100%; max-width: 540px; margin-left: auto; display: block; }
+
+  /* ===== TOC ===== */
+  .toc {
+    padding: 100px 60px 80px;
+    background: var(--paper-warm);
+    border-top: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule);
+  }
+  .toc-header { max-width: 1200px; margin: 0 auto 50px; text-align: center; }
+  .toc-eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.3em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  .toc-title {
+    font-family: 'Playfair Display', 'Noto Serif JP', serif;
+    font-size: 44px;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--ink);
+  }
+  .toc-grid {
+    max-width: 1200px; margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 30px;
+  }
+  .toc-col {
+    padding: 30px 26px;
+    background: var(--paper);
+    border-top: 3px solid var(--accent);
+    box-shadow: var(--shadow);
+  }
+  .toc-col.c-stress  { border-top-color: var(--accent); }
+  .toc-col.c-axial   { border-top-color: var(--gold); }
+  .toc-col.c-bending { border-top-color: var(--elastic); }
+  .toc-col.c-energy  { border-top-color: var(--rust); }
+  .toc-part-label {
+    display: flex; align-items: baseline; gap: 14px;
+    margin-bottom: 20px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .toc-rom {
+    font-family: 'Playfair Display', serif;
+    font-size: 32px; font-weight: 900;
+    color: var(--ink);
+    line-height: 1;
+  }
+  .toc-part-name {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    color: var(--ink-soft);
+    text-transform: uppercase;
+  }
+  .toc-list { list-style: none; }
+  .toc-list li { margin-bottom: 12px; }
+  .toc-list a {
+    display: flex; gap: 12px; align-items: baseline;
+    text-decoration: none;
+    color: var(--ink);
+    font-size: 14px;
+    line-height: 1.5;
+    transition: color 0.2s;
+  }
+  .toc-list a:hover { color: var(--accent); }
+  .toc-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    flex-shrink: 0;
+    font-weight: 500;
+  }
+  .c-axial .toc-num   { color: var(--gold); }
+  .c-bending .toc-num { color: var(--elastic); }
+  .c-energy .toc-num  { color: var(--rust); }
+  .toc-text { font-family: 'Noto Serif JP', serif; }
+
+  /* ===== Section Layouts ===== */
+  section.part {
+    padding: 120px 60px;
+    position: relative;
+  }
+  .part-header {
+    max-width: 1200px; margin: 0 auto 60px;
+    display: grid; grid-template-columns: 1fr 2fr; gap: 60px;
+    align-items: end;
+    border-bottom: 2px solid var(--ink);
+    padding-bottom: 40px;
+  }
+  .part-num {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-weight: 400;
+    font-size: 200px;
+    line-height: 0.8;
+    color: var(--ink);
+    letter-spacing: -0.04em;
+  }
+  .part-num .pp {
+    font-size: 18px;
+    font-style: normal;
+    letter-spacing: 0.3em;
+    display: block;
+    color: var(--accent);
+    margin-bottom: 20px;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 500;
+  }
+  .part-title h2 {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 42px;
+    line-height: 1.2;
+    font-weight: 700;
+    margin-bottom: 16px;
+  }
+  .part-title .en {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 22px;
+    color: var(--ink-soft);
+    font-weight: 400;
+  }
+  .part-intro {
+    max-width: 800px;
+    margin: 0 auto 60px;
+    font-size: 17px;
+    line-height: 2;
+    color: var(--ink-soft);
+  }
+  .part-intro::first-letter {
+    font-family: 'Playfair Display', serif;
+    font-size: 64px;
+    font-weight: 900;
+    float: left;
+    line-height: 0.85;
+    margin: 6px 12px 0 0;
+    color: var(--accent);
+  }
+
+  /* ===== Chapter Cards ===== */
+  .chapters { max-width: 1200px; margin: 0 auto; }
+  .chapter {
+    background: var(--paper-warm);
+    border: 1px solid var(--rule);
+    margin-bottom: 56px;
+    padding: 56px 64px;
+    position: relative;
+    box-shadow: var(--shadow);
+  }
+  .chapter::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; width: 5px; height: 100%;
+    background: var(--accent);
+  }
+  .chapter.basics::before  { background: var(--gold); }
+  .chapter.stress::before  { background: var(--accent); }
+  .chapter.axial::before   { background: var(--gold); }
+  .chapter.torsion::before { background: var(--teal); }
+  .chapter.plane::before   { background: var(--accent); }
+  .chapter.beam::before    { background: var(--elastic); }
+  .chapter.cyl::before     { background: var(--rust); }
+  .chapter.column::before  { background: var(--yield); }
+  .chapter.energy::before  { background: var(--rust); }
+
+  .chapter-head {
+    display: grid;
+    grid-template-columns: 110px 1fr;
+    gap: 32px;
+    align-items: start;
+    margin-bottom: 32px;
+    padding-bottom: 28px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .ch-num {
+    font-family: 'Playfair Display', serif;
+    font-size: 80px;
+    font-weight: 900;
+    line-height: 0.8;
+    color: var(--ink);
+    letter-spacing: -0.04em;
+  }
+  .ch-num small {
+    display: block;
+    font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 500;
+    color: var(--accent);
+    letter-spacing: 0.2em;
+    margin-bottom: 8px;
+  }
+  .chapter.basics .ch-num small  { color: var(--gold); }
+  .chapter.axial .ch-num small   { color: var(--gold); }
+  .chapter.torsion .ch-num small { color: var(--teal); }
+  .chapter.beam .ch-num small    { color: var(--elastic); }
+  .chapter.cyl .ch-num small     { color: var(--rust); }
+  .chapter.column .ch-num small  { color: var(--yield); }
+  .chapter.energy .ch-num small  { color: var(--rust); }
+
+  .ch-title h3 {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 1.25;
+    margin-bottom: 8px;
+    letter-spacing: 0.01em;
+  }
+  .ch-title .en {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    color: var(--ink-soft);
+    font-size: 18px;
+    font-weight: 400;
+  }
+  .ch-body { font-size: 16px; }
+  .ch-body p { margin-bottom: 16px; }
+  .ch-body h4 {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 18px;
+    font-weight: 700;
+    margin: 32px 0 14px;
+    color: var(--ink);
+    padding-left: 14px;
+    border-left: 3px solid var(--accent);
+    line-height: 1.5;
+  }
+  .ch-body h4 .en {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-weight: 400;
+    color: var(--ink-soft);
+    font-size: 0.85em;
+    margin-left: 8px;
+  }
+  .ch-body ul, .ch-body ol { padding-left: 24px; margin: 12px 0 18px; }
+  .ch-body li { margin-bottom: 8px; line-height: 1.85; }
+  .ch-body strong {
+    color: var(--ink);
+    font-weight: 700;
+    background: linear-gradient(to top, rgba(69,90,110,0.18) 0%, rgba(69,90,110,0.18) 35%, transparent 35%);
+    padding: 0 2px;
+  }
+
+  /* Callout boxes */
+  .callout {
+    margin: 24px 0;
+    padding: 24px 28px;
+    background: var(--paper);
+    border-left: 4px solid var(--gold);
+    position: relative;
+  }
+  .callout.theorem { border-left-color: var(--elastic); }
+  .callout.warn { border-left-color: var(--yield); }
+  .callout-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--gold);
+    font-weight: 500;
+    margin-bottom: 8px;
+  }
+  .callout.theorem .callout-label { color: var(--elastic); }
+  .callout.warn .callout-label { color: var(--yield); }
+  .callout p:last-child { margin-bottom: 0; }
+
+  /* Equations */
+  .eq {
+    margin: 20px 0;
+    padding: 18px 28px;
+    background: rgba(26,35,48,0.025);
+    border-radius: 2px;
+    text-align: center;
+    overflow-x: auto;
+    border-top: 1px solid rgba(176,160,127,0.5);
+    border-bottom: 1px solid rgba(176,160,127,0.5);
+  }
+  .eq .eqlabel {
+    float: right;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-soft);
+    margin-top: 8px;
+  }
+
+  /* Tables */
+  .ch-body table {
+    width: 100%; border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 14px;
+  }
+  .ch-body th, .ch-body td {
+    text-align: left;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .ch-body th {
+    background: var(--ink); color: var(--paper);
+    font-weight: 500;
+    font-family: 'Noto Serif JP', serif;
+    letter-spacing: 0.02em;
+  }
+  .ch-body td.num, .ch-body th.num { text-align: center; font-family: 'JetBrains Mono', monospace; }
+
+  /* Diagrams */
+  .diagram {
+    margin: 32px auto;
+    text-align: center;
+    padding: 24px;
+    background: var(--paper);
+    border: 1px solid var(--rule);
+  }
+  .diagram svg { max-width: 100%; height: auto; }
+  .diagram-caption {
+    font-family: 'Cormorant Garamond', 'Noto Serif JP', serif;
+    font-style: italic;
+    font-size: 14px;
+    color: var(--ink-soft);
+    margin-top: 12px;
+    letter-spacing: 0.03em;
+  }
+  .diagram-caption .figno {
+    font-family: 'JetBrains Mono', monospace;
+    font-style: normal;
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 0.15em;
+    margin-right: 10px;
+  }
+
+  /* Two-column */
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 28px;
+    margin: 24px 0;
+  }
+  .col-card {
+    padding: 22px 26px;
+    background: var(--paper);
+    border-top: 3px solid var(--ink);
+  }
+  .col-card.elastic { border-top-color: var(--elastic); }
+  .col-card.warn    { border-top-color: var(--yield); }
+  .col-card.rust    { border-top-color: var(--rust); }
+  .col-card h5 {
+    font-size: 14px;
+    font-family: 'JetBrains Mono', monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--accent);
+    margin-bottom: 12px;
+    font-weight: 500;
+  }
+  .col-card.warn h5 { color: var(--yield); }
+  .col-card.rust h5 { color: var(--rust); }
+
+  /* Concept tag */
+  .tag {
+    display: inline-block;
+    padding: 3px 10px;
+    background: var(--ink);
+    color: var(--paper);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    margin: 0 4px 4px 0;
+    text-transform: uppercase;
+  }
+  .tag.accent { background: var(--accent); }
+  .tag.gold   { background: var(--gold); }
+  .tag.rust   { background: var(--rust); }
+  .tag.warn   { background: var(--yield); }
+
+  /* ===== Practice problem boxes ===== */
+  .exercise {
+    margin: 32px 0;
+    background: var(--paper);
+    border: 1px solid var(--rust);
+    border-left: 6px solid var(--rust);
+    padding: 28px 32px;
+    position: relative;
+    box-shadow: 0 1px 0 rgba(166,83,42,0.1);
+  }
+  .exercise::before {
+    content: 'EX';
+    position: absolute;
+    top: -1px; right: -1px;
+    background: var(--rust);
+    color: var(--paper);
+    padding: 4px 14px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.25em;
+    font-weight: 500;
+  }
+  .ex-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.25em;
+    color: var(--rust);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+    font-weight: 500;
+  }
+  .ex-title {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 14px;
+    color: var(--ink);
+  }
+  .exercise .ex-body p { margin-bottom: 12px; }
+  .exercise details {
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px dashed var(--rust);
+  }
+  .exercise summary {
+    cursor: pointer;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    color: var(--rust);
+    text-transform: uppercase;
+    font-weight: 500;
+    padding: 4px 0;
+    list-style: none;
+  }
+  .exercise summary::-webkit-details-marker { display: none; }
+  .exercise summary::before {
+    content: '▸ ';
+    display: inline-block;
+    margin-right: 6px;
+    transition: transform 0.2s;
+  }
+  .exercise details[open] summary::before { transform: rotate(90deg); }
+  .ex-solution {
+    margin-top: 14px;
+    font-size: 15px;
+    line-height: 1.85;
+    color: var(--ink-soft);
+  }
+  .ex-solution p { margin-bottom: 10px; }
+  .ex-solution .answer {
+    margin-top: 14px;
+    padding: 10px 16px;
+    background: rgba(166,83,42,0.08);
+    border-left: 3px solid var(--rust);
+    font-family: 'Noto Serif JP', serif;
+    color: var(--ink);
+  }
+
+  /* Part divider */
+  .part-divider {
+    text-align: center;
+    padding: 60px 60px 0;
+  }
+  .part-divider .ornament {
+    display: inline-flex;
+    align-items: center;
+    gap: 16px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.3em;
+    color: var(--accent);
+    text-transform: uppercase;
+  }
+  .part-divider .ornament::before,
+  .part-divider .ornament::after {
+    content: ''; width: 80px; height: 1px; background: var(--accent);
+  }
+
+  /* Section background variants */
+  #part-found   { background: linear-gradient(180deg, var(--paper) 0%, #ece3cf 100%); }
+  #part-axial   { background: var(--paper); }
+  #part-torsion { background: linear-gradient(180deg, #ece3cf 0%, var(--paper-warm) 100%); }
+  #part-plane   { background: var(--paper-warm); }
+  #part-beam    { background: linear-gradient(180deg, var(--paper-warm) 0%, var(--paper) 100%); }
+  #part-cyl     { background: var(--paper); }
+  #part-energy  { background: linear-gradient(180deg, var(--paper) 0%, var(--paper-warm) 100%); }
+
+  /* Footer */
+  footer.foot {
+    background: var(--ink);
+    color: var(--paper-warm);
+    padding: 60px;
+    text-align: center;
+    font-size: 14px;
+    line-height: 2;
+  }
+  footer.foot a {
+    color: var(--rust-soft);
+    text-decoration: none;
+    border-bottom: 1px dotted var(--rust-soft);
+  }
+  footer.foot .src {
+    margin-top: 18px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    opacity: 0.6;
+  }
+
+  @media (max-width: 980px) {
+    .hero { grid-template-columns: 1fr; padding: 120px 30px 60px; }
+    .hero-right { display: none; }
+    section.part { padding: 80px 24px; }
+    .part-header { grid-template-columns: 1fr; gap: 20px; }
+    .part-num { font-size: 120px; }
+    .chapter { padding: 36px 28px; }
+    .chapter-head { grid-template-columns: 70px 1fr; gap: 18px; }
+    .ch-num { font-size: 54px; }
+    .toc { padding: 60px 24px; }
+    .toc-grid { grid-template-columns: 1fr 1fr; gap: 18px; }
+    .toc-title { font-size: 32px; }
+    .two-col { grid-template-columns: 1fr; }
+    .topbar { padding: 12px 18px; }
+    .topbar nav { gap: 12px; font-size: 12px; }
+  }
+  @media (max-width: 560px) {
+    .toc-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============== TOP NAV ============== -->
+<div class="topbar">
+  <div class="brand"><strong>Materials</strong><span class="dot">·</span><em>講義資料</em></div>
+  <nav>
+    <a href="../" class="back-home">← 講義一覧</a>
+    <a href="#hero">序</a>
+    <a href="#toc">目次</a>
+    <a href="#part-found">基礎</a>
+    <a href="#part-axial">軸力</a>
+    <a href="#part-torsion">ねじり</a>
+    <a href="#part-plane">2D 応力</a>
+    <a href="#part-beam">はり</a>
+    <a href="#part-cyl">円管・柱</a>
+    <a href="#part-energy">エネルギー</a>
+  </nav>
+</div>
+
+<!-- ============== HERO ============== -->
+<section class="hero" id="hero">
+  <div class="hero-left">
+    <div class="meta">Lecture Series · Foundations of Strength of Materials</div>
+    <h1>
+      Stress,<br>
+      <span class="em">distributed.</span>
+      <span class="jp">基礎材料力学 ── 応力・ひずみ・変形の数理</span>
+    </h1>
+    <p class="lede">
+      引張りと圧縮、ねじりと曲げ、座屈とひずみエネルギー。
+      ばらばらに見える変形のモードを「応力とひずみ」という共通の言葉で結び直し、
+      構造設計の基礎となる材料の力学を体系的に学ぶ講義資料の解説版である。
+    </p>
+    <div class="stats">
+      <div class="stat"><div class="num">12</div><div class="lbl">Chapters</div></div>
+      <div class="stat"><div class="num">σ-ε</div><div class="lbl">Stress / Strain</div></div>
+      <div class="stat"><div class="num">E, G</div><div class="lbl">Elastic Moduli</div></div>
+    </div>
+  </div>
+  <div class="hero-right">
+    <!-- Decorative schematic: tensile test + stress element + Mohr circle hint -->
+    <svg class="schematic" viewBox="0 0 540 540" xmlns="http://www.w3.org/2000/svg">
+      <!-- Concentric rings -->
+      <circle cx="270" cy="270" r="240" fill="none" stroke="#b0a07f" stroke-width="0.5" stroke-dasharray="2 4"/>
+      <circle cx="270" cy="270" r="180" fill="none" stroke="#b0a07f" stroke-width="0.5"/>
+      <circle cx="270" cy="270" r="120" fill="none" stroke="#b0a07f" stroke-width="0.5" stroke-dasharray="1 3"/>
+
+      <!-- Compass tick marks -->
+      <g stroke="#1a2330" stroke-width="1">
+        <line x1="270" y1="20"  x2="270" y2="40"/>
+        <line x1="270" y1="500" x2="270" y2="520"/>
+        <line x1="20"  y1="270" x2="40"  y2="270"/>
+        <line x1="500" y1="270" x2="520" y2="270"/>
+      </g>
+      <text x="20"  y="14"  font-family="JetBrains Mono" font-size="10" fill="#1a2330" letter-spacing="2">σ</text>
+      <text x="500" y="535" text-anchor="end" font-family="JetBrains Mono" font-size="10" fill="#1a2330" letter-spacing="2">ε →</text>
+
+      <!-- σ–ε curve (engineering stress-strain for mild steel) -->
+      <path d="M 40 470
+               L 130 200
+               C 160 192, 200 195, 230 200
+               C 260 205, 285 175, 320 165
+               C 360 155, 400 175, 430 220
+               C 450 245, 470 280, 485 320"
+            fill="none" stroke="#a6532a" stroke-width="2.2"/>
+      <!-- Yield marker -->
+      <circle cx="130" cy="200" r="3.5" fill="#8a3a1f"/>
+      <text x="142" y="195" font-family="Playfair Display" font-style="italic" font-size="13" fill="#8a3a1f">σ_y</text>
+      <!-- Ultimate -->
+      <circle cx="320" cy="165" r="3.5" fill="#a6532a"/>
+      <text x="330" y="160" font-family="Playfair Display" font-style="italic" font-size="13" fill="#a6532a">σ_u</text>
+      <!-- Fracture -->
+      <circle cx="485" cy="320" r="3.5" fill="#1a2330"/>
+      <text x="450" y="345" font-family="Playfair Display" font-style="italic" font-size="11" fill="#1a2330">破断</text>
+
+      <!-- Tensile specimen overlay -->
+      <g transform="translate(70 60)">
+        <!-- grip left -->
+        <rect x="0"  y="14" width="22" height="32" fill="#455a6e" stroke="#1a2330" stroke-width="1"/>
+        <!-- gauge -->
+        <rect x="22" y="22" width="86" height="16" fill="#f1e9d6" stroke="#1a2330" stroke-width="1.3"/>
+        <!-- grip right -->
+        <rect x="108" y="14" width="22" height="32" fill="#455a6e" stroke="#1a2330" stroke-width="1"/>
+        <!-- force arrows -->
+        <line x1="-22" y1="30" x2="0"  y2="30" stroke="#8a3a1f" stroke-width="1.6" marker-end="url(#harr)"/>
+        <line x1="130" y1="30" x2="156" y2="30" stroke="#8a3a1f" stroke-width="1.6" marker-end="url(#harr)"/>
+        <text x="-30" y="20" font-family="Playfair Display" font-style="italic" font-size="13" fill="#8a3a1f">P</text>
+        <text x="148" y="20" font-family="Playfair Display" font-style="italic" font-size="13" fill="#8a3a1f">P</text>
+        <text x="65" y="58" text-anchor="middle" font-family="JetBrains Mono" font-size="9" fill="#38465e" letter-spacing="1">L₀ → L₀ + δ</text>
+      </g>
+
+      <!-- Small Mohr circle inset -->
+      <g transform="translate(370 380)">
+        <circle cx="0" cy="0" r="55" fill="none" stroke="#455a6e" stroke-width="1.3"/>
+        <line x1="-72" y1="0" x2="72" y2="0" stroke="#1a2330" stroke-width="0.8"/>
+        <line x1="0" y1="-72" x2="0" y2="72" stroke="#1a2330" stroke-width="0.8"/>
+        <circle cx="35" cy="0"  r="2.8" fill="#a6532a"/>
+        <circle cx="-35" cy="0" r="2.8" fill="#a6532a"/>
+        <text x="50"  y="-10" font-family="Playfair Display" font-style="italic" font-size="11" fill="#455a6e">σ₁</text>
+        <text x="-58" y="-10" font-family="Playfair Display" font-style="italic" font-size="11" fill="#455a6e">σ₂</text>
+        <text x="0" y="92" text-anchor="middle" font-family="JetBrains Mono" font-size="9" fill="#38465e" letter-spacing="1.5">Mohr's circle</text>
+      </g>
+
+      <!-- Equation hint -->
+      <text x="270" y="495" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#38465e" letter-spacing="2">σ = E ε   (Hooke's law)</text>
+
+      <defs>
+        <marker id="harr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#8a3a1f"/>
+        </marker>
+      </defs>
+    </svg>
+  </div>
+</section>
+
+<!-- ============== TOC ============== -->
+<section class="toc" id="toc">
+  <div class="toc-header">
+    <div class="toc-eyebrow">Contents · 目次</div>
+    <h2 class="toc-title">7 つの主題で辿る基礎材料力学</h2>
+  </div>
+
+  <div class="toc-grid">
+    <div class="toc-col c-stress">
+      <div class="toc-part-label"><span class="toc-rom">I</span><span class="toc-part-name">基礎 · Foundations</span></div>
+      <ul class="toc-list">
+        <li><a href="#ch1"><span class="toc-num">1</span><span class="toc-text">基本的事項 ── 内力・外力・変形モード</span></a></li>
+        <li><a href="#ch2"><span class="toc-num">2</span><span class="toc-text">応力とひずみ・フックの法則</span></a></li>
+        <li><a href="#ch3"><span class="toc-num">3</span><span class="toc-text">材料の強さ・引張試験・疲労・クリープ</span></a></li>
+      </ul>
+    </div>
+
+    <div class="toc-col c-axial">
+      <div class="toc-part-label"><span class="toc-rom">II</span><span class="toc-part-name">軸力 · Axial</span></div>
+      <ul class="toc-list">
+        <li><a href="#ch4"><span class="toc-num">4</span><span class="toc-text">軸力を受ける棒 ── 熱応力・トラス</span></a></li>
+        <li><a href="#ch5"><span class="toc-num">5</span><span class="toc-text">ねじり ── 丸棒・伝動軸・コイルばね</span></a></li>
+      </ul>
+    </div>
+
+    <div class="toc-col c-bending">
+      <div class="toc-part-label"><span class="toc-rom">III</span><span class="toc-part-name">応力状態・はり · Stress &amp; Beams</span></div>
+      <ul class="toc-list">
+        <li><a href="#ch6"><span class="toc-num">6</span><span class="toc-text">平面問題・主応力・Mohr 円・降伏条件</span></a></li>
+        <li><a href="#ch7"><span class="toc-num">7</span><span class="toc-text">真直はり ── 曲げ応力・断面 2 次モーメント</span></a></li>
+        <li><a href="#ch8"><span class="toc-num">8</span><span class="toc-text">はりの変形・たわみ・不静定はり</span></a></li>
+        <li><a href="#ch9"><span class="toc-num">9</span><span class="toc-text">複雑なはり ── 合成・偏心・曲りはり</span></a></li>
+      </ul>
+    </div>
+
+    <div class="toc-col c-energy">
+      <div class="toc-part-label"><span class="toc-rom">IV</span><span class="toc-part-name">圧力・座屈・エネルギー</span></div>
+      <ul class="toc-list">
+        <li><a href="#ch10"><span class="toc-num">10</span><span class="toc-text">円管・球殻 ── 薄肉・厚肉</span></a></li>
+        <li><a href="#ch11"><span class="toc-num">11</span><span class="toc-text">長柱 ── Euler 座屈</span></a></li>
+        <li><a href="#ch12"><span class="toc-num">12</span><span class="toc-text">ひずみエネルギー原理・Castigliano</span></a></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================== -->
+<!-- ============== PART I: FOUNDATIONS ============ -->
+<!-- ============================================== -->
+<div class="part-divider"><span class="ornament">Volume I · 材料の力学の言葉</span></div>
+
+<section class="part" id="part-found">
+  <div class="part-header">
+    <div class="part-num">I<span class="pp">Foundations</span></div>
+    <div class="part-title">
+      <h2>基礎 ── 内力・応力・ひずみ</h2>
+      <div class="en">Internal forces, Stress and Strain</div>
+    </div>
+  </div>
+
+  <p class="part-intro">
+    材料の力学は、変形する固体に作用する力と、その応答としての応力・ひずみ・変形を扱う応用力学である。
+    出発点は <strong>仮想切断面に現れる内力</strong> という思考実験であり、その内力を単位面積当たりに直したものが応力、
+    変形の度合いを長さに対する比で表したものがひずみである。両者を結ぶ最も簡単な関係式が <strong>フックの法則</strong> $\sigma = E\varepsilon$ であり、
+    本講義の大半は「この単純な弾性関係を、各種の変形モードへどう拡張するか」と言い換えてもよい。
+  </p>
+
+  <div class="chapters">
+
+    <!-- =================== CHAPTER 1 =================== -->
+    <article class="chapter basics" id="ch1">
+      <div class="chapter-head">
+        <div class="ch-num"><small>CHAPTER 1</small>1</div>
+        <div class="ch-title">
+          <h3>基本的事項 ── 内力と変形モード</h3>
+          <div class="en">Basic Concepts · Internal Forces and Modes of Deformation</div>
+        </div>
+      </div>
+      <div class="ch-body">
+        <p>
+          材料の力学 <em>(Mechanics of Materials, Strength of Materials)</em> は、外力の作用を受けた固体の各部に生じる
+          <strong>応力・ひずみ・変形</strong> を求め、材料選定や強度設計の基礎を与える応用力学である。
+          連続体としての扱いを許すために、次の二つの仮定を常に置く。
+        </p>
+
+        <h4>基本仮定 <span class="en">Continuum &amp; Small-Deformation</span></h4>
+        <ul>
+          <li><strong>均質・等方</strong>：物体の力学的性質が位置にも方向にも依らない。結晶径以下の尺度を見なければ、多くの金属材料はこの仮定で十分。FRP や木材は <em>異方性</em>。</li>
+          <li><strong>微小変形</strong>：変形量が物体寸法に比べ十分小さく、外力のかかり方や幾何学的関係は変形前後で同一とみなす。</li>
+        </ul>
+
+        <h4>外力・内力・荷重 <span class="en">External &amp; Internal Forces</span></h4>
+        <p>
+          物体に作用する力はすべて <strong>外力</strong>。外力は <em>表面力</em> と <em>物体力</em>（重力など体積に直接働く力）に分けられる。
+          外力を加えると物体の内部には <strong>内力</strong> が生じる。内力は、物体をある面で仮想的に切断したとき、
+          Newton の第 3 法則によって切断面に互いに作用する力として定義される。
+        </p>
+
+        <div class="callout theorem">
+          <div class="callout-label">解析の 3 本柱</div>
+          <p>すべての解析は次の 3 つの条件を組み合わせる：</p>
+          <ul>
+            <li><strong>静力学</strong>：力とモーメントのつり合い $\sum \mathbf{F} = 0,\;\sum \mathbf{M} = 0$。</li>
+            <li><strong>応力–ひずみ関係</strong>：構成式（例：フックの法則）。</li>
+            <li><strong>幾何学的適合条件</strong>：変形後も連続性が保たれる（境界条件を含む）。</li>
+          </ul>
+        </div>
+
+        <h4>内力の合力成分と変形モード <span class="en">Force Components &amp; Modes</span></h4>
+        <p>
+          細長い部材に対し $x$ 軸を長手方向にとると、切断面に現れる内力は次の 4 種に分解される。
+          実際の構造設計は「複合荷重を各モードに分け、結果を重畳して合成する」のが基本戦略である。
+        </p>
+
+        <div class="diagram">
+          <svg viewBox="0 0 700 240" xmlns="http://www.w3.org/2000/svg" width="700">
+            <!-- (a) Axial: tension -->
+            <g transform="translate(20 40)">
+              <rect x="20" y="40" width="120" height="30" fill="#e8dfc7" stroke="#1a2330" stroke-width="1.2"/>
+              <line x1="-10" y1="55" x2="20" y2="55" stroke="#8a3a1f" stroke-width="1.8" marker-end="url(#a1)"/>
+              <line x1="140" y1="55" x2="170" y2="55" stroke="#8a3a1f" stroke-width="1.8" marker-end="url(#a1)"/>
+              <text x="80" y="20" text-anchor="middle" font-family="Noto Serif JP" font-size="12" fill="#1a2330">軸力 (引張)</text>
+              <text x="80" y="100" text-anchor="middle" font-family="Playfair Display" font-style="italic" font-size="13" fill="#455a6e">N = P</text>
+            </g>
+            <!-- (b) Shear -->
+            <g transform="translate(200 40)">
+              <rect x="20" y="30" width="120" height="20" fill="#e8dfc7" stroke="#1a2330" stroke-width="1.2"/>
+              <rect x="20" y="55" width="120" height="20" fill="#e8dfc7" stroke="#1a2330" stroke-width="1.2"/>
+              <line x1="-10" y1="40" x2="20" y2="40" stroke="#8a3a1f" stroke-width="1.6" marker-end="url(#a1)"/>
+              <line x1="140" y1="65" x2="170" y2="65" stroke="#8a3a1f" stroke-width="1.6" marker-end="url(#a1)"/>
+              <text x="80" y="20" text-anchor="middle" font-family="Noto Serif JP" font-size="12" fill="#1a2330">せん断</text>
+              <text x="80" y="100" text-anchor="middle" font-family="Playfair Display" font-style="italic" font-size="13" fill="#455a6e">Q = V</text>
+            </g>
+            <!-- (c) Bending -->
+            <g transform="translate(380 40)">
+              <rect x="20" y="40" width="120" height="20" fill="#e8dfc7" stroke="#1a2330" stroke-width="1.2"/>
+              <path d="M 20 50 Q 80 80 140 50" fill="none" stroke="#a6532a" stroke-width="1.4" stroke-dasharray="3 3"/>
+              <path d="M 5 35 a 12 12 0 1 0 8 18" fill="none" stroke="#8a3a1f" stroke-width="1.5" marker-end="url(#a1)"/>
+              <path d="M 155 53 a 12 12 0 1 1 -8 18" fill="none" stroke="#8a3a1f" stroke-width="1.5" marker-end="url(#a1)"/>
+              <text x="80" y="20" text-anchor="middle" font-family="Noto Serif JP" font-size="12" fill="#1a2330">曲げ</text>
+              <text x="80" y="100" text-anchor="middle" font-family="Playfair Display" font-style="italic" font-size="13" fill="#455a6e">M</text>
+            </g>
+            <!-- (d) Torsion -->
+            <g transform="translate(560 40)">
+              <rect x="20" y="40" width="100" height="20" fill="#e8dfc7" stroke="#1a2330" stroke-width="1.2"/>
+              <path d="M 12 50 a 12 12 0 1 1 -2 8" fill="none" stroke="#8a3a1f" stroke-width="1.5" marker-end="url(#a1)"/>
+              <path d="M 128 58 a 12 12 0 1 0 -2 -16" fill="none" stroke="#8a3a1f" stroke-width="1.5" marker-end="url(#a1)"/>
+              <text x="70" y="20" text-anchor="middle" font-family="Noto Serif JP" font-size="12" fill="#1a2330">ねじり</text>
+              <text x="70" y="100" text-anchor="middle" font-family="Playfair Display" font-style="italic" font-size="13" fill="#455a6e">T</text>
+            </g>
+            <defs>
+              <marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="#8a3a1f"/>
+              </marker>
+            </defs>
+          </svg>
+          <div class="diagram-caption"><span class="figno">FIG 1.1</span>4 つの基本的な変形モード ── 軸力・せん断・曲げ・ねじり</div>
+        </div>
+
+        <h4>構造の分類 <span class="en">Classification of Structures</span></h4>
+        <p>
+          幾何学的形状と負荷の組み合わせで構造は名前を持つ：
+        </p>
+        <ul>
+          <li><strong>棒 (rod)</strong>：引張り／圧縮を受ける細長い部材。</li>
+          <li><strong>柱 (column, pillar)</strong>：圧縮荷重を受ける鉛直棒。 ある荷重に達すると突然横たわむ <strong>座屈</strong> が起こる。</li>
+          <li><strong>軸 (shaft)</strong>：主にねじりを受ける棒。</li>
+          <li><strong>はり (beam)</strong>：主に曲げを受ける棒。</li>
+          <li><strong>トラス (truss)</strong>：節点がすべてピン接手で、各部材が軸力のみを負担。</li>
+          <li><strong>ラーメン (frame)</strong>：剛節を含み、軸力＋せん断＋曲げを部材が分担。</li>
+          <li><strong>板 (plate) / 殻 (shell)</strong>：2 次元的に広がる構造。</li>
+        </ul>
+
+        <p>
+          構造はさらに <strong>線形 vs 非線形</strong>、<strong>静定 vs 不静定</strong> という区別をもつ。
+          静定とは「静力学的つり合い式だけで内力分布が決まる」状態であり、不静定の場合は構成式と適合条件を併用して未知量を解く必要がある。
+        </p>
+
+        <h4>支持点の図示法 <span class="en">Support Types</span></h4>
+        <table>
+          <tr><th>支持点</th><th>記号</th><th>許される自由</th><th>反力成分</th></tr>
+          <tr><td>回転（ピン）支点</td><td class="num">△</td><td>回転のみ</td><td>$R_H, R_V$</td></tr>
+          <tr><td>すべり支点（ローラ）</td><td class="num">○△</td><td>水平移動・回転</td><td>$R_V$ のみ</td></tr>
+          <tr><td>固定（クランプ）支点</td><td class="num">▌</td><td>なし</td><td>$R_H, R_V, M$</td></tr>
+        </table>
+
+        <!-- ===== Exercise 1.1 ===== -->
+        <div class="exercise">
+          <div class="ex-label">Exercise 1.1 · つり合いと内力</div>
+          <div class="ex-title">片持はりの支点反力</div>
+          <div class="ex-body">
+            <p>長さ $L$ の片持はり（左端固定、右端自由）の自由端に下向きに集中荷重 $P$ が作用するとき、固定端の反力成分（水平・鉛直・モーメント）を求めよ。</p>
+            <details>
+              <summary>解答指針を見る</summary>
+              <div class="ex-solution">
+                <p>はり全体を一つの剛体としてつり合いを立てる。水平方向の外力はないので $R_H = 0$。鉛直方向と固定端まわりのモーメントから：</p>
+                <div class="eq">$$R_V = P, \qquad M_{\text{固定}} = P L$$</div>
+                <p>モーメントは「自由端の荷重 × 腕の長さ」で決まり、はりを下向きに曲げる向き（時計回り）なので、固定端反力は反時計回りに $PL$ となる。</p>
+                <div class="answer">$R_H = 0,\quad R_V = P\;(\uparrow),\quad M = PL$（反時計回り）</div>
+              </div>
+            </details>
+          </div>
+        </div>
+
+      </div>
+    </article>
+
+
+    <!-- =================== CHAPTER 2 =================== -->
+    <article class="chapter stress" id="ch2">
+      <div class="chapter-head">
+        <div class="ch-num"><small>CHAPTER 2</small>2</div>
+        <div class="ch-title">
+          <h3>応力とひずみ ── フックの法則まで</h3>
+          <div class="en">Stress, Strain &amp; Hooke's Law</div>
+        </div>
+      </div>
+      <div class="ch-body">
+
+        <h4>応力ベクトルと応力成分 <span class="en">Stress Vector &amp; Components</span></h4>
+        <p>
+          物体を仮想的に面 $S$ で切断したとき、面 $\Delta S$ に作用する内力 $\Delta \mathbf{F}$ の単位面積極限を <strong>応力ベクトル</strong> という：
+        </p>
+        <div class="eq">
+          $$\mathbf{p}^{(n)} = \lim_{\Delta S \to 0} \frac{\Delta \mathbf{F}}{\Delta S}$$
+          <span class="eqlabel">(2.1)</span>
+        </div>
+        <p>
+          上付き $(n)$ は応力の作用する面の外向き法線方向。応力ベクトルを面に垂直な成分 $\sigma$（<strong>垂直応力</strong>）と平行な成分 $\tau$（<strong>せん断応力</strong>）に分解する。
+          3 次元直交座標系では応力成分は 9 個あり、行列で書くと
+        </p>
+        <div class="eq">
+          $$[\sigma] = \begin{pmatrix} \sigma_x & \tau_{xy} & \tau_{xz} \\ \tau_{yx} & \sigma_y & \tau_{yz} \\ \tau_{zx} & \tau_{zy} & \sigma_z \end{pmatrix}$$
+          <span class="eqlabel">(2.2)</span>
+        </div>
+        <p>
+          符号約束：考えている面の外向き法線と座標軸の正方向が一致する面では、応力ベクトルが座標軸の正方向ならば正。
+          垂直応力は<strong>引張りを正</strong>、圧縮を負とする。
+        </p>
+
+        <h4>応力の平衡条件・せん断応力の共役性 <span class="en">Equilibrium &amp; Conjugate Shear</span></h4>
+        <p>
+          微小要素について力とモーメントのつり合いを書くと、まずモーメントから次の <strong>共役関係</strong> が得られる：
+        </p>
+        <div class="eq">
+          $$\tau_{xy} = \tau_{yx},\quad \tau_{yz} = \tau_{zy},\quad \tau_{zx} = \tau_{xz}$$
+          <span class="eqlabel">(2.3)</span>
+        </div>
+        <p>独立な応力成分は 6 個。次に並進のつり合い（物体力 $\mathbf{X}$ を含む）から、3 次元の <strong>平衡方程式</strong>：</p>
+        <div class="eq">
+          $$\frac{\partial \sigma_x}{\partial x} + \frac{\partial \tau_{xy}}{\partial y} + \frac{\partial \tau_{xz}}{\partial z} + X = 0$$
+          <span class="eqlabel">(2.4)</span>
+        </div>
+        <p>$y, z$ 方向も同様。これら 3 本の偏微分方程式が応力分布を支配する。</p>
+
+        <h4>ひずみの定義 <span class="en">Definition of Strain</span></h4>
+        <p>
+          変位ベクトル $\mathbf{s} = (u, v, w)$ に対し、微小線素の伸びと角度変化からひずみを定義する。
+        </p>
+        <div class="two-col">
+          <div class="col-card elastic">
+            <h5>垂直ひずみ</h5>
+            <p>長さ $\ell_0$ が $\ell_0 + \delta$ になったときの相対伸び：</p>
+            <div class="eq" style="margin:8px 0;">
+              $$\varepsilon_x = \frac{\partial u}{\partial x},\;\; \varepsilon_y = \frac{\partial v}{\partial y},\;\; \varepsilon_z = \frac{\partial w}{\partial z}$$
+            </div>
+            <p>伸びを正、縮みを負とする。</p>
+          </div>
+          <div class="col-card">
+            <h5>せん断ひずみ</h5>
+            <p>直交していた 2 面の角度減少量：</p>
+            <div class="eq" style="margin:8px 0;">
+              $$\gamma_{xy} = \frac{\partial u}{\partial y} + \frac{\partial v}{\partial x}$$
+            </div>
+            <p>角度が減少する向きを正とする。</p>
+          </div>
+        </div>
+
+        <div class="callout">
+          <div class="callout-label">ひずみの適合条件</div>
+          <p>
+            6 個の独立なひずみ成分はすべてが独立に取れるわけではない。3 つの変位 $u, v, w$ から導出可能でなければならないので、
+            <strong>適合条件 (compatibility equations)</strong> と呼ばれる 6 本の関係式
+            $\frac{\partial^2 \varepsilon_x}{\partial y^2} + \frac{\partial^2 \varepsilon_y}{\partial x^2} = \frac{\partial^2 \gamma_{xy}}{\partial x \partial y}$ など
+            を満たす必要がある。
+          </p>
+        </div>
+
+        <h4>フックの法則 <span class="en">Hooke's Law for Linear Elasticity</span></h4>
+        <p>
+          線形弾性体では、応力とひずみは線形に対応する。1 軸引張りの場合、最も簡単な形は
+        </p>
+        <div class="eq">
+          $$\sigma = E\,\varepsilon$$
+          <span class="eqlabel">(2.5)</span>
+        </div>
+        <p>
+          $E$ を <strong>縦弾性係数（Young 率）</strong>と呼ぶ。せん断応力に対しては
+        </p>
+        <div class="eq">
+          $$\tau = G\,\gamma,\qquad G = \frac{E}{2(1+\nu)}$$
+          <span class="eqlabel">(2.6)</span>
+        </div>
+        <p>
+          $G$ を <strong>横弾性係数（剛性率）</strong>、$\nu$ を <strong>Poisson 比</strong> と呼ぶ。
+          軸方向に引張ると横方向には縮む（金属で $\nu \approx 0.3$）。
+          一般 3 次元では、独立 2 弾性係数 $(E, \nu)$ と $G, K$（体積弾性率）が関係式で結ばれる。
+        </p>
+
+        <table>
+          <tr><th>記号</th><th>名称</th><th>典型値（鋼）</th><th>意味</th></tr>
+          <tr><td>$E$</td><td>縦弾性係数</td><td class="num">≈ 206 GPa</td><td>軸方向の応力–ひずみ勾配</td></tr>
+          <tr><td>$G$</td><td>横弾性係数</td><td class="num">≈ 79 GPa</td><td>せん断応力–せん断ひずみ勾配</td></tr>
+          <tr><td>$\nu$</td><td>Poisson 比</td><td class="num">≈ 0.30</td><td>横方向収縮ひずみ／軸方向伸びひずみ</td></tr>
+          <tr><td>$K$</td><td>体積弾性率</td><td class="num">≈ 170 GPa</td><td>静水圧応力–体積ひずみ勾配</td></tr>
+        </table>
+
+        <!-- ===== Exercise 2.1 ===== -->
+        <div class="exercise">
+          <div class="ex-label">Exercise 2.1 · 応力とひずみ</div>
+          <div class="ex-title">引張試験片の伸びと径収縮</div>
+          <div class="ex-body">
+            <p>直径 $d = 10$ mm、長さ $L_0 = 200$ mm の鋼棒に $P = 15$ kN の軸引張りを加える。鋼の $E = 206$ GPa、Poisson 比 $\nu = 0.3$。<br>
+            (1) 軸応力 $\sigma$、(2) 軸ひずみ $\varepsilon$、(3) 軸方向の伸び $\delta$、(4) 直径の収縮 $\Delta d$ を求めよ。</p>
+            <details>
+              <summary>解答指針を見る</summary>
+              <div class="ex-solution">
+                <p>断面積 $A = \pi d^2/4 = \pi \cdot 10^{-4}/4 \approx 7.85 \times 10^{-5}\,\text{m}^2$。</p>
+                <p>(1) $\displaystyle \sigma = \frac{P}{A} = \frac{15{,}000}{7.85 \times 10^{-5}} \approx 1.91 \times 10^{8} \text{ Pa} = 191\,\text{MPa}$。</p>
+                <p>(2) $\displaystyle \varepsilon = \frac{\sigma}{E} = \frac{1.91 \times 10^{8}}{2.06 \times 10^{11}} \approx 9.27 \times 10^{-4}$。</p>
+                <p>(3) $\displaystyle \delta = \varepsilon L_0 \approx 9.27 \times 10^{-4} \cdot 0.2 \approx 1.85 \times 10^{-4}\,\text{m} = 0.185$ mm。</p>
+                <p>(4) 横方向ひずみ $\varepsilon_\perp = -\nu \varepsilon \approx -2.78 \times 10^{-4}$。よって $\Delta d = \varepsilon_\perp d \approx -2.78 \times 10^{-3}\,\text{mm}$（収縮）。</p>
+                <div class="answer">$\sigma \approx 191$ MPa, $\varepsilon \approx 9.3 \times 10^{-4}$, $\delta \approx 0.19$ mm, $\Delta d \approx -2.8\,\mu$m</div>
+              </div>
+            </details>
+          </div>
+        </div>
+
+      </div>
+    </article>
+
+
+    <!-- =================== CHAPTER 3 =================== -->
+    <article class="chapter stress" id="ch3">
+      <div class="chapter-head">
+        <div class="ch-num"><small>CHAPTER 3</small>3</div>
+        <div class="ch-title">
+          <h3>材料の強さと強度設計</h3>
+          <div class="en">Material Strength &amp; Safety Margin</div>
+        </div>
+      </div>
+      <div class="ch-body">
+
+        <h4>基準強さ・許容応力・安全率 <span class="en">Allowable Stress &amp; Factor of Safety</span></h4>
+        <p>
+          設計では、材料の <strong>基準強さ</strong> $\sigma_F$（降伏応力 $\sigma_y$ や引張強さ $\sigma_u$ など）を <strong>安全率</strong> $S$ で割った
+          <strong>許容応力</strong> $\sigma_a$ を用い、
+        </p>
+        <div class="eq">
+          $$\sigma_{\text{設計}} \le \sigma_a = \frac{\sigma_F}{S}$$
+          <span class="eqlabel">(3.1)</span>
+        </div>
+        <p>
+          $S$ の値は、材料のばらつき・荷重の予測精度・破壊が起こったときの被害規模など、工学的判断で選ばれる（一般に静的延性材で 1.5〜3、衝撃・脆性で 4〜10）。
+        </p>
+
+        <h4>引張試験と応力–ひずみ線図 <span class="en">Tensile Test</span></h4>
+        <p>
+          標準試験片を一軸引張りすると、典型的な <em>軟鋼</em> では次のような特徴点が得られる：
+        </p>
+        <ul>
+          <li><strong>比例限度・弾性限度</strong>：これ以下では除荷で元に戻る（弾性域）。</li>
+          <li><strong>上降伏点・下降伏点 $\sigma_y$</strong>：応力が急に下がり、ひずみだけ増える「降伏」。</li>
+          <li><strong>引張強さ $\sigma_u$</strong>：公称応力の最大値。これ以降くびれ (necking) が始まる。</li>
+          <li><strong>破断点</strong>：荷重伝達能力の消滅。</li>
+        </ul>
+
+        <div class="callout warn">
+          <div class="callout-label">公称 vs. 真応力</div>
+          <p>
+            通常測る $\sigma = P/A_0$ は <strong>公称応力</strong>（断面積を初期値で固定）。実際の瞬時断面積 $A$ で割った
+            <strong>真応力</strong> $\sigma_t = P/A$ は単調増加し、引張強さ以降も上がり続ける。
+            破断はくびれ部の真応力が真の破断応力に達したときに起こる。
+          </p>
+        </div>
+
+        <h4>延性破壊と脆性破壊 <span class="en">Ductile vs Brittle Fracture</span></h4>
+        <div class="two-col">
+          <div class="col-card elastic">
+            <h5>延性破壊</h5>
+            <p>大きな塑性変形を経て破断（鋼・アルミ合金など）。せん断応力で支配され、45° すべり面が現れる。</p>
+            <p>破面はカップ＆コーン状で粗く、変形吸収エネルギが大きい。</p>
+          </div>
+          <div class="col-card warn">
+            <h5>脆性破壊</h5>
+            <p>ほぼ弾性域で突然破断（鋳鉄・ガラス・低温の鋼）。最大主応力で支配され、引張軸に垂直な破面。</p>
+            <p>変形吸収が小さく、構造設計上は最も警戒すべき破壊様式。</p>
+          </div>
+        </div>
+
+        <h4>疲労 <span class="en">Fatigue</span></h4>
+        <p>
+          静的強度の十分下でも、繰り返し荷重を長期間受けると突然破断することがある。
+          応力振幅 $\sigma_a$ と繰返し数 $N$ の関係を <strong>S–N 線図</strong> といい、ある応力レベル以下では何回繰り返しても破断しない
+          <strong>疲労限度</strong> $\sigma_w$ が現れる（鋼の代表値）。アルミ合金には明瞭な疲労限度が現れない。
+        </p>
+        <p>平均応力の影響は <strong>Goodman 線</strong> $\sigma_a/\sigma_w + \sigma_m/\sigma_u = 1$ で評価することが多い。</p>
+
+        <h4>クリープ <span class="en">Creep</span></h4>
+        <p>
+          高温下では一定応力でもひずみが時間とともに増加する <strong>クリープ</strong> が起こる。
+          (i) 1 次（減衰）→ (ii) 2 次（定常）→ (iii) 3 次（加速）→ 破断、の 3 段階を辿る。
+          ジェットエンジンタービン翼など高温構造の寿命設計はクリープ・ラプチャー曲線で決まる。
+        </p>
+
+        <!-- ===== Exercise 3.1 ===== -->
+        <div class="exercise">
+          <div class="ex-label">Exercise 3.1 · 強度設計</div>
+          <div class="ex-title">安全率を満たす最小直径</div>
+          <div class="ex-body">
+            <p>降伏応力 $\sigma_y = 240$ MPa の鋼で、軸引張り $P = 50$ kN を支える丸棒を設計する。安全率 $S = 2$ とするとき、最小直径 $d_{\min}$ を求めよ。</p>
+            <details>
+              <summary>解答指針を見る</summary>
+              <div class="ex-solution">
+                <p>許容応力 $\sigma_a = \sigma_y / S = 120$ MPa。条件 $\sigma = 4P/(\pi d^2) \le \sigma_a$ より</p>
+                <div class="eq">$$d^2 \ge \frac{4P}{\pi \sigma_a} = \frac{4 \cdot 50{,}000}{\pi \cdot 1.2 \times 10^{8}} \approx 5.31 \times 10^{-4}\,\text{m}^2$$</div>
+                <p>$d_{\min} \approx 23.0$ mm。</p>
+                <div class="answer">$d_{\min} \approx 23$ mm（実装上は $25$ mm を選ぶ）</div>
+              </div>
+            </details>
+          </div>
+        </div>
+
+      </div>
+    </article>
+
+  </div>
+</section>
+
+
+<!-- ============================================== -->
+<!-- ============== PART II: AXIAL ================ -->
+<!-- ============================================== -->
+<div class="part-divider"><span class="ornament">Volume II · 軸方向・ねじり荷重</span></div>
+
+<section class="part" id="part-axial">
+  <div class="part-header">
+    <div class="part-num">II<span class="pp">Axial · Torsion</span></div>
+    <div class="part-title">
+      <h2>軸力とねじりを受ける部材</h2>
+      <div class="en">Members under Axial Load and Torsion</div>
+    </div>
+  </div>
+
+  <p class="part-intro">
+    引張り・圧縮そしてねじり ── 単純で「一様な内力」を仮定できる場面では、応力分布もひずみ分布も基本的に均一である。
+    しかし支持・温度・幾何の変化が加わると <strong>不静定問題・熱応力・応力集中</strong> といった現実的な複雑さが姿を現す。
+    ねじりでは「断面が回転して変形する」というイメージから、せん断応力が中心からの距離に比例する分布を導く。
+  </p>
+
+  <div class="chapters">
+
+    <!-- =================== CHAPTER 4 =================== -->
+    <article class="chapter axial" id="ch4">
+      <div class="chapter-head">
+        <div class="ch-num"><small>CHAPTER 4</small>4</div>
+        <div class="ch-title">
+          <h3>軸力を受ける棒</h3>
+          <div class="en">Members under Axial Force</div>
+        </div>
+      </div>
+      <div class="ch-body">
+
+        <h4>Saint-Venant の原理 <span class="en">Saint-Venant's Principle</span></h4>
+        <p>
+          荷重を加える部位の細部の応力分布は局所的に複雑だが、加力点から十分離れた断面では「合力としての $P$」の影響だけが残り、応力分布は均一化する。
+          これにより、引張試験で得る $\sigma = P/A$ を断面の代表応力として扱える。
+        </p>
+
+        <h4>軸力を受ける棒の弾性変形 <span class="en">Elastic Elongation</span></h4>
+        <div class="eq">
+          $$\delta = \int_0^L \frac{N(x)}{E A(x)}\,dx \quad\Longrightarrow\quad \text{（一様な場合）}\;\; \delta = \frac{PL}{EA}$$
+          <span class="eqlabel">(4.1)</span>
+        </div>
+        <p>
+          単一荷重・一様断面なら $PL/(EA)$ という覚えやすい形になる。複数の荷重や段付き断面では区間ごとに積分（あるいは総和）する。
+        </p>
+
+        <h4>重ね合せの原理 <span class="en">Principle of Superposition</span></h4>
+        <p>
+          線形弾性では複数の荷重に対する応答は、個々の荷重に対する応答の和に等しい。これが <strong>重ね合せ</strong> である。
+          複雑な荷重ケースを単純荷重の和に分解する強力な道具。
+        </p>
+
+        <h4>軸力の不静定問題 <span class="en">Statically Indeterminate Axial</span></h4>
+        <p>
+          両端固定の棒に中間で軸荷重を加える、平行な 2 本の異種棒で剛体床を支える、などのケースでは、つり合い式だけでは未知量を解けない。
+          <strong>変形の適合条件</strong>「両棒の伸びは同じ」「全長は変わらない」などを加えて初めて解ける。
+        </p>
+
+        <h4>熱応力 <span class="en">Thermal Stress</span></h4>
+        <p>
+          線膨張係数を $\alpha$、温度上昇を $\Delta T$ とすると、自由膨張による軸ひずみは $\varepsilon_T = \alpha \Delta T$。
+          両端が完全に拘束されていれば伸びは 0 でなければならず、機械的ひずみ $\varepsilon = -\alpha \Delta T$ が生じ、
+        </p>
+        <div class="eq">
+          $$\sigma_{\text{熱}} = -E \alpha \Delta T$$
+          <span class="eqlabel">(4.2)</span>
+        </div>
+        <p>
+          鋼で $\alpha \approx 12 \times 10^{-6}/\text{K}$、$E = 206$ GPa なので、$\Delta T = 50$ K でも $\sigma_T \approx 124$ MPa と無視できない大きさになる。
+        </p>
+
+        <h4>応力集中 <span class="en">Stress Concentration</span></h4>
+        <p>
+          穴・切欠き・フィレット部などでは局所応力が公称値より $\sigma_{\max} = K_t \sigma_{\text{nom}}$ と増幅される。
+          $K_t$ を <strong>応力集中係数</strong> といい、円孔板の引張りでは $K_t = 3$ という古典的結果が有名（Kirsch 1898）。
+        </p>
+
+        <div class="callout warn">
+          <div class="callout-label">疲労との連動</div>
+          <p>静的延性破壊では塑性変形が応力集中をならすが、疲労では局所応力がそのまま亀裂の起点になる。
+          設計では応力集中部に R を大きくとる、ボルト穴端面を冷間加工で残留圧縮応力を入れる、といった対策が常套手段。</p>
+        </div>
+
+        <h4>トラスの応力と変形 <span class="en">Trusses</span></h4>
+        <p>
+          トラスは全ての節点がピン接手なので、各部材は <strong>軸力のみ</strong> を負担する。
+          静定トラスは節点法・断面法で各部材軸力を求められ、その変形は $\delta_i = N_i L_i / (E_i A_i)$ から合成する。
+          不静定トラスでは <strong>仮想仕事法</strong> や <strong>Castigliano の定理</strong>（12 章）が威力を発揮する。
+        </p>
+
+        <!-- ===== Exercise 4.1 ===== -->
+        <div class="exercise">
+          <div class="ex-label">Exercise 4.1 · 軸力と熱応力</div>
+          <div class="ex-title">両端固定棒の熱応力</div>
+          <div class="ex-body">
+            <p>長さ $L = 1$ m、断面積 $A = 200\,\text{mm}^2$ の鋼棒が両端剛体壁に固定されている。温度を $\Delta T = +60$ K 上昇させたとき、棒に発生する圧縮応力 $\sigma_T$ と圧縮反力 $F$ を求めよ。$E = 206$ GPa、$\alpha = 12 \times 10^{-6}/\text{K}$。</p>
+            <details>
+              <summary>解答指針を見る</summary>
+              <div class="ex-solution">
+                <p>自由膨張ひずみ $\varepsilon_T = \alpha \Delta T = 7.2 \times 10^{-4}$。両端拘束で実際のひずみは 0 なので、機械的ひずみ $\varepsilon = -\varepsilon_T$ が生じる。</p>
+                <div class="eq">$$\sigma_T = -E \alpha \Delta T = -206 \times 10^{9} \cdot 7.2 \times 10^{-4} \approx -148\,\text{MPa}$$</div>
+                <p>$F = |\sigma_T|\,A = 148 \times 10^{6} \cdot 2 \times 10^{-4} = 29.6$ kN（圧縮）。</p>
+                <div class="answer">$\sigma_T \approx -148$ MPa, $F \approx 29.6$ kN（圧縮）</div>
+              </div>
+            </details>
+          </div>
+        </div>
+
+      </div>
+    </article>
+
+
+    <!-- =================== CHAPTER 5 =================== -->
+    <article class="chapter torsion" id="ch5">
+      <div class="chapter-head">
+        <div class="ch-num"><small>CHAPTER 5</small>5</div>
+        <div class="ch-title">
+          <h3>ねじり ── 丸棒・伝動軸・コイルばね</h3>
+          <div class="en">Torsion of Round Bars, Drive Shafts and Helical Springs</div>
+        </div>
+      </div>
+      <div class="ch-body">
+
+        <h4>円形断面棒のねじり <span class="en">Torsion of Circular Cross-section</span></h4>
+        <p>
+          円形断面の真直棒に対し「断面は平面のまま回転する」という Coulomb の仮定（実は厳密）を置く。
+          ねじりモーメント $T$ を受ける棒の半径 $\rho$ 位置でのせん断応力は、中心軸からの距離に比例して
+        </p>
+        <div class="eq">
+          $$\tau(\rho) = \frac{T \rho}{I_p},\qquad \tau_{\max} = \frac{T r}{I_p}$$
+          <span class="eqlabel">(5.1)</span>
+        </div>
+        <p>
+          ここで $I_p = \int_A \rho^2\,dA$ は <strong>断面二次極モーメント</strong>。中実丸棒では $I_p = \pi d^4/32$。
+          中空丸棒（内径 $d_i$, 外径 $d_o$）では $I_p = \pi (d_o^4 - d_i^4)/32$。
+        </p>
+
+        <div class="callout theorem">
+          <div class="callout-label">ねじれ角</div>
+          <p>長さ $L$ の棒に一定ねじりモーメント $T$ がかかるとき、両端の相対ねじれ角は
+          $$\phi = \frac{T L}{G I_p}$$
+          で、$G I_p$ を <strong>ねじり剛性</strong> という。曲げにおける $EI$ とちょうど類比をなす。</p>
+        </div>
+
+        <h4>伝動軸 <span class="en">Drive Shafts</span></h4>
+        <p>
+          回転速度 $n$ [rpm]（角速度 $\omega = 2\pi n/60$）で動力 $P$ [W] を伝達する軸のねじりモーメントは
+          $T = P/\omega$。許容せん断応力 $\tau_a$ で設計するなら、必要直径は
+        </p>
+        <div class="eq">
+          $$d \ge \left(\frac{16 T}{\pi \tau_a}\right)^{1/3}$$
+          <span class="eqlabel">(5.2)</span>
+        </div>
+
+        <h4>コイルばね <span class="en">Helical Coil Spring</span></h4>
+        <p>
+          密巻きの円筒コイルばね（コイル平均半径 $R$、素線径 $d$、巻数 $n$）に軸荷重 $P$ をかけると、素線は主にねじりを受ける。
+          素線中のせん断応力と全変位はそれぞれ
+        </p>
+        <div class="eq">
+          $$\tau_{\max} = \frac{16 P R}{\pi d^3},\qquad \delta = \frac{64 P R^3 n}{G d^4}$$
+          <span class="eqlabel">(5.3)</span>
+        </div>
+        <p>ばね定数 $k = P/\delta = G d^4 / (64 R^3 n)$。$d^4$ で効くので、素線径のわずかな違いがばね定数を大きく変える。</p>
+
+        <!-- ===== Exercise 5.1 ===== -->
+        <div class="exercise">
+          <div class="ex-label">Exercise 5.1 · ねじり</div>
+          <div class="ex-title">伝動軸の必要径</div>
+          <div class="ex-body">
+            <p>$P = 50$ kW を $n = 1500$ rpm で伝達する中実丸軸を設計する。許容せん断応力 $\tau_a = 40$ MPa として、必要最小直径 $d_{\min}$ を求めよ。</p>
+            <details>
+              <summary>解答指針を見る</summary>
+              <div class="ex-solution">
+                <p>角速度 $\omega = 2\pi \cdot 1500/60 = 157.1\,\text{rad/s}$。ねじりモーメント $T = P/\omega = 50{,}000/157.1 \approx 318$ N·m。</p>
+                <div class="eq">$$d^3 \ge \frac{16 T}{\pi \tau_a} = \frac{16 \cdot 318}{\pi \cdot 4 \times 10^{7}} \approx 4.05 \times 10^{-5}\,\text{m}^3$$</div>
+                <p>$d_{\min} \approx 34.4$ mm。市販規格から $d = 35$ mm を採用。</p>
+                <div class="answer">$d_{\min} \approx 34.4$ mm</div>
+              </div>
+            </details>
+          </div>
+        </div>
+
+      </div>
+    </article>
+
+  </div>
+</section>
+
+
+<!-- ============================================== -->
+<!-- ============== PART III: PLANE STRESS ======== -->
+<!-- ============================================== -->
+<div class="part-divider"><span class="ornament">Volume III · 応力状態と Mohr 円</span></div>
+
+<section class="part" id="part-plane">
+  <div class="part-header">
+    <div class="part-num">III<span class="pp">Plane Stress</span></div>
+    <div class="part-title">
+      <h2>平面問題・主応力・降伏条件</h2>
+      <div class="en">2D Stress State, Principal Stresses, Yield Criteria</div>
+    </div>
+  </div>
+
+  <p class="part-intro">
+    1 軸引張りやねじりは「ある決まった方向の応力」だが、実際の構造内部では複数方向の応力が同時に作用している。
+    座標系を回転させると応力成分の値は変わる ── にもかかわらず、最大値（主応力）と最大せん断応力は不変量として存在する。
+    これを幾何学的に一目で読み取るのが <strong>Mohr の応力円</strong>。
+    そして「どの応力状態で降伏が始まるか」を答えるのが <strong>降伏条件</strong> である。
+  </p>
+
+  <div class="chapters">
+
+    <!-- =================== CHAPTER 6 =================== -->
+    <article class="chapter plane" id="ch6">
+      <div class="chapter-head">
+        <div class="ch-num"><small>CHAPTER 6</small>6</div>
+        <div class="ch-title">
+          <h3>平面問題と 3 次元応力</h3>
+          <div class="en">Plane Problems &amp; Three-dimensional Stress</div>
+        </div>
+      </div>
+      <div class="ch-body">
+
+        <h4>応力状態の基本形 <span class="en">Fundamental Stress States</span></h4>
+        <ul>
+          <li><strong>単軸応力</strong>：$\sigma_x$ のみ。引張試験片の中央部。</li>
+          <li><strong>純せん断</strong>：$\tau_{xy}$ のみ。丸棒のねじり、薄肉円筒の対称軸方向。</li>
+          <li><strong>平面応力 (plane stress)</strong>：$\sigma_z = \tau_{xz} = \tau_{yz} = 0$。薄板の面内荷重。</li>
+          <li><strong>平面ひずみ (plane strain)</strong>：$\varepsilon_z = 0$。長い円柱や厚肉構造で軸方向に変化しないとき。</li>
+        </ul>
+
+        <h4>2 次元応力状態の座標変換 <span class="en">Stress Transformation in 2D</span></h4>
+        <p>
+          平面応力状態 $(\sigma_x, \sigma_y, \tau_{xy})$ を、$x$ 軸から $\theta$ だけ回転した座標系 $(x', y')$ で見ると、
+        </p>
+        <div class="eq">
+          $$\sigma_{x'} = \frac{\sigma_x + \sigma_y}{2} + \frac{\sigma_x - \sigma_y}{2}\cos 2\theta + \tau_{xy}\sin 2\theta$$
+          <span class="eqlabel">(6.1)</span>
+        </div>
+        <div class="eq">
+          $$\tau_{x'y'} = -\frac{\sigma_x - \sigma_y}{2}\sin 2\theta + \tau_{xy}\cos 2\theta$$
+          <span class="eqlabel">(6.2)</span>
+        </div>
+        <p>応力変換の特徴：$\theta$ ではなく <strong>$2\theta$</strong> の関数になる。これは応力テンソルの 2 階性の現れ。</p>
+
+        <h4>主応力と最大せん断応力 <span class="en">Principal &amp; Maximum Shear</span></h4>
+        <p>
+          $\tau_{x'y'} = 0$ となる方向を <strong>主軸</strong>、そこで現れる垂直応力を <strong>主応力</strong> という：
+        </p>
+        <div class="eq">
+          $$\sigma_{1,2} = \frac{\sigma_x + \sigma_y}{2} \pm \sqrt{\left(\frac{\sigma_x - \sigma_y}{2}\right)^2 + \tau_{xy}^2}$$
+          <span class="eqlabel">(6.3)</span>
+        </div>
+        <p>主軸から 45° 回転した面で最大せん断応力</p>
+        <div class="eq">
+          $$\tau_{\max} = \frac{\sigma_1 - \sigma_2}{2} = \sqrt{\left(\frac{\sigma_x - \sigma_y}{2}\right)^2 + \tau_{xy}^2}$$
+          <span class="eqlabel">(6.4)</span>
+        </div>
+
+        <h4>Mohr の応力円 <span class="en">Mohr's Circle</span></h4>
+        <p>
+          式 (6.1)(6.2) は、$(\sigma, \tau)$ 平面上で
+        </p>
+        <div class="eq">
+          $$\left(\sigma - \frac{\sigma_x + \sigma_y}{2}\right)^2 + \tau^2 = \left(\frac{\sigma_x - \sigma_y}{2}\right)^2 + \tau_{xy}^2$$
+          <span class="eqlabel">(6.5)</span>
+        </div>
+        <p>
+          すなわち中心 $\left(\frac{\sigma_x+\sigma_y}{2}, 0\right)$、半径 $\tau_{\max}$ の円を描く。これが <strong>Mohr の応力円</strong>。
+          物理座標で 1° 回転すると、Mohr 円上では 2° 回転することに注意。
+        </p>
+
+        <div class="diagram">
+          <svg viewBox="0 0 540 340" xmlns="http://www.w3.org/2000/svg" width="540">
+            <!-- axes -->
+            <line x1="40" y1="170" x2="510" y2="170" stroke="#1a2330" stroke-width="1.2" marker-end="url(#mc1)"/>
+            <line x1="270" y1="320" x2="270" y2="20"  stroke="#1a2330" stroke-width="1.2" marker-end="url(#mc1)"/>
+            <text x="515" y="174" font-family="Playfair Display" font-style="italic" font-size="14" fill="#1a2330">σ</text>
+            <text x="275" y="20"  font-family="Playfair Display" font-style="italic" font-size="14" fill="#1a2330">τ</text>
+
+            <!-- the circle: center (300,170) radius 110 → so sigma_1 at 410, sigma_2 at 190 -->
+            <circle cx="300" cy="170" r="110" fill="none" stroke="#455a6e" stroke-width="2"/>
+            <!-- center -->
+            <circle cx="300" cy="170" r="3" fill="#1a2330"/>
+            <text x="305" y="186" font-family="JetBrains Mono" font-size="11" fill="#38465e">C</text>
+            <!-- sigma_1, sigma_2 -->
+            <circle cx="410" cy="170" r="3.5" fill="#a6532a"/>
+            <circle cx="190" cy="170" r="3.5" fill="#a6532a"/>
+            <text x="415" y="166" font-family="Playfair Display" font-style="italic" font-size="14" fill="#a6532a">σ₁</text>
+            <text x="170" y="166" font-family="Playfair Display" font-style="italic" font-size="14" fill="#a6532a">σ₂</text>
+            <!-- tau_max -->
+            <circle cx="300" cy="60"  r="3.5" fill="#455a6e"/>
+            <text x="306" y="58" font-family="Playfair Display" font-style="italic" font-size="14" fill="#455a6e">τ_max</text>
+
+            <!-- Original stress point (σ_x, -τ_xy) -->
+            <circle cx="370" cy="230" r="3.5" fill="#8a3a1f"/>
+            <text x="375" y="248" font-family="JetBrains Mono" font-size="11" fill="#8a3a1f">(σ_x, τ_xy)</text>
+            <circle cx="230" cy="110" r="3.5" fill="#8a3a1f"/>
+            <text x="80" y="110" font-family="JetBrains Mono" font-size="11" fill="#8a3a1f">(σ_y, −τ_xy)</text>
+
+            <!-- diameter line -->
+            <line x1="370" y1="230" x2="230" y2="110" stroke="#8a3a1f" stroke-width="1" stroke-dasharray="3 3"/>
+            <!-- 2θ arc -->
+            <path d="M 370 230 A 75 75 0 0 1 410 170" fill="none" stroke="#38465e" stroke-width="1"/>
+            <text x="390" y="208" font-family="JetBrains Mono" font-size="10" fill="#38465e">2θ_p</text>
+
+            <defs>
+              <marker id="mc1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="#1a2330"/>
+              </marker>
+            </defs>
+          </svg>
+          <div class="diagram-caption"><span class="figno">FIG 6.1</span>Mohr の応力円。中心 $C = (\sigma_x+\sigma_y)/2$、半径 $\tau_{\max}$、主応力 $\sigma_{1,2}$ は水平軸との交点。</div>
+        </div>
+
+        <h4>弾性係数間の関係 <span class="en">Relations among E, G, ν, K</span></h4>
+        <div class="eq">
+          $$G = \frac{E}{2(1+\nu)},\qquad K = \frac{E}{3(1-2\nu)}$$
+          <span class="eqlabel">(6.6)</span>
+        </div>
+        <p>等方線形弾性体では独立な弾性係数は 2 つだけ。$\nu \to 1/2$ で $K \to \infty$（非圧縮性、ゴム）、$\nu \to -1$ で $G \to \infty$（負の Poisson 比、まれ）。</p>
+
+        <h4>降伏条件 <span class="en">Yield Criteria</span></h4>
+        <p>1 軸試験で得た $\sigma_y$ を多軸応力場へ持ち込む二つの代表的な基準：</p>
+
+        <div class="two-col">
+          <div class="col-card warn">
+            <h5>Tresca</h5>
+            <p>最大せん断応力が単軸引張りでの $\sigma_y/2$ に等しくなったとき降伏：</p>
+            <div class="eq" style="margin:8px 0;">$$\sigma_1 - \sigma_3 = \sigma_y$$</div>
+            <p>$\sigma_1 \ge \sigma_2 \ge \sigma_3$ の順序で。多角形（六角柱）状の降伏面。</p>
+          </div>
+          <div class="col-card warn">
+            <h5>Mises</h5>
+            <p>偏差応力第 2 不変量で表すエネルギー基準：</p>
+            <div class="eq" style="margin:8px 0;">
+              $$\frac{1}{\sqrt{2}}\sqrt{(\sigma_1-\sigma_2)^2 + (\sigma_2-\sigma_3)^2 + (\sigma_3-\sigma_1)^2} = \sigma_y$$
+            </div>
+            <p>滑らかな楕円柱状の降伏面。延性金属の実験値とよく合う。</p>
+          </div>
+        </div>
+
+        <!-- ===== Exercise 6.1 ===== -->
+        <div class="exercise">
+          <div class="ex-label">Exercise 6.1 · Mohr 円と降伏</div>
+          <div class="ex-title">主応力・最大せん断応力</div>
+          <div class="ex-body">
+            <p>ある点の平面応力が $\sigma_x = 80$ MPa, $\sigma_y = -40$ MPa, $\tau_{xy} = 30$ MPa であった。
+            (1) 主応力 $\sigma_{1}, \sigma_{2}$、(2) 主軸の角度 $\theta_p$、(3) 最大せん断応力 $\tau_{\max}$、(4) 降伏応力 $\sigma_y^{\text{yield}} = 200$ MPa の材料が Mises 基準で降伏するかを判定せよ（$\sigma_3 = 0$ とせよ）。</p>
+            <details>
+              <summary>解答指針を見る</summary>
+              <div class="ex-solution">
+                <p>中心 $C = (80-40)/2 = 20$ MPa、半径 $R = \sqrt{((80+40)/2)^2 + 30^2} = \sqrt{3600 + 900} = \sqrt{4500} \approx 67.1$ MPa。</p>
+                <p>(1) $\sigma_{1} = 20 + 67.1 \approx 87.1$ MPa, $\sigma_{2} = 20 - 67.1 \approx -47.1$ MPa。</p>
+                <p>(2) $\tan 2\theta_p = 2\tau_{xy}/(\sigma_x - \sigma_y) = 60/120 = 0.5$、$2\theta_p \approx 26.6°$ → $\theta_p \approx 13.3°$。</p>
+                <p>(3) $\tau_{\max} = R \approx 67.1$ MPa。</p>
+                <p>(4) 平面応力なので 3 つの主応力は $87.1, -47.1, 0$ MPa。Mises 等価応力</p>
+                <div class="eq">$$\sigma_{eq} = \sqrt{\frac{(87.1+47.1)^2 + 47.1^2 + 87.1^2}{2}} \approx 117\,\text{MPa}$$</div>
+                <p>$\sigma_{eq} \approx 117 < 200$ MPa なので降伏しない。</p>
+                <div class="answer">$\sigma_{1} \approx 87$ MPa, $\sigma_{2} \approx -47$ MPa, $\tau_{\max} \approx 67$ MPa, 安全（Mises 等価 $\approx 117$ MPa）</div>
+              </div>
+            </details>
+          </div>
+        </div>
+
+      </div>
+    </article>
+
+  </div>
+</section>
+
+
+<!-- ============================================== -->
+<!-- ============== PART IV: BEAMS ================ -->
+<!-- ============================================== -->
+<div class="part-divider"><span class="ornament">Volume IV · はりの曲げと変形</span></div>
+
+<section class="part" id="part-beam">
+  <div class="part-header">
+    <div class="part-num">IV<span class="pp">Beams</span></div>
+    <div class="part-title">
+      <h2>はり ── 曲げ応力とたわみ</h2>
+      <div class="en">Bending Stress and Beam Deflection</div>
+    </div>
+  </div>
+
+  <p class="part-intro">
+    「断面は平面のまま、中立軸まわりに回転する」という Bernoulli–Euler の仮定が、はりの曲げ理論の全てを支えている。
+    軸方向ひずみは中立軸からの距離に比例 → 線形弾性なら応力もそれに比例 → 内部モーメントが断面 2 次モーメント $I$ を介して曲率 $\kappa = 1/R$ と結びつく。
+    たわみ方程式 $EI\,y'' = -M(x)$ を積分すれば変形が、4 回微分まで進めば荷重分布が得られる。
+  </p>
+
+  <div class="chapters">
+
+    <!-- =================== CHAPTER 7 =================== -->
+    <article class="chapter beam" id="ch7">
+      <div class="chapter-head">
+        <div class="ch-num"><small>CHAPTER 7</small>7</div>
+        <div class="ch-title">
+          <h3>真直はり ── 曲げ応力と断面 2 次モーメント</h3>
+          <div class="en">Straight Beams: Bending Stress &amp; Second Moment of Area</div>
+        </div>
+      </div>
+      <div class="ch-body">
+
+        <h4>SFD・BMD <span class="en">Shear &amp; Moment Diagrams</span></h4>
+        <p>
+          分布荷重 $w(x)$、せん断力 $Q(x)$、曲げモーメント $M(x)$ の間には次の関係がある：
+        </p>
+        <div class="eq">
+          $$\frac{dQ}{dx} = -w(x),\qquad \frac{dM}{dx} = Q(x)$$
+          <span class="eqlabel">(7.1)</span>
+        </div>
+        <p>
+          これにより、SFD（せん断力図）と BMD（曲げモーメント図）はそれぞれ $w$ を 1 回・2 回積分した形に対応する。
+          実用上は支点反力を先に決めてから、任意断面で右側（あるいは左側）を切って力とモーメントのつり合いを取る。
+        </p>
+
+        <h4>単純曲げの曲げ応力 <span class="en">Pure Bending Stress</span></h4>
+        <p>
+          Bernoulli–Euler の仮定 ── 断面は平面のまま中立軸まわりに回転 ── から、軸方向ひずみは中立軸からの距離 $y$ に比例：
+          $\varepsilon_x = -y/R$（$R$ は曲率半径）。線形弾性なら $\sigma_x = -E y / R$。
+          内力モーメント $M = \int \sigma_x \cdot (-y)\,dA = E/R \int y^2\,dA$ より、
+        </p>
+        <div class="eq">
+          $$\sigma_x = -\frac{M y}{I},\qquad \frac{1}{R} = \frac{M}{EI}$$
+          <span class="eqlabel">(7.2)</span>
+        </div>
+        <p>
+          $I = \int y^2\,dA$ を <strong>断面 2 次モーメント</strong>、$EI$ を <strong>曲げ剛性</strong> と呼ぶ。
+          応力は中立軸で 0、上下表面で最大 $\sigma_{\max} = M c / I$（$c$ は中立軸から表面までの距離）。
+        </p>
+
+        <div class="callout theorem">
+          <div class="callout-label">断面 2 次モーメントの例</div>
+          <ul style="margin:0;">
+            <li>幅 $b$ 高 $h$ の長方形： $I = b h^3 / 12$</li>
+            <li>直径 $d$ の円： $I = \pi d^4 / 64$</li>
+            <li>I 形断面の合成：平行軸の定理 $I_z = I_{z'} + A e^2$ を多用</li>
+          </ul>
+        </div>
+
+        <h4>はりのせん断応力 <span class="en">Shear Stress in Beams</span></h4>
+        <p>
+          せん断力 $Q$ を受けるはりの断面内せん断応力は、$y$ から先の断面の 1 次モーメント $G(y)$（$= \int_{y}^{c} y'\,dA$）と幅 $b(y)$ を用いて
+        </p>
+        <div class="eq">
+          $$\tau(y) = \frac{Q G(y)}{b(y)\,I}$$
+          <span class="eqlabel">(7.3)</span>
+        </div>
+        <p>
+          長方形断面では放物線分布で中立軸で最大 $\tau_{\max} = \frac{3 Q}{2 A}$、円形断面では $\tau_{\max} = \frac{4 Q}{3 A}$。
+          曲げ応力に比べてせん断応力は通常小さいが、薄壁断面や短いはりでは無視できない。
+        </p>
+
+      </div>
+    </article>
+
+
+    <!-- =================== CHAPTER 8 =================== -->
+    <article class="chapter beam" id="ch8">
+      <div class="chapter-head">
+        <div class="ch-num"><small>CHAPTER 8</small>8</div>
+        <div class="ch-title">
+          <h3>はりの変形 ── たわみと不静定はり</h3>
+          <div class="en">Beam Deflection &amp; Statically Indeterminate Beams</div>
+        </div>
+      </div>
+      <div class="ch-body">
+
+        <h4>たわみ曲線 <span class="en">Deflection Curve</span></h4>
+        <p>
+          微小変形では曲率 $\kappa \approx y''$ なので、$y'' = M(x)/EI$（座標の取り方により符号反転）。
+          より一般には 4 階の微分方程式
+        </p>
+        <div class="eq">
+          $$EI\,\frac{d^4 y}{dx^4} = w(x)$$
+          <span class="eqlabel">(8.1)</span>
+        </div>
+        <p>これを境界条件（変位・たわみ角・モーメント・せん断力）の下で積分すればたわみ形状 $y(x)$ が得られる。</p>
+
+        <h4>代表的たわみ公式 <span class="en">Standard Deflection Formulae</span></h4>
+        <table>
+          <tr><th>条件</th><th>最大たわみ</th><th>位置</th></tr>
+          <tr><td>片持はり・先端集中荷重 $P$</td><td>$\dfrac{P L^3}{3 EI}$</td><td>自由端</td></tr>
+          <tr><td>片持はり・等分布荷重 $w$</td><td>$\dfrac{w L^4}{8 EI}$</td><td>自由端</td></tr>
+          <tr><td>単純はり・中央集中荷重 $P$</td><td>$\dfrac{P L^3}{48 EI}$</td><td>中央</td></tr>
+          <tr><td>単純はり・等分布荷重 $w$</td><td>$\dfrac{5 w L^4}{384 EI}$</td><td>中央</td></tr>
+        </table>
+
+        <h4>面積モーメント法 <span class="en">Moment-Area Method</span></h4>
+        <p>
+          BMD を $EI$ で割った曲線 $M/EI$ の面積を利用してたわみ角・たわみを直接求める手法。
+          第 1 定理「2 点間のたわみ角の差 = $M/EI$ 曲線のその区間の面積」、第 2 定理「ある点のたわみ = 任意点まわりの $M/EI$ 面積の 1 次モーメント」。
+          BMD が単純な図形に分解できる場合に有効。
+        </p>
+
+        <h4>不静定はり <span class="en">Statically Indeterminate</span></h4>
+        <p>
+          支点数が静定釣り合い式より多いと未知反力が決まらない。<strong>変形条件</strong> を追加して連立する：
+        </p>
+        <ul>
+          <li><em>強制方法</em>：余分な支点を取り除いた基本系で求めたたわみと、その反力単独で生じる逆たわみが、元の支持条件で打ち消し合うように反力を決める。</li>
+          <li><em>3 連モーメントの式 (Clapeyron)</em>：連続はりで隣り合う 3 つの支点でのモーメントを結ぶ漸化式。多支点はりに便利。</li>
+        </ul>
+
+        <h4>重ね合せによる簡易計算 <span class="en">Superposition</span></h4>
+        <p>
+          線形系では、複雑な荷重ケースを「標準ケースの足し算」に分解し、各標準ケースのたわみ公式で個別に計算した結果を足すと答えが出る。
+          表に挙げた 4 ケースを覚えていれば、相当多くの問題が機械的に解ける。
+        </p>
+
+        <!-- ===== Exercise 8.1 ===== -->
+        <div class="exercise">
+          <div class="ex-label">Exercise 8.1 · はりの曲げ</div>
+          <div class="ex-title">単純はりの最大応力とたわみ</div>
+          <div class="ex-body">
+            <p>長さ $L = 4$ m の単純はりの中央に集中荷重 $P = 12$ kN がかかる。断面は幅 $b = 80$ mm、高さ $h = 150$ mm の長方形。鋼製で $E = 206$ GPa。<br>
+            (1) 最大曲げモーメント $M_{\max}$、(2) 最大曲げ応力 $\sigma_{\max}$、(3) 中央の最大たわみ $\delta_{\max}$ を求めよ。</p>
+            <details>
+              <summary>解答指針を見る</summary>
+              <div class="ex-solution">
+                <p>(1) 単純はり中央集中荷重では $M_{\max} = PL/4 = 12{,}000 \cdot 4 / 4 = 12{,}000$ N·m $= 12$ kN·m。</p>
+                <p>(2) 断面 2 次モーメント $I = b h^3 / 12 = 0.08 \cdot 0.15^3 / 12 = 2.25 \times 10^{-5}\,\text{m}^4$。
+                $c = h/2 = 0.075$ m。$\sigma_{\max} = M_{\max} c / I = 12{,}000 \cdot 0.075 / 2.25 \times 10^{-5} = 4.0 \times 10^{7} = 40$ MPa。</p>
+                <p>(3) 公式より $\delta_{\max} = P L^3 / (48 EI) = 12{,}000 \cdot 64 / (48 \cdot 2.06 \times 10^{11} \cdot 2.25 \times 10^{-5}) \approx 3.45 \times 10^{-3}$ m $\approx 3.45$ mm。</p>
+                <div class="answer">$M_{\max} = 12$ kN·m, $\sigma_{\max} = 40$ MPa, $\delta_{\max} \approx 3.45$ mm</div>
+              </div>
+            </details>
+          </div>
+        </div>
+
+      </div>
+    </article>
+
+
+    <!-- =================== CHAPTER 9 =================== -->
+    <article class="chapter beam" id="ch9">
+      <div class="chapter-head">
+        <div class="ch-num"><small>CHAPTER 9</small>9</div>
+        <div class="ch-title">
+          <h3>はりの複雑な問題</h3>
+          <div class="en">Composite, Eccentric &amp; Curved Beams</div>
+        </div>
+      </div>
+      <div class="ch-body">
+
+        <h4>合成はり <span class="en">Composite Beams</span></h4>
+        <p>
+          異なる材料を組み合わせたはり（鉄筋コンクリート、サンドイッチパネル、バイメタル）では、ひずみは中立軸からの距離に比例（仮定不変）だが
+          応力は $\sigma_i = E_i \varepsilon$ で材料ごとに異なる。等価断面に置き換える <strong>変換断面法 (transformed section)</strong> が便利：
+          材料 2 の幅を $n = E_2/E_1$ 倍に伸ばして単一材料の問題に帰着させる。
+        </p>
+
+        <h4>平等強さのはり <span class="en">Beam of Uniform Strength</span></h4>
+        <p>
+          各断面で最大応力が一定になるように形状を変化させたはり。集中荷重を受ける片持はりなら、$\sigma = M c / I$ を一定にする条件から
+          $I/c \propto x$（先端からの距離）となり、高さ一定で幅が比例、または幅一定で高さが $\sqrt{x}$ 比例の形状が得られる。
+        </p>
+
+        <h4>軸荷重を受けるはり <span class="en">Beam with Axial Load</span></h4>
+        <p>
+          軸力 $N$ と曲げモーメント $M$ が同時にかかる断面：
+        </p>
+        <div class="eq">
+          $$\sigma(y) = \frac{N}{A} - \frac{M y}{I}$$
+          <span class="eqlabel">(9.1)</span>
+        </div>
+        <p>
+          軸力の符号と曲げ応力の符号関係で、片側でだけ大きい応力が現れる「偏った応力分布」となる。
+          引張軸力と曲げの組合せ → 片側で和、もう片側で差。
+        </p>
+
+        <h4>慣性主軸と偏心軸荷重 <span class="en">Principal Axes &amp; Eccentric Loading</span></h4>
+        <p>
+          任意断面では、断面 2 次モーメント $I_y, I_z$ とそれらの慣性積 $I_{yz}$ が現れる。
+          $I_{yz} = 0$ となる軸を <strong>慣性主軸</strong> と呼び、その向きを基準にすると非対称断面でも単一の曲げモーメントだけで応力が決まる。
+          偏心軸荷重（軸力の作用線が断面重心からずれている）は、軸力と曲げモーメントの組合せに帰着できる。
+        </p>
+
+        <h4>せん断中心 <span class="en">Shear Center</span></h4>
+        <p>
+          薄肉 C 形・Z 形などの非対称断面では、せん断力の作用線が <strong>せん断中心 (shear center)</strong> を通らない限り
+          ねじりも同時に発生する。形状から決まる固有の点であり、設計時には荷重の作用線をせん断中心に揃えることでねじりを避ける。
+        </p>
+
+        <h4>曲りはり <span class="en">Curved Beams</span></h4>
+        <p>
+          フックやチェーンリンクのように初期曲率を持つはりでは、中立軸が重心軸から内側にずれる。
+          外側より内側の繊維で大きな応力が出るのが特徴で、$\sigma = M(y' / (A e (R_n - y')))$（$e$ は中立軸–重心軸の距離、$R_n$ は中立軸半径）の式で評価される。
+        </p>
+
+      </div>
+    </article>
+
+  </div>
+</section>
+
+
+<!-- ============================================== -->
+<!-- ============== PART V: CYLINDERS & COLUMNS == -->
+<!-- ============================================== -->
+<div class="part-divider"><span class="ornament">Volume V · 円管・球殻・座屈</span></div>
+
+<section class="part" id="part-cyl">
+  <div class="part-header">
+    <div class="part-num">V<span class="pp">Pressure · Buckling</span></div>
+    <div class="part-title">
+      <h2>円管・球殻と長柱の座屈</h2>
+      <div class="en">Pressure Vessels and Column Buckling</div>
+    </div>
+  </div>
+
+  <p class="part-intro">
+    圧力容器・配管・燃料タンク ── 圧力で内部から押される構造では、薄肉ならば膜応力で済み、厚肉なら半径依存の応力分布を Lamé の解で求める。
+    一方、圧縮材は「強さ」ではなく <strong>安定性</strong> で限界が決まる。Euler が予言した「ある臨界荷重で突然たわみ始める」現象は、
+    航空機の薄板パネルの座屈、ストリンガの設計、容器の真空座屈まで広く現れる。
+  </p>
+
+  <div class="chapters">
+
+    <!-- =================== CHAPTER 10 =================== -->
+    <article class="chapter cyl" id="ch10">
+      <div class="chapter-head">
+        <div class="ch-num"><small>CHAPTER 10</small>10</div>
+        <div class="ch-title">
+          <h3>円管と球殻</h3>
+          <div class="en">Cylinders &amp; Spheres</div>
+        </div>
+      </div>
+      <div class="ch-body">
+
+        <h4>薄肉円管 <span class="en">Thin-walled Cylinders</span></h4>
+        <p>
+          肉厚 $t$ が半径 $r$ に対し十分薄い ($t/r \lesssim 1/10$) 場合、応力は壁内で一定とみなせる：
+        </p>
+        <div class="eq">
+          $$\sigma_\theta = \frac{p r}{t}\;(\text{周方向}),\qquad \sigma_z = \frac{p r}{2 t}\;(\text{軸方向})$$
+          <span class="eqlabel">(10.1)</span>
+        </div>
+        <p>
+          周方向応力は軸方向の <strong>2 倍</strong> ── これは円管が「縦方向に裂ける」傾向の根拠であり、圧力容器の溶接設計で重要。
+        </p>
+
+        <h4>厚肉円管 <span class="en">Thick-walled — Lamé</span></h4>
+        <p>
+          内半径 $r_i$・外半径 $r_o$、内圧 $p_i$・外圧 $p_o$ を受ける厚肉円筒は、軸対称弾性論から Lamé の解：
+        </p>
+        <div class="eq">
+          $$\sigma_r = A - \frac{B}{r^2},\qquad \sigma_\theta = A + \frac{B}{r^2}$$
+          <span class="eqlabel">(10.2)</span>
+        </div>
+        <p>
+          境界条件から $A = (p_i r_i^2 - p_o r_o^2)/(r_o^2 - r_i^2),\; B = (p_i - p_o) r_i^2 r_o^2/(r_o^2 - r_i^2)$。
+          $\sigma_\theta$ は内壁で最大、$\sigma_r$ は両壁で境界圧力に等しい。
+        </p>
+
+        <h4>球殻 <span class="en">Spheres</span></h4>
+        <p>
+          薄肉球殻では対称性から
+        </p>
+        <div class="eq">
+          $$\sigma_\theta = \sigma_\varphi = \frac{p r}{2 t}$$
+          <span class="eqlabel">(10.3)</span>
+        </div>
+        <p>同じ圧力に対し球殻は円管より応力が半分。LH₂/LOX タンクが球形を選ぶ理由のひとつ。</p>
+
+        <!-- ===== Exercise 10.1 ===== -->
+        <div class="exercise">
+          <div class="ex-label">Exercise 10.1 · 圧力容器</div>
+          <div class="ex-title">薄肉円筒タンクの肉厚</div>
+          <div class="ex-body">
+            <p>内圧 $p = 2$ MPa を受ける鋼製円筒タンク（内径 $D = 1.2$ m）の肉厚を、許容応力 $\sigma_a = 120$ MPa で設計する。安全側に周方向応力を支配条件とすると、最小肉厚 $t_{\min}$ はいくらか。</p>
+            <details>
+              <summary>解答指針を見る</summary>
+              <div class="ex-solution">
+                <p>$\sigma_\theta = p r / t \le \sigma_a$ より $t \ge p r / \sigma_a = 2 \times 10^{6} \cdot 0.6 / 1.2 \times 10^{8} = 10^{-2}\,\text{m} = 10$ mm。</p>
+                <p>溶接効率 $\eta = 0.85$ などを考慮すると実際は $t \approx 12$ mm 程度を採用するのが普通。</p>
+                <div class="answer">$t_{\min} = 10$ mm（理想・継手効率 100%）</div>
+              </div>
+            </details>
+          </div>
+        </div>
+
+      </div>
+    </article>
+
+
+    <!-- =================== CHAPTER 11 =================== -->
+    <article class="chapter column" id="ch11">
+      <div class="chapter-head">
+        <div class="ch-num"><small>CHAPTER 11</small>11</div>
+        <div class="ch-title">
+          <h3>長柱 ── Euler 座屈</h3>
+          <div class="en">Long Columns &amp; Euler Buckling</div>
+        </div>
+      </div>
+      <div class="ch-body">
+
+        <h4>座屈 ── 安定性の問題 <span class="en">Buckling as a Stability Issue</span></h4>
+        <p>
+          細長い柱に圧縮荷重 $P$ を加えていくと、ある <strong>臨界荷重 $P_{cr}$</strong> を超えた瞬間に、まっすぐな平衡状態が不安定になり、
+          横たわみが生じる。これは「強度の問題」ではなく「<strong>つり合いの安定性の問題</strong>」であり、
+          $P_{cr}$ は材料強度（$\sigma_y$）よりずっと小さな値で訪れることがある。
+        </p>
+
+        <h4>Euler の臨界荷重 <span class="en">Euler's Critical Load</span></h4>
+        <p>
+          両端ピン支持・長さ $L$ の柱を曲げ剛性 $EI$ で扱うと、つり合いの方程式は $EI\,y'' = -P y$。
+          境界条件と非自明解の条件から
+        </p>
+        <div class="eq">
+          $$P_{cr} = \frac{\pi^2 EI}{L^2}$$
+          <span class="eqlabel">(11.1)</span>
+        </div>
+        <p>これが <strong>Euler の座屈荷重</strong>。最小は 1 次モード（半波長 1 つ）で起こる。臨界応力で表すと</p>
+        <div class="eq">
+          $$\sigma_{cr} = \frac{P_{cr}}{A} = \frac{\pi^2 E}{(L/k)^2},\qquad k = \sqrt{I/A}$$
+          <span class="eqlabel">(11.2)</span>
+        </div>
+        <p>
+          $L/k$ を <strong>細長比</strong>、$k$ を <strong>断面回転半径</strong> という。
+          長い柱ほど座屈荷重は小さく、$1/L^2$ で効く。
+        </p>
+
+        <h4>端末条件と等価長さ <span class="en">Effective Length</span></h4>
+        <p>
+          支持条件を変えると、座屈モードの「半波長」が変わり、等価長さ $L_e = K L$ を用いて
+          $P_{cr} = \pi^2 EI / L_e^2$ と書ける。
+        </p>
+        <table>
+          <tr><th>端末条件</th><th>$K$</th><th>$L_e$</th></tr>
+          <tr><td>両端ピン</td><td class="num">1.0</td><td class="num">$L$</td></tr>
+          <tr><td>片端固定・片端自由</td><td class="num">2.0</td><td class="num">$2L$</td></tr>
+          <tr><td>両端固定</td><td class="num">0.5</td><td class="num">$L/2$</td></tr>
+          <tr><td>片端固定・片端ピン</td><td class="num">0.7</td><td class="num">$0.7 L$</td></tr>
+        </table>
+
+        <div class="callout warn">
+          <div class="callout-label">Euler 公式の適用限界</div>
+          <p>Euler 座屈は完全弾性域での解。$\sigma_{cr} > \sigma_y$ となる「短柱」では塑性座屈が支配し、
+          Johnson の放物線公式や Tetmajer の経験式で評価する。実用ではこの 2 つの境界を結ぶ折れ線で設計するのが一般的。</p>
+        </div>
+
+        <!-- ===== Exercise 11.1 ===== -->
+        <div class="exercise">
+          <div class="ex-label">Exercise 11.1 · 座屈</div>
+          <div class="ex-title">両端ピン支持柱の臨界荷重</div>
+          <div class="ex-body">
+            <p>長さ $L = 3$ m、断面 $50 \times 50$ mm の正方形断面で鋼製 ($E = 206$ GPa) の両端ピン支持柱の Euler 座屈荷重 $P_{cr}$ を求めよ。
+            また安全率 $S = 2$ をとった許容圧縮荷重 $P_a$ はいくらか。</p>
+            <details>
+              <summary>解答指針を見る</summary>
+              <div class="ex-solution">
+                <p>$I = b^4 / 12 = (0.05)^4 / 12 \approx 5.21 \times 10^{-7}\,\text{m}^4$。$P_{cr} = \pi^2 EI / L^2 = \pi^2 \cdot 2.06 \times 10^{11} \cdot 5.21 \times 10^{-7} / 9 \approx 1.18 \times 10^{5}\,\text{N} \approx 118$ kN。</p>
+                <p>許容圧縮荷重 $P_a = P_{cr} / S \approx 59$ kN。</p>
+                <p>細長比 $L/k = L / \sqrt{I/A} = 3 / \sqrt{5.21 \times 10^{-7}/2.5\times 10^{-3}} = 3 / 0.01443 \approx 208$。長柱として Euler 適用域に十分入っている。</p>
+                <div class="answer">$P_{cr} \approx 118$ kN, $P_a \approx 59$ kN</div>
+              </div>
+            </details>
+          </div>
+        </div>
+
+      </div>
+    </article>
+
+  </div>
+</section>
+
+
+<!-- ============================================== -->
+<!-- ============== PART VI: ENERGY =============== -->
+<!-- ============================================== -->
+<div class="part-divider"><span class="ornament">Volume VI · エネルギー原理</span></div>
+
+<section class="part" id="part-energy">
+  <div class="part-header">
+    <div class="part-num">VI<span class="pp">Energy Methods</span></div>
+    <div class="part-title">
+      <h2>ひずみエネルギー原理とその応用</h2>
+      <div class="en">Strain Energy &amp; Variational Principles</div>
+    </div>
+  </div>
+
+  <p class="part-intro">
+    つり合い式と適合条件 ── これまで「力と幾何」で扱ってきた問題を、<strong>エネルギー</strong> という汎関数のレンズで眺め直す。
+    弾性体に蓄えられたひずみエネルギーが極小になる状態が平衡である、という極小原理は、不静定問題・座屈・動的問題・有限要素法まで通底する強力な視点を与える。
+    Castigliano の定理は、エネルギーを荷重で偏微分するとその点の変位が出るという、極めて計算に向いた帰結である。
+  </p>
+
+  <div class="chapters">
+
+    <!-- =================== CHAPTER 12 =================== -->
+    <article class="chapter energy" id="ch12">
+      <div class="chapter-head">
+        <div class="ch-num"><small>CHAPTER 12</small>12</div>
+        <div class="ch-title">
+          <h3>ひずみエネルギー原理とその応用</h3>
+          <div class="en">Strain Energy Principles &amp; Castigliano's Theorem</div>
+        </div>
+      </div>
+      <div class="ch-body">
+
+        <h4>ひずみエネルギー <span class="en">Strain Energy</span></h4>
+        <p>
+          線形弾性体に応力 $\sigma$、ひずみ $\varepsilon$ が生じているとき、単位体積当たりに蓄えられる弾性エネルギーは
+        </p>
+        <div class="eq">
+          $$u = \tfrac{1}{2}\,\sigma\,\varepsilon = \frac{\sigma^2}{2E}$$
+          <span class="eqlabel">(12.1)</span>
+        </div>
+        <p>3 次元では応力成分とひずみ成分のテンソル積となる：$u = \tfrac{1}{2}\sigma_{ij}\varepsilon_{ij}$。各種荷重モードでの形は次の通り。</p>
+
+        <table>
+          <tr><th>荷重</th><th>全ひずみエネルギー $U$</th></tr>
+          <tr><td>軸力 $N(x)$</td><td>$\displaystyle \int_0^L \frac{N^2}{2 EA}\,dx$</td></tr>
+          <tr><td>ねじり $T(x)$</td><td>$\displaystyle \int_0^L \frac{T^2}{2 G I_p}\,dx$</td></tr>
+          <tr><td>曲げ $M(x)$</td><td>$\displaystyle \int_0^L \frac{M^2}{2 EI}\,dx$</td></tr>
+          <tr><td>せん断 $Q(x)$</td><td>$\displaystyle \int_0^L \kappa \frac{Q^2}{2 G A}\,dx$</td></tr>
+        </table>
+
+        <h4>仮想仕事の原理 <span class="en">Principle of Virtual Work</span></h4>
+        <p>
+          つり合い状態にある弾性体に、運動学的に許される仮想変位 $\delta u$ を与えたとき、外力の仮想仕事は内力の仮想ひずみエネルギーに等しい：
+        </p>
+        <div class="eq">
+          $$\delta W_{\text{ext}} = \delta U$$
+          <span class="eqlabel">(12.2)</span>
+        </div>
+        <p>これは「つり合い」と等価な変分的言い換えであり、有限要素法の出発点でもある。</p>
+
+        <h4>全ポテンシャルエネルギー極小の原理 <span class="en">Minimum Potential Energy</span></h4>
+        <p>
+          全ポテンシャル $\Pi = U - W_{\text{ext}}$ が、運動学的に許される変位場の中で <strong>極小</strong> をとる状態が平衡解である。
+          これは仮想仕事原理の積分形であり、近似変位場（Ritz 法など）を仮定して極小化することで近似解が得られる。
+        </p>
+
+        <h4>Castigliano の定理 <span class="en">Castigliano's Theorem</span></h4>
+        <p>
+          系の総ひずみエネルギー $U$ を、ある集中荷重 $P_i$（あるいはモーメント $M_i$）で偏微分すると、その作用点・作用方向の変位（あるいは回転角）が得られる：
+        </p>
+        <div class="eq">
+          $$\delta_i = \frac{\partial U}{\partial P_i},\qquad \theta_i = \frac{\partial U}{\partial M_i}$$
+          <span class="eqlabel">(12.3)</span>
+        </div>
+
+        <div class="callout theorem">
+          <div class="callout-label">不静定問題への応用</div>
+          <p>余分な反力 $X$ を未知量として残し、ひずみエネルギーを $X$ で書いて $\partial U/\partial X = 0$ （その点では変位が 0）から $X$ を解く。
+          これを <strong>最小仕事の原理 (least work)</strong> または Engesser の方法と呼ぶ。トラス・連続はり・閉ループ構造に強力。</p>
+        </div>
+
+        <h4>相反定理 <span class="en">Maxwell–Betti Reciprocal Theorem</span></h4>
+        <p>
+          線形弾性系で、点 $i$ に作用する単位荷重が点 $j$ に生じさせる変位 $\delta_{ji}$ は、点 $j$ に作用する単位荷重が点 $i$ に生じさせる変位 $\delta_{ij}$ に等しい：
+          $\delta_{ij} = \delta_{ji}$。影響線の作図や境界要素法の基礎となる対称性。
+        </p>
+
+        <!-- ===== Exercise 12.1 ===== -->
+        <div class="exercise">
+          <div class="ex-label">Exercise 12.1 · エネルギー法</div>
+          <div class="ex-title">Castigliano で片持はりのたわみ</div>
+          <div class="ex-body">
+            <p>長さ $L$、曲げ剛性 $EI$ の片持はり（左端固定）の自由端に集中荷重 $P$ がかかる。
+            Castigliano の定理を使って自由端のたわみ $\delta$ を求め、初等公式 $\delta = PL^3/(3EI)$ と一致することを示せ。</p>
+            <details>
+              <summary>解答指針を見る</summary>
+              <div class="ex-solution">
+                <p>固定端から距離 $x$ における曲げモーメント $M(x) = -P(L - x)$。曲げエネルギーは</p>
+                <div class="eq">$$U = \int_0^L \frac{M^2}{2 EI}\,dx = \frac{1}{2 EI}\int_0^L P^2(L-x)^2\,dx = \frac{P^2 L^3}{6 EI}$$</div>
+                <p>Castigliano の定理から自由端鉛直変位は</p>
+                <div class="eq">$$\delta = \frac{\partial U}{\partial P} = \frac{P L^3}{3 EI}$$</div>
+                <p>初等公式と一致。せん断変形を加えるなら $\kappa P L/(GA)$ の項が追加されるが、細長いはりでは無視できる程度。</p>
+                <div class="answer">$\delta = \dfrac{P L^3}{3 EI}$（公式と完全に一致）</div>
+              </div>
+            </details>
+          </div>
+        </div>
+
+      </div>
+    </article>
+
+  </div>
+</section>
+
+
+<!-- ============================================== -->
+<footer class="foot">
+  <div>基礎材料力学 <em>·</em> Foundations of Strength of Materials</div>
+  <div>講義ノート <em>·</em> 全 12 章・練習問題付き</div>
+  <div class="src">SOURCE · 高橋幸伯・町田進・角洋一『基礎材料力学 [三訂版]』培風館</div>
+  <div style="margin-top:14px;">
+    <a href="../">← 講義一覧へ戻る</a>
+  </div>
+</footer>
+
+</body>
+</html>
