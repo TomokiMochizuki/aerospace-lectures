@@ -840,17 +840,25 @@ MathJax = {
   .bk-formula mjx-container { margin: 0 !important; }
   .bk-vars {
     font-family: 'JetBrains Mono', monospace;
-    font-size: 12px;
+    font-size: 11px;
     display: grid;
     grid-template-columns: auto 1fr;
-    gap: 6px 14px;
+    gap: 4px 12px;
     margin-bottom: 12px;
+    align-items: baseline;
   }
   .bk-vars dt { color: var(--ink-soft); }
   .bk-vars dd { color: var(--rust); font-weight: 500; }
+  /* MathJax inline renders slightly enlarged by default — bring it in line
+     with the surrounding monospace text */
+  .bk-vars mjx-container,
+  .bk-note mjx-container {
+    font-size: 90% !important;
+    margin: 0 1px !important;
+  }
   .bk-note {
     font-family: 'JetBrains Mono', monospace;
-    font-size: 11px;
+    font-size: 10.5px;
     color: var(--ink-soft);
     line-height: 1.7;
     border-top: 1px dashed var(--rule);
