@@ -768,13 +768,11 @@ MathJax = {
     color: var(--ink);
     line-height: 1.95;
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
     gap: 6px 18px;
   }
   .ifig-readout > div {
     white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
   .ifig-readout b {
     color: var(--rust);
@@ -814,10 +812,20 @@ MathJax = {
     flex: 1 1 auto;
     min-width: 0;
   }
+  /* FIG 11.A info panel typography
+     ------------------------------------------------------------
+     Type scale (consistent hierarchy, all anchored to body 16px):
+       h5 heading  14px  Noto Serif JP / 700 — section title
+       formula     14px  serif — display formula (centerpiece, \dfrac kept)
+       base        13px  — paragraph default
+       variables   12px  JetBrains Mono — tabular data (dt/dd)
+       note        11px  JetBrains Mono — auxiliary remarks
+     MathJax inside vars/note rendered at 88% so the italic math glyphs
+     visually align with the monospace numbers next to them. */
   .bk-info {
     flex: 1 1 320px;
     min-width: 280px;
-    padding: 20px 24px;
+    padding: 18px 22px;
     background: var(--paper);
     border: 1px solid var(--rule);
     font-size: 13px;
@@ -826,44 +834,43 @@ MathJax = {
   .bk-info h5 {
     font-family: 'Noto Serif JP', serif;
     font-size: 14px;
-    margin-bottom: 6px;
+    margin-bottom: 4px;
     font-weight: 700;
     color: var(--ink);
     letter-spacing: 0.02em;
   }
   .bk-formula {
     text-align: center;
-    margin: 4px 0 16px;
+    margin: 2px 0 14px;
     font-size: 14px;
     color: var(--accent);
+    line-height: 1.3;
   }
   .bk-formula mjx-container { margin: 0 !important; }
   .bk-vars {
     font-family: 'JetBrains Mono', monospace;
-    font-size: 11px;
+    font-size: 12px;
     display: grid;
     grid-template-columns: auto 1fr;
-    gap: 4px 12px;
-    margin-bottom: 12px;
+    gap: 5px 14px;
+    margin-bottom: 10px;
     align-items: baseline;
   }
   .bk-vars dt { color: var(--ink-soft); }
-  .bk-vars dd { color: var(--rust); font-weight: 500; }
-  /* MathJax inline renders slightly enlarged by default — bring it in line
-     with the surrounding monospace text */
+  .bk-vars dd { color: var(--rust); font-weight: 500; word-break: break-all; }
   .bk-vars mjx-container,
   .bk-note mjx-container {
-    font-size: 90% !important;
+    font-size: 88% !important;
     margin: 0 1px !important;
   }
   .bk-note {
     font-family: 'JetBrains Mono', monospace;
-    font-size: 10.5px;
+    font-size: 11px;
     color: var(--ink-soft);
     line-height: 1.7;
     border-top: 1px dashed var(--rule);
-    padding-top: 10px;
-    margin-top: 6px;
+    padding-top: 8px;
+    margin-top: 4px;
   }
   @media (max-width: 720px) {
     .ifig-stage.bk-stage { flex-direction: column; }
@@ -2987,10 +2994,10 @@ MathJax = {
             </aside>
           </div>
           <div class="ifig-readout">
-            <div><b>K</b><span id="bk-out-K">1.000</span></div>
-            <div><b>L_e</b><span id="bk-out-Le">3.00</span> m</div>
-            <div><b>細長比 L_e/k</b><span id="bk-out-slen">─</span></div>
-            <div><b>P_cr (EI=2000 kN·m²)</b><span id="bk-out-Pcr">─</span> kN</div>
+            <div><b>$K$</b><span id="bk-out-K">1.000</span></div>
+            <div><b>$L_e$</b><span id="bk-out-Le">3.00</span> m</div>
+            <div><b>細長比 $L_e/k$</b><span id="bk-out-slen">─</span></div>
+            <div><b>$P_{cr}$</b><span id="bk-out-Pcr">─</span> kN <small style="opacity:.6;font-size:11px;">(EI = 2 MN·m²)</small></div>
           </div>
           <div class="ifig-caption"><span class="figno">FIG 11.A</span>端末条件で等価長さ $L_e = K L$ が変わる。実線：座屈形状、点線：未変形位置。</div>
         </div>
