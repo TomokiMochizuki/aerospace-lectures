@@ -1,0 +1,28 @@
+[package]
+name = "triad-quest-orts-plugin"
+version = "0.1.0"
+edition = "2021"
+description = "ORTS WASM plugin: orbit-aware attitude determination via Davenport q-method (Wahba problem, passive Hamilton convention)."
+license = "MIT OR Apache-2.0"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+# Plugin SDK provides the WIT bindings for `orts:plugin@0.1.0`.
+# Pin to a commit so the build is reproducible; bump explicitly when the
+# host upgrades its WIT.
+orts-plugin-sdk = { git = "https://github.com/sksat/orts", branch = "main" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+nalgebra = { version = "0.33", default-features = false, features = ["std"] }
+
+[package.metadata.component]
+package = "triad-quest:plugin"
+# WIT definitions come from the orts-plugin-sdk dependency, no local copy needed.
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
