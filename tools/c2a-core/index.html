@@ -1,0 +1,2421 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>C2A Core — Command Centric Architecture 解説</title>
+<meta name="description" content="衛星 OBC フライトソフトウェアフレームワーク C2A (Command Centric Architecture) のコア構造、特に Block Command の展開とループ運用パターンを、ソース実装と整合した形で解説する。">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400;500;700&family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=JetBrains+Mono:wght@400;500;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+
+<style>
+:root {
+  --ink: #14243d;
+  --ink-soft: #2a3a55;
+  --paper: #f4ede0;
+  --paper-warm: #ebe2cf;
+  --paper-deep: #ddd0b3;
+  --rule: #b8a988;
+  --accent: #336b6b;
+  --accent-soft: #4f8a8a;
+  --accent-deep: #1f4646;
+  --gold: #b08d3c;
+  --warn: #b45309;
+  --risk: #b91c1c;
+  --good: #047857;
+  --bg-mem: #1a2438;
+  --fg-mem: #e5ecf6;
+  --hl-blue: #82aaff;
+  --hl-yellow: #ffcb6b;
+  --hl-green: #c3e88d;
+  --hl-orange: #f78c6c;
+  --hl-pink: #ff6b9d;
+  --hl-purple: #c3a6ff;
+  --shadow: 0 1px 0 rgba(20,36,61,0.06), 0 8px 30px rgba(20,36,61,0.06);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; scroll-padding-top: 70px; }
+body {
+  font-family: 'Noto Serif JP', 'Cormorant Garamond', serif;
+  color: var(--ink);
+  background: var(--paper);
+  font-weight: 400;
+  line-height: 1.85;
+  font-feature-settings: "palt";
+  background-image:
+    radial-gradient(circle at 20% 12%, rgba(51,107,107,0.05) 0, transparent 40%),
+    radial-gradient(circle at 80% 70%, rgba(31,58,95,0.05) 0, transparent 40%),
+    repeating-linear-gradient(0deg, transparent 0, transparent 39px, rgba(184,169,136,0.07) 39px, rgba(184,169,136,0.07) 40px);
+}
+
+/* ===== Top Navigation ===== */
+.topbar {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  background: rgba(244,237,224,0.94);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--rule);
+  padding: 14px 32px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.topbar .brand {
+  font-family: 'Playfair Display', serif;
+  font-style: italic;
+  font-size: 18px;
+  color: var(--ink);
+  letter-spacing: 0.02em;
+}
+.topbar .brand strong { font-weight: 900; font-style: normal; letter-spacing: -0.01em; }
+.topbar .brand .dot { color: var(--accent); margin: 0 6px; }
+.topbar .brand .kind {
+  font-family: 'JetBrains Mono', monospace;
+  font-style: normal;
+  font-size: 10px;
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  padding: 2px 7px;
+  margin-left: 10px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+.topbar nav { display: flex; gap: 18px; font-size: 13px; flex-wrap: wrap; }
+.topbar nav a {
+  color: var(--ink-soft); text-decoration: none;
+  border-bottom: 1px solid transparent;
+  transition: border-color 0.2s, color 0.2s;
+  padding-bottom: 2px;
+  font-family: 'Cormorant Garamond', 'Noto Serif JP', serif;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+.topbar nav a:hover { color: var(--accent); border-bottom-color: var(--accent); }
+.topbar nav a.back-home {
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  padding: 4px 12px;
+  margin-right: 6px;
+  letter-spacing: 0.08em;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  border-bottom: 1px solid var(--accent);
+  transition: background 0.2s, color 0.2s;
+}
+.topbar nav a.back-home:hover { background: var(--accent); color: var(--paper); }
+
+/* ===== Hero ===== */
+.hero {
+  min-height: 88vh;
+  padding: 130px 60px 80px;
+  display: grid;
+  grid-template-columns: 1.05fr 1fr;
+  gap: 60px;
+  align-items: center;
+  position: relative;
+  overflow: hidden;
+}
+.hero::before {
+  content: '';
+  position: absolute;
+  top: 60px; right: -200px;
+  width: 700px; height: 700px;
+  border: 1px solid var(--rule);
+  border-radius: 50%;
+  opacity: 0.5;
+  pointer-events: none;
+}
+.hero::after {
+  content: '';
+  position: absolute;
+  top: 160px; right: -100px;
+  width: 500px; height: 500px;
+  border: 1px solid var(--rule);
+  border-radius: 50%;
+  opacity: 0.5;
+  pointer-events: none;
+}
+.hero-left { position: relative; z-index: 2; }
+.hero .meta {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.3em;
+  color: var(--accent);
+  text-transform: uppercase;
+  margin-bottom: 28px;
+  display: flex; align-items: center; gap: 14px;
+}
+.hero .meta::before { content: ''; width: 50px; height: 1px; background: var(--accent); }
+.hero h1 {
+  font-family: 'Playfair Display', 'Noto Serif JP', serif;
+  font-size: clamp(38px, 5vw, 72px);
+  line-height: 1.0;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  margin-bottom: 24px;
+}
+.hero h1 .em {
+  font-style: italic; font-weight: 400;
+  color: var(--accent);
+  display: block;
+  font-size: 0.62em;
+  margin-top: 8px;
+  letter-spacing: 0.01em;
+}
+.hero h1 .jp {
+  display: block;
+  font-family: 'Noto Serif JP', serif;
+  font-size: 0.30em;
+  font-weight: 500;
+  color: var(--ink-soft);
+  margin-top: 22px;
+  letter-spacing: 0.05em;
+}
+.hero .lede {
+  font-size: 16px;
+  line-height: 1.95;
+  color: var(--ink-soft);
+  max-width: 540px;
+  margin-top: 24px;
+}
+.hero .stats {
+  display: flex; gap: 34px;
+  margin-top: 44px;
+  padding-top: 28px;
+  border-top: 1px solid var(--rule);
+  max-width: 540px;
+}
+.hero .stat .num {
+  font-family: 'Playfair Display', serif;
+  font-size: 30px;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1;
+}
+.hero .stat .lbl {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  color: var(--ink-soft);
+  text-transform: uppercase;
+  margin-top: 8px;
+}
+.hero-right { position: relative; z-index: 1; display: flex; justify-content: flex-end; }
+
+/* Hero schematic — packet pipeline */
+.hero-schematic {
+  width: 100%;
+  max-width: 520px;
+  background: var(--bg-mem);
+  color: var(--fg-mem);
+  border-radius: 6px;
+  padding: 24px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  line-height: 1.7;
+  box-shadow: 0 14px 40px rgba(20,36,61,0.22);
+}
+.hero-schematic h4 {
+  font-size: 11px;
+  letter-spacing: 0.25em;
+  color: var(--hl-yellow);
+  margin-bottom: 14px;
+  text-transform: uppercase;
+}
+.pipe-row {
+  display: grid;
+  grid-template-columns: 80px 1fr 80px;
+  gap: 10px;
+  align-items: center;
+  padding: 6px 0;
+  border-bottom: 1px dashed rgba(229,236,246,0.12);
+}
+.pipe-row:last-child { border-bottom: none; }
+.pipe-row .src { color: var(--hl-blue); font-weight: 500; }
+.pipe-row .arr { color: rgba(229,236,246,0.4); text-align: center; }
+.pipe-row .dst { color: var(--hl-green); }
+.pipe-row.bc .src { color: var(--hl-pink); }
+.pipe-row.tl .src { color: var(--hl-yellow); }
+.pipe-row.gs .src { color: var(--hl-orange); }
+.pipe-row.rt .src { color: var(--hl-purple); }
+
+/* ===== Section ===== */
+section.part {
+  padding: 100px 60px;
+  position: relative;
+}
+.part-header {
+  max-width: 1200px; margin: 0 auto 50px;
+  display: grid; grid-template-columns: 1fr 2fr; gap: 60px;
+  align-items: end;
+  border-bottom: 2px solid var(--ink);
+  padding-bottom: 36px;
+}
+.part-num {
+  font-family: 'Playfair Display', serif;
+  font-style: italic;
+  font-weight: 400;
+  font-size: 180px;
+  line-height: 0.8;
+  color: var(--ink);
+  letter-spacing: -0.04em;
+}
+.part-num .pp {
+  font-size: 16px;
+  font-style: normal;
+  letter-spacing: 0.3em;
+  display: block;
+  color: var(--accent);
+  margin-bottom: 16px;
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 500;
+}
+.part-title h2 {
+  font-family: 'Noto Serif JP', serif;
+  font-size: 34px;
+  line-height: 1.25;
+  font-weight: 700;
+  margin-bottom: 14px;
+}
+.part-title .en {
+  font-family: 'Playfair Display', serif;
+  font-style: italic;
+  font-size: 19px;
+  color: var(--ink-soft);
+  font-weight: 400;
+}
+.part-intro {
+  max-width: 880px;
+  margin: 0 auto 50px;
+  font-size: 16px;
+  line-height: 2;
+  color: var(--ink-soft);
+}
+.part-intro::first-letter {
+  font-family: 'Playfair Display', serif;
+  font-size: 54px;
+  font-weight: 900;
+  float: left;
+  line-height: 0.85;
+  margin: 6px 12px 0 0;
+  color: var(--accent);
+}
+
+/* ===== Body content ===== */
+.content { max-width: 1080px; margin: 0 auto; }
+.content p { margin-bottom: 16px; font-size: 16px; }
+.content h3 {
+  font-family: 'Noto Serif JP', serif;
+  font-size: 24px;
+  font-weight: 700;
+  margin: 56px 0 18px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--rule);
+  color: var(--ink);
+}
+.content h3 .en {
+  font-family: 'Playfair Display', serif;
+  font-style: italic;
+  font-weight: 400;
+  color: var(--ink-soft);
+  font-size: 0.7em;
+  margin-left: 12px;
+}
+.content h4 {
+  font-family: 'Noto Serif JP', serif;
+  font-size: 17px;
+  font-weight: 700;
+  margin: 32px 0 14px;
+  color: var(--ink);
+  padding-left: 14px;
+  border-left: 3px solid var(--accent);
+  line-height: 1.5;
+}
+.content ul, .content ol { padding-left: 24px; margin: 12px 0 18px; }
+.content li { margin-bottom: 8px; line-height: 1.85; font-size: 15.5px; }
+.content strong {
+  color: var(--ink);
+  font-weight: 700;
+  background: linear-gradient(to top, rgba(51,107,107,0.18) 0%, rgba(51,107,107,0.18) 35%, transparent 35%);
+  padding: 0 2px;
+}
+code, .mono {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.92em;
+  background: rgba(20,36,61,0.06);
+  padding: 1px 6px;
+  border-radius: 3px;
+  color: var(--ink);
+}
+
+/* ===== Callouts ===== */
+.callout {
+  margin: 24px 0;
+  padding: 22px 26px;
+  background: var(--paper-warm);
+  border-left: 4px solid var(--gold);
+}
+.callout.theorem { border-left-color: var(--accent-deep); }
+.callout.warn { border-left-color: var(--warn); }
+.callout.risk { border-left-color: var(--risk); }
+.callout.tip  { border-left-color: var(--good); }
+.callout-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: var(--gold);
+  font-weight: 500;
+  margin-bottom: 8px;
+}
+.callout.theorem .callout-label { color: var(--accent-deep); }
+.callout.warn .callout-label { color: var(--warn); }
+.callout.risk .callout-label { color: var(--risk); }
+.callout.tip  .callout-label { color: var(--good); }
+.callout p:last-child { margin-bottom: 0; }
+
+/* ===== Algorithm block ===== */
+.algo {
+  background: var(--bg-mem);
+  color: var(--fg-mem);
+  border-radius: 4px;
+  padding: 0;
+  margin: 28px 0;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  line-height: 1.75;
+  box-shadow: 0 8px 24px rgba(20,36,61,0.18);
+  overflow: hidden;
+}
+.algo-head {
+  background: var(--accent-deep);
+  color: var(--paper);
+  padding: 10px 22px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+.algo-head .algo-no {
+  background: var(--gold);
+  color: var(--ink);
+  padding: 2px 9px;
+  border-radius: 3px;
+  margin-right: 12px;
+  letter-spacing: 0.15em;
+  font-weight: 700;
+}
+.algo-body {
+  padding: 18px 26px;
+  overflow-x: auto;
+  white-space: pre;
+}
+.algo-body .kw    { color: #82aaff; font-weight: 500; }
+.algo-body .lit   { color: #ffcb6b; }
+.algo-body .com   { color: #8a9aab; font-style: italic; }
+.algo-body .var   { color: #c3e88d; }
+.algo-body .typ   { color: #c3a6ff; }
+.algo-body .hl    { background: rgba(255,203,107,0.15); padding: 1px 4px; border-radius: 2px; }
+
+/* ===== Tables ===== */
+.content table {
+  width: 100%; border-collapse: collapse;
+  margin: 22px 0;
+  font-size: 14px;
+  background: var(--paper);
+}
+.content th, .content td {
+  text-align: left;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--rule);
+  vertical-align: top;
+}
+.content th {
+  background: var(--ink); color: var(--paper);
+  font-weight: 500;
+  font-family: 'Noto Serif JP', serif;
+  letter-spacing: 0.02em;
+  border-bottom: none;
+}
+.content tbody tr:nth-child(even) td { background: rgba(184,169,136,0.10); }
+.content td.num, .content th.num { text-align: center; font-family: 'JetBrains Mono', monospace; }
+.content td.mono, .content th.mono { font-family: 'JetBrains Mono', monospace; font-size: 13px; }
+
+/* ===== Tags ===== */
+.tag {
+  display: inline-block;
+  padding: 3px 10px;
+  background: var(--ink);
+  color: var(--paper);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  margin: 0 4px 4px 0;
+  text-transform: uppercase;
+}
+.tag.accent { background: var(--accent); }
+.tag.gold   { background: var(--gold); }
+.tag.good   { background: var(--good); }
+.tag.warn   { background: var(--warn); color: var(--paper); }
+.tag.risk   { background: var(--risk); }
+
+/* ===== Interactive demos ===== */
+.demo {
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-top: 3px solid var(--accent);
+  border-radius: 4px;
+  margin: 36px 0;
+  padding: 28px 32px 24px;
+  box-shadow: var(--shadow);
+}
+.demo-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 18px;
+  border-bottom: 1px dashed var(--rule);
+  padding-bottom: 14px;
+  gap: 14px;
+}
+.demo-head h5 {
+  font-family: 'Playfair Display', 'Noto Serif JP', serif;
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.demo-head .tag-mini {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.demo-desc {
+  font-size: 14.5px;
+  line-height: 1.85;
+  color: var(--ink-soft);
+  margin-bottom: 18px;
+}
+.demo-canvas {
+  background: var(--bg-mem);
+  color: var(--fg-mem);
+  border-radius: 4px;
+  padding: 20px;
+  min-height: 200px;
+  position: relative;
+  overflow: hidden;
+  font-family: 'JetBrains Mono', monospace;
+}
+.demo-controls {
+  display: flex; flex-wrap: wrap; gap: 10px;
+  margin-top: 16px;
+  align-items: center;
+}
+.demo-controls button {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  padding: 8px 16px;
+  background: var(--accent);
+  color: var(--paper);
+  border: none;
+  border-radius: 3px;
+  cursor: pointer;
+  transition: background 0.18s, transform 0.1s;
+  text-transform: uppercase;
+}
+.demo-controls button:hover { background: var(--accent-deep); }
+.demo-controls button:active { transform: translateY(1px); }
+.demo-controls button.alt { background: var(--gold); }
+.demo-controls button.alt:hover { background: #8b6e2e; }
+.demo-controls button.warn-btn { background: var(--warn); }
+.demo-controls button.warn-btn:hover { background: #8a3f08; }
+.demo-controls button.good-btn { background: var(--good); }
+.demo-controls button.good-btn:hover { background: #035f43; }
+.demo-controls button.ghost {
+  background: transparent;
+  color: var(--ink-soft);
+  border: 1px solid var(--rule);
+}
+.demo-controls button.ghost:hover {
+  background: var(--paper-warm);
+  color: var(--ink);
+}
+.demo-controls button.active {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+.demo-controls .legend {
+  margin-left: auto;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10.5px;
+  color: var(--ink-soft);
+  letter-spacing: 0.06em;
+  display: flex; gap: 14px;
+  flex-wrap: wrap;
+}
+.demo-controls .legend i {
+  display: inline-block; width: 10px; height: 10px;
+  border-radius: 2px; margin-right: 6px;
+  vertical-align: middle;
+}
+.demo-status {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  color: var(--ink-soft);
+  margin-top: 12px;
+  padding: 10px 14px;
+  background: var(--paper-warm);
+  border-left: 3px solid var(--accent);
+  min-height: 36px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+}
+
+/* ===== Routing demo ===== */
+.routing-canvas { padding: 24px; }
+.routing-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr 1fr;
+  gap: 18px;
+  align-items: center;
+}
+.routing-source, .routing-sink {
+  background: rgba(229,236,246,0.04);
+  border: 1px solid rgba(229,236,246,0.14);
+  border-radius: 4px;
+  padding: 14px;
+  font-size: 12px;
+}
+.routing-source h6, .routing-sink h6 {
+  font-size: 10px;
+  letter-spacing: 0.25em;
+  color: var(--hl-yellow);
+  margin-bottom: 10px;
+  text-transform: uppercase;
+}
+.packet-box {
+  background: rgba(130,170,255,0.18);
+  border: 1px solid var(--hl-blue);
+  border-radius: 3px;
+  padding: 10px;
+  line-height: 1.6;
+  transition: background 0.3s, border-color 0.3s, transform 0.3s;
+}
+.packet-box span { display: block; font-size: 11px; }
+.packet-box .pkt-apid { color: var(--hl-yellow); }
+.packet-box .pkt-exec { color: var(--hl-green); font-weight: 700; }
+.packet-box .pkt-id   { color: var(--hl-blue); }
+.packet-box.flying {
+  transform: translateX(20px);
+  background: rgba(255,107,157,0.22);
+  border-color: var(--hl-pink);
+}
+.routing-stages {
+  display: flex; flex-direction: column; gap: 8px;
+}
+.r-stage {
+  background: rgba(229,236,246,0.05);
+  border: 1px solid rgba(229,236,246,0.18);
+  border-radius: 4px;
+  padding: 10px 14px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: rgba(229,236,246,0.8);
+  transition: background 0.25s, border-color 0.25s, color 0.25s;
+}
+.r-stage .lbl { display: block; font-size: 9.5px; letter-spacing: 0.22em; color: var(--hl-yellow); text-transform: uppercase; margin-bottom: 4px; }
+.r-stage.active {
+  background: rgba(255,203,107,0.18);
+  border-color: var(--hl-yellow);
+  color: var(--fg-mem);
+}
+.r-stage.fired {
+  background: rgba(195,232,141,0.18);
+  border-color: var(--hl-green);
+}
+.r-queues {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 8px;
+}
+.r-q {
+  background: rgba(229,236,246,0.04);
+  border: 1px dashed rgba(229,236,246,0.18);
+  border-radius: 3px;
+  padding: 6px 8px;
+  font-size: 10.5px;
+  color: rgba(229,236,246,0.6);
+  transition: background 0.25s, border-color 0.25s, color 0.25s;
+}
+.r-q.target {
+  background: rgba(255,107,157,0.18);
+  border-color: var(--hl-pink);
+  border-style: solid;
+  color: var(--fg-mem);
+}
+.r-q.bct { grid-column: span 2; }
+.routing-result {
+  background: rgba(229,236,246,0.04);
+  border: 1px solid rgba(229,236,246,0.18);
+  border-radius: 4px;
+  padding: 12px;
+  font-size: 11px;
+  text-align: center;
+  color: rgba(229,236,246,0.6);
+  margin-top: 12px;
+  transition: background 0.3s, border-color 0.3s, color 0.3s;
+}
+.routing-result.success {
+  background: rgba(195,232,141,0.18);
+  border-color: var(--hl-green);
+  color: var(--hl-green);
+}
+
+/* ===== BC core demo ===== */
+.bc-core-canvas { padding: 22px; }
+.bc-core-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+.bc-core-panel {
+  background: rgba(229,236,246,0.04);
+  border: 1px solid rgba(229,236,246,0.18);
+  border-radius: 4px;
+  padding: 14px;
+}
+.bc-core-panel h6 {
+  font-size: 10.5px;
+  letter-spacing: 0.22em;
+  color: var(--hl-yellow);
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+.bct-block {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11.5px;
+}
+.bct-row {
+  display: grid;
+  grid-template-columns: 36px 56px 1fr;
+  gap: 8px;
+  align-items: center;
+  padding: 4px 6px;
+  border-bottom: 1px dashed rgba(229,236,246,0.10);
+  transition: background 0.25s, border-color 0.25s;
+}
+.bct-row.head {
+  border-bottom: 1px solid rgba(229,236,246,0.30);
+  color: rgba(229,236,246,0.55);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding-bottom: 6px;
+  margin-bottom: 2px;
+}
+.bct-row .idx { color: var(--hl-yellow); }
+.bct-row .ti  { color: var(--hl-blue); }
+.bct-row .cmd { color: var(--hl-green); }
+.bct-row.now {
+  background: rgba(255,107,157,0.22);
+  border-radius: 3px;
+  border-bottom-color: var(--hl-pink);
+}
+.bce-params {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11.5px;
+  line-height: 1.9;
+}
+.bce-params .row { display: flex; justify-content: space-between; }
+.bce-params .k { color: rgba(229,236,246,0.55); }
+.bce-params .v { color: var(--hl-green); }
+.bce-params .v.alive { color: var(--hl-pink); font-weight: 600; }
+.bce-params .v.zero { color: rgba(229,236,246,0.45); }
+
+/* ===== Expansion demo ===== */
+.exp-canvas { padding: 22px; }
+.exp-grid {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  gap: 20px;
+}
+.exp-bc-src {
+  background: rgba(229,236,246,0.04);
+  border: 1px solid rgba(229,236,246,0.18);
+  border-radius: 4px;
+  padding: 14px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11.5px;
+}
+.exp-bc-src h6, .exp-tl h6, .exp-log h6 {
+  font-size: 10px;
+  letter-spacing: 0.25em;
+  color: var(--hl-yellow);
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+.exp-bc-src .src-cmd {
+  padding: 5px 8px;
+  margin: 3px 0;
+  background: rgba(130,170,255,0.10);
+  border: 1px solid rgba(130,170,255,0.30);
+  border-radius: 3px;
+  transition: background 0.25s, border-color 0.25s;
+}
+.exp-bc-src .src-cmd.current {
+  background: rgba(255,107,157,0.22);
+  border-color: var(--hl-pink);
+}
+.exp-bc-src .src-cmd .ti { color: var(--hl-yellow); }
+.exp-bc-src .src-cmd .cn { color: var(--hl-green); }
+.exp-right {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.exp-tl {
+  background: rgba(229,236,246,0.04);
+  border: 1px solid rgba(229,236,246,0.18);
+  border-radius: 4px;
+  padding: 14px;
+}
+.exp-tl-tape {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(28px, 1fr);
+  gap: 2px;
+  font-size: 10px;
+}
+.exp-tick {
+  height: 60px;
+  display: flex; flex-direction: column;
+  background: rgba(229,236,246,0.04);
+  border: 1px solid rgba(229,236,246,0.10);
+  border-radius: 2px;
+  position: relative;
+}
+.exp-tick .tn {
+  font-size: 9.5px;
+  color: rgba(229,236,246,0.45);
+  text-align: center;
+  padding: 1px 0;
+  border-bottom: 1px dashed rgba(229,236,246,0.12);
+  background: rgba(229,236,246,0.03);
+}
+.exp-tick .body { flex: 1; padding: 2px; display: flex; flex-direction: column; gap: 1px; overflow: hidden; }
+.exp-tick.now { background: rgba(255,203,107,0.13); border-color: var(--hl-yellow); }
+.exp-tick.fired { background: rgba(195,232,141,0.10); border-color: var(--hl-green); }
+.tl-pill {
+  background: rgba(130,170,255,0.22);
+  color: var(--hl-blue);
+  border: 1px solid var(--hl-blue);
+  border-radius: 2px;
+  font-size: 9.5px;
+  padding: 1px 3px;
+  text-align: center;
+  font-weight: 600;
+}
+.tl-pill.fired {
+  background: rgba(195,232,141,0.30);
+  color: var(--hl-green);
+  border-color: var(--hl-green);
+}
+.tl-pill.combine {
+  background: rgba(255,203,107,0.30);
+  color: var(--hl-yellow);
+  border-color: var(--hl-yellow);
+}
+.tl-pill.rotate {
+  background: rgba(195,166,255,0.30);
+  color: var(--hl-purple);
+  border-color: var(--hl-purple);
+}
+.exp-log {
+  background: rgba(229,236,246,0.04);
+  border: 1px solid rgba(229,236,246,0.18);
+  border-radius: 4px;
+  padding: 12px;
+  max-height: 180px;
+  overflow-y: auto;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  line-height: 1.6;
+}
+.exp-log .line { padding: 2px 0; border-bottom: 1px dashed rgba(229,236,246,0.08); }
+.exp-log .line:last-child { border-bottom: none; }
+.exp-log .t { color: var(--hl-yellow); margin-right: 8px; }
+.exp-log .ev { color: rgba(229,236,246,0.8); }
+.exp-log .ev.deploy { color: var(--hl-pink); }
+.exp-log .ev.fire   { color: var(--hl-green); }
+.exp-log .ev.rotate { color: var(--hl-purple); }
+.exp-log .ev.combine { color: var(--hl-yellow); }
+.exp-log .ev.skip { color: rgba(229,236,246,0.45); }
+.exp-log .ev.abort { color: var(--hl-orange); }
+
+/* ===== Refs ===== */
+.refs {
+  background: var(--paper-warm);
+  padding: 80px 60px;
+}
+.refs h3 {
+  border-bottom: 2px solid var(--ink);
+  padding-bottom: 12px;
+  margin-bottom: 30px;
+  max-width: 1080px;
+  margin-left: auto; margin-right: auto;
+}
+.refs ul { max-width: 1080px; margin: 0 auto; padding-left: 22px; }
+.refs ul li { font-size: 14.5px; line-height: 1.85; }
+.refs ul li code { font-size: 0.86em; }
+.refs a { color: var(--accent-deep); text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 3px; }
+.refs a:hover { color: var(--accent); }
+.refs .grp {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: var(--accent-deep);
+  margin: 26px 0 10px;
+  max-width: 1080px;
+  margin-left: auto; margin-right: auto;
+}
+
+footer {
+  text-align: center;
+  padding: 40px 0 50px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  color: var(--ink-soft);
+  background: var(--paper-deep);
+}
+footer a { color: var(--accent-deep); text-decoration: none; border-bottom: 1px dotted var(--accent-deep); }
+
+@media (max-width: 880px) {
+  .topbar { padding: 12px 16px; flex-direction: column; gap: 8px; align-items: flex-start; }
+  .topbar nav { gap: 12px; font-size: 11.5px; }
+  .hero { grid-template-columns: 1fr; padding: 160px 24px 60px; gap: 30px; }
+  section.part { padding: 60px 22px; }
+  .part-header { grid-template-columns: 1fr; gap: 14px; }
+  .part-num { font-size: 110px; }
+  .routing-grid { grid-template-columns: 1fr; }
+  .exp-grid { grid-template-columns: 1fr; }
+  .refs { padding: 60px 22px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ====================== Topbar ====================== -->
+<div class="topbar">
+  <div class="brand">
+    <strong>C2A Core</strong>
+    <span class="dot">·</span> Aerospace Engineering Notes
+    <span class="kind">Tool</span>
+  </div>
+  <nav>
+    <a class="back-home" href="../../">← Home</a>
+    <a href="#part-1">Why</a>
+    <a href="#part-2">Packet</a>
+    <a href="#part-3">BC Core</a>
+    <a href="#part-4">Expansion</a>
+    <a href="#part-5">Loops</a>
+    <a href="#part-6">Pitfalls</a>
+    <a href="#refs">Refs</a>
+  </nav>
+</div>
+
+<!-- ====================== Hero ====================== -->
+<header class="hero">
+  <div class="hero-left">
+    <div class="meta">Tools · Flight Software / OBC</div>
+    <h1>
+      C2A Core
+      <span class="em">Command Centric Architecture &mdash; how a satellite's day job is scheduled</span>
+      <span class="jp">衛星フライトソフトウェアフレームワーク c2a-core のコア構造と Block Command の展開</span>
+    </h1>
+    <p class="lede">
+      <strong>C2A (Command Centric Architecture)</strong> は東京大学 ISSL を中心に開発されている，
+      OBC 向けフライトソフトウェアフレームワークである．処理の最小単位を「コマンド」とし，
+      すべての挙動 ── 周期テレメトリ生成・ドライバ更新・モード遷移・FDIR ── を
+      コマンドの列として組み立てる思想でできている．
+      この設計の中核にあるのが <strong>Block Command (BC)</strong> で，慣れていない人にとっては
+      「展開ってなに？」「自分自身を展開して何が起きるの？」がブラックボックスになりがちだ．
+      本ページでは，c2a-core のソース実装と整合した形で，
+      <em>パケットがどこから入ってどう実行されるか</em>，
+      <em>BC は何モードで展開できるか</em>，
+      <em>BC でループや状態機械をどう書くか</em> を，アニメーション付きで一気通貫に解く．
+    </p>
+    <div class="stats">
+      <div class="stat"><div class="num">6</div><div class="lbl">Parts</div></div>
+      <div class="stat"><div class="num">4</div><div class="lbl">Interactive Demos</div></div>
+      <div class="stat"><div class="num">4</div><div class="lbl">Expansion Modes</div></div>
+      <div class="stat"><div class="num">3</div><div class="lbl">Loop Patterns</div></div>
+    </div>
+  </div>
+  <div class="hero-right">
+    <div class="hero-schematic">
+      <h4>// C2A Packet Pipeline</h4>
+      <div class="pipe-row gs">
+        <span class="src">GS Cmd</span>
+        <span class="arr">─▶</span>
+        <span class="dst">GS Queue</span>
+      </div>
+      <div class="pipe-row tl">
+        <span class="src">TL Cmd</span>
+        <span class="arr">─▶</span>
+        <span class="dst">TL Queue</span>
+      </div>
+      <div class="pipe-row bc">
+        <span class="src">BC Cmd</span>
+        <span class="arr">─▶</span>
+        <span class="dst">BCT (Reg)</span>
+      </div>
+      <div class="pipe-row rt">
+        <span class="src">RT Cmd</span>
+        <span class="arr">─▶</span>
+        <span class="dst">RT Queue</span>
+      </div>
+      <div class="pipe-row">
+        <span class="src" style="color:var(--hl-green);">CDIS</span>
+        <span class="arr">─▶</span>
+        <span class="dst" style="color:var(--hl-purple);">CA_execute</span>
+      </div>
+      <div class="pipe-row">
+        <span class="src" style="color:var(--hl-purple);">CA_execute</span>
+        <span class="arr">─▶</span>
+        <span class="dst" style="color:var(--hl-orange);">App / Drv</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ====================== PART I ====================== -->
+<section class="part" id="part-1">
+  <div class="part-header">
+    <div class="part-num"><span class="pp">Part I</span>01</div>
+    <div class="part-title">
+      <h2>なぜ「コマンド中心」なのか</h2>
+      <div class="en">Why "Command Centric"</div>
+    </div>
+  </div>
+  <p class="part-intro">
+    地上の組み込みでフライトソフトウェアを書くとき，ふつうは「イベント駆動」か「タスク並行」を選ぶ．
+    C2A はそのどちらでもなく，<strong>すべての処理を「コマンド」という最小単位</strong> に揃え，
+    その列をテーブルに格納し，スケジューラがそれを淡々と読み出して実行する，という設計を採っている．
+    これは衛星特有の制約 ──「再起動できない」「地上からの観測性が必要」「予測可能性が要求される」── にうまく適合している．
+  </p>
+
+  <div class="content">
+    <h3>1.1 コマンドという最小単位 <span class="en">Command as a unit of work</span></h3>
+    <p>
+      C2A における "コマンド" は，「地上局から衛星に送る命令」だけを指すのではない．<strong>OBC 内部で処理を起こすあらゆるトリガー</strong>
+      が同じ <code>CommonCmdPacket (CCP)</code> という型に統一されている．
+      アプリケーションが内部で発行するコマンドも，ブロックコマンドが展開して投げ込むコマンドも，
+      地上から飛んでくるコマンドも，OBC 上では同じパケットとして扱われる．
+    </p>
+    <p>
+      これにより，<strong>「すべての挙動の発火点はコマンドである」</strong> という不変条件が成立する．
+      不変条件があるとオブザーバビリティ（観測性）が劇的に楽になる．
+      何が動いたかは「どのコマンドが発火したか」を見れば全部分かる．
+      FDIR （Fault Detection, Isolation &amp; Recovery）の設計や，地上局の運用ログの形式まで，
+      ここから自然に決まる．
+    </p>
+
+    <h3>1.2 コアの 5 大ディレクトリ <span class="en">Top-level structure</span></h3>
+    <p><code>c2a-core</code> リポジトリは以下のレイヤーから成る．本ページは特に <code>TlmCmd/</code> と <code>Applications/</code> を扱う．</p>
+    <table>
+      <thead><tr><th>ディレクトリ</th><th>役割</th><th>主な構成要素</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">System/</td><td>時刻管理・モード管理・イベントログ・タスク管理など，<strong>OS に相当する</strong> コア基盤</td><td>TimeManager, ModeManager, EventLogger, ApplicationManager</td></tr>
+        <tr><td class="mono">TlmCmd/</td><td>テレメトリとコマンドの組み立て・配送・実行を司る本ページの主役レイヤー</td><td>CCP, BCT, BCE, BCL, PacketHandler, CommandDispatcher, CommandAnalyze</td></tr>
+        <tr><td class="mono">Applications/</td><td>定期実行されるアプリ群．<strong>TaskList から呼ばれる</strong></td><td>RTCD, TLCD, GSCD, telemetry_manager, utility_counter, nop ...</td></tr>
+        <tr><td class="mono">Drivers/</td><td>センサ・アクチュエータとの I/O インターフェース</td><td>各 driver instance, COM ドライバ</td></tr>
+        <tr><td class="mono">Library/</td><td>endian 変換・CRC・PrintHelper など低レベルユーティリティ</td><td>endian, crc, print, c_str</td></tr>
+      </tbody>
+    </table>
+
+    <h3>1.3 アプリケーションの形 <span class="en">App = init + executor</span></h3>
+    <p>
+      C2A のアプリケーションは ── たとえば AOCS の姿勢制御則だろうが，テレメ生成だろうが ──
+      <strong>常に <code>AppInfo</code> 構造体に詰めた「初期化関数」と「実行関数」</strong> のペアとして表現される．
+      ApplicationManager に登録すると AR_APP_ID で識別できるようになり，
+      その後はもう <strong>TaskList から呼ぶか，BC から呼ぶか，自由</strong>．
+    </p>
+    <div class="algo">
+      <div class="algo-head"><span><span class="algo-no">AppInfo</span>典型的なアプリ宣言</span><span>C</span></div>
+      <div class="algo-body"><span class="kw">AppInfo</span> <span class="var">my_app_create_app</span>(<span class="kw">void</span>) {
+  <span class="kw">return</span> <span class="var">AI_create_app_info</span>(<span class="lit">"my_app"</span>, my_app_init_, my_app_exec_);
+}
+<span class="com">// init は AM 初期化時に 1 回</span>
+<span class="com">// exec は TaskList が呼ぶたびに 1 回（ふつう 1 cycle に高々 1 回）</span></div>
+    </div>
+
+    <h3>1.4 「TaskList も実は BC」という事実 <span class="en">TaskList = a Block Command, really</span></h3>
+    <p>
+      ここが C2A の最大の特徴かつ最初に分かりにくいところ．<strong>定期実行されるアプリ群（TaskList）も，ひとつの Block Command として表現される</strong>．
+      最初の起動シーケンスもモード遷移も「BC を順番に流す」だけで書く．
+      つまり「BC を理解する」 ＝ 「C2A の挙動の 8 割を理解する」だと言ってよい．
+    </p>
+    <div class="callout tip">
+      <div class="callout-label">⚑ Takeaway</div>
+      <p>BC は単なる「コマンドの束」ではなく，<strong>定期実行・状態遷移・FDIR レスポンス・周期テレメ</strong> ── そのすべてに同じ仕組みを使う，C2A の制御の背骨である．Part III 〜 V で詳しく扱う．</p>
+    </div>
+  </div>
+</section>
+
+<!-- ====================== PART II ====================== -->
+<section class="part" id="part-2" style="background: var(--paper-warm);">
+  <div class="part-header">
+    <div class="part-num"><span class="pp">Part II</span>02</div>
+    <div class="part-title">
+      <h2>パケットとパイプライン</h2>
+      <div class="en">Packet &amp; Pipeline</div>
+    </div>
+  </div>
+  <p class="part-intro">
+    C2A 上を流れるあらゆる情報の正体は <strong>Space Packet (CCSDS 133.0-B-2 準拠)</strong> に
+    Secondary Header をカスタムしたものである．送受の入口と出口で SpacePacket，OBC 内部では
+    <code>CommonTlmCmdPacket (CTCP)</code> ── 必要に応じて <code>CommonTlmPacket (CTP)</code>，
+    <code>CommonCmdPacket (CCP)</code> に分岐する．本セクションではコマンド側 CCP の構造と，
+    PacketHandler → CommandDispatcher → CommandAnalyze の三段パイプラインを辿る．
+  </p>
+
+  <div class="content">
+
+    <h3>2.1 CCP の形 <span class="en">CommonCmdPacket layout</span></h3>
+    <p>
+      Secondary Header に，「実行種別 <code>EXEC_TYPE</code>」「宛先種別 <code>DEST_TYPE</code>」「実行時刻 <code>TI</code>」
+      「コマンド ID」「APID」などが詰まっている．EXEC_TYPE と DEST_TYPE の意味づけが C2A の独自部分．
+    </p>
+    <h4>EXEC_TYPE — そのコマンドの「実行レーン」</h4>
+    <p>EXEC_TYPE は，PacketHandler が <strong>どのキューに入れるか</strong> を決めるディスクリミネータ．</p>
+    <table>
+      <thead><tr><th class="mono">EXEC_TYPE</th><th>意味</th><th>入る先</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">GS</td><td>地上局コマンド．TI は無視され，到着順に詰めて即実行待ち．</td><td><code>PH_gs_cmd_list</code></td></tr>
+        <tr><td class="mono">TL_FROM_GS</td><td>タイムラインコマンド (TL0)．地上が指定した TI に従い実行．</td><td><code>PH_tl_cmd_list[FROM_GS]</code></td></tr>
+        <tr><td class="mono">BC</td><td><strong>ブロックコマンド登録</strong>．キューでなく BCT に格納される．</td><td>BCT（実行されない）</td></tr>
+        <tr><td class="mono">RT</td><td>リアルタイムコマンド．即実行待ち．アプリ内部発行や BC 展開後のコマンドはこれ．</td><td><code>PH_rt_cmd_list</code></td></tr>
+        <tr><td class="mono">UTL</td><td>Unixtime-TL．受信時に TL に変換され，<code>FROM_GS</code> に入る．</td><td><code>PH_tl_cmd_list[FROM_GS]</code></td></tr>
+        <tr><td class="mono">TL_DEPLOY_BC</td><td>BC を「TL に展開する」専用レーン．アプリが定期的に展開を仕掛けるのに使う．</td><td><code>PH_tl_cmd_list[DEPLOY_BC]</code></td></tr>
+        <tr><td class="mono">TL_DEPLOY_TLM</td><td>テレメ系の展開専用レーン．周期テレメ送信の常駐ループ用．</td><td><code>PH_tl_cmd_list[DEPLOY_TLM]</code></td></tr>
+      </tbody>
+    </table>
+
+    <h3>2.2 PH → CDIS → CA の三段 <span class="en">Three-stage pipeline</span></h3>
+    <p>パケットが入ってから実行されるまで，三段の関門を通る．</p>
+    <ol>
+      <li><strong>PH (PacketHandler)</strong>：パケットを <strong>EXEC_TYPE に応じて適切なキューに登録</strong> する．BC だけは特殊で，キューでなく BCT に登録される．<code>PH_analyze_cmd_packet</code> が司令塔．</li>
+      <li><strong>CDIS (CommandDispatcher)</strong>：キューから 1 つずつコマンドを取り出し，<strong>1 cycle 1 個ずつ</strong> 順に実行する．GS / RT / TL ごとに独立した CDIS インスタンスがあり，<code>TaskList</code> から呼ばれる．</li>
+      <li><strong>CA (CommandAnalyze)</strong>：取り出されたコマンドを「自分宛なら <code>CA_execute_cmd</code> で実体関数を呼ぶ」「他 OBC 宛なら <code>PH_user_cmd_router</code> でルーティング」と分岐する．コマンド ID → 関数ポインタの巨大ディスパッチ表もここに住む．</li>
+    </ol>
+
+    <div class="callout theorem">
+      <div class="callout-label">▶ KEY</div>
+      <p>BC （EXEC_TYPE = BC）パケットは <strong>到着しても実行されない</strong>．BCT に「登録」されるだけ．
+      実行は別途，TaskList やほかの BC，あるいは <code>Cmd_BCE_*</code> 系コマンドが「BC を起動する」ことで初めて起こる．
+      この <em>「登録 ≠ 実行」</em> こそが BC をループ・状態機械・周期処理に使うための鍵である．</p>
+    </div>
+
+    <!-- ============= DEMO 1 ============= -->
+    <div class="demo" id="demo-routing">
+      <div class="demo-head">
+        <h5>Demo 1 · Packet Routing — どの EXEC_TYPE がどこに行くか</h5>
+        <span class="tag-mini">Interactive</span>
+      </div>
+      <p class="demo-desc">
+        左のパケットの <code>EXEC_TYPE</code> を切り替えると，PacketHandler がどのキュー（または BCT）に投入するか，
+        その後 CommandDispatcher → CommandAnalyze を経て実体関数まで到達する流れが光る．
+        BC を選ぶと「BCT に登録されるだけ」で実行までは行かないことが視覚的に分かる．
+      </p>
+      <div class="demo-canvas routing-canvas">
+        <div class="routing-grid">
+          <div class="routing-source">
+            <h6>Inbound Packet</h6>
+            <div class="packet-box" id="rtPkt">
+              <span class="pkt-apid">APID: TO_ME</span>
+              <span class="pkt-exec" id="rtPktExec">EXEC_TYPE: GS</span>
+              <span class="pkt-id">CMD_ID: 0x0102</span>
+              <span class="pkt-id">TI: 1234</span>
+            </div>
+          </div>
+          <div class="routing-stages">
+            <div class="r-stage" id="rtStagePH"><span class="lbl">PH_analyze_cmd_packet</span>EXEC_TYPE で switch → 対応キューへ</div>
+            <div class="r-queues">
+              <div class="r-q" data-q="gs">GS Queue</div>
+              <div class="r-q" data-q="rt">RT Queue</div>
+              <div class="r-q" data-q="tl_gs">TL (FROM_GS)</div>
+              <div class="r-q" data-q="tl_bc">TL (DEPLOY_BC)</div>
+              <div class="r-q" data-q="tl_tlm">TL (DEPLOY_TLM)</div>
+              <div class="r-q bct" data-q="bct">BCT (storage, not executed)</div>
+            </div>
+            <div class="r-stage" id="rtStageCDIS"><span class="lbl">CDIS_dispatch_command</span>1 cycle に 1 件，キュー先頭を取り出す</div>
+            <div class="r-stage" id="rtStageCA"><span class="lbl">CA_execute_cmd</span>CMD_CODE → 関数ポインタへディスパッチ</div>
+          </div>
+          <div class="routing-sink">
+            <h6>Result</h6>
+            <div class="routing-result" id="rtResult">─ awaiting ─</div>
+            <div style="margin-top:14px; font-size:11px; color:rgba(229,236,246,0.55); line-height:1.7;">
+              BC は <em>登録</em> のみで，関数まで到達しない．<br>
+              実行は別途，BC を起動するコマンドが必要．
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="demo-controls">
+        <button data-exec="GS" class="active">EXEC: GS</button>
+        <button data-exec="TL_FROM_GS">EXEC: TL</button>
+        <button data-exec="BC" class="alt">EXEC: BC</button>
+        <button data-exec="RT">EXEC: RT</button>
+        <button data-exec="UTL" class="ghost">EXEC: UTL</button>
+        <button data-exec="TL_DEPLOY_BC" class="alt">DEPLOY_BC</button>
+        <button data-exec="TL_DEPLOY_TLM" class="alt">DEPLOY_TLM</button>
+      </div>
+      <div class="demo-status" id="rtStatus">EXEC_TYPE を選ぶとパケットの流れる経路が点灯します．</div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ====================== PART III ====================== -->
+<section class="part" id="part-3">
+  <div class="part-header">
+    <div class="part-num"><span class="pp">Part III</span>03</div>
+    <div class="part-title">
+      <h2>Block Command の中身</h2>
+      <div class="en">Inside the Block Command</div>
+    </div>
+  </div>
+  <p class="part-intro">
+    BC は「同じ ID の入れ物に，順番に積めるコマンドの列」である．この「入れ物（BCT）」と「実行状態（BCE）」が
+    別構造体に分かれているのが C2A の設計の妙で，これによって <em>MRAM に積んだコマンド本体は変えずに，
+    実行カーソルだけ SRAM 上で動かす</em> ということができる．
+  </p>
+
+  <div class="content">
+
+    <h3>3.1 BCT — コマンド本体の倉庫 <span class="en">BCT: where commands live</span></h3>
+    <p>
+      <code>BlockCommandTable (BCT)</code> は， <strong>BCT_MAX_BLOCKS（コア標準で 383）</strong> 個のブロックを持ち，
+      各ブロックは最大 <strong>BCT_MAX_CMD_NUM（同 32）</strong> 個のコマンドを格納できる．
+      1 コマンドの上限は <code>BCT_CMD_MAX_LENGTH = 64 byte</code>．
+    </p>
+    <div class="algo">
+      <div class="algo-head"><span><span class="algo-no">struct</span>BCT の主要型</span><span>TlmCmd/block_command_table.h</span></div>
+      <div class="algo-body"><span class="kw">typedef struct</span> {
+  <span class="typ">uint8_t</span>     <span class="var">length</span>;                     <span class="com">// 登録済みコマンド数</span>
+  <span class="typ">BCT_CmdData</span> <span class="var">cmds</span>[<span class="lit">BCT_MAX_CMD_NUM</span>];  <span class="com">// 64 byte × 32 個</span>
+} <span class="typ">BCT_Table</span>;
+
+<span class="kw">typedef struct</span> {
+  <span class="typ">BCT_Pos</span>    <span class="var">pos</span>;                          <span class="com">// 登録カーソル</span>
+  <span class="typ">BCT_Pos</span>    <span class="var">pos_stored</span>;                   <span class="com">// OBC 内処理時の退避用</span>
+  <span class="typ">BCT_Table</span>* <span class="var">blocks</span>[<span class="lit">BCT_MAX_BLOCKS</span>];     <span class="com">// 各 BC の実体（ポインタなので MRAM 配置可）</span>
+  <span class="typ">BCT_Func</span>   <span class="var">func</span>[<span class="lit">BCT_MAX_BLOCKS</span>];       <span class="com">// 各 BC ごとの getter/setter</span>
+} <span class="typ">BlockCommandTable</span>;</div>
+    </div>
+    <p>
+      <code>blocks[i]</code> がポインタになっているのは，
+      <strong>BC ごとに配置先のメモリを変えられる</strong> ようにするためである．
+      たとえば「FDIR レスポンス用 BC は不揮発・三重冗長化された MRAM に置きたい」
+      「ホット書き換えされる定期テレメ BC は SRAM で十分」といった出し分けができる．
+      <code>BCT_swap_address</code> / <code>BCT_swap_contents</code> は，この配置と内容を
+      <em>切り替える</em> ためにある．
+    </p>
+
+    <h3>3.2 BCE — 実行カーソルと状態 <span class="en">BCE: per-BC runtime state</span></h3>
+    <p>
+      <code>BlockCommandExecutor (BCE)</code> は，BCT と <em>対</em> になる別構造体で，
+      <strong>各 BC の「いま何番目のコマンドを向いているか」「アクティブか」</strong>
+      といった <em>動く</em> 情報だけを持つ．
+    </p>
+    <div class="algo">
+      <div class="algo-head"><span><span class="algo-no">struct</span>BCE_Params</span><span>TlmCmd/block_command_executor.h</span></div>
+      <div class="algo-body"><span class="kw">typedef struct</span> {
+  <span class="typ">uint8_t</span> <span class="var">is_active</span>;                  <span class="com">// 1: 有効, 0: 無効</span>
+  <span class="kw">struct</span> {
+    <span class="typ">uint16_t</span> <span class="var">counter</span>;                <span class="com">// interval 用カウンタ [cycle]</span>
+    <span class="typ">uint16_t</span> <span class="var">interval</span>;               <span class="com">// 何 cycle ごとに 1 cmd 実行するか（ふつう 1）</span>
+    <span class="typ">uint8_t</span>  <span class="var">next_cmd</span>;               <span class="com">// 次に実行する cmd の index</span>
+  } <span class="var">rotate</span>;
+  <span class="kw">struct</span> {
+    <span class="typ">uint16_t</span> <span class="var">call_num</span>;               <span class="com">// limit_combine が呼ばれた回数</span>
+    <span class="typ">uint16_t</span> <span class="var">timeover_num</span>;           <span class="com">// 時間制限で打ち切られた回数</span>
+    <span class="typ">uint8_t</span>  <span class="var">last_timeover_cmd_pos</span>;  <span class="com">// 最後に打ち切った cmd 位置</span>
+    <span class="typ">uint8_t</span>  <span class="var">worst_cmd_pos</span>;          <span class="com">// 最も浅い位置で打ち切られた</span>
+  } <span class="var">timelimit_combine</span>;
+} <span class="typ">BCE_Params</span>;</div>
+    </div>
+    <p>
+      <strong>BCT は「楽譜」，BCE は「指揮者がいま何小節目か」</strong> ── そう考えると分かりやすい．
+      楽譜は MRAM に置きっぱなしでも，指揮者は SRAM の上で速く動ける．
+      しかも <code>swap_address</code> と <code>swap_contents</code> を組み合わせれば，
+      <em>楽譜の中身はそのままで「いま使っている楽譜の場所」</em> だけを SRAM ↔ MRAM で切り替えられる．
+    </p>
+
+    <!-- ============= DEMO 2 ============= -->
+    <div class="demo" id="demo-bccore">
+      <div class="demo-head">
+        <h5>Demo 2 · BCT vs BCE — Rotate を tick で動かして「楽譜」と「指揮者」を分離する</h5>
+        <span class="tag-mini">Interactive · single rotate</span>
+      </div>
+      <p class="demo-desc">
+        <code>BCE_rotate_block_cmd_</code>（<code>block_command_executor.c</code> 実装）を 1 回呼んだ状況を Tick ボタンで再現する．
+        左の <strong>BCT は最初から最後まで一切変化しない</strong>（楽譜）．右の <strong>BCE_Params だけが進む</strong>（指揮者）：
+        counter が <code>interval</code> 未満なら <em>throttle して何も実行しない</em>，達したら counter を 0 に戻して
+        <code>next_cmd</code> を 1 進め，BCT のその行を実行する．<code>next_cmd</code> は length で wrap するので
+        永久ループする．BCT 各行の "last" 列に，その cmd が最後に発火した tick 番号を残してある．
+      </p>
+      <div class="demo-canvas bc-core-canvas">
+        <div class="bc-core-grid">
+          <div class="bc-core-panel">
+            <h6>BCT · blocks[BC_AR_DRIVERS_UPDATE] &nbsp;<span style="color:rgba(229,236,246,0.4); letter-spacing:0;">never changes</span></h6>
+            <div class="bct-block" id="bcCoreBct"></div>
+          </div>
+          <div class="bc-core-panel">
+            <h6>BCE_Params · bc_exe_params[BC_AR_DRIVERS_UPDATE] &nbsp;<span style="color:var(--hl-pink); letter-spacing:0;">evolves</span></h6>
+            <div class="bce-params" id="bcCoreBce"></div>
+          </div>
+        </div>
+        <div class="exp-log" style="margin-top:14px;">
+          <h6>Rotate tick log</h6>
+          <div id="bcCoreLog"></div>
+        </div>
+      </div>
+      <div class="demo-controls">
+        <button id="bcCoreTick" class="good-btn">▶ Rotate tick</button>
+        <button id="bcCorePlay" class="good-btn">▶▶ Play</button>
+        <button id="bcCoreReset" class="ghost">↺ Reset</button>
+        <label style="font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--ink-soft); margin-left:8px;">
+          interval:
+          <input type="range" id="bcCoreInterval" min="1" max="5" value="1" step="1" style="vertical-align:middle; width:120px;">
+          <span id="bcCoreIntervalVal" class="mono">1</span>
+        </label>
+        <button id="bcCoreToggle" class="ghost">Toggle is_active</button>
+      </div>
+      <div class="demo-status" id="bcCoreStatus">▶ Rotate tick を押すたびに BCE 側（右）だけが進みます．BCT（左）は決して書き換わらないので，MRAM など書き換えにくいメモリに置いて構わない ── これが C2A が BCT と BCE を分けている理由です．</div>
+    </div>
+
+    <h3>3.3 BCL — ユーザーが BC を書く API <span class="en">BCL: the loader API</span></h3>
+    <p>
+      <code>BlockCommandLoader (BCL)</code> は，BC を「書く」ための糖衣関数群で，
+      ユーザコードからはこれだけ呼べばよい設計になっている．
+      代表的なのは次の 6 つ：
+    </p>
+    <table>
+      <thead><tr><th class="mono">関数</th><th>意味</th><th>使いどころ</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">BCL_tool_register_cmd(ti, cmd_id)</td><td>普通のコマンドを相対 TI 付きで BC 末尾に積む</td><td>センサ取得，フラグ操作，テレメ生成のトリガー等</td></tr>
+        <tr><td class="mono">BCL_tool_register_app(ti, app_id)</td><td>アプリ実体（exec 関数）の呼び出しコマンドを積む</td><td>TaskList の組み立て</td></tr>
+        <tr><td class="mono">BCL_tool_register_combine(ti, bc_id)</td><td>別 BC を <strong>一括展開して即実行</strong>する命令を積む</td><td>「タスクのサブルーチン」として BC を呼ぶ</td></tr>
+        <tr><td class="mono">BCL_tool_register_rotate(ti, bc_id)</td><td>別 BC を <strong>1 周期 1 コマンドずつ進める</strong>命令を積む</td><td>ドライバの順次更新等の round-robin</td></tr>
+        <tr><td class="mono">BCL_tool_register_deploy(ti, bc_id, tl_id)</td><td>別 BC を <strong>タイムラインに展開（unroll）</strong>する命令を積む</td><td>周期テレメ・将来時刻イベント</td></tr>
+        <tr><td class="mono">BCL_tool_register_limit_combine(ti, bc_id, limit)</td><td>combine と同じだが <strong>step 数で打ち切り</strong></td><td>1 cycle に詰める処理量にハードキャップ</td></tr>
+      </tbody>
+    </table>
+    <p>
+      コマンドに引数を渡したいときは，<code>BCL_tool_register_cmd</code> の<em>前</em> に
+      <code>BCL_tool_prepare_param_uint16(0x1234)</code> といった prepare_param を並べて積む．
+      内部状態としては「次の register_cmd で吐く引数バッファ」に値を詰める形．
+    </p>
+    <div class="algo">
+      <div class="algo-head"><span><span class="algo-no">example</span>BC_HK_CYCLIC_TLM の定義（c2a-core 公式 example より）</span><span>nbc_start_hk_tlm.c</span></div>
+      <div class="algo-body"><span class="kw">void</span> <span class="var">BCL_load_start_hk_tlm</span>(<span class="kw">void</span>) {
+  <span class="var">BCL_tool_prepare_param_uint8</span>(<span class="typ">Tlm_CODE_HK</span>);
+  <span class="var">BCL_tool_register_cmd</span>(<span class="lit">1</span>, <span class="typ">Cmd_CODE_TG_GENERATE_RT_TLM</span>);   <span class="com">// @TI+1: HK テレメ生成</span>
+
+  <span class="var">BCL_tool_register_deploy</span>(<span class="lit">10</span>, <span class="typ">BC_HK_CYCLIC_TLM</span>, <span class="typ">TLCD_ID_DEPLOY_TLM</span>);
+  <span class="com">// ↑ @TI+10: 自分自身をもう一度 TL に展開 ── ここでループが閉じる</span>
+}</div>
+    </div>
+    <p>
+      このたった 3 行で <strong>10 cycle 周期で HK テレメトリを送り続けるループ</strong> ができる．
+      なぜそうなるかは Part V で詳しく追う．まずは Part IV で BC の「展開」が 4 種類あることを片付ける．
+    </p>
+
+  </div>
+</section>
+
+<!-- ====================== PART IV ====================== -->
+<section class="part" id="part-4" style="background: var(--paper-warm);">
+  <div class="part-header">
+    <div class="part-num"><span class="pp">Part IV</span>04</div>
+    <div class="part-title">
+      <h2>BC を「動かす」4 つのモード</h2>
+      <div class="en">Four Modes of BC Expansion</div>
+    </div>
+  </div>
+  <p class="part-intro">
+    BC を BCT に積んでも，自動では何も起きない．動かすには <strong>「BC を起動する」コマンド</strong> を別途呼ぶ必要がある．
+    起動の仕方には <em>意味の違う 4 つのモード</em> があり，どれを選ぶかによって挙動が大きく変わる．
+    ここを誤解すると「Combine だと思って書いた BC が Rotate で呼ばれて 1 コマンドしか実行されない」
+    みたいな事故になる．
+  </p>
+
+  <div class="content">
+
+    <h3>4.1 4 モードの並列比較 <span class="en">Side-by-side</span></h3>
+    <table>
+      <thead><tr><th>モード</th><th>1 回の呼び出しで実行される cmd 数</th><th>cmd 間の時間差</th><th>典型用途</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><strong>Deploy</strong> <span class="tag accent">TL展開</span></td>
+          <td>BC 全体（n 個）を一度に <strong>TL に登録</strong></td>
+          <td>各 cmd の相対 TI 通り（10 cycle 後とか）</td>
+          <td>周期テレメ，将来時刻イベント</td>
+        </tr>
+        <tr>
+          <td><strong>Combine</strong> <span class="tag gold">即時連発</span></td>
+          <td>BC 全体（n 個）を <strong>その cycle 内で全部</strong> 実行</td>
+          <td>ほぼ 0（バックトゥバック）</td>
+          <td>サブルーチン的な BC，TaskList のコア</td>
+        </tr>
+        <tr>
+          <td><strong>Rotate</strong> <span class="tag" style="background: var(--hl-purple); color: var(--ink);">round-robin</span></td>
+          <td><strong>1 個だけ</strong> （interval cycle に 1 回）</td>
+          <td>呼ばれる頻度 × interval ごとに 1 個進む</td>
+          <td>ドライバ順次更新，負荷の時間方向への均し</td>
+        </tr>
+        <tr>
+          <td><strong>TimeLimit Combine</strong> <span class="tag warn">時限</span></td>
+          <td>Combine と同じだが <strong>step 数を超えたら打ち切り</strong></td>
+          <td>同上</td>
+          <td>「重い BC は途中で諦める」フェイルセーフ</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h4>Deploy （展開）の正体</h4>
+    <p>
+      Deploy は <strong>BC の中身を時間軸の上にバラまく</strong> 操作．
+      実装としては <code>Cmd_TLCD_DEPLOY_BLOCK</code> 系のコマンドが「BC を読んで，
+      その各 cmd の <code>ti</code> フィールドを <em>現在時刻 + 相対 TI</em> に書き換えてから TL キューに <code>PL_insert_tl_cmd</code> する」だけ．
+      つまり Deploy 後の TL には <strong>もう BC の影は残らず，個別の TL コマンドの列に分解されている</strong>．
+    </p>
+
+    <h4>Combine （結合）の正体</h4>
+    <p>
+      Combine は <strong>関数呼び出しに最も近い</strong> モード．<code>BCE_combine_block_cmd_</code> は
+      BC の length 個のコマンドを <strong>for ループで連続実行</strong>する．
+      cmd の相対 TI は <em>無視される</em> ── 順序だけが意味を持つ．
+      途中でひとつでも失敗するとそこで脱出する．
+    </p>
+    <div class="algo">
+      <div class="algo-head"><span><span class="algo-no">core</span>Combine の実装抜粋</span><span>block_command_executor.c</span></div>
+      <div class="algo-body"><span class="kw">for</span> (cmd = <span class="lit">0</span>; cmd &lt; length; ++cmd) {
+  <span class="var">BCT_load_cmd</span>(&pos, &BCE_packet_);
+  <span class="var">cmd_ret</span> = <span class="var">PH_dispatch_command</span>(&BCE_packet_);   <span class="com">// 直接実行</span>
+  <span class="kw">if</span> (cmd_ret.exec_sts != <span class="lit">CCP_EXEC_SUCCESS</span>) <span class="kw">return</span> cmd_ret;
+}</div>
+    </div>
+
+    <h4>Rotate （回転）の正体</h4>
+    <p>
+      Rotate は <strong>呼ばれるたびに「指揮者」を 1 つ進める</strong> モード．
+      <code>BCE_Params.rotate.counter</code> が <code>interval</code> に達すると <code>next_cmd</code> を 1 進め，
+      その 1 個だけを実行する．<strong>BC の length に達したら自動で 0 に折り返す（modulo）</strong>．
+      つまり Rotate される BC は <em>無限ループする波形</em> になる．
+    </p>
+    <div class="algo">
+      <div class="algo-head"><span><span class="algo-no">core</span>Rotate の実装抜粋</span><span>block_command_executor.c</span></div>
+      <div class="algo-body">++bc_exe_params-&gt;<span class="var">rotate.counter</span>;
+<span class="kw">if</span> (bc_exe_params-&gt;<span class="var">rotate.counter</span> &lt; bc_exe_params-&gt;<span class="var">rotate.interval</span>) <span class="kw">return</span> SUCCESS;  <span class="com">// throttle</span>
+bc_exe_params-&gt;<span class="var">rotate.counter</span> = <span class="lit">0</span>;
+++bc_exe_params-&gt;<span class="var">rotate.next_cmd</span>;
+bc_exe_params-&gt;<span class="var">rotate.next_cmd</span> %= <span class="var">BCT_get_bc_length</span>(block);   <span class="com">// ← ここで wrap</span>
+<span class="var">BCT_make_pos</span>(&pos, block, bc_exe_params-&gt;<span class="var">rotate.next_cmd</span>);
+<span class="var">BCT_load_cmd</span>(&pos, &BCE_packet_);
+<span class="kw">return</span> <span class="var">PH_dispatch_command</span>(&BCE_packet_);</div>
+    </div>
+
+    <h4>TimeLimit Combine （時限結合）の正体</h4>
+    <p>
+      Combine だが，各 cmd の前後で <code>TMGR_get_master_clock()</code> を見て，
+      累積 step 数が <code>limit_step</code> を超えたら <em>途中で抜ける</em> ── そのとき <code>timeover_num</code> と
+      <code>worst_cmd_pos</code> がテレメで見える形でカウントされる．
+      これは「重い BC が 1 cycle で終わらず制御周期を破壊する」事故を防ぐためのフェイルセーフ．
+    </p>
+
+    <!-- ============= DEMO 3 ============= -->
+    <div class="demo" id="demo-expansion">
+      <div class="demo-head">
+        <h5>Demo 3 · Four Expansion Modes — 同じ BC を 4 モードで起動して見比べる</h5>
+        <span class="tag-mini">Interactive timeline</span>
+      </div>
+      <p class="demo-desc">
+        左に「3 つの cmd を持つ BC」（A@1, B@5, C@10）．右が時間軸．モードを切り替えると，
+        その BC を Time=0 で起動した場合に，どの cycle に何が起きるかが描画される．
+        <strong>Deploy だけが TI を尊重して時間方向にバラ撒く</strong> 一方，
+        <strong>Combine は瞬間的に全部実行</strong>，<strong>Rotate は 1 cmd ずつ N 回</strong> 別の cycle に分けて実行する
+        ── という違いがひと目で分かる．
+      </p>
+      <div class="demo-canvas exp-canvas">
+        <div class="exp-grid">
+          <div>
+            <div class="exp-bc-src">
+              <h6>BC_DEMO body (3 cmds)</h6>
+              <div id="expBcSrc"></div>
+            </div>
+          </div>
+          <div class="exp-right">
+            <div class="exp-tl">
+              <h6>Timeline · cycle 0 → 24</h6>
+              <div class="exp-tl-tape" id="expTape"></div>
+            </div>
+            <div class="exp-log">
+              <h6>Execution log</h6>
+              <div id="expLog"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="demo-controls">
+        <button data-mode="deploy" class="active">Mode: Deploy</button>
+        <button data-mode="combine" class="alt">Mode: Combine</button>
+        <button data-mode="rotate" style="background:var(--hl-purple); color:var(--ink);">Mode: Rotate</button>
+        <button data-mode="limit" class="warn-btn">Mode: TimeLimit</button>
+        <button id="expStep" class="good-btn">▶ Step</button>
+        <button id="expPlay" class="good-btn">▶▶ Play</button>
+        <button id="expReset" class="ghost">↺ Reset</button>
+        <div class="legend">
+          <span><i style="background:var(--hl-blue);"></i>scheduled</span>
+          <span><i style="background:var(--hl-green);"></i>fired</span>
+          <span><i style="background:var(--hl-yellow);"></i>combine</span>
+          <span><i style="background:var(--hl-purple);"></i>rotate</span>
+        </div>
+      </div>
+      <div class="demo-status" id="expStatus">モードを選んで Step / Play で時刻を進めてください．</div>
+    </div>
+
+    <div class="callout warn">
+      <div class="callout-label">▲ Pitfall</div>
+      <p><strong>Combine は cmd の相対 TI を完全に無視する．</strong>
+      BC の中で <code>register_cmd(10, ...)</code> としても，Combine 起動なら 1 cycle 内で即実行される．
+      時刻間隔が欲しいなら必ず Deploy 経由 ── ここを取り違えると，
+      「BC 内で時間差をつけたつもりが全部同じ cycle で発火してドライバを叩き壊した」事故が起こる．</p>
+    </div>
+
+  </div>
+</section>
+
+<!-- ====================== PART V ====================== -->
+<section class="part" id="part-5">
+  <div class="part-header">
+    <div class="part-num"><span class="pp">Part V</span>05</div>
+    <div class="part-title">
+      <h2>BC でループを組む</h2>
+      <div class="en">Loops &amp; State Machines via BC</div>
+    </div>
+  </div>
+  <p class="part-intro">
+    BC は単発の処理を束ねるだけでなく，<strong>自分自身を再展開することで「ループ」</strong>を，
+    <strong>別の BC を Deploy / Combine することで「状態遷移」</strong>を，それぞれ表現できる．
+    実機 C2A プロジェクトを読むとこのパターンが至るところに現れる．代表的な 3 つを並べて解く．
+  </p>
+
+  <div class="content">
+
+    <h3>5.1 パターン A：自己 Deploy ループ <span class="en">Self-deploying loop</span></h3>
+    <p>
+      Part III で見せた <code>BC_HK_CYCLIC_TLM</code> がまさにこれ．BC の <strong>最後の cmd が「自分自身を Deploy する」</strong>
+      になっており，Deploy 後の TL に再び「自分の Deploy」が予約される ── これが永遠に続く．
+      これが C2A における<strong>「周期処理」の標準形</strong>．
+    </p>
+    <div class="algo">
+      <div class="algo-head"><span><span class="algo-no">pattern A</span>HK 周期テレメの自己ループ</span><span>nbc_start_hk_tlm.c</span></div>
+      <div class="algo-body"><span class="kw">void</span> <span class="var">BCL_load_start_hk_tlm</span>(<span class="kw">void</span>) {
+  <span class="var">BCL_tool_prepare_param_uint8</span>(<span class="typ">Tlm_CODE_HK</span>);
+  <span class="var">BCL_tool_register_cmd</span>(<span class="lit">1</span>, <span class="typ">Cmd_CODE_TG_GENERATE_RT_TLM</span>);
+
+  <span class="hl"><span class="var">BCL_tool_register_deploy</span>(<span class="lit">10</span>, <span class="typ">BC_HK_CYCLIC_TLM</span>, <span class="typ">TLCD_ID_DEPLOY_TLM</span>);</span>
+  <span class="com">// ↑ +10 cycle 後に「自分を Deploy」を予約 → 永久ループ</span>
+}</div>
+    </div>
+    <p>
+      時刻 T で起動されたとき：
+    </p>
+    <ol>
+      <li>T+1: <code>TG_GENERATE_RT_TLM(HK)</code> が発火 → HK テレメ送信</li>
+      <li>T+10: 「BC_HK_CYCLIC_TLM を Deploy」が発火 → TL に T+10+1, T+10+10 の 2 件が追加</li>
+      <li>T+11: 次の HK テレメ送信</li>
+      <li>T+20: また自己 Deploy → ループ継続 …</li>
+    </ol>
+    <p>結果として <strong>10 cycle ごとに HK テレメが送られる</strong> 周期処理になる．</p>
+
+    <h3>5.2 パターン B：TaskList = Combine + Rotate の合わせ技 <span class="en">TaskList combines + rotators</span></h3>
+    <p>
+      C2A の TaskList は <code>BC_TL_INITIAL</code> という 1 個の BC として書かれる．Tick ごとに <strong>BC 全体を Combine で
+      丸ごと実行</strong>するが，その中に <code>register_rotate</code> が混ざっており，
+      <strong>その部分だけは「毎 tick 1 step ずつ進む」</strong>．
+    </p>
+    <div class="algo">
+      <div class="algo-head"><span><span class="algo-no">pattern B</span>TaskList の正体</span><span>tl_initial.c</span></div>
+      <div class="algo-body"><span class="kw">void</span> <span class="var">BCL_load_tl_initial</span>(<span class="kw">void</span>) {
+  <span class="var">BCL_tool_register_combine</span>( <span class="lit">0</span>, <span class="typ">BC_AR_GS_RELATED_PROCESS</span>);   <span class="com">// GS 受信＋分配を毎 tick 一括</span>
+  <span class="var">BCL_tool_register_app</span>    ( <span class="lit">8</span>, <span class="typ">AR_TLC_DISPATCHER_GS</span>);
+  <span class="var">BCL_tool_register_combine</span>(<span class="lit">10</span>, <span class="typ">BC_AC_TLM_CMD_HIRATE</span>);       <span class="com">// テレメ/コマンド分配を毎 tick</span>
+  <span class="hl"><span class="var">BCL_tool_register_rotate</span> (<span class="lit">30</span>, <span class="typ">BC_AR_DRIVERS_UPDATE_INI</span>);   </span><span class="com">// ← ドライバ更新は毎 tick "1 個ずつ"</span>
+  <span class="var">BCL_tool_register_app</span>    (<span class="lit">40</span>, <span class="typ">AR_EVENT_UTILITY</span>);
+  <span class="var">BCL_tool_register_app</span>    (<span class="lit">50</span>, <span class="typ">AR_DI_AOBC_CDIS</span>);
+  <span class="hl"><span class="var">BCL_tool_register_rotate</span> (<span class="lit">95</span>, <span class="typ">BC_AR_DEBUG_DISPLAY_INI</span>);</span>
+}</div>
+    </div>
+    <p>
+      <code>BC_AR_DRIVERS_UPDATE_INI</code> は次のように 10 cmd 並んだ BC．Rotate なので tick ごとに 1 個ずつ進む．
+      結果として AOBC ドライバの更新は 2 tick ごとに 1 回，全体としては <strong>「処理を時間方向に均す」</strong>
+      動きになる：
+    </p>
+    <div class="algo">
+      <div class="algo-head"><span>BC_AR_DRIVERS_UPDATE_INI</span><span>tl_elem_drivers_update.c</span></div>
+      <div class="algo-body">AR_DI_AOBC, AR_NOP, AR_DI_AOBC, AR_NOP, AR_DI_AOBC, AR_NOP, AR_DI_AOBC, AR_NOP, AR_DI_AOBC, AR_NOP
+<span class="com">// → Rotate で毎 tick 1 個ずつ進むので，AOBC ドライバ更新は 2 tick ごと
+//   NOP を混ぜることで「相対頻度」をデザインできる ── このイディオムは超頻出</span></div>
+    </div>
+
+    <h3>5.3 パターン C：状態遷移としての BC <span class="en">Mode transition as a BC</span></h3>
+    <p>
+      モード遷移時の「起動シーケンス」も BC で書く．たとえばモード Initial に入る瞬間に
+      <code>BC_SL_START_UP_TO_INITIAL</code> が一度だけ Deploy される：
+    </p>
+    <div class="algo">
+      <div class="algo-head"><span><span class="algo-no">pattern C</span>モード遷移シーケンス</span><span>sl_initial.c</span></div>
+      <div class="algo-body"><span class="kw">void</span> <span class="var">BCL_load_sl_start_up_to_initial</span>(<span class="kw">void</span>) {
+  <span class="hl"><span class="var">BCL_tool_register_deploy</span>(<span class="var">OBCT_sec2cycle</span>(<span class="lit">1</span>), <span class="typ">BC_HK_CYCLIC_TLM</span>, <span class="typ">TLCD_ID_DEPLOY_TLM</span>);</span>
+  <span class="com">// ↑ HK 周期テレメループを起動（永久ループの "ignition"）</span>
+
+  <span class="var">BCL_tool_prepare_param_uint8</span>((<span class="typ">uint8_t</span>)<span class="typ">GS_PORT_TYPE_UART</span>);
+  <span class="var">BCL_tool_register_cmd</span>(<span class="var">OBCT_sec2cycle</span>(<span class="lit">2</span>), <span class="typ">Cmd_CODE_DI_GS_SET_INFO</span>);
+
+  <span class="var">BCL_tool_register_cmd</span>(<span class="var">OBCT_sec2cycle</span>(<span class="lit">10</span>), <span class="typ">Cmd_CODE_MM_FINISH_TRANSITION</span>);
+}</div>
+    </div>
+    <p>
+      <strong>Deploy された後の TL に，「永久ループの BC を Deploy するコマンド」が予約される</strong> ── これは
+      ループに「点火」する操作だと考えるとよい．3 行目で別の BC を Deploy して，その BC の中で自己 Deploy しているので，
+      <em>このシーケンス自体は 1 回しか実行されないのに，HK テレメは衛星寿命の最後まで止まらない</em>．
+    </p>
+
+    <!-- ============= DEMO 4 ============= -->
+    <div class="demo" id="demo-loops">
+      <div class="demo-head">
+        <h5>Demo 4 · Three Loop Patterns — 実機でよく見る 3 種類のループ／状態機械</h5>
+        <span class="tag-mini">Interactive simulation</span>
+      </div>
+      <p class="demo-desc">
+        パターン A〜C を切り替え，Play で 100 cycle 走らせる．
+        パターン A では HK テレメが <strong>10 cycle ごと</strong>に発火し続けること，
+        パターン B では Rotate により AOBC 更新が <strong>2 tick ごと</strong>に分散すること，
+        パターン C では <strong>シーケンス自身は 1 回で終わる</strong> のに HK ループだけが残ることを観察できる．
+      </p>
+      <div class="demo-canvas exp-canvas">
+        <div class="exp-grid">
+          <div>
+            <div class="exp-bc-src">
+              <h6>Pattern source</h6>
+              <div id="loopSrc"></div>
+            </div>
+          </div>
+          <div class="exp-right">
+            <div class="exp-tl">
+              <h6>Timeline · cycle 0 → <span id="loopMaxLabel">60</span></h6>
+              <div class="exp-tl-tape" id="loopTape"></div>
+            </div>
+            <div class="exp-log">
+              <h6>Execution log</h6>
+              <div id="loopLog"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="demo-controls">
+        <button data-pattern="A" class="active">Pattern A · Self-Deploy</button>
+        <button data-pattern="B" class="alt">Pattern B · TaskList</button>
+        <button data-pattern="C" style="background:var(--hl-purple); color:var(--ink);">Pattern C · Mode trans.</button>
+        <button id="loopStep" class="good-btn">▶ Step</button>
+        <button id="loopPlay" class="good-btn">▶▶ Play 60</button>
+        <button id="loopReset" class="ghost">↺ Reset</button>
+      </div>
+      <div class="demo-status" id="loopStatus">パターンを選んで Play で 60 cycle 流してみてください．</div>
+    </div>
+
+    <h3>5.4 派生：条件分岐・FDIR レスポンス <span class="en">Branching &amp; FDIR responses</span></h3>
+    <p>
+      ここまで来ると応用が利く．たとえば：
+    </p>
+    <ul>
+      <li><strong>BC をスワップして実装を差し替える</strong>．運用中に新しい BC を地上から流し込んで <code>BCT_OVERWRITE_CMD</code> で書き換えれば，
+      OBC を再起動せずに周期処理の内容を変えられる．</li>
+      <li><strong>EventHandler から「異常時 BC」を Activate する</strong>．センサ異常を検知したら，EH が <code>BCE_ACTIVATE_BLOCK_BY_ID</code> で
+      <code>BC_EH_RESPOND_AOCS_FAULT</code> を起こす ── 衛星はそれだけで自律的に縮退モードに入れる．</li>
+      <li><strong>条件付きで Rotate の interval を変える</strong>．通信が来なくなったら debug display の rotate interval を下げて
+      ログ頻度を上げる，など．</li>
+    </ul>
+    <div class="callout tip">
+      <div class="callout-label">⚑ Insight</div>
+      <p>BC は「コマンドの列」というよりも，<strong>BCT というメモリ上に展開された制御プログラム</strong> である．
+      C2A の OBC は，常時稼働のアプリ群（TaskList）を実行している間，
+      もう一つ別の「BCT-based チューリング機械」が裏で並走している ── そう捉えると
+      ループ・分岐・状態機械が同じツールで書ける理由が腑に落ちる．</p>
+    </div>
+
+  </div>
+</section>
+
+<!-- ====================== PART VI ====================== -->
+<section class="part" id="part-6" style="background: var(--paper-warm);">
+  <div class="part-header">
+    <div class="part-num"><span class="pp">Part VI</span>06</div>
+    <div class="part-title">
+      <h2>実機で踏みやすい落とし穴</h2>
+      <div class="en">Pitfalls in real flight ops</div>
+    </div>
+  </div>
+  <p class="part-intro">
+    実機運用で何度も繰り返されてきた事故と，その回避にどんな機能が用意されているか．
+    C2A はこのリスト ── とくに「self-deploy の暴走」「Combine の取り違え」「BCT 上書きの順序ミス」── を
+    抑えるための装備を持っている．
+  </p>
+
+  <div class="content">
+
+    <h3>6.1 自己 Deploy が「指数増殖」する事故 <span class="en">Runaway self-deploy</span></h3>
+    <p>
+      Self-deploy BC の中に <strong>register_deploy を 2 回</strong> 書くと，1 回の発火で 2 個の Deploy が予約され，
+      次の発火では 4 個 ── と倍々に増えて TL を埋め尽くす．これは初心者がデバッグ用に
+      <em>「とりあえずもう 1 回テレメを送ってみよう」</em> として陥りやすい．
+      対策は単純に <strong>「self-deploy は BC の中で 1 個まで」</strong> という規律．
+    </p>
+
+    <h3>6.2 Combine と Deploy の取り違え <span class="en">Combine vs Deploy</span></h3>
+    <p>
+      BC の中で「10 cycle 後に何かする」つもりで <code>register_cmd(10, ...)</code> と書いて，
+      その BC を Combine 起動してしまうと <strong>相対 TI は無視され全部即実行</strong>される．
+      Driver の連続叩きで突入電流を超えるなどの実害がある．
+      Part IV のデモで再現できるので，書く前に必ず「この BC は Deploy か Combine か」を頭に書き出す．
+    </p>
+
+    <h3>6.3 BCT_pos の混線 <span class="en">pos vs pos_stored</span></h3>
+    <p>
+      BCT は <strong>「いま登録中の位置 (pos)」</strong> を持っており，地上局からの BC 登録と
+      OBC 内処理（たとえば <code>BCT_copy_bct</code> や FDIR 経路）が同時に pos を触ると混線する．
+      これを避けるため <code>BCT_store_pos</code> / <code>BCT_restore_pos</code> がある．
+      OBC 内処理は必ずこれで pos を退避してから自分の登録を始め，終わったら戻す．
+    </p>
+    <div class="callout risk">
+      <div class="callout-label">▲ Real incident pattern</div>
+      <p>「地上局からの BC コマンドが連発されている最中に，OBC 内で FDIR が <code>BCT_copy_bct</code> を呼んだ結果，
+      その後の地上局 BC の登録先が想定外の block に飛んだ」というクラスの事故が起こりうる．
+      <code>BCT_store_pos</code> / <code>BCT_restore_pos</code> はそのためのガード．</p>
+    </div>
+
+    <h3>6.4 TimeLimit Combine の値設定 <span class="en">step budget tuning</span></h3>
+    <p>
+      <code>BCL_tool_register_limit_combine(ti, bc, limit_step)</code> の <code>limit_step</code> を厳しくしすぎると，
+      正常時にも頻繁に打ち切られて BC の後半が永遠に実行されない．緩めると目的が果たせない．
+      <strong>テレメで <code>timeover_num</code> と <code>worst_cmd_pos</code> を監視</strong>して，
+      設計時に決めた step 数の妥当性を運用で検証する ── これが正しい使い方．
+    </p>
+
+    <h3>6.5 SEU 対策とブロック冗長化 <span class="en">SEU &amp; redundant placement</span></h3>
+    <p>
+      BCT は <code>BCT_Func</code> の getter/setter を介してメモリアクセスする設計なので，
+      <strong>三重冗長化 MRAM へ BC を置く実装</strong> を後から差し込める．
+      また <code>BCE_swap_address</code> + <code>BCT_swap_contents</code> の組み合わせで
+      <em>BC ID は同じまま，使うメモリ領域だけを健全側に切り替える</em>ことも可能．
+      実機で SEU が観測された後にコマンドで切り替える運用が現実的．
+    </p>
+
+    <h3>6.6 BC 数の上限と設計の指針 <span class="en">BCT_MAX_BLOCKS hygiene</span></h3>
+    <p>
+      C2A コア標準で <code>BCT_MAX_BLOCKS = 383</code>．これは多いように見えるが，
+      ドライバ・モード・FDIR・周期テレメで増えていくと案外早く埋まる．設計時に：
+    </p>
+    <ul>
+      <li>「永久ループする BC」と「一回しか走らない BC」を区別して命名（<code>BC_LOOP_*</code> / <code>BC_ONESHOT_*</code> のような prefix）</li>
+      <li>ID 範囲を <em>用途ごとにブロック分け</em>（例：0–63 は CDH，64–127 は AOCS …）</li>
+      <li>不要になった BC ID は <code>BCT_CLEAR_BLOCK</code> で明示的に空にする</li>
+    </ul>
+    <p>といったハイジーンを最初から効かせると後で楽になる．</p>
+
+  </div>
+</section>
+
+<!-- ====================== REFS ====================== -->
+<section class="refs" id="refs">
+  <h3>参考資料 <span class="en" style="font-family:'Playfair Display',serif; font-style:italic; font-weight:400; font-size:0.65em; color:var(--ink-soft); margin-left:12px;">References</span></h3>
+
+  <div class="grp">// c2a-core 公式リポジトリ</div>
+  <ul>
+    <li><a href="https://github.com/ut-issl/c2a-core" target="_blank" rel="noopener">ut-issl/c2a-core</a> — Command Centric Architecture コア（develop branch）</li>
+    <li><a href="https://github.com/ut-issl/c2a-core/blob/develop/README.md" target="_blank" rel="noopener">README.md</a> — リポジトリ概要</li>
+    <li><a href="https://github.com/ut-issl/c2a-core/blob/develop/Docs/General/overview.md" target="_blank" rel="noopener">Docs/General/overview.md</a> — C2A 概要</li>
+    <li><a href="https://github.com/ut-issl/c2a-core/blob/develop/Docs/Core/communication.md" target="_blank" rel="noopener">Docs/Core/communication.md</a> — Common Packet と EXEC_TYPE のルーティング詳細</li>
+    <li><a href="https://github.com/ut-issl/c2a-core/blob/develop/Docs/Application/overview.md" target="_blank" rel="noopener">Docs/Application/overview.md</a> — Application = init + executor の設計</li>
+  </ul>
+
+  <div class="grp">// 本ページで参照したコア実装ファイル</div>
+  <ul>
+    <li><a href="https://github.com/ut-issl/c2a-core/blob/develop/TlmCmd/block_command_table.h" target="_blank" rel="noopener"><code>TlmCmd/block_command_table.h</code></a> — BCT 構造体・getter/setter / BCT_MAX_BLOCKS, BCT_MAX_CMD_NUM, BCT_CMD_MAX_LENGTH</li>
+    <li><a href="https://github.com/ut-issl/c2a-core/blob/develop/TlmCmd/block_command_table.c" target="_blank" rel="noopener"><code>TlmCmd/block_command_table.c</code></a> — BCT の登録・上書き・コピー・swap 実装</li>
+    <li><a href="https://github.com/ut-issl/c2a-core/blob/develop/TlmCmd/block_command_executor.h" target="_blank" rel="noopener"><code>TlmCmd/block_command_executor.h</code></a> — BCE_Params, BCE 公開 API</li>
+    <li><a href="https://github.com/ut-issl/c2a-core/blob/develop/TlmCmd/block_command_executor.c" target="_blank" rel="noopener"><code>TlmCmd/block_command_executor.c</code></a> — Activate / Combine / Rotate / TimeLimit Combine の実装（本ページの Demo 3 はここに準拠）</li>
+    <li><a href="https://github.com/ut-issl/c2a-core/blob/develop/TlmCmd/block_command_loader.h" target="_blank" rel="noopener"><code>TlmCmd/block_command_loader.h</code></a> — <code>BCL_tool_*</code> 系のユーザ向け API</li>
+    <li><a href="https://github.com/ut-issl/c2a-core/blob/develop/TlmCmd/block_command_loader.c" target="_blank" rel="noopener"><code>TlmCmd/block_command_loader.c</code></a> — BCL の内部実装と prepare_param バッファ</li>
+    <li><a href="https://github.com/ut-issl/c2a-core/blob/develop/TlmCmd/packet_handler.c" target="_blank" rel="noopener"><code>TlmCmd/packet_handler.c</code></a> — <code>PH_analyze_cmd_packet</code> によるキュー振り分け（Demo 1 はここに準拠）</li>
+    <li><a href="https://github.com/ut-issl/c2a-core/blob/develop/TlmCmd/command_dispatcher.c" target="_blank" rel="noopener"><code>TlmCmd/command_dispatcher.c</code></a> — CDIS — キューから 1 cycle 1 個ずつ取り出す</li>
+    <li><a href="https://github.com/ut-issl/c2a-core/blob/develop/TlmCmd/command_analyze.c" target="_blank" rel="noopener"><code>TlmCmd/command_analyze.c</code></a> — CA — CMD_CODE → 関数ポインタ ディスパッチ</li>
+    <li><a href="https://github.com/ut-issl/c2a-core/blob/develop/TlmCmd/common_cmd_packet.h" target="_blank" rel="noopener"><code>TlmCmd/common_cmd_packet.h</code></a> — CCP_EXEC_TYPE 一覧と CCP_CmdRet 定義</li>
+    <li><a href="https://github.com/ut-issl/c2a-core/blob/develop/Applications/timeline_command_dispatcher.c" target="_blank" rel="noopener"><code>Applications/timeline_command_dispatcher.c</code></a> — TLCD_ID_FROM_GS / DEPLOY_BC / DEPLOY_TLM の 3 系統</li>
+  </ul>
+
+  <div class="grp">// minimum_user example の BC 定義（パターン A〜C の原典）</div>
+  <ul>
+    <li><a href="https://github.com/ut-issl/c2a-core/blob/develop/Examples/minimum_user/src/src_user/TlmCmd/NormalBlockCommandDefinition/nbc_start_hk_tlm.c" target="_blank" rel="noopener"><code>nbc_start_hk_tlm.c</code></a> — 自己 Deploy ループの基本形（パターン A）</li>
+    <li><a href="https://github.com/ut-issl/c2a-core/blob/develop/Examples/minimum_user/src/src_user/Settings/Modes/TaskLists/tl_initial.c" target="_blank" rel="noopener"><code>tl_initial.c</code></a> — TaskList = Combine + Rotate の合わせ技（パターン B）</li>
+    <li><a href="https://github.com/ut-issl/c2a-core/blob/develop/Examples/minimum_user/src/src_user/Settings/Modes/TaskLists/Elements/tl_elem_drivers_update.c" target="_blank" rel="noopener"><code>tl_elem_drivers_update.c</code></a> — Rotate される BC の中身（AOBC, NOP 交互パターン）</li>
+    <li><a href="https://github.com/ut-issl/c2a-core/blob/develop/Examples/minimum_user/src/src_user/Settings/Modes/Transitions/sl_initial.c" target="_blank" rel="noopener"><code>sl_initial.c</code></a> — モード遷移シーケンス（パターン C）</li>
+  </ul>
+
+  <div class="grp">// 標準・関連プロトコル</div>
+  <ul>
+    <li><a href="https://public.ccsds.org/Pubs/133x0b2e1.pdf" target="_blank" rel="noopener">CCSDS 133.0-B-2 — Space Packet Protocol</a> — CCP / CTP の Primary Header はこれに準拠</li>
+    <li><a href="https://github.com/ut-issl/c2a-core/blob/develop/TlmCmd/Ccsds/space_packet.h" target="_blank" rel="noopener"><code>TlmCmd/Ccsds/space_packet.h</code></a> — Space Packet Primary Header 実装</li>
+  </ul>
+
+  <div class="grp">// 関連プロジェクト（C2A 実装例）</div>
+  <ul>
+    <li><a href="https://github.com/ut-issl/c2a-mobc-isslcommon-oss" target="_blank" rel="noopener">ut-issl/c2a-mobc-isslcommon-oss</a> — MOBC 向け共通 C2A 実装の OSS 版</li>
+    <li><a href="https://github.com/ut-issl/s2e-core" target="_blank" rel="noopener">ut-issl/s2e-core</a> — Spacecraft Simulation Environment．C2A と組み合わせて SILS 検証する</li>
+    <li><a href="https://github.com/arkedge/gaia" target="_blank" rel="noopener">arkedge/gaia</a> — C2A と連携する地上局ソフトウェア（旧名 WINGS）</li>
+  </ul>
+
+  <div class="grp">// 本ページについて</div>
+  <ul>
+    <li>本ページのデモは c2a-core <code>develop</code> ブランチ（2026 年 5 月時点）の実装に基づいた擬似的な動作モデル．実機の挙動を完全に再現するものではなく，理解のための簡略化を行っている．</li>
+    <li>正確な仕様は必ず上掲のソースを参照のこと．特に <code>BCE_rotate_block_cmd_</code>，<code>BCE_combine_block_cmd_</code>，<code>BCE_timelimit_combine_block_cmd_</code> の 3 関数が Part IV / V の中心．</li>
+  </ul>
+</section>
+
+<footer>
+  © Tomoki Mochizuki ·
+  <a href="../../">Aerospace Engineering Notes</a> ·
+  <a href="https://github.com/ut-issl/c2a-core" target="_blank" rel="noopener">c2a-core</a>
+</footer>
+
+<script>
+/* ============================================================
+ * Demo 1 — Packet Routing
+ * ============================================================ */
+(function(){
+  const stages = {
+    ph:   document.getElementById('rtStagePH'),
+    cdis: document.getElementById('rtStageCDIS'),
+    ca:   document.getElementById('rtStageCA')
+  };
+  const qs = {};
+  document.querySelectorAll('#demo-routing .r-q').forEach(q => qs[q.dataset.q] = q);
+  const pkt = document.getElementById('rtPkt');
+  const pktExec = document.getElementById('rtPktExec');
+  const result = document.getElementById('rtResult');
+  const status = document.getElementById('rtStatus');
+  const buttons = document.querySelectorAll('#demo-routing .demo-controls button');
+
+  const ROUTES = {
+    GS:             { q: 'gs',     stops: ['ph', 'cdis', 'ca'], label: 'Ground Station Command',     note: 'GS Queue に投入 → 次の cycle で CDIS が取り出し → CA で実体関数を呼ぶ．'},
+    TL_FROM_GS:     { q: 'tl_gs',  stops: ['ph', 'cdis', 'ca'], label: 'Timeline Command (TL0)',     note: 'TL Queue (FROM_GS) に TI 順で挿入．現在時刻に TI が一致した cycle で CDIS → CA．'},
+    BC:             { q: 'bct',    stops: ['ph'],               label: 'Block Command (登録)',        note: 'BCT に格納されるだけで実行はされない．別途 Activate / Deploy / Combine / Rotate で起動する必要がある．'},
+    RT:             { q: 'rt',     stops: ['ph', 'cdis', 'ca'], label: 'Realtime Command',           note: 'RT Queue に投入．アプリ内部発行や BC 展開後のコマンドはふつうこのレーン．'},
+    UTL:            { q: 'tl_gs',  stops: ['ph', 'cdis', 'ca'], label: 'Unixtime Timeline → TL',     note: 'TI が unixtime として解釈され，OBC 内 TI に変換されてから TL_FROM_GS に挿入される．'},
+    TL_DEPLOY_BC:   { q: 'tl_bc',  stops: ['ph', 'cdis', 'ca'], label: 'TL Cmd (DEPLOY_BC lane)',    note: '専用 TL レーン．アプリが定期的に BC を展開（unroll）するために使う．'},
+    TL_DEPLOY_TLM:  { q: 'tl_tlm', stops: ['ph', 'cdis', 'ca'], label: 'TL Cmd (DEPLOY_TLM lane)',   note: '周期テレメ生成ループ専用 TL レーン．BC_HK_CYCLIC_TLM の自己 Deploy はこれを使う．'},
+  };
+
+  function reset() {
+    Object.values(stages).forEach(s => s.classList.remove('active', 'fired'));
+    Object.values(qs).forEach(q => q.classList.remove('target'));
+    result.classList.remove('success');
+    result.textContent = '─ awaiting ─';
+    pkt.classList.remove('flying');
+  }
+
+  function play(exec) {
+    reset();
+    const route = ROUTES[exec];
+    pktExec.textContent = 'EXEC_TYPE: ' + exec;
+    status.textContent = '[' + exec + '] ' + route.label + ' — ' + route.note;
+    let i = 0;
+    setTimeout(() => { pkt.classList.add('flying'); }, 100);
+    setTimeout(() => {
+      stages.ph.classList.add('active');
+      qs[route.q].classList.add('target');
+    }, 500);
+    if (route.stops.includes('cdis')) {
+      setTimeout(() => {
+        stages.ph.classList.remove('active'); stages.ph.classList.add('fired');
+        stages.cdis.classList.add('active');
+      }, 1100);
+      setTimeout(() => {
+        stages.cdis.classList.remove('active'); stages.cdis.classList.add('fired');
+        stages.ca.classList.add('active');
+      }, 1700);
+      setTimeout(() => {
+        stages.ca.classList.remove('active'); stages.ca.classList.add('fired');
+        result.textContent = 'CCP_EXEC_SUCCESS';
+        result.classList.add('success');
+      }, 2300);
+    } else {
+      setTimeout(() => {
+        stages.ph.classList.remove('active'); stages.ph.classList.add('fired');
+        result.textContent = 'BCT に登録完了\n(未実行)';
+        result.classList.add('success');
+      }, 1200);
+    }
+  }
+
+  buttons.forEach(btn => btn.addEventListener('click', () => {
+    buttons.forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    play(btn.dataset.exec);
+  }));
+
+  play('GS');
+})();
+
+/* ============================================================
+ * Demo 2 — BCT vs BCE  (Rotate tick simulator)
+ * ============================================================ */
+(function(){
+  const bctRoot = document.getElementById('bcCoreBct');
+  const bceRoot = document.getElementById('bcCoreBce');
+  const logRoot = document.getElementById('bcCoreLog');
+  const tickBtn = document.getElementById('bcCoreTick');
+  const playBtn = document.getElementById('bcCorePlay');
+  const resetBtn = document.getElementById('bcCoreReset');
+  const intervalSlider = document.getElementById('bcCoreInterval');
+  const intervalVal = document.getElementById('bcCoreIntervalVal');
+  const toggle = document.getElementById('bcCoreToggle');
+  const statusEl = document.getElementById('bcCoreStatus');
+
+  // BC_AR_DRIVERS_UPDATE_INI 相当 (簡略化: 4 cmds 交互パターン)
+  const cmds = [
+    { idx: 0, name: 'AR_DI_AOBC' },
+    { idx: 1, name: 'AR_NOP' },
+    { idx: 2, name: 'AR_DI_AOBC' },
+    { idx: 3, name: 'AR_NOP' }
+  ];
+  let state, firedIdx, lastFiredAt, logEntries, playing;
+
+  function renderBct() {
+    let html = '<div class="bct-row head"><span>idx</span><span>last</span><span>cmd</span></div>';
+    cmds.forEach(c => {
+      const cls = (c.idx === firedIdx) ? ' now' : '';
+      const last = (lastFiredAt[c.idx] !== null) ? ('t' + lastFiredAt[c.idx]) : '—';
+      html += '<div class="bct-row' + cls + '"><span class="idx">[' + c.idx + ']</span><span class="ti">' + last + '</span><span class="cmd">' + c.name + '</span></div>';
+    });
+    bctRoot.innerHTML = html;
+  }
+  function renderBce() {
+    const counterCls = (state.counter > 0) ? 'v' : 'v zero';
+    const nextCls = (state.nextCmd >= 0) ? 'v alive' : 'v zero';
+    const nextVal = (state.nextCmd >= 0) ? state.nextCmd : '(none yet)';
+    bceRoot.innerHTML =
+      '<div class="row"><span class="k">is_active</span><span class="v ' + (state.isActive ? 'alive' : 'zero') + '">' + state.isActive + '</span></div>' +
+      '<div class="row"><span class="k">rotate.counter</span><span class="' + counterCls + '">' + state.counter + ' / ' + state.interval + '</span></div>' +
+      '<div class="row"><span class="k">rotate.interval</span><span class="v">' + state.interval + '</span></div>' +
+      '<div class="row"><span class="k">rotate.next_cmd</span><span class="' + nextCls + '">' + nextVal + '</span></div>' +
+      '<div class="row" style="margin-top:10px; border-top:1px dashed rgba(229,236,246,0.18); padding-top:10px;">' +
+      '<span class="k">tick called</span><span class="v">' + state.tickNo + '</span></div>' +
+      '<div class="row"><span class="k">fires so far</span><span class="v">' + state.fires + '</span></div>';
+  }
+  function renderLog() {
+    let html = '';
+    logEntries.slice(-10).forEach(e => {
+      const ts = e.t < 10 ? ' ' + e.t : '' + e.t;
+      html += '<div class="line"><span class="t">[tick ' + ts + ']</span><span class="ev ' + e.cls + '">' + e.msg + '</span></div>';
+    });
+    logRoot.innerHTML = html;
+    logRoot.scrollTop = logRoot.scrollHeight;
+  }
+  function render() { renderBct(); renderBce(); renderLog(); }
+  function pushLog(msg, cls) {
+    logEntries.push({ t: state.tickNo, msg: msg, cls: cls || 'ev' });
+    if (logEntries.length > 60) logEntries.shift();
+  }
+
+  function tick() {
+    if (!state.isActive) {
+      state.tickNo++;
+      firedIdx = -1;
+      pushLog('is_active=0 → BCE_rotate_block_cmd_ は CCP_EXEC_ILLEGAL_CONTEXT を返して何もしない', 'skip');
+      render();
+      return;
+    }
+    state.tickNo++;
+    state.counter++;
+    if (state.counter < state.interval) {
+      firedIdx = -1;
+      pushLog('counter (' + state.counter + ') < interval (' + state.interval + ') → throttle: cmd は発火せず', 'skip');
+    } else {
+      state.counter = 0;
+      const prev = state.nextCmd;
+      state.nextCmd = (state.nextCmd + 1) % cmds.length;
+      firedIdx = state.nextCmd;
+      lastFiredAt[state.nextCmd] = state.tickNo;
+      state.fires++;
+      const wrapped = (prev >= 0 && state.nextCmd === 0);
+      pushLog('next_cmd ' + (prev < 0 ? '−' : prev) + ' → ' + state.nextCmd + (wrapped ? '  (wrap: length=' + cmds.length + ' で 0 に折り返し)' : '')
+              + '  ⇒ fire ' + cmds[state.nextCmd].name,
+              wrapped ? 'rotate' : 'fire');
+    }
+    render();
+  }
+  function reset() {
+    if (playing) { clearInterval(playing); playing = null; playBtn.textContent = '▶▶ Play'; }
+    const iv = parseInt(intervalSlider.value, 10) || 1;
+    state = { isActive: 1, counter: 0, interval: iv, nextCmd: -1, tickNo: 0, fires: 0 };
+    firedIdx = -1;
+    lastFiredAt = [null, null, null, null];
+    logEntries = [];
+    pushLog('reset · counter=0, next_cmd=未初期化, interval=' + iv, 'ev');
+    render();
+  }
+
+  tickBtn.addEventListener('click', tick);
+  resetBtn.addEventListener('click', reset);
+  playBtn.addEventListener('click', () => {
+    if (playing) {
+      clearInterval(playing); playing = null; playBtn.textContent = '▶▶ Play';
+      return;
+    }
+    playBtn.textContent = '■ Stop';
+    playing = setInterval(tick, 550);
+  });
+  intervalSlider.addEventListener('input', () => {
+    state.interval = parseInt(intervalSlider.value, 10);
+    intervalVal.textContent = state.interval;
+    pushLog('interval を ' + state.interval + ' に変更 (counter はそのまま)', 'ev');
+    render();
+  });
+  toggle.addEventListener('click', () => {
+    state.isActive = state.isActive ? 0 : 1;
+    pushLog('is_active = ' + state.isActive, 'ev');
+    render();
+  });
+
+  reset();
+})();
+
+/* ============================================================
+ * Demo 3 — Four Expansion Modes
+ * ============================================================ */
+(function(){
+  const TAPE_LEN = 24;
+  const BC = [
+    { idx: 0, ti: 1,  name: 'CMD_A' },
+    { idx: 1, ti: 5,  name: 'CMD_B' },
+    { idx: 2, ti: 10, name: 'CMD_C' },
+  ];
+
+  const srcRoot   = document.getElementById('expBcSrc');
+  const tapeRoot  = document.getElementById('expTape');
+  const logRoot   = document.getElementById('expLog');
+  const statusEl  = document.getElementById('expStatus');
+  const modeBtns  = document.querySelectorAll('#demo-expansion [data-mode]');
+  const stepBtn   = document.getElementById('expStep');
+  const playBtn   = document.getElementById('expPlay');
+  const resetBtn  = document.getElementById('expReset');
+
+  let mode = 'deploy';
+  let cycle = 0;
+  let scheduled = []; // [{ti, cmd, fired}]
+  let rotateState = { counter: 0, interval: 2, nextCmd: -1 };
+  let logEntries = [];
+  let kicked = false;
+  let playing = null;
+
+  function renderSrc() {
+    let html = '';
+    BC.forEach(c => {
+      const cls = (mode === 'rotate' && c.idx === rotateState.nextCmd && rotateState.nextCmd >= 0) ? ' current' : '';
+      html += '<div class="src-cmd' + cls + '">[' + c.idx + '] <span class="ti">+' + c.ti + 'cy</span> <span class="cn">' + c.name + '</span></div>';
+    });
+    if (mode === 'deploy')  html += '<div style="margin-top:10px; color:rgba(229,236,246,0.55); font-size:10.5px;">// Deploy: TI を尊重して TL にバラ撒く</div>';
+    if (mode === 'combine') html += '<div style="margin-top:10px; color:rgba(229,236,246,0.55); font-size:10.5px;">// Combine: 1 cycle で 3 cmd 連発</div>';
+    if (mode === 'rotate')  html += '<div style="margin-top:10px; color:rgba(229,236,246,0.55); font-size:10.5px;">// Rotate: interval=' + rotateState.interval + ' で 1 個ずつ進む</div>';
+    if (mode === 'limit')   html += '<div style="margin-top:10px; color:rgba(229,236,246,0.55); font-size:10.5px;">// TimeLimit: 各 cmd が 4 step とすると limit=10 → B で打ち切り</div>';
+    srcRoot.innerHTML = html;
+  }
+  function renderTape() {
+    let html = '';
+    for (let t = 0; t < TAPE_LEN; t++) {
+      const cls = (t === cycle) ? ' now' : (t < cycle ? ' fired' : '');
+      const items = scheduled.filter(s => s.ti === t);
+      let body = '';
+      items.forEach(it => {
+        let pcls = 'tl-pill';
+        if (it.fired) pcls += ' fired';
+        if (it.kind === 'combine') pcls += ' combine';
+        if (it.kind === 'rotate') pcls += ' rotate';
+        body += '<div class="' + pcls + '">' + it.cmd + '</div>';
+      });
+      html += '<div class="exp-tick' + cls + '"><div class="tn">' + t + '</div><div class="body">' + body + '</div></div>';
+    }
+    tapeRoot.innerHTML = html;
+  }
+  function renderLog() {
+    let html = '';
+    logEntries.slice(-12).forEach(e => {
+      html += '<div class="line"><span class="t">[t=' + (e.t < 10 ? ' ' + e.t : e.t) + ']</span><span class="ev ' + e.cls + '">' + e.msg + '</span></div>';
+    });
+    logRoot.innerHTML = html;
+    logRoot.scrollTop = logRoot.scrollHeight;
+  }
+  function render() { renderSrc(); renderTape(); renderLog(); }
+  function log(msg, cls) {
+    logEntries.push({ t: cycle, msg, cls: cls || 'ev' });
+    if (logEntries.length > 80) logEntries.shift();
+  }
+
+  function kick() {
+    kicked = true;
+    if (mode === 'deploy') {
+      log('Deploy(BC_DEMO) → TL に 3 件挿入', 'deploy');
+      BC.forEach(c => scheduled.push({ ti: cycle + c.ti, cmd: c.name, kind: 'deploy', fired: false }));
+    } else if (mode === 'combine') {
+      log('Combine(BC_DEMO) → 同一 cycle で 3 連発', 'combine');
+      BC.forEach(c => { scheduled.push({ ti: cycle, cmd: c.name, kind: 'combine', fired: true }); });
+      log('  → CMD_A, CMD_B, CMD_C を順に実行', 'fire');
+    } else if (mode === 'rotate') {
+      log('Rotate(BC_DEMO) — interval=' + rotateState.interval + ', 毎 Step に呼ぶ想定', 'rotate');
+    } else if (mode === 'limit') {
+      log('TimeLimitCombine(BC_DEMO, limit=10 step)', 'combine');
+      const stepsPerCmd = 4;
+      let used = 0;
+      for (const c of BC) {
+        if (used + stepsPerCmd > 10) {
+          log('  → 累積 ' + used + ' step．次は ' + c.name + ' で limit 超過のため打ち切り', 'abort');
+          break;
+        }
+        scheduled.push({ ti: cycle, cmd: c.name, kind: 'combine', fired: true });
+        used += stepsPerCmd;
+        log('  → ' + c.name + ' 実行 (累積 ' + used + ' step)', 'fire');
+      }
+    }
+  }
+
+  function stepRotate() {
+    rotateState.counter++;
+    if (rotateState.counter < rotateState.interval) {
+      log('Rotate skip (counter=' + rotateState.counter + '/' + rotateState.interval + ')', 'skip');
+      return;
+    }
+    rotateState.counter = 0;
+    rotateState.nextCmd = (rotateState.nextCmd + 1) % BC.length;
+    const c = BC[rotateState.nextCmd];
+    scheduled.push({ ti: cycle, cmd: c.name, kind: 'rotate', fired: true });
+    log('Rotate fires ' + c.name + ' (next_cmd=' + rotateState.nextCmd + ')', 'rotate');
+  }
+
+  function step() {
+    if (!kicked) { kick(); render(); return; }
+    cycle++;
+    if (mode === 'rotate' && cycle <= TAPE_LEN) {
+      stepRotate();
+    }
+    scheduled.forEach(s => {
+      if (s.ti === cycle && !s.fired && s.kind === 'deploy') {
+        s.fired = true;
+        log('Fire ' + s.cmd + ' (TL から取り出し)', 'fire');
+      }
+    });
+    if (cycle >= TAPE_LEN) {
+      cycle = TAPE_LEN - 1;
+      log('Demo end of tape', 'skip');
+      if (playing) { clearInterval(playing); playing = null; playBtn.textContent = '▶▶ Play'; }
+    }
+    render();
+  }
+
+  function reset() {
+    if (playing) { clearInterval(playing); playing = null; playBtn.textContent = '▶▶ Play'; }
+    cycle = 0;
+    scheduled = [];
+    rotateState = { counter: 0, interval: 2, nextCmd: -1 };
+    logEntries = [];
+    kicked = false;
+    updateStatus();
+    render();
+  }
+  function updateStatus() {
+    const msgs = {
+      deploy:  'Deploy mode: Step を押すと t=0 で BC を Deploy → TL に [t=1: A], [t=5: B], [t=10: C] が積まれます．以降 Step / Play で時刻を進めると順に発火．',
+      combine: 'Combine mode: Step を押すと t=0 で A, B, C が一気に実行されます．cmd の相対 TI は無視されることに注目．',
+      rotate:  'Rotate mode: Step ごとに rotate を 1 回呼ぶ想定．interval=2 なので 2 step で 1 cmd 進みます．BC の length で wrap して延々と続きます．',
+      limit:   'TimeLimit mode: 各 cmd が 4 step かかると仮定し，limit=10 step で起動．A (4) → B (8) → C 手前で 12>10 となり打ち切り．',
+    };
+    statusEl.textContent = msgs[mode];
+  }
+
+  modeBtns.forEach(b => b.addEventListener('click', () => {
+    modeBtns.forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    mode = b.dataset.mode;
+    reset();
+  }));
+  stepBtn.addEventListener('click', step);
+  resetBtn.addEventListener('click', reset);
+  playBtn.addEventListener('click', () => {
+    if (playing) {
+      clearInterval(playing); playing = null; playBtn.textContent = '▶▶ Play';
+      return;
+    }
+    playBtn.textContent = '■ Stop';
+    playing = setInterval(() => {
+      step();
+      if (cycle >= TAPE_LEN - 1) {
+        clearInterval(playing); playing = null; playBtn.textContent = '▶▶ Play';
+      }
+    }, 380);
+  });
+
+  reset();
+})();
+
+/* ============================================================
+ * Demo 4 — Three Loop Patterns
+ * ============================================================ */
+(function(){
+  const MAX = 60;
+  const srcRoot  = document.getElementById('loopSrc');
+  const tapeRoot = document.getElementById('loopTape');
+  const logRoot  = document.getElementById('loopLog');
+  const statusEl = document.getElementById('loopStatus');
+  const stepBtn  = document.getElementById('loopStep');
+  const playBtn  = document.getElementById('loopPlay');
+  const resetBtn = document.getElementById('loopReset');
+  const pBtns = document.querySelectorAll('#demo-loops [data-pattern]');
+
+  let pattern = 'A';
+  let cycle = 0;
+  let scheduled = [];   // [{ ti, label, kind, fired }]
+  let logEntries = [];
+  let kicked = false;
+  let playing = null;
+
+  // Pattern B internal rotator (BC_AR_DRIVERS_UPDATE_INI: 10 cmds, AOBC/NOP alternating)
+  let driverRot = { counter: 0, interval: 1, next: -1 };
+  const driverCmds = ['AOBC','NOP','AOBC','NOP','AOBC','NOP','AOBC','NOP','AOBC','NOP'];
+
+  const PATTERNS = {
+    A: {
+      title: 'Pattern A — Self-Deploy Loop (BC_HK_CYCLIC_TLM)',
+      src: [
+        '// BC_HK_CYCLIC_TLM',
+        'BCL_tool_prepare_param_uint8(Tlm_CODE_HK);',
+        'BCL_tool_register_cmd(1, TG_GENERATE_RT_TLM);',
+        'BCL_tool_register_deploy(10, BC_HK_CYCLIC_TLM,',
+        '                         TLCD_ID_DEPLOY_TLM);',
+        '// ↑ 自分自身を 10 cycle 後に再 Deploy → 永久ループ'
+      ],
+      hint: '10 cycle 周期で TG_GENERATE_RT_TLM(HK) が発火し続けます．Self-deploy で「点火」されたループは衛星の寿命まで止まりません．',
+    },
+    B: {
+      title: 'Pattern B — TaskList (Combine + Rotate 合わせ技)',
+      src: [
+        '// BC_TL_INITIAL',
+        'BCL_tool_register_combine( 0, BC_AR_GS_RELATED);',
+        'BCL_tool_register_app    ( 8, TLC_DISPATCHER_GS);',
+        'BCL_tool_register_combine(10, BC_AC_TLM_CMD_HIRATE);',
+        'BCL_tool_register_rotate (30, BC_AR_DRIVERS_UPDATE);',
+        'BCL_tool_register_app    (40, EVENT_UTILITY);',
+        'BCL_tool_register_app    (50, DI_AOBC_CDIS);',
+        'BCL_tool_register_rotate (95, BC_AR_DEBUG_DISPLAY);',
+        '',
+        '// BC_AR_DRIVERS_UPDATE_INI =',
+        '//   [AOBC, NOP, AOBC, NOP, AOBC, NOP, ...]',
+      ],
+      hint: 'TaskList tick は 5 cycle ごと（簡略化）．Combine 部は毎 tick 全実行，Rotate 部は 1 cmd ずつ進むため AOBC ドライバ更新は 2 tick ごとに分散されます．',
+    },
+    C: {
+      title: 'Pattern C — Mode Transition (one-shot)',
+      src: [
+        '// BC_SL_START_UP_TO_INITIAL',
+        'BCL_tool_register_deploy(sec2cy(1),',
+        '   BC_HK_CYCLIC_TLM, TLCD_ID_DEPLOY_TLM);',
+        '// ↑ HK ループに点火',
+        'BCL_tool_prepare_param_uint8(GS_PORT_TYPE_UART);',
+        'BCL_tool_register_cmd(sec2cy(2), DI_GS_SET_INFO);',
+        'BCL_tool_register_cmd(sec2cy(10), MM_FINISH_TRANSITION);',
+      ],
+      hint: 'シーケンス自身は 1 回で終わる（DI_GS_SET_INFO, MM_FINISH_TRANSITION）．一方で HK ループは点火後ずっと回り続けます．',
+    }
+  };
+
+  function renderSrc() {
+    let html = '<div style="color:rgba(229,236,246,0.65); font-size:10.5px; letter-spacing:0.1em; margin-bottom:8px;">' + PATTERNS[pattern].title + '</div>';
+    PATTERNS[pattern].src.forEach(line => {
+      let cls = 'src-cmd';
+      if (line.startsWith('//')) cls = '';
+      html += '<div class="' + cls + '" style="' + (line.startsWith('//') ? 'background:transparent; border:none; color:rgba(229,236,246,0.45); padding-left:0; font-style:italic;' : '') + '">' + (line || '&nbsp;') + '</div>';
+    });
+    srcRoot.innerHTML = html;
+  }
+  function renderTape() {
+    let html = '';
+    for (let t = 0; t < MAX; t++) {
+      const cls = (t === cycle) ? ' now' : (t < cycle ? ' fired' : '');
+      const items = scheduled.filter(s => s.ti === t);
+      let body = '';
+      items.forEach(it => {
+        let pcls = 'tl-pill';
+        if (it.fired) pcls += ' fired';
+        if (it.kind === 'combine') pcls += ' combine';
+        if (it.kind === 'rotate') pcls += ' rotate';
+        body += '<div class="' + pcls + '" title="' + it.label + '">' + it.label + '</div>';
+      });
+      html += '<div class="exp-tick' + cls + '"><div class="tn">' + t + '</div><div class="body">' + body + '</div></div>';
+    }
+    tapeRoot.innerHTML = html;
+  }
+  function renderLog() {
+    let html = '';
+    logEntries.slice(-14).forEach(e => {
+      html += '<div class="line"><span class="t">[t=' + (e.t < 10 ? ' ' + e.t : e.t) + ']</span><span class="ev ' + e.cls + '">' + e.msg + '</span></div>';
+    });
+    logRoot.innerHTML = html;
+    logRoot.scrollTop = logRoot.scrollHeight;
+  }
+  function render() { renderSrc(); renderTape(); renderLog(); }
+  function log(msg, cls) {
+    logEntries.push({ t: cycle, msg, cls: cls || 'ev' });
+    if (logEntries.length > 100) logEntries.shift();
+  }
+
+  function kickPattern() {
+    kicked = true;
+    if (pattern === 'A') {
+      // Initial Deploy at cycle 0
+      log('Initial Deploy: BC_HK_CYCLIC_TLM @ t=0', 'deploy');
+      scheduleHK(0);
+    } else if (pattern === 'B') {
+      log('Activate BC_TL_INITIAL (TaskList tick = 5 cycle)', 'combine');
+      // Schedule first tick at t=0
+      scheduleTaskListTick(0);
+    } else if (pattern === 'C') {
+      log('Deploy: BC_SL_START_UP_TO_INITIAL @ t=0', 'deploy');
+      scheduled.push({ ti: 1,  label: 'DeployHK',     kind: 'deploy',  fired: false });
+      scheduled.push({ ti: 2,  label: 'GS_SET_INFO',  kind: 'deploy',  fired: false });
+      scheduled.push({ ti: 10, label: 'MM_FINISH',    kind: 'deploy',  fired: false });
+    }
+  }
+  function scheduleHK(t0) {
+    scheduled.push({ ti: t0 + 1,  label: 'TG_HK',         kind: 'deploy', fired: false });
+    scheduled.push({ ti: t0 + 10, label: 'DeploySelf',    kind: 'deploy', fired: false });
+  }
+  function scheduleTaskListTick(t0) {
+    // simplified TaskList: combine block fires, rotate advances 1 cmd
+    scheduled.push({ ti: t0 + 0, label: 'GS_REL',  kind: 'combine', fired: false });
+    scheduled.push({ ti: t0 + 1, label: 'TLM_CMD', kind: 'combine', fired: false });
+    scheduled.push({ ti: t0 + 2, label: 'ROT_DRV', kind: 'rotate',  fired: false });
+    scheduled.push({ ti: t0 + 3, label: 'EVENT',   kind: 'combine', fired: false });
+    scheduled.push({ ti: t0 + 4, label: 'NextTick',kind: 'deploy',  fired: false });
+  }
+
+  function fireAt(t) {
+    scheduled.forEach(s => {
+      if (s.ti === t && !s.fired) {
+        s.fired = true;
+        if (s.label === 'DeploySelf') {
+          log('Self-Deploy → schedule HK at t=' + (t+1) + ', t=' + (t+10), 'deploy');
+          scheduleHK(t);
+        } else if (s.label === 'TG_HK') {
+          log('HK telemetry generated', 'fire');
+        } else if (s.label === 'DeployHK') {
+          log('Deploy(BC_HK_CYCLIC_TLM)  ── HK ループに点火', 'deploy');
+          scheduleHK(t);
+        } else if (s.label === 'GS_SET_INFO') {
+          log('DI_GS_SET_INFO executed (one-shot)', 'fire');
+        } else if (s.label === 'MM_FINISH') {
+          log('MM_FINISH_TRANSITION  ── 起動シーケンス完了', 'fire');
+        } else if (s.label === 'ROT_DRV') {
+          // Rotate
+          driverRot.counter++;
+          if (driverRot.counter < driverRot.interval) {
+            log('Rotate skip', 'skip');
+          } else {
+            driverRot.counter = 0;
+            driverRot.next = (driverRot.next + 1) % driverCmds.length;
+            log('Rotate → driver step: ' + driverCmds[driverRot.next], 'rotate');
+          }
+        } else if (s.label === 'NextTick') {
+          log('TaskList → next tick @ t=' + (t+1), 'combine');
+          scheduleTaskListTick(t+1);
+        } else if (s.kind === 'combine') {
+          log('Combine fire: ' + s.label, 'combine');
+        } else {
+          log('Fire ' + s.label, 'fire');
+        }
+      }
+    });
+  }
+
+  function step() {
+    if (!kicked) { kickPattern(); render(); return; }
+    cycle++;
+    if (cycle >= MAX) {
+      cycle = MAX - 1;
+      if (playing) { clearInterval(playing); playing = null; playBtn.textContent = '▶▶ Play 60'; }
+      log('Simulation end', 'skip');
+      render();
+      return;
+    }
+    fireAt(cycle);
+    render();
+  }
+  function reset() {
+    if (playing) { clearInterval(playing); playing = null; playBtn.textContent = '▶▶ Play 60'; }
+    cycle = 0;
+    scheduled = [];
+    logEntries = [];
+    kicked = false;
+    driverRot = { counter: 0, interval: 1, next: -1 };
+    statusEl.textContent = PATTERNS[pattern].hint;
+    render();
+  }
+
+  pBtns.forEach(b => b.addEventListener('click', () => {
+    pBtns.forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    pattern = b.dataset.pattern;
+    reset();
+  }));
+  stepBtn.addEventListener('click', step);
+  resetBtn.addEventListener('click', reset);
+  playBtn.addEventListener('click', () => {
+    if (playing) {
+      clearInterval(playing); playing = null; playBtn.textContent = '▶▶ Play 60';
+      return;
+    }
+    playBtn.textContent = '■ Stop';
+    playing = setInterval(() => {
+      step();
+      if (cycle >= MAX - 1) {
+        clearInterval(playing); playing = null; playBtn.textContent = '▶▶ Play 60';
+      }
+    }, 220);
+  });
+
+  reset();
+})();
+</script>
+
+</body>
+</html>
