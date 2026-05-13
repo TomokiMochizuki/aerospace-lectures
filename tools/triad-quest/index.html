@@ -1,0 +1,3119 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>TRIAD &amp; QUEST — 人工衛星姿勢決定アルゴリズム比較</title>
+<meta name="description" content="TRIAD、Davenport q-method、QUEST 閉形式、180° 特異点の3対処法（Sequential Rotation, 4×4 eigendecomp, SVD/Markley）の数式・Rust擬似コード・Monte Carlo シミュレーション比較。">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400;500;700&family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=JetBrains+Mono:wght@400;500;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+
+<script>
+MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$','$$'],['\\[','\\]']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+
+<style>
+  :root {
+    --ink: #14243d;
+    --ink-soft: #2a3a55;
+    --paper: #f4ede0;
+    --paper-warm: #ebe2cf;
+    --paper-deep: #ddd0b3;
+    --rule: #b8a988;
+    --accent: #336b6b;
+    --accent-soft: #4f8a8a;
+    --accent-deep: #1f4646;
+    --gold: #b08d3c;
+    --warn: #b45309;
+    --risk: #b91c1c;
+    --good: #047857;
+    --algo-bg: #1a2438;
+    --algo-fg: #e5ecf6;
+    --shadow: 0 1px 0 rgba(20,36,61,0.06), 0 8px 30px rgba(20,36,61,0.06);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; scroll-padding-top: 70px; }
+  body {
+    font-family: 'Noto Serif JP', 'Cormorant Garamond', serif;
+    color: var(--ink);
+    background: var(--paper);
+    font-weight: 400;
+    line-height: 1.85;
+    font-feature-settings: "palt";
+    background-image:
+      radial-gradient(circle at 20% 12%, rgba(51,107,107,0.05) 0, transparent 40%),
+      radial-gradient(circle at 80% 70%, rgba(31,58,95,0.05) 0, transparent 40%),
+      repeating-linear-gradient(0deg, transparent 0, transparent 39px, rgba(184,169,136,0.07) 39px, rgba(184,169,136,0.07) 40px);
+  }
+
+  /* ===== Top Nav ===== */
+  .topbar {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    background: rgba(244,237,224,0.94);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--rule);
+    padding: 14px 32px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .topbar .brand {
+    font-family: 'Playfair Display', serif;
+    font-style: italic; font-size: 18px;
+    color: var(--ink); letter-spacing: 0.02em;
+  }
+  .topbar .brand strong { font-weight: 900; font-style: normal; letter-spacing: -0.01em; }
+  .topbar .brand .dot { color: var(--accent); margin: 0 6px; }
+  .topbar .brand .kind {
+    font-family: 'JetBrains Mono', monospace;
+    font-style: normal; font-size: 10px;
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    padding: 2px 7px; margin-left: 10px;
+    letter-spacing: 0.18em; text-transform: uppercase;
+  }
+  .topbar nav { display: flex; gap: 22px; font-size: 13px; }
+  .topbar nav a {
+    color: var(--ink-soft); text-decoration: none;
+    border-bottom: 1px solid transparent;
+    transition: border-color 0.2s, color 0.2s;
+    padding-bottom: 2px;
+    font-family: 'Cormorant Garamond', 'Noto Serif JP', serif;
+    font-weight: 500; letter-spacing: 0.04em;
+  }
+  .topbar nav a:hover { color: var(--accent); border-bottom-color: var(--accent); }
+  .topbar nav a.back-home {
+    border: 1px solid var(--accent); color: var(--accent);
+    padding: 4px 12px; margin-right: 6px;
+    letter-spacing: 0.08em;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px; border-bottom: 1px solid var(--accent);
+    transition: background 0.2s, color 0.2s;
+  }
+  .topbar nav a.back-home:hover { background: var(--accent); color: var(--paper); }
+
+  /* ===== Hero ===== */
+  .hero {
+    min-height: 90vh;
+    padding: 130px 60px 80px;
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 60px; align-items: center;
+    position: relative; overflow: hidden;
+  }
+  .hero::before {
+    content: ''; position: absolute;
+    top: 60px; right: -200px;
+    width: 700px; height: 700px;
+    border: 1px solid var(--rule); border-radius: 50%;
+    opacity: 0.5; pointer-events: none;
+  }
+  .hero::after {
+    content: ''; position: absolute;
+    top: 160px; right: -100px;
+    width: 500px; height: 500px;
+    border: 1px solid var(--rule); border-radius: 50%;
+    opacity: 0.5; pointer-events: none;
+  }
+  .hero-left { position: relative; z-index: 2; }
+  .hero .meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; letter-spacing: 0.3em;
+    color: var(--accent); text-transform: uppercase;
+    margin-bottom: 28px;
+    display: flex; align-items: center; gap: 14px;
+  }
+  .hero .meta::before { content: ''; width: 50px; height: 1px; background: var(--accent); }
+  .hero h1 {
+    font-family: 'Playfair Display', 'Noto Serif JP', serif;
+    font-size: clamp(40px, 5.2vw, 76px);
+    line-height: 1.0; font-weight: 900;
+    letter-spacing: -0.02em; color: var(--ink);
+    margin-bottom: 24px;
+  }
+  .hero h1 .em {
+    font-style: italic; font-weight: 400;
+    color: var(--accent); display: block;
+    font-size: 0.7em; margin-top: 8px;
+    letter-spacing: 0.01em;
+  }
+  .hero h1 .jp {
+    display: block;
+    font-family: 'Noto Serif JP', serif;
+    font-size: 0.32em; font-weight: 500;
+    color: var(--ink-soft);
+    margin-top: 22px; letter-spacing: 0.05em;
+  }
+  .hero .lede {
+    font-size: 16px; line-height: 1.95;
+    color: var(--ink-soft); max-width: 520px;
+    margin-top: 24px; font-weight: 400;
+  }
+  .hero .stats {
+    display: flex; gap: 34px;
+    margin-top: 44px; padding-top: 28px;
+    border-top: 1px solid var(--rule);
+    max-width: 520px;
+  }
+  .hero .stat .num {
+    font-family: 'Playfair Display', serif;
+    font-size: 32px; font-weight: 700;
+    color: var(--ink); line-height: 1;
+  }
+  .hero .stat .lbl {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; letter-spacing: 0.18em;
+    color: var(--ink-soft); text-transform: uppercase;
+    margin-top: 8px;
+  }
+  .hero-right { position: relative; z-index: 1; }
+  .schematic { width: 100%; max-width: 540px; margin-left: auto; display: block; }
+
+  /* ===== Sections ===== */
+  section.part { padding: 100px 60px; position: relative; }
+  .part-header {
+    max-width: 1200px; margin: 0 auto 50px;
+    display: grid; grid-template-columns: 1fr 2fr; gap: 60px;
+    align-items: end;
+    border-bottom: 2px solid var(--ink);
+    padding-bottom: 36px;
+  }
+  .part-num {
+    font-family: 'Playfair Display', serif;
+    font-style: italic; font-weight: 400;
+    font-size: 180px; line-height: 0.8;
+    color: var(--ink); letter-spacing: -0.04em;
+  }
+  .part-num .pp {
+    font-size: 16px; font-style: normal;
+    letter-spacing: 0.3em; display: block;
+    color: var(--accent); margin-bottom: 16px;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 500;
+  }
+  .part-title h2 {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 36px; line-height: 1.2;
+    font-weight: 700; margin-bottom: 14px;
+  }
+  .part-title .en {
+    font-family: 'Playfair Display', serif;
+    font-style: italic; font-size: 20px;
+    color: var(--ink-soft); font-weight: 400;
+  }
+  .part-intro {
+    max-width: 880px; margin: 0 auto 50px;
+    font-size: 16px; line-height: 2;
+    color: var(--ink-soft);
+  }
+  .part-intro::first-letter {
+    font-family: 'Playfair Display', serif;
+    font-size: 56px; font-weight: 900;
+    float: left; line-height: 0.85;
+    margin: 6px 12px 0 0; color: var(--accent);
+  }
+
+  /* ===== Body ===== */
+  .content { max-width: 1080px; margin: 0 auto; }
+  .content p { margin-bottom: 16px; font-size: 16px; }
+  .content h3 {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 26px; font-weight: 700;
+    margin: 56px 0 18px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--rule);
+    color: var(--ink);
+  }
+  .content h3 .en {
+    font-family: 'Playfair Display', serif;
+    font-style: italic; font-weight: 400;
+    color: var(--ink-soft); font-size: 0.7em; margin-left: 12px;
+  }
+  .content h4 {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 18px; font-weight: 700;
+    margin: 32px 0 14px; color: var(--ink);
+    padding-left: 14px; border-left: 3px solid var(--accent);
+    line-height: 1.5;
+  }
+  .content h4 .en {
+    font-family: 'Playfair Display', serif;
+    font-style: italic; font-weight: 400;
+    color: var(--ink-soft); font-size: 0.85em; margin-left: 8px;
+  }
+  .content ul, .content ol { padding-left: 24px; margin: 12px 0 18px; }
+  .content li { margin-bottom: 8px; line-height: 1.85; font-size: 16px; }
+  .content strong {
+    color: var(--ink); font-weight: 700;
+    background: linear-gradient(to top, rgba(51,107,107,0.18) 0%, rgba(51,107,107,0.18) 35%, transparent 35%);
+    padding: 0 2px;
+  }
+
+  /* ===== Equations ===== */
+  .eq {
+    margin: 18px 0; padding: 16px 24px;
+    background: rgba(20,36,61,0.025);
+    border-radius: 2px; text-align: center;
+    overflow-x: auto;
+    border-top: 1px solid rgba(184,169,136,0.5);
+    border-bottom: 1px solid rgba(184,169,136,0.5);
+  }
+  .eq .eqlabel {
+    float: right;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; color: var(--ink-soft); margin-top: 8px;
+  }
+
+  /* ===== Callouts ===== */
+  .callout {
+    margin: 24px 0; padding: 22px 26px;
+    background: var(--paper);
+    border-left: 4px solid var(--gold);
+    position: relative;
+  }
+  .callout.theorem { border-left-color: var(--accent-deep); }
+  .callout.warn { border-left-color: var(--warn); }
+  .callout.risk { border-left-color: var(--risk); }
+  .callout.tip  { border-left-color: var(--good); }
+  .callout-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; letter-spacing: 0.25em;
+    text-transform: uppercase; color: var(--gold);
+    font-weight: 500; margin-bottom: 8px;
+  }
+  .callout.theorem .callout-label { color: var(--accent-deep); }
+  .callout.warn .callout-label { color: var(--warn); }
+  .callout.risk .callout-label { color: var(--risk); }
+  .callout.tip  .callout-label { color: var(--good); }
+  .callout p:last-child { margin-bottom: 0; }
+
+  /* ===== Algorithm box (with run animation) ===== */
+  .algo {
+    background: var(--algo-bg);
+    color: var(--algo-fg);
+    border-radius: 4px;
+    margin: 28px 0;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px; line-height: 1.75;
+    box-shadow: 0 8px 24px rgba(20,36,61,0.18);
+    overflow: hidden;
+    position: relative;
+  }
+  .algo-head {
+    background: var(--accent-deep);
+    color: var(--paper);
+    padding: 10px 22px;
+    display: flex; justify-content: space-between; align-items: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; letter-spacing: 0.2em;
+    text-transform: uppercase;
+    gap: 14px;
+  }
+  .algo-head .algo-no {
+    background: var(--gold); color: var(--ink);
+    padding: 2px 9px; border-radius: 3px;
+    margin-right: 12px; letter-spacing: 0.15em;
+    font-weight: 700;
+  }
+  .algo-head .algo-lang {
+    background: rgba(255,255,255,0.08);
+    color: var(--accent-soft);
+    padding: 2px 9px; border-radius: 3px;
+    letter-spacing: 0.1em; font-weight: 500;
+  }
+  .algo-head .algo-status {
+    margin-left: auto; padding: 2px 10px;
+    border-radius: 3px;
+    background: rgba(255,255,255,0.08);
+    color: #c3e88d;
+    font-weight: 500; letter-spacing: 0.12em;
+    min-width: 130px; text-align: center;
+    transition: background 0.2s, color 0.2s;
+  }
+  .algo-head .algo-status.idle    { color: #8a9aab; }
+  .algo-head .algo-status.running { color: #ffcb6b; background: rgba(255,203,107,0.12); animation: pulseBg 0.8s ease-in-out infinite; }
+  .algo-head .algo-status.done    { color: #c3e88d; background: rgba(195,232,141,0.12); }
+  .algo-head .algo-status.failed  { color: #ff8a80; background: rgba(255,138,128,0.12); }
+  @keyframes pulseBg { 0%,100% { opacity: 1; } 50% { opacity: 0.55; } }
+
+  .algo-body {
+    padding: 14px 0; overflow-x: auto;
+    counter-reset: ln;
+  }
+  .algo-body .ln {
+    display: block;
+    padding: 0 26px 0 56px;
+    position: relative;
+    white-space: pre;
+    transition: background 0.18s, color 0.18s;
+    border-left: 3px solid transparent;
+    counter-increment: ln;
+  }
+  .algo-body .ln::before {
+    content: counter(ln);
+    position: absolute;
+    left: 10px; top: 0;
+    width: 32px; text-align: right;
+    color: #5a6a82; font-size: 11px;
+    user-select: none;
+  }
+  .algo-body .ln.active {
+    background: rgba(255,203,107,0.16);
+    border-left-color: #ffcb6b;
+  }
+  .algo-body .ln.active::after {
+    content: '▶';
+    position: absolute;
+    left: 46px; color: #ffcb6b;
+    font-size: 11px; top: 0;
+  }
+  .algo-body .ln.executed { background: rgba(195,232,141,0.04); }
+  .algo-body .kw    { color: #82aaff; font-weight: 500; }
+  .algo-body .lit   { color: #ffcb6b; }
+  .algo-body .com   { color: #8a9aab; font-style: italic; }
+  .algo-body .var   { color: #c3e88d; }
+  .algo-body .ty    { color: #f78c6c; }
+  .algo-body .fn    { color: #ffcb6b; }
+  .algo-body .str   { color: #c3e88d; }
+  .algo-body .ret   { background: rgba(195,232,141,0.10); padding-right: 26px; }
+
+  .algo-footer {
+    background: rgba(255,255,255,0.04);
+    padding: 8px 22px;
+    font-size: 11px;
+    color: var(--accent-soft);
+    letter-spacing: 0.1em;
+    border-top: 1px solid rgba(255,255,255,0.06);
+    display: flex; justify-content: space-between;
+  }
+  .algo-footer .left  { color: #8a9aab; }
+  .algo-footer .right { color: #c3e88d; font-family: 'JetBrains Mono', monospace; }
+
+  /* ===== Tables ===== */
+  .content table {
+    width: 100%; border-collapse: collapse;
+    margin: 22px 0; font-size: 14px;
+    background: var(--paper);
+  }
+  .content th, .content td {
+    text-align: left; padding: 12px 14px;
+    border-bottom: 1px solid var(--rule);
+    vertical-align: top;
+  }
+  .content th {
+    background: var(--ink); color: var(--paper);
+    font-weight: 500;
+    font-family: 'Noto Serif JP', serif;
+    letter-spacing: 0.02em; border-bottom: none;
+  }
+  .content tbody tr:nth-child(even) td { background: rgba(184,169,136,0.10); }
+  .content td.num, .content th.num { text-align: center; font-family: 'JetBrains Mono', monospace; }
+  .content td.bad { color: var(--risk); font-weight: 600; }
+  .content td.good { color: var(--good); font-weight: 600; }
+
+  /* ===== Tags ===== */
+  .tag {
+    display: inline-block; padding: 3px 10px;
+    background: var(--ink); color: var(--paper);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; letter-spacing: 0.1em;
+    margin: 0 4px 4px 0; text-transform: uppercase;
+  }
+  .tag.accent { background: var(--accent); }
+  .tag.gold   { background: var(--gold); }
+  .tag.good   { background: var(--good); }
+  .tag.warn   { background: var(--warn); color: var(--paper); }
+  .tag.risk   { background: var(--risk); }
+
+  /* ===== Method cards ===== */
+  .method-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 22px; margin: 30px 0;
+  }
+  .method-card {
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--accent);
+    padding: 24px 26px;
+    box-shadow: var(--shadow);
+  }
+  .method-card.alt { border-top-color: var(--gold); }
+  .method-card.warn-c { border-top-color: var(--warn); }
+  .method-card h5 {
+    font-family: 'Playfair Display', serif;
+    font-size: 19px; font-weight: 700;
+    margin-bottom: 6px; color: var(--ink);
+  }
+  .method-card .small-meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; letter-spacing: 0.2em;
+    text-transform: uppercase; color: var(--ink-soft);
+    margin-bottom: 12px;
+  }
+  .method-card p { font-size: 14.5px; margin-bottom: 12px; }
+  .method-card .pros, .method-card .cons {
+    font-size: 13px; line-height: 1.7;
+    margin-top: 8px; padding: 8px 12px; border-radius: 3px;
+  }
+  .method-card .pros { background: rgba(4,120,87,0.06); border-left: 3px solid var(--good); }
+  .method-card .cons { background: rgba(180,83,9,0.06); border-left: 3px solid var(--warn); }
+  .method-card .pros::before { content: '⊕ 利点 '; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--good); letter-spacing: 0.1em; }
+  .method-card .cons::before { content: '⊖ 注意 '; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--warn); letter-spacing: 0.1em; }
+
+  /* ===== Citations ===== */
+  .cite {
+    display: inline-block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; color: var(--accent);
+    text-decoration: none;
+    padding: 1px 5px; margin: 0 1px;
+    border-radius: 2px;
+    background: rgba(51,107,107,0.08);
+    border: 1px solid rgba(51,107,107,0.18);
+    transition: background 0.15s, color 0.15s;
+    vertical-align: 1px;
+  }
+  .cite:hover { background: var(--accent); color: var(--paper); }
+
+  /* ===== References list ===== */
+  .references-list {
+    list-style: none; counter-reset: refn;
+    margin: 24px 0; padding: 0;
+  }
+  .references-list li {
+    counter-increment: refn;
+    padding: 12px 0 12px 56px;
+    position: relative;
+    border-bottom: 1px dashed rgba(184,169,136,0.5);
+    font-family: 'Noto Serif JP', 'Cormorant Garamond', serif;
+    font-size: 14px; line-height: 1.7;
+    color: var(--ink-soft);
+  }
+  .references-list li::before {
+    content: '[' counter(refn) ']';
+    position: absolute; left: 0; top: 12px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px; color: var(--accent);
+    font-weight: 700;
+    width: 44px; text-align: right; padding-right: 8px;
+  }
+  .references-list li:target {
+    background: rgba(51,107,107,0.08);
+    padding-left: 60px; padding-right: 14px;
+    transition: background 0.3s, padding-left 0.3s;
+  }
+  .references-list em {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic; color: var(--ink);
+  }
+  .references-list .author { color: var(--ink); font-weight: 500; }
+
+  /* ===== Sim panel ===== */
+  .sim-panel {
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    padding: 28px 32px;
+    margin: 28px 0;
+    box-shadow: var(--shadow);
+  }
+  .sim-panel .sim-head {
+    display: flex; justify-content: space-between; align-items: center;
+    padding-bottom: 18px; margin-bottom: 22px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .sim-panel .sim-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px; font-weight: 700;
+    color: var(--ink);
+  }
+  .sim-panel .sim-meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; color: var(--ink-soft);
+    letter-spacing: 0.12em; text-transform: uppercase;
+  }
+  .sim-controls {
+    display: flex; gap: 12px; flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+  .sim-btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px; letter-spacing: 0.14em;
+    text-transform: uppercase; font-weight: 600;
+    padding: 10px 22px;
+    border: 1px solid var(--accent);
+    background: var(--accent); color: var(--paper);
+    cursor: pointer; transition: background 0.15s, transform 0.05s;
+  }
+  .sim-btn:hover:not(:disabled) { background: var(--accent-deep); }
+  .sim-btn:active:not(:disabled) { transform: translateY(1px); }
+  .sim-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .sim-btn.alt {
+    background: transparent; color: var(--accent);
+  }
+  .sim-btn.alt:hover:not(:disabled) { background: rgba(51,107,107,0.12); color: var(--accent-deep); }
+  .sim-status {
+    margin-left: auto; padding: 8px 14px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px; color: var(--ink-soft);
+    letter-spacing: 0.1em;
+  }
+  .sim-status .dot {
+    display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+    background: var(--good); margin-right: 8px;
+    vertical-align: 1px;
+  }
+  .sim-status.running .dot { background: var(--gold); animation: pulseBg 0.8s ease-in-out infinite; }
+  .sim-status.idle .dot { background: var(--ink-soft); }
+
+  .chart-canvas {
+    width: 100%; height: 320px;
+    background: var(--paper-warm);
+    border-radius: 2px;
+    margin-bottom: 22px;
+  }
+  .sim-table-wrap { overflow-x: auto; }
+  .sim-table {
+    width: 100%; border-collapse: collapse;
+    font-size: 14px; background: transparent;
+  }
+  .sim-table th, .sim-table td {
+    text-align: left; padding: 10px 12px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .sim-table th {
+    background: var(--ink); color: var(--paper);
+    font-weight: 500; letter-spacing: 0.04em;
+  }
+  .sim-table th.num, .sim-table td.num {
+    text-align: right; font-family: 'JetBrains Mono', monospace;
+  }
+  .sim-table td.method { font-weight: 600; color: var(--ink); }
+  .sim-table tr.bad td.num.scenario-near    { color: var(--risk); font-weight: 700; }
+  .sim-table tr.good td.num.scenario-nom    { color: var(--good); }
+  .sim-table td .sub { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--ink-soft); margin-left: 4px; }
+
+  /* ===== Live 3D simulation ===== */
+  .live-panel {
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    padding: 28px 32px;
+    margin: 28px 0;
+    box-shadow: var(--shadow);
+  }
+  .live-panel .live-head {
+    display: flex; justify-content: space-between; align-items: center;
+    padding-bottom: 18px; margin-bottom: 22px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .live-panel .live-head .live-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px; font-weight: 700;
+    color: var(--ink);
+  }
+  .live-panel .live-head .live-meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; color: var(--ink-soft);
+    letter-spacing: 0.12em; text-transform: uppercase;
+  }
+  .live-controls {
+    display: flex; gap: 14px; flex-wrap: wrap;
+    align-items: center;
+    margin-bottom: 22px;
+    padding: 14px 18px;
+    background: rgba(20,36,61,0.025);
+    border: 1px solid var(--rule);
+    border-radius: 3px;
+  }
+  .live-controls label {
+    display: flex; align-items: center;
+    gap: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px; color: var(--ink-soft);
+    letter-spacing: 0.04em;
+  }
+  .live-controls input[type="range"] {
+    width: 110px; accent-color: var(--accent);
+  }
+  .live-controls select {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    padding: 4px 8px;
+    border: 1px solid var(--rule);
+    background: var(--paper);
+    color: var(--ink);
+  }
+  .live-controls .val-readout {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px; color: var(--ink);
+    background: rgba(51,107,107,0.08);
+    padding: 2px 6px; border-radius: 2px;
+    min-width: 48px; text-align: right;
+    border: 1px solid rgba(51,107,107,0.18);
+  }
+  .live-grid {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: 22px;
+    margin-bottom: 22px;
+  }
+  .live-3d-canvas {
+    width: 100%; height: 420px;
+    background: #1a2438;
+    border-radius: 3px;
+    display: block;
+  }
+  .live-cards {
+    display: grid; gap: 10px;
+    grid-template-columns: 1fr;
+    align-content: start;
+  }
+  .live-card {
+    border: 1px solid var(--rule);
+    border-left: 3px solid var(--accent);
+    border-radius: 2px;
+    padding: 10px 14px;
+    background: var(--paper);
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 6px 14px;
+    align-items: center;
+    transition: border-color 0.2s, background 0.2s;
+  }
+  .live-card.bad { border-left-color: var(--risk); background: rgba(185,28,28,0.04); }
+  .live-card.warn-c { border-left-color: var(--warn); }
+  .live-card .live-card-name {
+    font-family: 'Noto Serif JP', serif;
+    font-weight: 600; font-size: 13.5px;
+    color: var(--ink);
+  }
+  .live-card .live-card-err {
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700; font-size: 14.5px;
+    color: var(--accent-deep);
+    text-align: right;
+  }
+  .live-card.bad .live-card-err { color: var(--risk); }
+  .live-card .live-card-bar {
+    grid-column: 1 / -1;
+    height: 6px; background: rgba(20,36,61,0.08);
+    border-radius: 3px; overflow: hidden;
+    position: relative;
+  }
+  .live-card .live-card-bar > div {
+    height: 100%; background: var(--accent);
+    width: 0%; transition: width 0.12s linear, background 0.12s;
+  }
+  .live-card.bad .live-card-bar > div { background: var(--risk); }
+  .live-card .live-card-q {
+    grid-column: 1 / -1;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px; color: var(--ink-soft);
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    overflow-x: auto;
+  }
+  .live-card .live-card-q .pair { margin-right: 10px; }
+
+  .live-chart-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 22px;
+  }
+  .live-chart-wrap {
+    background: var(--paper-warm);
+    border: 1px solid var(--rule);
+    border-radius: 3px;
+    padding: 14px 16px;
+  }
+  .live-chart-title {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    margin-bottom: 8px;
+  }
+  .live-chart-canvas {
+    width: 100%; height: 180px;
+    background: var(--paper);
+    border-radius: 2px;
+    display: block;
+  }
+
+  @media (max-width: 900px) {
+    .live-grid { grid-template-columns: 1fr; }
+    .live-chart-row { grid-template-columns: 1fr; }
+    .live-3d-canvas { height: 320px; }
+  }
+
+  /* ===== Decision flow ===== */
+  .flow {
+    background: var(--paper); border: 1px solid var(--rule);
+    border-radius: 4px; padding: 28px 32px; margin: 24px 0;
+    font-family: 'Noto Serif JP', serif;
+    font-size: 14.5px; line-height: 1.85;
+    counter-reset: flowstep;
+  }
+  .flow .step {
+    margin-bottom: 18px; padding-left: 56px; position: relative;
+  }
+  .flow .step:last-child { margin-bottom: 0; }
+  .flow .step::before {
+    content: counter(flowstep);
+    counter-increment: flowstep;
+    position: absolute; left: 0; top: 2px;
+    width: 36px; height: 36px;
+    background: var(--accent); color: var(--paper);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px; font-weight: 700;
+  }
+  .flow .step .branch {
+    margin-top: 6px; padding: 4px 12px;
+    font-size: 13px; font-family: 'JetBrains Mono', monospace;
+    color: var(--ink-soft);
+  }
+  .flow .step .branch.yes::before { content: '→ Yes: '; color: var(--good); font-weight: 700; }
+  .flow .step .branch.no::before  { content: '→ No: ';  color: var(--warn); font-weight: 700; }
+
+  /* ===== Section bg variants ===== */
+  #part-setup    { background: var(--paper); }
+  #part-triad    { background: linear-gradient(180deg, var(--paper) 0%, #efe6d2 100%); }
+  #part-qmethod  { background: var(--paper-warm); }
+  #part-quest    { background: linear-gradient(180deg, var(--paper-warm) 0%, var(--paper) 100%); }
+  #part-fixes    { background: var(--paper); }
+  #part-live     { background: linear-gradient(180deg, var(--paper) 0%, var(--paper-warm) 100%); }
+  #part-sim      { background: var(--paper-warm); }
+  #part-decide   { background: var(--paper); }
+  #part-refs     { background: var(--paper-warm); }
+
+  /* ===== TOC ===== */
+  .toc {
+    padding: 80px 60px 40px;
+    max-width: 1200px; margin: 0 auto;
+  }
+  .toc-header {
+    text-align: center; margin-bottom: 44px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .toc-eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; letter-spacing: 0.32em;
+    color: var(--accent); text-transform: uppercase;
+    margin-bottom: 14px;
+  }
+  .toc-title {
+    font-family: 'Playfair Display', 'Noto Serif JP', serif;
+    font-weight: 700;
+    font-size: clamp(24px, 3.6vw, 34px);
+    color: var(--ink); letter-spacing: -0.01em;
+    line-height: 1.2;
+  }
+  .toc-list-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 16px 28px;
+    border-top: 2px solid var(--accent);
+    padding-top: 24px;
+  }
+  .toc-list-grid a {
+    display: grid;
+    grid-template-columns: 36px 1fr;
+    gap: 12px; align-items: baseline;
+    padding: 8px 4px;
+    text-decoration: none; color: var(--ink);
+    border-bottom: 1px dashed rgba(184,169,136,0.5);
+    transition: background 0.15s, color 0.15s, padding-left 0.15s;
+  }
+  .toc-list-grid a:hover { background: rgba(51,107,107,0.06); color: var(--accent); padding-left: 10px; }
+  .toc-list-grid .toc-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px; color: var(--ink-soft);
+    text-align: right; font-weight: 500;
+  }
+  .toc-list-grid .toc-text {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 14.5px; font-weight: 500;
+  }
+
+  /* ===== Footer ===== */
+  .site-footer {
+    background: var(--ink); color: var(--paper);
+    padding: 4rem 2rem 2.5rem;
+    text-align: center;
+    border-top: 3px solid var(--accent);
+  }
+  .site-footer .footer-inner { max-width: 720px; margin: 0 auto; }
+  .site-footer .footer-back {
+    display: inline-block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12.5px; color: var(--accent-soft);
+    text-decoration: none; letter-spacing: 0.12em;
+    border: 1px solid var(--accent-soft);
+    padding: 10px 22px; margin-bottom: 32px;
+    transition: background 0.2s, color 0.2s;
+  }
+  .site-footer .footer-back:hover { background: var(--accent-soft); color: var(--ink); }
+  .site-footer .footer-rule {
+    width: 60px; height: 1px;
+    background: var(--accent-soft);
+    margin: 0 auto 24px; opacity: 0.5;
+  }
+  .site-footer .footer-mark {
+    font-family: 'Playfair Display', 'Noto Serif JP', serif;
+    font-style: italic; font-size: 22px;
+    color: var(--paper); margin-bottom: 16px;
+  }
+  .site-footer .footer-credits {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 13.5px; opacity: 0.7;
+    line-height: 1.8; margin-bottom: 24px;
+  }
+  .site-footer .footer-meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11.5px; letter-spacing: 0.08em;
+    opacity: 0.55;
+  }
+  .site-footer .footer-meta a {
+    color: var(--accent-soft); text-decoration: none;
+    border-bottom: 1px dotted var(--accent-soft);
+  }
+
+  /* ===== Responsive ===== */
+  @media (max-width: 900px) {
+    .topbar { padding: 12px 18px; }
+    .topbar nav { display: none; }
+    .hero { grid-template-columns: 1fr; padding: 110px 22px 60px; min-height: auto; }
+    .hero-right { display: none; }
+    .hero h1 { font-size: 38px; }
+    .toc { padding: 50px 22px; }
+    section.part { padding: 70px 20px; }
+    .part-header { grid-template-columns: 1fr; gap: 18px; }
+    .part-num { font-size: 90px; }
+    .method-grid { grid-template-columns: 1fr; }
+    .algo-body { font-size: 11.5px; }
+    .algo-body .ln { padding-left: 50px; }
+    .flow .step { padding-left: 46px; }
+    .flow .step::before { width: 30px; height: 30px; font-size: 11px; }
+    .sim-panel { padding: 22px; }
+    .sim-controls { flex-direction: column; }
+    .sim-status { margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============== TOP NAV ============== -->
+<div class="topbar">
+  <div class="brand"><strong>TRIAD &amp; QUEST</strong><span class="dot">·</span><em>attitude determination</em><span class="kind">Tool</span></div>
+  <nav>
+    <a href="../../" class="back-home">← トップへ</a>
+    <a href="#hero">序</a>
+    <a href="#toc">目次</a>
+    <a href="#part-setup">Wahba</a>
+    <a href="#part-triad">TRIAD</a>
+    <a href="#part-qmethod">q-method</a>
+    <a href="#part-quest">QUEST</a>
+    <a href="#part-fixes">180° 対策</a>
+    <a href="#part-live">Live 3D</a>
+    <a href="#part-sim">Monte Carlo</a>
+    <a href="#part-refs">参考文献</a>
+  </nav>
+</div>
+
+<!-- ============== HERO ============== -->
+<section class="hero" id="hero">
+  <div class="hero-left">
+    <div class="meta">Tool · Attitude Determination Methods</div>
+    <h1>
+      Two vectors,<br>
+      <span class="em">one attitude.</span>
+      <span class="jp">人工衛星 姿勢決定アルゴリズム比較 ── TRIAD と QUEST</span>
+    </h1>
+    <p class="lede">
+      二つの慣性参照ベクトル（太陽・地磁気・恒星方向など）と機体座標系での観測から、
+      機体姿勢を一発で決定する <strong>Wahba 問題</strong> の代表的解法を比較する。
+      TRIAD、Davenport の q-method、Shuster の QUEST 閉形式、
+      そして QUEST が抱える <strong>180° 特異点</strong> の3つの解決法
+      ── Sequential Rotation、Direct 4×4 eigendecomposition、SVD (Markley) フォールバック
+      ── を、数式・Rust 擬似コード・Monte Carlo シミュレーションで横並びに整理する。
+    </p>
+    <div class="stats">
+      <div class="stat"><div class="num">5</div><div class="lbl">Algorithms</div></div>
+      <div class="stat"><div class="num">180°</div><div class="lbl">Singularity</div></div>
+      <div class="stat"><div class="num">N=3000</div><div class="lbl">Monte Carlo</div></div>
+    </div>
+  </div>
+  <div class="hero-right">
+    <svg class="schematic" viewBox="0 0 540 540" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="hArr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#336b6b"/>
+        </marker>
+        <marker id="hArrInk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#14243d"/>
+        </marker>
+      </defs>
+      <!-- Earth-style sphere center -->
+      <circle cx="270" cy="270" r="180" fill="none" stroke="#b8a988" stroke-width="1" opacity="0.6"/>
+      <circle cx="270" cy="270" r="130" fill="none" stroke="#b8a988" stroke-width="1" opacity="0.4"/>
+      <ellipse cx="270" cy="270" rx="180" ry="60" fill="none" stroke="#b8a988" stroke-width="0.8" opacity="0.45"/>
+      <ellipse cx="270" cy="270" rx="60" ry="180" fill="none" stroke="#b8a988" stroke-width="0.8" opacity="0.45"/>
+      <!-- Spacecraft -->
+      <g transform="translate(270 270)">
+        <rect x="-26" y="-18" width="52" height="36" fill="#14243d" stroke="#336b6b" stroke-width="1.5"/>
+        <rect x="-58" y="-6" width="22" height="12" fill="#1f4646" stroke="#336b6b" stroke-width="1"/>
+        <rect x="36"  y="-6" width="22" height="12" fill="#1f4646" stroke="#336b6b" stroke-width="1"/>
+        <!-- Body frame axes (x_b, y_b, z_b) -->
+        <line x1="0" y1="0" x2="60"  y2="0"  stroke="#b08d3c" stroke-width="2" marker-end="url(#hArr)"/>
+        <line x1="0" y1="0" x2="0"   y2="-60" stroke="#b08d3c" stroke-width="2" marker-end="url(#hArr)"/>
+        <text x="64" y="4"   font-family="JetBrains Mono" font-size="10" fill="#b08d3c">x_b</text>
+        <text x="4"  y="-64" font-family="JetBrains Mono" font-size="10" fill="#b08d3c">y_b</text>
+      </g>
+      <!-- Inertial frame axes from origin -->
+      <line x1="100" y1="440" x2="180" y2="440" stroke="#14243d" stroke-width="1.8" marker-end="url(#hArrInk)"/>
+      <line x1="100" y1="440" x2="100" y2="360" stroke="#14243d" stroke-width="1.8" marker-end="url(#hArrInk)"/>
+      <text x="184" y="444" font-family="JetBrains Mono" font-size="11" fill="#14243d">x_i</text>
+      <text x="104" y="356" font-family="JetBrains Mono" font-size="11" fill="#14243d">y_i</text>
+      <!-- Reference vectors r1 (sun direction), r2 (mag field) -->
+      <line x1="270" y1="270" x2="420" y2="120" stroke="#336b6b" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#hArr)"/>
+      <line x1="270" y1="270" x2="120" y2="170" stroke="#336b6b" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#hArr)"/>
+      <text x="425" y="118" font-family="Playfair Display" font-style="italic" font-size="14" fill="#336b6b">r₁ (sun)</text>
+      <text x="40"  y="160" font-family="Playfair Display" font-style="italic" font-size="14" fill="#336b6b">r₂ (mag)</text>
+      <!-- annotation -->
+      <text x="270" y="510" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="14" fill="#2a3a55">
+        find  A : b_i = A r_i  for  i = 1, 2
+      </text>
+    </svg>
+  </div>
+</section>
+
+<!-- ============== TOC ============== -->
+<section class="toc" id="toc">
+  <div class="toc-header">
+    <div class="toc-eyebrow">Contents · 目次</div>
+    <div class="toc-title">9 章で見る、姿勢決定アルゴリズムの全体像</div>
+  </div>
+  <div class="toc-list-grid">
+    <a href="#part-setup"><span class="toc-num">1</span><span class="toc-text">問題設定 — Wahba 問題</span></a>
+    <a href="#part-triad"><span class="toc-num">2</span><span class="toc-text">TRIAD アルゴリズム</span></a>
+    <a href="#part-qmethod"><span class="toc-num">3</span><span class="toc-text">Davenport q-method</span></a>
+    <a href="#part-quest"><span class="toc-num">4</span><span class="toc-text">QUEST 閉形式と 180° 特異点</span></a>
+    <a href="#part-fixes"><span class="toc-num">5</span><span class="toc-text">180° 特異点 — 3 つの対処法</span></a>
+    <a href="#part-live"><span class="toc-num">6</span><span class="toc-text">ライブ 3D シミュレーション</span></a>
+    <a href="#part-sim"><span class="toc-num">7</span><span class="toc-text">Monte Carlo シミュレーション</span></a>
+    <a href="#part-decide"><span class="toc-num">8</span><span class="toc-text">判断フロー</span></a>
+    <a href="#part-refs"><span class="toc-num">9</span><span class="toc-text">参考文献</span></a>
+  </div>
+</section>
+
+<!-- ============== PART 1: WAHBA ============== -->
+<section class="part" id="part-setup">
+  <div class="part-header">
+    <div class="part-num">1<span class="pp">Wahba</span></div>
+    <div class="part-title">
+      <h2>問題設定 — Wahba 問題</h2>
+      <div class="en">Wahba's Attitude Determination Problem</div>
+    </div>
+  </div>
+
+  <p class="part-intro">
+    人工衛星の姿勢決定は、慣性系で既知の参照ベクトル $\{\mathbf{r}_i\}$ と、機体に取り付けたセンサで観測した同じ物理量の機体座標ベクトル $\{\mathbf{b}_i\}$ から、
+    両座標系を結ぶ <strong>方向余弦行列 (DCM)</strong> $\mathbf{A}$ または <strong>クォータニオン</strong> $\mathbf{q}$ を推定する問題に帰着する。
+    1965 年に Wahba <a href="#ref1" class="cite">1</a> がこれを最小二乗問題として定式化し、現在まで使われる全ての方法 ── TRIAD、q-method、QUEST、SVD ── はこの問題の異なる解き方に過ぎない。
+  </p>
+
+  <div class="content">
+
+    <h3>1.1 観測モデル<span class="en">Vector Observation Model</span></h3>
+    <p>慣性系（i 系）で既知の単位ベクトル $\mathbf{r}_i \in \mathbb{R}^3$（$i=1,\dots,N$）に対して、機体センサは機体系（b 系）でその同じ物理ベクトルを観測する：</p>
+    <div class="eq">
+      $$\mathbf{b}_i \;=\; \mathbf{A}\,\mathbf{r}_i \;+\; \boldsymbol{\varepsilon}_i, \qquad i = 1,\dots,N$$
+      <span class="eqlabel">(1.1)</span>
+    </div>
+    <p>ここで $\mathbf{A}\in SO(3)$ は慣性系から機体系への <strong>姿勢行列 (attitude matrix / DCM)</strong>、$\boldsymbol{\varepsilon}_i$ はセンサ雑音。
+    典型的な参照ベクトルの組は <strong>太陽ベクトル＋地磁気ベクトル</strong>、または <strong>恒星追尾の複数恒星方向</strong>。</p>
+
+    <div class="callout">
+      <div class="callout-label">Notation · 表記の約束</div>
+      <p>本資料を通して、ベクトルは列ベクトル・ボールド体、行列は大文字ボールド、クォータニオンは $\mathbf{q} = [\mathbf{q}_v;\,q_w]^\top \in \mathbb{R}^4$（ベクトル部先・スカラ部最後）とする。
+      DCM とクォータニオンの対応は $\mathbf{A}(\mathbf{q}) = (q_w^2 - \|\mathbf{q}_v\|^2)\mathbf{I} + 2\mathbf{q}_v\mathbf{q}_v^\top + 2 q_w[\mathbf{q}_v]_\times$ で、
+      $\mathbf{A}(\mathbf{q})\mathbf{v} = \mathbf{q}\otimes\mathbf{v}\otimes\mathbf{q}^{-1}$ と等価（Hamilton 積、$\mathbf{v}$ は純虚クォータニオン）。
+      回転角 $\theta$ と回転軸 $\hat{\mathbf{n}}$ に対して $\mathbf{q} = [\sin(\theta/2)\hat{\mathbf{n}};\,\cos(\theta/2)]$。
+      </p>
+    </div>
+
+    <h3>1.2 Wahba コスト関数<span class="en">Wahba's Cost</span></h3>
+    <p>Wahba <a href="#ref1" class="cite">1</a> はこれを以下の重み付き最小二乗として定式化した：</p>
+    <div class="eq">
+      $$L(\mathbf{A}) \;=\; \tfrac{1}{2}\sum_{i=1}^{N} w_i\,\|\mathbf{b}_i - \mathbf{A}\mathbf{r}_i\|^2 \;\to\; \min_{\mathbf{A}\in SO(3)}$$
+      <span class="eqlabel">(1.2)</span>
+    </div>
+    <p>重み $w_i \geq 0$ はセンサ毎の信頼度（典型的には $w_i = 1/\sigma_i^2$）。$\sum w_i$ で正規化することも多い。</p>
+
+    <h3>1.3 等価な最大化形式<span class="en">Equivalent Maximization Form</span></h3>
+    <p>$\|\mathbf{A}\mathbf{r}_i\| = 1$ より $\|\mathbf{b}_i - \mathbf{A}\mathbf{r}_i\|^2 = 2 - 2\mathbf{b}_i^\top \mathbf{A}\mathbf{r}_i$ なので、(1.2) は次と等価：</p>
+    <div class="eq">
+      $$\max_{\mathbf{A}\in SO(3)}\; g(\mathbf{A}) \;=\; \sum_{i=1}^{N} w_i\,\mathbf{b}_i^\top \mathbf{A}\,\mathbf{r}_i \;=\; \mathrm{tr}(\mathbf{A}\mathbf{B}^\top), \quad \mathbf{B} \equiv \sum_i w_i\mathbf{b}_i\mathbf{r}_i^\top$$
+      <span class="eqlabel">(1.3)</span>
+    </div>
+    <p>$\mathbf{B}\in\mathbb{R}^{3\times 3}$ は <strong>姿勢プロファイル行列 (attitude profile matrix)</strong> と呼ばれ、本資料の全アルゴリズムが最初に作る量である。
+    観測情報は全て $\mathbf{B}$ に集約され、3×3 = 9 個の数値だけで $\mathbf{A}$ を求める情報が揃う。</p>
+
+    <h3>1.4 観測可能性条件<span class="en">Observability</span></h3>
+    <p>$\mathbf{A}\in SO(3)$ は 3 自由度なので、原理的には <strong>独立な参照ベクトルが 2 本あれば一意に決定</strong>できる（1 本では回転軸方向の 1 自由度が残る）。
+    本資料の各アルゴリズムは、特に断らない限り $N=2$ の 2 ベクトル問題を中心に扱う。これは太陽センサ＋磁気センサ等の最も一般的な構成。</p>
+
+    <div class="callout theorem">
+      <div class="callout-label">Lemma · ベクトル非平行性</div>
+      <p>$\mathbf{r}_1\times\mathbf{r}_2 \neq \mathbf{0}$ （慣性系で 2 本が独立）であれば、雑音なしの Wahba 問題は一意解を持つ。
+      $\mathbf{r}_1 \parallel \mathbf{r}_2$ の場合は回転軸方向 $\mathbf{r}_1$ 周りの回転角が未決定となり、姿勢決定は不能。
+      雑音がある場合の精度は $\sin\theta_{12}$（参照ベクトル間角）にほぼ反比例する。</p>
+    </div>
+
+    <h3>1.5 5 つのアルゴリズム一覧<span class="en">Method Roster</span></h3>
+    <table>
+      <thead>
+        <tr><th>手法</th><th>解の素性</th><th>主計算</th><th>180° 特異点</th><th>備考</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>TRIAD</strong></td><td>幾何的構成</td><td>3×3 直交化</td><td class="good">無し</td><td>2 ベクトル限定・サブオプティマル</td></tr>
+        <tr><td><strong>Davenport q-method</strong></td><td>K 行列固有値</td><td>4×4 対称固有値</td><td class="good">無し</td><td>Wahba 最尤推定量に一致</td></tr>
+        <tr><td><strong>QUEST 閉形式</strong></td><td>q-method の閉形式近似</td><td>3×3 逆行列＋ NR</td><td class="bad">有り</td><td>高速・組込向き</td></tr>
+        <tr><td><strong>Sequential Rotation QUEST</strong></td><td>QUEST × 4 候補</td><td>QUEST を最大 4 回</td><td class="good">無し</td><td>Shuster 1981 の標準対策</td></tr>
+        <tr><td><strong>SVD (Markley)</strong></td><td>B の SVD</td><td>3×3 SVD</td><td class="good">無し</td><td>数値最安定・やや重い</td></tr>
+      </tbody>
+    </table>
+
+  </div>
+</section>
+
+<!-- ============== PART 2: TRIAD ============== -->
+<section class="part" id="part-triad">
+  <div class="part-header">
+    <div class="part-num">2<span class="pp">TRIAD</span></div>
+    <div class="part-title">
+      <h2>TRIAD アルゴリズム</h2>
+      <div class="en">TRIaxial Attitude Determination</div>
+    </div>
+  </div>
+
+  <p class="part-intro">
+    1964 年 Black <a href="#ref2" class="cite">2</a> によって最初に提案された <strong>TRIAD</strong> は、2 つの観測ベクトルから直接幾何的に直交三脚を構築する <strong>決定論的</strong>な方法。
+    閉形式・行列計算ほぼ無し・実装10行で動く。重みを使えないため Wahba 最尤推定としては <strong>サブオプティマル</strong> だが、初期姿勢推定や軽量フォールバックとして現役。
+  </p>
+
+  <div class="content">
+
+    <h3>2.1 構成のアイデア<span class="en">Geometric Construction</span></h3>
+    <p>慣性系の 2 ベクトル $\mathbf{r}_1, \mathbf{r}_2$ から、これらを基にした直交三脚 $\{\mathbf{t}_1, \mathbf{t}_2, \mathbf{t}_3\}$ を作る：</p>
+    <div class="eq">
+      $$\mathbf{t}_1 = \mathbf{r}_1, \quad
+      \mathbf{t}_2 = \frac{\mathbf{r}_1\times\mathbf{r}_2}{\|\mathbf{r}_1\times\mathbf{r}_2\|}, \quad
+      \mathbf{t}_3 = \mathbf{t}_1\times\mathbf{t}_2$$
+      <span class="eqlabel">(2.1)</span>
+    </div>
+    <p>機体系でも同じ手続きで $\{\mathbf{s}_1, \mathbf{s}_2, \mathbf{s}_3\}$ を作る（$\mathbf{r}_i$ を $\mathbf{b}_i$ に置き換えるだけ）。
+    各三脚は <strong>$\mathbf{r}_1$ もしくは $\mathbf{b}_1$ を「アンカー」</strong>とする正規直交基底になっている。</p>
+
+    <h3>2.2 DCM の閉形式<span class="en">Closed-form DCM</span></h3>
+    <p>姿勢行列 $\mathbf{A}$ は両三脚を結ぶ写像なので、$\mathbf{A}\mathbf{t}_i = \mathbf{s}_i$ より：</p>
+    <div class="eq">
+      $$\mathbf{A} \;=\; \mathbf{s}_1\mathbf{t}_1^\top + \mathbf{s}_2\mathbf{t}_2^\top + \mathbf{s}_3\mathbf{t}_3^\top \;=\; [\mathbf{s}_1\;\mathbf{s}_2\;\mathbf{s}_3][\mathbf{t}_1\;\mathbf{t}_2\;\mathbf{t}_3]^\top$$
+      <span class="eqlabel">(2.2)</span>
+    </div>
+    <p>DCM が得られたら、Shepperd 法 <a href="#ref10" class="cite">10</a> などでクォータニオンに変換すれば完了。</p>
+
+    <h3>2.3 アンカー選択<span class="en">Anchor Choice</span></h3>
+    <p>TRIAD は対称ではなく、<strong>「アンカー」として選んだベクトルが他方より優遇される</strong>：</p>
+    <ul>
+      <li>$\mathbf{r}_1$ 方向の <strong>誤差は完全に消える</strong>（$\mathbf{t}_1 = \mathbf{r}_1$ がそのまま使われるため）</li>
+      <li>$\mathbf{r}_2$ の情報は <strong>$\mathbf{r}_1$ に直交する成分のみ</strong>使われる（$\mathbf{r}_2$ 自体は捨てられ、外積方向だけが残る）</li>
+    </ul>
+    <p>従って <strong>精度が高いセンサをアンカーに</strong>選ぶのが正しい運用（典型的には恒星追尾装置 &gt; 太陽センサ &gt; 磁気センサ）。
+    Shuster <a href="#ref14" class="cite">14</a> による「Optimal TRIAD」では、雑音分散の比に応じて両ベクトルを混合した拡張版が提案されているが、本資料では標準形に留める。</p>
+
+    <h3>2.4 Rust 擬似コード<span class="en">Pseudocode in Rust</span></h3>
+
+    <div class="algo" data-algo="triad">
+      <div class="algo-head">
+        <span><span class="algo-no">A1</span>TRIAD &mdash; deterministic 2-vector attitude</span>
+        <span class="algo-lang">Rust</span>
+        <span class="algo-status idle" data-status>idle</span>
+      </div>
+      <div class="algo-body">
+<span class="ln"><span class="kw">fn</span> <span class="fn">triad</span>(r1: <span class="ty">Vec3</span>, r2: <span class="ty">Vec3</span>, b1: <span class="ty">Vec3</span>, b2: <span class="ty">Vec3</span>) -&gt; <span class="ty">Quat</span> {</span><span class="ln">    <span class="com">// inertial triad: t1, t2, t3</span></span><span class="ln">    <span class="kw">let</span> <span class="var">t1</span> = r1;</span><span class="ln">    <span class="kw">let</span> <span class="var">t2</span> = (r1.<span class="fn">cross</span>(r2)).<span class="fn">normalize</span>();</span><span class="ln">    <span class="kw">let</span> <span class="var">t3</span> = t1.<span class="fn">cross</span>(t2);</span><span class="ln">    <span class="com">// body triad: s1, s2, s3 (same construction with b's)</span></span><span class="ln">    <span class="kw">let</span> <span class="var">s1</span> = b1;</span><span class="ln">    <span class="kw">let</span> <span class="var">s2</span> = (b1.<span class="fn">cross</span>(b2)).<span class="fn">normalize</span>();</span><span class="ln">    <span class="kw">let</span> <span class="var">s3</span> = s1.<span class="fn">cross</span>(s2);</span><span class="ln">    <span class="com">// A = [s1 s2 s3] * [t1 t2 t3]^T</span></span><span class="ln">    <span class="kw">let</span> <span class="var">a</span> = <span class="ty">Mat3</span>::<span class="fn">from_cols</span>(s1, s2, s3)</span><span class="ln">          * <span class="ty">Mat3</span>::<span class="fn">from_cols</span>(t1, t2, t3).<span class="fn">transpose</span>();</span><span class="ln">    <span class="com">// to quaternion via Shepperd's method</span></span><span class="ln" data-ret>    <span class="ret"><span class="kw">return</span> <span class="fn">mat_to_quat</span>(a);</span></span><span class="ln">}</span></div>
+      <div class="algo-footer">
+        <span class="left">Cost: $O(1)$ &middot; 2 cross products, 1 normalization, 1 matrix multiply</span>
+        <span class="right" data-result>—</span>
+      </div>
+    </div>
+
+    <div class="method-grid">
+      <div class="method-card">
+        <h5>TRIAD の特性</h5>
+        <div class="small-meta">deterministic · suboptimal in MMSE sense</div>
+        <p>幾何的構成。アンカーベクトルへの完全追従と、第二ベクトルの直交成分のみ使用という非対称性が特徴。</p>
+        <div class="pros">閉形式・実装極小・180°特異点なし・初期姿勢推定や軽量フォールバックに最適</div>
+        <div class="cons">2 ベクトル限定（$N\geq 3$ では情報を捨てる）・重み無視のため MVUE よりやや劣る（同条件で RMS 比 1.1〜1.2 倍程度）</div>
+      </div>
+      <div class="method-card alt">
+        <h5>典型的な利用シーン</h5>
+        <div class="small-meta">use cases</div>
+        <p>(1) 初期姿勢取得（コースアキィジション）。(2) QUEST/SVD の <strong>初期値生成</strong>。(3) 上位手法が失敗した時の <strong>セーフモードフォールバック</strong>。
+        実装が独立・依存ゼロのため「他が壊れても TRIAD だけは動く」設計が成立する。</p>
+        <div class="pros">主要メソッドの数値故障時の最終防衛線として価値が高い</div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============== PART 3: q-method ============== -->
+<section class="part" id="part-qmethod">
+  <div class="part-header">
+    <div class="part-num">3<span class="pp">q-method</span></div>
+    <div class="part-title">
+      <h2>Davenport の q-method</h2>
+      <div class="en">Wahba's Cost as a 4×4 Eigenvalue Problem</div>
+    </div>
+  </div>
+
+  <p class="part-intro">
+    1968 年、Paul Davenport <a href="#ref4" class="cite">4</a> は Wahba 問題を <strong>クォータニオンの 4 次正定値二次形式</strong> に書き直すことで、
+    全観測情報を Wahba 最尤の意味で使い切る方法を発見した。これが <strong>q-method</strong> である。
+    その後 1981 年に Shuster &amp; Oh <a href="#ref5" class="cite">5</a> がこれを QUEST 閉形式に再構成し、80年代以降の標準解法系列の出発点となった。
+  </p>
+
+  <div class="content">
+
+    <h3>3.1 トレース項のクォータニオン表現<span class="en">Trace in Quaternion Coordinates</span></h3>
+    <p>$\mathbf{A}(\mathbf{q})$ をクォータニオンの双線形形式で書き、$\mathrm{tr}(\mathbf{A}\mathbf{B}^\top)$ を整理すると：</p>
+    <div class="eq">
+      $$g(\mathbf{q}) \;=\; \mathrm{tr}(\mathbf{A}(\mathbf{q})\mathbf{B}^\top) \;=\; \mathbf{q}^\top \mathbf{K}\,\mathbf{q}$$
+      <span class="eqlabel">(3.1)</span>
+    </div>
+    <p>ここで $\mathbf{K}\in\mathbb{R}^{4\times 4}$ は対称行列で、$\mathbf{B}=\sum_i w_i\mathbf{b}_i\mathbf{r}_i^\top$ から以下のように構築される（<strong>Davenport の K 行列</strong>）：</p>
+    <div class="eq">
+      $$\mathbf{S} = \mathbf{B}+\mathbf{B}^\top,\quad
+      \sigma = \mathrm{tr}(\mathbf{B}),\quad
+      \mathbf{z} = \begin{bmatrix}B_{23}-B_{32}\\B_{31}-B_{13}\\B_{12}-B_{21}\end{bmatrix}$$
+      <span class="eqlabel">(3.2)</span>
+    </div>
+    <div class="eq">
+      $$\mathbf{K} \;=\; \begin{bmatrix}\mathbf{S} - \sigma\mathbf{I}_3 & \mathbf{z}\\[2pt] \mathbf{z}^\top & \sigma\end{bmatrix}$$
+      <span class="eqlabel">(3.3)</span>
+    </div>
+    <p>本資料では $\mathbf{q}=[\mathbf{q}_v;\,q_w]^\top$（ベクトル部先・スカラ部最後）を採用しているので、$\mathbf{K}$ の最右下がスカラ部 $q_w$ に対応する。</p>
+
+    <h3>3.2 制約付き最適化と固有値問題<span class="en">Constrained Optimization → Eigenvalue Problem</span></h3>
+    <p>$\mathbf{A}\in SO(3)$ という制約は、クォータニオン側では単位制約 $\mathbf{q}^\top\mathbf{q}=1$ になる。Lagrange 関数：</p>
+    <div class="eq">
+      $$\mathcal{L}(\mathbf{q},\lambda) = \mathbf{q}^\top\mathbf{K}\mathbf{q} - \lambda(\mathbf{q}^\top\mathbf{q}-1)$$
+    </div>
+    <p>停留条件 $\partial \mathcal{L}/\partial\mathbf{q}=\mathbf{0}$ から：</p>
+    <div class="eq">
+      $$\mathbf{K}\,\mathbf{q}^* \;=\; \lambda_{\max}\,\mathbf{q}^*$$
+      <span class="eqlabel">(3.4)</span>
+    </div>
+    <p>つまり <strong>最適クォータニオンは $\mathbf{K}$ の最大固有値 $\lambda_{\max}$ に対応する固有ベクトル</strong>。
+    $g(\mathbf{q}^*) = \mathbf{q}^{*\top}\mathbf{K}\mathbf{q}^* = \lambda_{\max}$ なので、$\lambda_{\max}$ そのものが Wahba コストの最大値である。
+    雑音なしなら $\lambda_{\max} = \sum_i w_i$、雑音があるとそれより僅かに小さくなる。</p>
+
+    <div class="callout theorem">
+      <div class="callout-label">Theorem · q-method ＝ Wahba MVUE</div>
+      <p>(3.4) の解は Wahba コスト (1.2) の <strong>大域最適解</strong> である。雑音が等方ガウシアンなら、$\mathbf{q}^*$ は <strong>最尤推定量</strong>でもある。
+      よって他のどの解法も「q-method と同じ答えを別ルートで計算しているだけ」と理解できる ── ただし数値安定性と計算コストが異なる。</p>
+    </div>
+
+    <h3>3.3 Rust 擬似コード<span class="en">Pseudocode in Rust</span></h3>
+
+    <div class="algo" data-algo="qmethod">
+      <div class="algo-head">
+        <span><span class="algo-no">A2</span>Davenport q-method &mdash; 4×4 eigendecomp</span>
+        <span class="algo-lang">Rust</span>
+        <span class="algo-status idle" data-status>idle</span>
+      </div>
+      <div class="algo-body">
+<span class="ln"><span class="kw">fn</span> <span class="fn">q_method</span>(rs: &amp;[<span class="ty">Vec3</span>], bs: &amp;[<span class="ty">Vec3</span>], ws: &amp;[<span class="ty">f64</span>]) -&gt; <span class="ty">Quat</span> {</span><span class="ln">    <span class="com">// Attitude profile matrix B = Σ w_i b_i r_i^T</span></span><span class="ln">    <span class="kw">let</span> <span class="kw">mut</span> <span class="var">b</span> = <span class="ty">Mat3</span>::<span class="fn">zero</span>();</span><span class="ln">    <span class="kw">for</span> i <span class="kw">in</span> <span class="lit">0</span>..rs.<span class="fn">len</span>() {</span><span class="ln">        <span class="var">b</span> += ws[i] * bs[i].<span class="fn">outer</span>(rs[i]);</span><span class="ln">    }</span><span class="ln">    <span class="com">// Build S, σ, z</span></span><span class="ln">    <span class="kw">let</span> <span class="var">s</span>   = b + b.<span class="fn">transpose</span>();</span><span class="ln">    <span class="kw">let</span> <span class="var">sigma</span> = b.<span class="fn">trace</span>();</span><span class="ln">    <span class="kw">let</span> <span class="var">z</span>   = <span class="ty">Vec3</span>::<span class="fn">new</span>(b[(<span class="lit">1</span>,<span class="lit">2</span>)]-b[(<span class="lit">2</span>,<span class="lit">1</span>)],</span><span class="ln">                       b[(<span class="lit">2</span>,<span class="lit">0</span>)]-b[(<span class="lit">0</span>,<span class="lit">2</span>)],</span><span class="ln">                       b[(<span class="lit">0</span>,<span class="lit">1</span>)]-b[(<span class="lit">1</span>,<span class="lit">0</span>)]);</span><span class="ln">    <span class="com">// 4×4 K matrix = [[S - σI, z], [z^T, σ]]</span></span><span class="ln">    <span class="kw">let</span> <span class="var">k</span> = <span class="fn">build_k</span>(s, sigma, z);</span><span class="ln">    <span class="com">// Symmetric eigendecomposition (Jacobi)</span></span><span class="ln">    <span class="kw">let</span> (<span class="var">vals</span>, <span class="var">vecs</span>) = <span class="fn">jacobi_eig4</span>(k);</span><span class="ln">    <span class="kw">let</span> <span class="var">i_max</span> = <span class="fn">argmax</span>(&amp;vals);</span><span class="ln">    <span class="kw">let</span> <span class="var">q</span> = vecs.<span class="fn">col</span>(i_max);  <span class="com">// eigenvector for λ_max</span></span><span class="ln" data-ret>    <span class="ret"><span class="kw">return</span> <span class="ty">Quat</span>::<span class="fn">from_slice</span>(&amp;q).<span class="fn">normalize</span>();</span></span><span class="ln">}</span></div>
+      <div class="algo-footer">
+        <span class="left">Cost: $O(1)$ &middot; build $K$ + Jacobi 4×4 (≈20 sweeps)</span>
+        <span class="right" data-result>—</span>
+      </div>
+    </div>
+
+    <div class="callout tip">
+      <div class="callout-label">Implementation · K 行列のパッキング</div>
+      <p>実装では $\mathbf{K}$ をフルに 4×4 で持つよりも、対称性を使って上三角だけ持つほうが省メモリ。
+      Jacobi 法は対称 4×4 なら 15〜20 sweep で収束し、計算量は実用上 $O(1)$。
+      フライトソフトでは Jacobi より <strong>特性多項式の解析解</strong>（QUEST の出発点）で済ませて、4×4 固有値計算を回避するのが普通 ── これが次章の QUEST 閉形式。</p>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============== PART 4: QUEST ============== -->
+<section class="part" id="part-quest">
+  <div class="part-header">
+    <div class="part-num">4<span class="pp">QUEST</span></div>
+    <div class="part-title">
+      <h2>QUEST 閉形式と 180° 特異点</h2>
+      <div class="en">QUaternion ESTimator &mdash; and Its Singularity</div>
+    </div>
+  </div>
+
+  <p class="part-intro">
+    Shuster &amp; Oh の <strong>QUEST</strong> <a href="#ref5" class="cite">5</a> は、q-method の 4×4 固有値問題を <strong>閉形式</strong>で解く方法。
+    特性多項式から $\lambda_{\max}$ を Newton-Raphson で 1〜2 反復で求め、その後 3×3 線型方程式 1 個でクォータニオンの <strong>ベクトル部</strong> が得られる。
+    1980 年代の組込環境（メモリ KB 単位、4×4 固有値分解は重い）で広く採用された一方、
+    <strong>180° 回転で破綻する</strong> という構造的問題を抱えている。本章ではその発生機構を厳密に追う。
+  </p>
+
+  <div class="content">
+
+    <h3>4.1 K 固有値問題の分割<span class="en">Block Decomposition of K-Eigenvector Eq.</span></h3>
+    <p>$\mathbf{q}^* = [\mathbf{q}_v^*;\,q_w^*]$ と書いて (3.4) を上 3 行・下 1 行に分けると：</p>
+    <div class="eq">
+      $$(\mathbf{S} - \sigma\mathbf{I})\mathbf{q}_v^* + q_w^*\mathbf{z} = \lambda\,\mathbf{q}_v^*$$
+      <span class="eqlabel">(4.1a)</span>
+    </div>
+    <div class="eq">
+      $$\mathbf{z}^\top \mathbf{q}_v^* + \sigma q_w^* = \lambda q_w^*$$
+      <span class="eqlabel">(4.1b)</span>
+    </div>
+    <p>(4.1a) を $\mathbf{q}_v^*$ について解くと：</p>
+    <div class="eq">
+      $$\bigl[(\lambda+\sigma)\mathbf{I} - \mathbf{S}\bigr]\,\mathbf{q}_v^* \;=\; q_w^*\,\mathbf{z}$$
+      <span class="eqlabel">(4.2)</span>
+    </div>
+    <p>形式的に：</p>
+    <div class="eq">
+      $$\mathbf{q}_v^* \;=\; q_w^*\,\bigl[(\lambda+\sigma)\mathbf{I} - \mathbf{S}\bigr]^{-1}\mathbf{z}$$
+      <span class="eqlabel">(4.3)</span>
+    </div>
+    <p>QUEST はこの式と $\|\mathbf{q}^*\|=1$ から、まず未正規化クォータニオン</p>
+    <div class="eq">
+      $$\tilde{\mathbf{q}} \;=\; \begin{bmatrix} \bigl[(\lambda+\sigma)\mathbf{I} - \mathbf{S}\bigr]^{-1}\mathbf{z}\\[2pt] 1\end{bmatrix}$$
+      <span class="eqlabel">(4.4)</span>
+    </div>
+    <p>を作り、$\mathbf{q}^* = \tilde{\mathbf{q}}/\|\tilde{\mathbf{q}}\|$ で正規化する。
+    つまり <strong>「$q_w^* = 1$ と仮置きしてから正規化」</strong> という算法。</p>
+
+    <h3>4.2 λ_max の高速計算<span class="en">Fast λ_max via Newton-Raphson</span></h3>
+    <p>$\lambda_{\max}$ は特性多項式 $\det(\mathbf{K} - \lambda\mathbf{I}) = 0$ の最大根。
+    QUEST では雑音なし時の $\lambda_{\max} = \sum_i w_i$ を初期値として、Newton-Raphson 1〜2 反復で精密化する：</p>
+    <div class="eq">
+      $$\lambda \leftarrow \lambda \;-\; \frac{f(\lambda)}{f'(\lambda)}, \qquad f(\lambda) = \det(\mathbf{K} - \lambda\mathbf{I})$$
+    </div>
+    <p>$f(\lambda)$ は 4 次多項式で、$a, b, c, d$ という補助スカラ量を使った Shuster の標準形が知られる <a href="#ref5" class="cite">5</a><a href="#ref9" class="cite">9</a>。
+    通常 2 回の NR で十分な収束を見る。</p>
+
+    <h3>4.3 180° 特異点の発生機構<span class="en">The 180° Singularity</span></h3>
+    <p>(4.4) は <strong>$q_w^* = 1$ を仮置き</strong>している。これは「真の姿勢が単位姿勢に近い」場合に有効な仮定で、
+    一般の姿勢でも $q_w^* \neq 0$ なら正規化で正しい比率に戻る。しかし：</p>
+    <div class="eq">
+      $$q_w^* \;=\; \cos(\theta_{\mathrm{rot}}/2) \;\to\; 0 \quad \text{as} \quad \theta_{\mathrm{rot}} \to 180°$$
+    </div>
+    <p>真の回転角 $\theta_{\mathrm{rot}}$ が $180°$ に近づくと $q_w^* \to 0$ になる。
+    このとき (4.2) の左辺の行列 $(\lambda+\sigma)\mathbf{I} - \mathbf{S}$ は <strong>特異</strong>になる（$\mathbf{q}_v^*$ が零空間に入る）。
+    数値的には次の悪い循環が起こる：</p>
+
+    <div class="callout risk">
+      <div class="callout-label">Risk · QUEST 閉形式の数値破綻</div>
+      <p><strong>$\theta_{\mathrm{rot}}\to 180°$</strong> &nbsp;⇒&nbsp; $q_w^*\to 0$ &nbsp;⇒&nbsp; 真の $\mathbf{q}_v^*$ は <strong>大きく</strong> ($\|\mathbf{q}_v^*\|\to 1$)
+      &nbsp;⇒&nbsp; (4.2) の係数行列が <strong>特異に近い</strong>
+      &nbsp;⇒&nbsp; (4.3) の逆行列が <strong>条件数爆発</strong>
+      &nbsp;⇒&nbsp; (4.4) の最終スカラ部 1 が、(4.3) の発散する分子に対して相対的に <strong>無視できる微小量</strong>になる
+      &nbsp;⇒&nbsp; 数値誤差増幅で <strong>方向情報そのものが失われる</strong>。</p>
+      <p>本資料の Monte Carlo（後章）で確認できるように、真の $|q_w^*| \lesssim 0.05$ の領域では QUEST の角度 RMS が 1° → 30° と <strong>2 桁悪化</strong>する。
+      これは Wahba 問題の本質的困難ではなく、<strong>QUEST 閉形式の式変形に由来する人工的な特異点</strong>である。</p>
+    </div>
+
+    <h3>4.4 Rust 擬似コード（無防備版）<span class="en">Pseudocode (No Singularity Guard)</span></h3>
+
+    <div class="algo" data-algo="questClosed">
+      <div class="algo-head">
+        <span><span class="algo-no">A3</span>QUEST closed-form &mdash; raw, no fix</span>
+        <span class="algo-lang">Rust</span>
+        <span class="algo-status idle" data-status>idle</span>
+      </div>
+      <div class="algo-body">
+<span class="ln"><span class="kw">fn</span> <span class="fn">quest_closed</span>(rs: &amp;[<span class="ty">Vec3</span>], bs: &amp;[<span class="ty">Vec3</span>], ws: &amp;[<span class="ty">f64</span>]) -&gt; <span class="ty">Quat</span> {</span><span class="ln">    <span class="kw">let</span> (<span class="var">s</span>, <span class="var">sigma</span>, <span class="var">z</span>) = <span class="fn">build_attitude_profile</span>(rs, bs, ws);</span><span class="ln">    <span class="com">// initial λ ≈ Σ w_i, refine via Newton-Raphson</span></span><span class="ln">    <span class="kw">let</span> <span class="kw">mut</span> <span class="var">lambda</span> = ws.<span class="fn">iter</span>().<span class="fn">sum</span>::&lt;<span class="ty">f64</span>&gt;();</span><span class="ln">    <span class="kw">for</span> _ <span class="kw">in</span> <span class="lit">0</span>..<span class="lit">2</span> {</span><span class="ln">        <span class="var">lambda</span> -= <span class="fn">char_poly</span>(lambda, s, sigma, z)</span><span class="ln">                / <span class="fn">char_poly_deriv</span>(lambda, s, sigma, z);</span><span class="ln">    }</span><span class="ln">    <span class="com">// solve [(λ+σ)I - S] qv = z   (3×3 linear system)</span></span><span class="ln">    <span class="kw">let</span> <span class="var">m</span> = <span class="ty">Mat3</span>::<span class="fn">identity</span>() * (lambda + sigma) - s;</span><span class="ln">    <span class="kw">let</span> <span class="var">qv</span> = m.<span class="fn">inverse</span>() * z;       <span class="com">// ⚠ near-singular at 180°</span></span><span class="ln">    <span class="com">// unnormalized [qv; 1]  → normalize</span></span><span class="ln">    <span class="kw">let</span> <span class="var">q</span> = <span class="ty">Quat</span>::<span class="fn">new</span>(qv.x, qv.y, qv.z, <span class="lit">1.0</span>);</span><span class="ln" data-ret>    <span class="ret"><span class="kw">return</span> q.<span class="fn">normalize</span>();</span></span><span class="ln">}</span></div>
+      <div class="algo-footer">
+        <span class="left">Cost: $O(1)$ &middot; NR×2 + 3×3 solve &middot; ⚠ fails when $|q_w^*|\to 0$</span>
+        <span class="right" data-result>—</span>
+      </div>
+    </div>
+
+    <p>この実装が「無防備」と呼ばれる所以は、(4.4) で常にスカラ部 1 を仮置きする点にある。
+    次章で見る Sequential Rotation は、まさにこの「どの成分を 1 と仮置きするか」を <strong>動的に切り替える</strong> ことで特異点を回避する。</p>
+
+  </div>
+</section>
+
+<!-- ============== PART 5: FIXES ============== -->
+<section class="part" id="part-fixes">
+  <div class="part-header">
+    <div class="part-num">5<span class="pp">Fixes</span></div>
+    <div class="part-title">
+      <h2>180° 特異点 ── 3 つの対処法</h2>
+      <div class="en">Three Cures for the QUEST Singularity</div>
+    </div>
+  </div>
+
+  <p class="part-intro">
+    QUEST 閉形式の特異点を回避する標準的な3つの方法を比較する：
+    <strong>(A) Sequential Rotation</strong>（Shuster &amp; Oh 1981 のオリジナル対策 <a href="#ref5" class="cite">5</a>）、
+    <strong>(B) Direct 4×4 Eigendecomposition</strong>（q-method そのものに戻る）、
+    <strong>(C) SVD-based attitude (Markley 1988 <a href="#ref6" class="cite">6</a>)</strong>。
+    各々がどの軸で特異性を消しているかを丁寧に追う。
+  </p>
+
+  <div class="content">
+
+    <!-- ─── 5.1 Sequential Rotation ─── -->
+    <h3 id="seq-rot">5.1 Sequential Rotation<span class="en">Pre-Rotation by 180° About x/y/z</span></h3>
+
+    <p>アイデアは <strong>「$\tilde{\mathbf{q}}=[\mathbf{q}_v;\,1]$ ではなく $[\mathbf{q}_v;\,(\pm)\text{他の成分}]$ で仮置きする」</strong>。
+    具体的には、機体ベクトル $\mathbf{b}_i$ を <strong>事前に 180° 回転</strong>させてから QUEST を解き、後で逆回転すれば特異点を回避できる。</p>
+
+    <p>4 つの候補回転 $\mathbf{p}_0=\mathbf{I}, \mathbf{p}_1=\mathbf{R}_x(\pi), \mathbf{p}_2=\mathbf{R}_y(\pi), \mathbf{p}_3=\mathbf{R}_z(\pi)$ について、それぞれ：</p>
+    <ol>
+      <li>機体ベクトルを変換： $\mathbf{b}_i' = \mathbf{p}_k^\top\mathbf{b}_i$（クォータニオン表記では $\mathbf{p}_k^{-1}\otimes\mathbf{b}_i\otimes\mathbf{p}_k$）</li>
+      <li>QUEST 閉形式で $\mathbf{q}'$ を求める</li>
+      <li>各候補で $|q'_w|$ をチェックし、<strong>最大</strong>のものを採用</li>
+      <li>採用した候補 $k$ で逆変換： $\mathbf{q}^* = \mathbf{p}_k \otimes \mathbf{q}'$（Hamilton 積）</li>
+    </ol>
+
+    <p>「なぜ 4 候補で必ず助かるのか」は次のように理解できる。クォータニオンを $\mathbf{p}_k$ で前置回転すると、
+    その新しいクォータニオンの 4 成分のうちスカラ部は <strong>元の 4 成分のどれか</strong> に対応する：</p>
+    <ul>
+      <li>$\mathbf{p}_0 = \mathbf{I}$: 新しい $q_w$ = 元の $q_w$</li>
+      <li>$\mathbf{p}_1 = \mathbf{R}_x(\pi)$: 新しい $q_w$ ≈ 元の $q_x$</li>
+      <li>$\mathbf{p}_2 = \mathbf{R}_y(\pi)$: 新しい $q_w$ ≈ 元の $q_y$</li>
+      <li>$\mathbf{p}_3 = \mathbf{R}_z(\pi)$: 新しい $q_w$ ≈ 元の $q_z$</li>
+    </ul>
+    <p>$\mathbf{q}^*$ は単位ベクトルなので、4 成分のうち最低 1 つは絶対値 $\geq 1/2$ である ⇒
+    <strong>4 候補の少なくとも 1 つは $|q'_w|\geq 1/2$</strong> ⇒ その候補では (4.4) の仮置きが安全。</p>
+
+    <div class="algo" data-algo="questSeqRot">
+      <div class="algo-head">
+        <span><span class="algo-no">A4</span>Sequential Rotation QUEST</span>
+        <span class="algo-lang">Rust</span>
+        <span class="algo-status idle" data-status>idle</span>
+      </div>
+      <div class="algo-body">
+<span class="ln"><span class="kw">fn</span> <span class="fn">quest_seq_rot</span>(rs: &amp;[<span class="ty">Vec3</span>], bs: &amp;[<span class="ty">Vec3</span>], ws: &amp;[<span class="ty">f64</span>]) -&gt; <span class="ty">Quat</span> {</span><span class="ln">    <span class="kw">const</span> <span class="var">P</span>: [<span class="ty">Quat</span>; <span class="lit">4</span>] = [</span><span class="ln">        <span class="ty">Quat</span>::<span class="fn">identity</span>(),</span><span class="ln">        <span class="ty">Quat</span>::<span class="fn">rot_x_180</span>(),</span><span class="ln">        <span class="ty">Quat</span>::<span class="fn">rot_y_180</span>(),</span><span class="ln">        <span class="ty">Quat</span>::<span class="fn">rot_z_180</span>(),</span><span class="ln">    ];</span><span class="ln">    <span class="kw">let</span> <span class="kw">mut</span> <span class="var">best</span>      = <span class="ty">Quat</span>::<span class="fn">identity</span>();</span><span class="ln">    <span class="kw">let</span> <span class="kw">mut</span> <span class="var">best_qw</span>   = -<span class="lit">1.0</span>;</span><span class="ln">    <span class="kw">for</span> p <span class="kw">in</span> P.<span class="fn">iter</span>() {</span><span class="ln">        <span class="kw">let</span> <span class="var">bs_rot</span>: <span class="ty">Vec</span>&lt;<span class="ty">Vec3</span>&gt; = bs.<span class="fn">iter</span>()</span><span class="ln">             .<span class="fn">map</span>(|b| p.<span class="fn">conj</span>().<span class="fn">rotate</span>(*b)).<span class="fn">collect</span>();</span><span class="ln">        <span class="kw">let</span> <span class="var">q_rot</span> = <span class="fn">quest_closed</span>(rs, &amp;bs_rot, ws);</span><span class="ln">        <span class="kw">if</span> q_rot.w.<span class="fn">abs</span>() &gt; best_qw {</span><span class="ln">            <span class="var">best_qw</span> = q_rot.w.<span class="fn">abs</span>();</span><span class="ln">            <span class="var">best</span>    = (*p) * q_rot;  <span class="com">// undo pre-rotation</span></span><span class="ln">        }</span><span class="ln">    }</span><span class="ln" data-ret>    <span class="ret"><span class="kw">return</span> best.<span class="fn">normalize</span>();</span></span><span class="ln">}</span></div>
+      <div class="algo-footer">
+        <span class="left">Cost: $4\times$ QUEST in the worst case &middot; in practice early-exit after $|q'_w|\geq 1/2$</span>
+        <span class="right" data-result>—</span>
+      </div>
+    </div>
+
+    <div class="method-grid">
+      <div class="method-card">
+        <h5>(A) Sequential Rotation</h5>
+        <div class="small-meta">Shuster &amp; Oh 1981 · QUEST に組込み</div>
+        <p>QUEST のスカラ部仮置きを 4 軸で切り替える。早期終了込みなら平均 1〜2 倍コスト。</p>
+        <div class="pros">QUEST の構造をそのまま温存・実装 30 行・実機フライト多数の実績</div>
+        <div class="cons">最悪 4 倍コスト・候補判定ロジックがコード量を増やす</div>
+      </div>
+    </div>
+
+    <!-- ─── 5.2 4×4 Eigendecomp ─── -->
+    <h3 id="eig4">5.2 Direct 4×4 Eigendecomposition<span class="en">Just Solve q-method Directly</span></h3>
+
+    <p>もっとも素朴な解決：<strong>QUEST の閉形式を捨てて、q-method の 4×4 固有値問題 (3.4) を直接解く</strong>。
+    Jacobi 法なら 4×4 対称行列に対して 15〜20 sweep（実数演算 ~300 回程度）で機械精度まで収束する。
+    K 行列の固有値分解には <strong>180° に対応する特異点が存在しない</strong> ── 単に行列の固有ベクトルを求めるだけだから。</p>
+
+    <p>本資料では既に第 3 章の <code>q_method()</code> で実装したものをそのまま使う。Sequential Rotation の <strong>「逐次切替えロジックが要らない」</strong> という意味で実装は最も単純である。</p>
+
+    <div class="method-grid">
+      <div class="method-card alt">
+        <h5>(B) Direct 4×4 Eigendecomposition</h5>
+        <div class="small-meta">Davenport q-method そのもの</div>
+        <p>4×4 対称固有値分解（Jacobi 法）を直接実行。閉形式の代わりに反復解法を使う。</p>
+        <div class="pros">180° 特異点完全消失・実装最短・常に Wahba 最適解</div>
+        <div class="cons">Jacobi 反復で QUEST 閉形式の 3〜5 倍程度の演算量（とは言え $O(1)$）</div>
+      </div>
+    </div>
+
+    <div class="callout tip">
+      <div class="callout-label">Note · 現代の実装の主流</div>
+      <p>1980 年代当時は 4×4 固有値分解が「重い」演算だったが、現代のフライトコンピュータ（FPGA・SoC・MCU 含む）では完全に無視できる。
+      Markley &amp; Mortari の総説 <a href="#ref7" class="cite">7</a> でも、特別な理由が無ければ「素直に q-method を解け」が結論。
+      QUEST 閉形式が現役なのは <strong>遺産コードの互換性</strong> と <strong>シングルレジスタ MCU でのアセンブリ最適化済み実装</strong> が存在する場合に限る。</p>
+    </div>
+
+    <!-- ─── 5.3 SVD ─── -->
+    <h3 id="svd">5.3 SVD-based Attitude (Markley)<span class="en">Singular Value Decomposition Method</span></h3>
+
+    <p>1988 年 Markley <a href="#ref6" class="cite">6</a> は、姿勢プロファイル行列 $\mathbf{B}$ の SVD で直接 DCM を求める方法を示した。$\mathbf{B}$ の SVD を：</p>
+    <div class="eq">
+      $$\mathbf{B} \;=\; \mathbf{U}\,\boldsymbol{\Sigma}\,\mathbf{V}^\top, \quad \boldsymbol{\Sigma}=\mathrm{diag}(\sigma_1,\sigma_2,\sigma_3),\quad \sigma_1\geq\sigma_2\geq\sigma_3\geq 0$$
+    </div>
+    <p>とすると、Wahba 最適 DCM は</p>
+    <div class="eq">
+      $$\mathbf{A}^* \;=\; \mathbf{U}\,\mathrm{diag}(1, 1, d)\,\mathbf{V}^\top, \qquad d = \det(\mathbf{U})\det(\mathbf{V}) = \pm 1$$
+      <span class="eqlabel">(5.1)</span>
+    </div>
+    <p>$d$ は <strong>$\mathbf{A}^*\in SO(3)$ ($\det = +1$) を保証するための符号補正</strong>。鏡映ではなく回転であることを強制する。
+    クォータニオン抽出は Shepperd 法で行う。</p>
+
+    <p>SVD は B から直接、固有値分解を通じて計算でき、$\mathbf{B}^\top\mathbf{B}$ の 3×3 対称固有値分解 ＋ $\mathbf{U} = \mathbf{B}\mathbf{V}\boldsymbol{\Sigma}^{-1}$ で実装できる。
+    2 ベクトル問題では $\sigma_3=0$（rank-deficient）となるが、その場合は $\mathbf{u}_3 = \mathbf{u}_1\times\mathbf{u}_2$ で右手系を強制すれば $d=+1$ が自動的に得られる。</p>
+
+    <div class="algo" data-algo="svd">
+      <div class="algo-head">
+        <span><span class="algo-no">A5</span>SVD method (Markley 1988)</span>
+        <span class="algo-lang">Rust</span>
+        <span class="algo-status idle" data-status>idle</span>
+      </div>
+      <div class="algo-body">
+<span class="ln"><span class="kw">fn</span> <span class="fn">svd_method</span>(rs: &amp;[<span class="ty">Vec3</span>], bs: &amp;[<span class="ty">Vec3</span>], ws: &amp;[<span class="ty">f64</span>]) -&gt; <span class="ty">Quat</span> {</span><span class="ln">    <span class="kw">let</span> <span class="kw">mut</span> <span class="var">b</span> = <span class="ty">Mat3</span>::<span class="fn">zero</span>();</span><span class="ln">    <span class="kw">for</span> i <span class="kw">in</span> <span class="lit">0</span>..rs.<span class="fn">len</span>() {</span><span class="ln">        <span class="var">b</span> += ws[i] * bs[i].<span class="fn">outer</span>(rs[i]);</span><span class="ln">    }</span><span class="ln">    <span class="com">// V, Σ² from eigendecomp of B^T B</span></span><span class="ln">    <span class="kw">let</span> (<span class="var">vals</span>, <span class="var">v</span>) = <span class="fn">jacobi_eig3</span>(b.<span class="fn">transpose</span>() * b);</span><span class="ln">    <span class="com">// largest two eigenvectors → v1, v2; v3 = v1×v2 (right-handed)</span></span><span class="ln">    <span class="kw">let</span> (<span class="var">v1</span>, <span class="var">v2</span>) = <span class="fn">pick_top_two</span>(&amp;vals, &amp;v);</span><span class="ln">    <span class="kw">let</span> <span class="var">v3</span>       = v1.<span class="fn">cross</span>(v2);</span><span class="ln">    <span class="com">// u_i = B v_i / σ_i  (with σ_i = sqrt(λ_i))</span></span><span class="ln">    <span class="kw">let</span> <span class="var">u1</span> = (b * v1).<span class="fn">normalize</span>();</span><span class="ln">    <span class="kw">let</span> <span class="var">u2</span> = (b * v2).<span class="fn">normalize</span>();</span><span class="ln">    <span class="kw">let</span> <span class="var">u3</span> = u1.<span class="fn">cross</span>(u2);   <span class="com">// enforce det(U) = +1</span></span><span class="ln">    <span class="com">// A = u1 v1^T + u2 v2^T + u3 v3^T  (d = +1 by construction)</span></span><span class="ln">    <span class="kw">let</span> <span class="var">a</span> = <span class="ty">Mat3</span>::<span class="fn">outer</span>(u1, v1) + <span class="ty">Mat3</span>::<span class="fn">outer</span>(u2, v2)</span><span class="ln">          + <span class="ty">Mat3</span>::<span class="fn">outer</span>(u3, v3);</span><span class="ln" data-ret>    <span class="ret"><span class="kw">return</span> <span class="fn">mat_to_quat</span>(a);</span></span><span class="ln">}</span></div>
+      <div class="algo-footer">
+        <span class="left">Cost: $O(1)$ &middot; 3×3 Jacobi + 3 outer products &middot; most numerically robust</span>
+        <span class="right" data-result>—</span>
+      </div>
+    </div>
+
+    <div class="method-grid">
+      <div class="method-card warn-c">
+        <h5>(C) SVD method (Markley)</h5>
+        <div class="small-meta">Markley 1988 · 数値最安定</div>
+        <p>$\mathbf{B}$ の SVD で直接 DCM を求める。クォータニオンを介さない。</p>
+        <div class="pros">180° 特異点なし・rank-deficient（$\sigma_3=0$）に対しても自然に拡張可能・数値安定性が最も良いと言われる</div>
+        <div class="cons">3×3 SVD は q-method の 4×4 eig より計算量がやや多い（~2 倍）・クォータニオン抽出に Shepperd 法が必要</div>
+      </div>
+    </div>
+
+    <!-- ─── 5.4 TRIAD fallback ─── -->
+    <h3 id="triad-fallback">5.4 補助対策 — TRIAD フォールバック<span class="en">TRIAD as Safety Net</span></h3>
+
+    <p>本質的な対策ではないが、実装上の保険として：</p>
+    <ul>
+      <li><strong>QUEST 閉形式で $\|\mathbf{q}_v\|$ が異常に大きい</strong>（例：$\|\mathbf{q}_v\| &gt; 10^4$）⇒ 180° 近傍と判定 ⇒ TRIAD に切替え</li>
+      <li><strong>$\det((\lambda+\sigma)\mathbf{I} - \mathbf{S})$ が閾値以下</strong> ⇒ 同様に TRIAD へ</li>
+    </ul>
+    <p>TRIAD は重みを使えないので最終的な精度は劣るが、<strong>「最低限の正常範囲の答え」</strong>を返せる。
+    フライトソフトの <strong>セーフモード初期姿勢取得</strong> は実は TRIAD だけで構成されていることが多い ── 依存最小で「動く保証」が高いため。</p>
+
+    <div class="callout warn">
+      <div class="callout-label">Caveat · フォールバックの落とし穴</div>
+      <p>「TRIAD に切替える」というロジックは、<strong>「いつ切替えるか」</strong> の閾値設計がそのままシステムバグの温床になる。
+      閾値が緩いと頻繁に TRIAD に落ちて精度悪化、厳しいと QUEST 破綻を見逃す。
+      Sequential Rotation や 4×4 eigendecomp は <strong>そもそも分岐ロジックを持たない</strong> 点で運用上優位 ── 「分岐の無いコードは分岐バグを持たない」。</p>
+    </div>
+
+    <h3>5.5 対処法の比較<span class="en">Comparison of Three Cures</span></h3>
+    <table>
+      <thead>
+        <tr><th>対処法</th><th>追加コスト vs QUEST</th><th>分岐ロジック</th><th>誤差（180°近傍）</th><th>誤差（公称）</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Sequential Rotation</td><td>最悪 4×（早期終了で平均 1〜2×）</td><td>あり (4 候補比較)</td><td class="good">公称と同等</td><td class="good">最適</td></tr>
+        <tr><td>Direct 4×4 eigendecomp (q-method)</td><td>3〜5× (Jacobi 反復)</td><td>なし</td><td class="good">公称と同等</td><td class="good">最適 (MVUE)</td></tr>
+        <tr><td>SVD (Markley)</td><td>5〜10×</td><td>なし</td><td class="good">公称と同等</td><td class="good">最適 (MVUE)</td></tr>
+        <tr><td>TRIAD フォールバック</td><td>1× (TRIAD 単独)</td><td>あり (閾値)</td><td>サブオプ (RMS ~1.1×)</td><td>サブオプ</td></tr>
+      </tbody>
+    </table>
+
+  </div>
+</section>
+
+<!-- ============== PART 6: LIVE 3D ============== -->
+<section class="part" id="part-live">
+  <div class="part-header">
+    <div class="part-num">6<span class="pp">Live</span></div>
+    <div class="part-title">
+      <h2>ライブ 3D シミュレーション</h2>
+      <div class="en">Real-time Rotating Spacecraft &amp; Estimator Tracking</div>
+    </div>
+  </div>
+
+  <p class="part-intro">
+    人工衛星を <strong>3 軸姿勢の付いた箱型ボディ</strong> として表示し、ユーザが設定した <strong>一定角速度</strong> で回転させる。
+    毎フレーム雑音入りベクトル観測を 5 手法に通し、それぞれの推定姿勢を <strong>リアルタイム</strong> で表示する。
+    180° を通過する場面で QUEST 閉形式（無防備）が破綻し、他の手法はそのまま追従する様子が <strong>視覚的に</strong>確認できる。
+  </p>
+
+  <div class="content">
+
+    <div class="live-panel">
+      <div class="live-head">
+        <div>
+          <div class="live-title">Live · 5 手法同時推定</div>
+          <div class="live-meta">truth (white) · selected estimator overlay (dashed) · 5 methods status</div>
+        </div>
+      </div>
+
+      <div class="live-controls">
+        <button class="sim-btn" id="live-start">▶ Start</button>
+        <button class="sim-btn alt" id="live-stop">■ Pause</button>
+        <button class="sim-btn alt" id="live-reset">↺ Reset</button>
+        <label>角速度 ω <input type="range" id="omega-slider" min="0.05" max="2.0" step="0.05" value="0.5"> <span class="val-readout" id="omega-val">0.50 r/s</span></label>
+        <label>雑音 σ <input type="range" id="sigma-slider" min="0" max="3" step="0.1" value="0.5"> <span class="val-readout" id="sigma-val">0.5°</span></label>
+        <label>3D オーバーレイ
+          <select id="overlay-select">
+            <option value="triad">TRIAD</option>
+            <option value="qmethod" selected>q-method (4×4 eig)</option>
+            <option value="questClosed">QUEST closed (no fix)</option>
+            <option value="questSeqRot">QUEST + Seq.Rot</option>
+            <option value="svd">SVD (Markley)</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="live-grid">
+        <canvas id="live-3d" class="live-3d-canvas" width="700" height="420"></canvas>
+        <div class="live-cards" id="live-cards"></div>
+      </div>
+
+      <div class="live-chart-row">
+        <div class="live-chart-wrap">
+          <div class="live-chart-title">姿勢角度誤差 履歴 [°] &mdash; angular error vs. truth (rolling 8 sec)</div>
+          <canvas id="live-error-chart" class="live-chart-canvas" width="540" height="180"></canvas>
+        </div>
+        <div class="live-chart-wrap">
+          <div class="live-chart-title">真値クォータニオン 履歴 &mdash; q_x, q_y, q_z, q_w (rolling 8 sec)</div>
+          <canvas id="live-attitude-chart" class="live-chart-canvas" width="540" height="180"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <h3>6.1 表示の読み方<span class="en">How to Read</span></h3>
+    <ul>
+      <li><strong>3D ビュー</strong>：白いボックスは <strong>真姿勢</strong>。R/G/B の太い軸は機体座標系の x/y/z（赤=機軸前方、緑=右翼、青=上）。
+      点線で重ねた軸は <strong>選択した推定器の推定姿勢</strong>。両者がぴったり重なれば推定成功、ズレが見えれば誤差。</li>
+      <li><strong>右のカード</strong>：5 手法それぞれの瞬時誤差。バーが緑〜橙〜赤と変化する。$q_x q_y q_z q_w$ の現在推定値も並記。</li>
+      <li><strong>左下のグラフ</strong>：過去 8 秒間の角度誤差履歴。色分けされた 5 本の線。QUEST closed は 180° 通過時にスパイクが出る。</li>
+      <li><strong>右下のグラフ</strong>：真姿勢のクォータニオン成分時系列。$q_w$ が 0 を横切る瞬間が「180° 通過」のタイミング。</li>
+    </ul>
+
+    <h3>6.2 注目すべき瞬間<span class="en">Moments to Watch</span></h3>
+    <p>$q_w$ の符号が反転する瞬間（180° 通過）に右下グラフが0を横切るのが見える。同時に左下の誤差グラフで <strong>QUEST closed (赤)</strong> だけが急峻なスパイクを示し、
+    上の 5 手法カードでも QUEST closed のバーが赤くなる。他の 4 手法は 180° を意識せず追従する。</p>
+    <p>$\omega$ を上げる（早く回す）ほど 180° 通過の頻度が上がり、QUEST closed の失敗が頻繁になる。
+    $\sigma$ を 0 にすると雑音消失、QUEST closed 以外は機械精度まで一致する。</p>
+
+    <div class="callout tip">
+      <div class="callout-label">Tip · 観察のすすめ</div>
+      <p>$\omega = 1.0$, $\sigma = 0.5°$, オーバーレイ＝QUEST closed に設定して 30 秒程度回してみると、
+      180° 通過のたびに点線軸（QUEST closed の推定）が一瞬大きく跳ねるのが 3D ビューで見える。
+      同じ条件でオーバーレイを q-method に切り替えると、点線軸が常に白い真姿勢と一致したまま動く。</p>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============== PART 7: MONTE CARLO ============== -->
+<section class="part" id="part-sim">
+  <div class="part-header">
+    <div class="part-num">7<span class="pp">Sim</span></div>
+    <div class="part-title">
+      <h2>Monte Carlo シミュレーション</h2>
+      <div class="en">JavaScript Monte Carlo, in your browser</div>
+    </div>
+  </div>
+
+  <p class="part-intro">
+    本章では <strong>このページ上で実際に動く JavaScript 実装</strong> で 5 手法を比較する。
+    雑音モデル・参照ベクトル配置・真姿勢分布を以下に固定し、$N=3000$ 回の Monte Carlo を回す。
+    シナリオは <strong>公称（一様ランダム姿勢）</strong> と <strong>180° 近傍（$|q_w| \leq 0.02$ に強制）</strong> の 2 つ。
+    Run ボタンで再計算でき、その間、各擬似コードが <strong>1 行ずつハイライトされて実行されている</strong> 様子が表示される。
+  </p>
+
+  <div class="content">
+
+    <h3>6.1 シミュレーション設定<span class="en">Simulation Setup</span></h3>
+    <table>
+      <thead><tr><th>パラメータ</th><th>値</th><th>備考</th></tr></thead>
+      <tbody>
+        <tr><td>参照ベクトル $\mathbf{r}_1$</td><td>$[1,0,0]^\top$</td><td>典型的には太陽方向</td></tr>
+        <tr><td>参照ベクトル $\mathbf{r}_2$</td><td>$[0,1,0]^\top$</td><td>典型的には地磁気方向 (90° 配置)</td></tr>
+        <tr><td>センサ雑音 $\sigma_{\mathrm{meas}}$</td><td>$0.5°$</td><td>1σ・各ベクトル独立・各成分ガウス</td></tr>
+        <tr><td>重み $w_1, w_2$</td><td>$0.5, 0.5$</td><td>等価信頼度</td></tr>
+        <tr><td>試行回数 $N$</td><td>$3000$</td><td>シナリオごとに独立</td></tr>
+        <tr><td>真姿勢分布（公称）</td><td>$S^3$ 一様</td><td>Marsaglia 法</td></tr>
+        <tr><td>真姿勢分布（180°近傍）</td><td>$|q_w^*| \leq 0.005$</td><td>強制サンプリング（回転角 179.4° ~ 180.6°）</td></tr>
+      </tbody>
+    </table>
+
+    <h3>6.2 結果ダッシュボード<span class="en">Results Dashboard</span></h3>
+    <p>初期表示はページロード時の自動実行結果。<strong>Run again</strong> で再サンプリング、<strong>Run (大規模)</strong> で $N=10000$ 試行。
+    Run 中、各アルゴリズム箱が「実行中」表示になり、対応する Rust 擬似コードの上で行ハイライトが流れる。</p>
+
+    <div class="sim-panel">
+      <div class="sim-head">
+        <div>
+          <div class="sim-title">Monte Carlo · 5 手法比較</div>
+          <div class="sim-meta">N=3000 · σ_meas=0.5° · r1⊥r2 · in-browser</div>
+        </div>
+        <div class="sim-status idle" id="sim-status"><span class="dot"></span><span id="sim-status-text">Ready</span></div>
+      </div>
+
+      <div class="sim-controls">
+        <button class="sim-btn" id="run-btn">▸ Run again (N=3000)</button>
+        <button class="sim-btn alt" id="run-big-btn">▸ Run (N=10000)</button>
+      </div>
+
+      <canvas id="bar-chart" class="chart-canvas" width="1080" height="320"></canvas>
+
+      <div class="sim-table-wrap">
+        <table class="sim-table" id="sim-table">
+          <thead>
+            <tr>
+              <th>手法</th>
+              <th class="num">公称・RMS [°]</th>
+              <th class="num">公称・p95 [°]</th>
+              <th class="num">180°近傍・RMS [°]</th>
+              <th class="num">180°近傍・p95 [°]</th>
+              <th class="num">失敗率 (>5°)</th>
+            </tr>
+          </thead>
+          <tbody id="sim-tbody">
+            <!-- filled by JS -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <h3>6.3 結果の読み方<span class="en">Interpretation</span></h3>
+    <p>典型的な結果（実行毎にわずかに変動するが大局は不変）：</p>
+    <ul>
+      <li><strong>公称シナリオ</strong>：q-method、Sequential Rotation、SVD は全て同じ RMS ≈ 0.6°（Wahba MVUE の理論限界に一致）。TRIAD は ~0.7° で僅かに劣る（重み無視のサブオプ）。</li>
+      <li><strong>180° 近傍シナリオ</strong>：QUEST 閉形式（無防備）だけが RMS 30°〜45° と <strong>2 桁悪化</strong>。残り 4 手法は公称と同じ性能。</li>
+      <li><strong>失敗率（誤差 &gt;5°）</strong>：QUEST 無防備のみが 180° 近傍で 30〜70% という壊滅的な値を示す。他は ≈ 0%。</li>
+    </ul>
+
+    <div class="callout theorem">
+      <div class="callout-label">Conclusion · 結論</div>
+      <p>正しく対処された 4 手法（TRIAD・q-method・Sequential Rotation・SVD）は、姿勢のどこにいても安定して動く。
+      QUEST 閉形式は「公称運用範囲が 180° から離れていることが保証できる」場合に限り使う。
+      <strong>180° を跨ぐ可能性のある運用</strong>（例：姿勢制御の捕捉フェーズ、デタンブリング、リオリエンテーション中）では <strong>必ず</strong> 何らかの対策を入れる必要がある。</p>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============== PART 8: DECISION FLOW ============== -->
+<section class="part" id="part-decide">
+  <div class="part-header">
+    <div class="part-num">8<span class="pp">Decide</span></div>
+    <div class="part-title">
+      <h2>判断フロー</h2>
+      <div class="en">Method Selection Flowchart</div>
+    </div>
+  </div>
+
+  <p class="part-intro">
+    現場で「どれを使うか」を決めるための判断フロー。実機フライトソフトで採用される実用的な序列を、上から順に問うていく。
+  </p>
+
+  <div class="content">
+
+    <div class="flow">
+      <div class="step">
+        <strong>Q1.</strong> 観測ベクトルは 2 本だけか？
+        <div class="branch yes">3 本以上なら TRIAD は使えない（情報を捨てる）。Q2 へ。</div>
+        <div class="branch no">2 本だが <strong>初期姿勢取得 / セーフモード</strong> 用途で「動くこと」が最優先 ⇒ <strong>TRIAD</strong>（最短コード・依存ゼロ）。
+        本番の姿勢決定に使う場合は Q2 へ。</div>
+      </div>
+      <div class="step">
+        <strong>Q2.</strong> 180° 近傍を運用範囲に含むか？（捕捉、デタンブリング、リオリエンテーション、推進系噴射中の大角姿勢、等）
+        <div class="branch yes">QUEST 閉形式（無防備）は禁止。Q3 へ。</div>
+        <div class="branch no">QUEST 閉形式が最高速。ただし安全余裕として Sequential Rotation 込みを推奨。</div>
+      </div>
+      <div class="step">
+        <strong>Q3.</strong> 既存コードベースが QUEST 系列か、新規設計か？
+        <div class="branch yes">既存 QUEST のロジック互換性を保ちたい ⇒ <strong>Sequential Rotation</strong>。実機実績多数、ロジック改造最小。</div>
+        <div class="branch no">新規なら <strong>Direct 4×4 eigendecomp (q-method)</strong> を第一推奨。分岐ロジック無し、コード短い、最適性保証。</div>
+      </div>
+      <div class="step">
+        <strong>Q4.</strong> 数値安定性が <strong>絶対要件</strong>（厳しい雑音条件、悪条件姿勢、長期航法基準）か？
+        <div class="branch yes"><strong>SVD method (Markley)</strong>。3×3 SVD は最も丁寧に縮退を扱える。
+        $\sigma_3 = 0$ 縮退（参照ベクトル数 2 のときに必ず発生）に対する <strong>正当性が明示的</strong>。</div>
+        <div class="branch no">q-method または Sequential Rotation で十分。</div>
+      </div>
+      <div class="step">
+        <strong>Q5.</strong> セーフモードフォールバックが必要か？
+        <div class="branch yes">本系統と完全独立な <strong>TRIAD 実装</strong>を併設し、本系統のヘルスチェック失敗時にだけ起動。
+        <strong>本系統の閾値分岐に TRIAD を混ぜない</strong>（分岐の無い系統に分岐を持ち込むと信頼性が下がる）。</div>
+        <div class="branch no">単一手法で運用。</div>
+      </div>
+    </div>
+
+    <div class="callout tip">
+      <div class="callout-label">Recommendation · 結局のところ</div>
+      <p>標準的な人工衛星姿勢決定で新規設計するなら：<strong>本系統 = Direct 4×4 eigendecomp (q-method)</strong>、
+      <strong>セーフモード = TRIAD 独立実装</strong>。これで「最適精度＋分岐ロジック最小＋独立フォールバック」が全て揃う。
+      Sequential Rotation は遺産システム互換、SVD は数値要求が極端に厳しい応用（恒星追尾でのサブ・ミリ秒精度等）で選択する。</p>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============== PART 9: REFERENCES ============== -->
+<section class="part" id="part-refs">
+  <div class="part-header">
+    <div class="part-num">9<span class="pp">References</span></div>
+    <div class="part-title">
+      <h2>参考文献</h2>
+      <div class="en">References &amp; Further Reading</div>
+    </div>
+  </div>
+
+  <p class="part-intro">
+    各アルゴリズムの起源論文・標準教科書・関連の総説を一覧化する。クリックで本文中の引用箇所と相互参照できる（本文の番号バッジは <code>#refN</code> に飛ぶ）。
+  </p>
+
+  <div class="content">
+
+    <h3>Wahba 問題と TRIAD<span class="en">Problem &amp; Geometric Method</span></h3>
+    <ol class="references-list">
+      <li id="ref1">
+        <span class="author">G. Wahba</span>,
+        &ldquo;A least squares estimate of satellite attitude,&rdquo;
+        <em>SIAM Review</em>, vol. 7, no. 3, p. 409, 1965.
+        <br><span style="color:var(--ink-soft);font-size:12.5px;">姿勢を Wahba コストとして定式化した原典。論文自体は短い問題提起（質問形式の SIAM Problem）。</span>
+      </li>
+      <li id="ref2">
+        <span class="author">H. D. Black</span>,
+        &ldquo;A passive system for determining the attitude of a satellite,&rdquo;
+        <em>AIAA Journal</em>, vol. 2, no. 7, pp. 1350&ndash;1351, 1964.
+        <br><span style="color:var(--ink-soft);font-size:12.5px;">TRIAD の原典。決定論的姿勢推定の最初の実用解。</span>
+      </li>
+      <li id="ref3">
+        <span class="author">M. D. Shuster</span>,
+        &ldquo;Deterministic three-axis attitude determination,&rdquo;
+        <em>The Journal of the Astronautical Sciences</em>, vol. 52, no. 3, pp. 405&ndash;419, 2004.
+        <br><span style="color:var(--ink-soft);font-size:12.5px;">TRIAD の現代的再整理。アンカー選択と精度評価。</span>
+      </li>
+    </ol>
+
+    <h3>Davenport q-method &amp; QUEST<span class="en">Eigenproblem &amp; Closed-Form</span></h3>
+    <ol class="references-list" start="4" style="counter-reset: refn 3;">
+      <li id="ref4">
+        <span class="author">P. B. Davenport</span>,
+        &ldquo;A vector approach to the algebra of rotations with applications,&rdquo;
+        <em>NASA Technical Note D-4696</em>, 1968.
+        <br><span style="color:var(--ink-soft);font-size:12.5px;">q-method の原典。Wahba コストを 4×4 二次形式に書き直し、固有値問題として解いた最初の文献。</span>
+      </li>
+      <li id="ref5">
+        <span class="author">M. D. Shuster and S. D. Oh</span>,
+        &ldquo;Three-axis attitude determination from vector observations,&rdquo;
+        <em>Journal of Guidance and Control</em>, vol. 4, no. 1, pp. 70&ndash;77, 1981.
+        <br><span style="color:var(--ink-soft);font-size:12.5px;">QUEST の原典。q-method を閉形式化し、Sequential Rotation による 180° 特異点対策も同時に提案している。本資料の中心文献。</span>
+      </li>
+      <li id="ref9">
+        <span class="author">Y. Cheng and M. D. Shuster</span>,
+        &ldquo;Improvement to the implementation of the QUEST algorithm,&rdquo;
+        <em>Journal of Guidance, Control, and Dynamics</em>, vol. 37, no. 1, pp. 301&ndash;305, 2014.
+        <br><span style="color:var(--ink-soft);font-size:12.5px;">QUEST の数値実装の改善（特性多項式の評価、Newton-Raphson の収束性等）。</span>
+      </li>
+    </ol>
+
+    <h3>SVD method (Markley)<span class="en">SVD-based Attitude</span></h3>
+    <ol class="references-list" start="6" style="counter-reset: refn 5;">
+      <li id="ref6">
+        <span class="author">F. L. Markley</span>,
+        &ldquo;Attitude determination using vector observations and the singular value decomposition,&rdquo;
+        <em>The Journal of the Astronautical Sciences</em>, vol. 36, no. 3, pp. 245&ndash;258, 1988.
+        <br><span style="color:var(--ink-soft);font-size:12.5px;">SVD method の原典。$d=\det(U)\det(V)$ による $SO(3)$ 制約の解析的処理を確立した。</span>
+      </li>
+    </ol>
+
+    <h3>総説・教科書<span class="en">Surveys &amp; Textbooks</span></h3>
+    <ol class="references-list" start="7" style="counter-reset: refn 6;">
+      <li id="ref7">
+        <span class="author">F. L. Markley and D. Mortari</span>,
+        &ldquo;Quaternion attitude estimation using vector observations,&rdquo;
+        <em>The Journal of the Astronautical Sciences</em>, vol. 48, no. 2-3, pp. 359&ndash;380, 2000.
+        <br><span style="color:var(--ink-soft);font-size:12.5px;">TRIAD・q-method・QUEST・SVD・ESOQ を統一的視点で比較した代表的総説。本資料の方法選択論はここに依拠している。</span>
+      </li>
+      <li id="ref8">
+        <span class="author">D. Mortari</span>,
+        &ldquo;ESOQ: A closed-form solution to the Wahba problem,&rdquo;
+        <em>The Journal of the Astronautical Sciences</em>, vol. 45, no. 2, pp. 195&ndash;204, 1997.
+        <br><span style="color:var(--ink-soft);font-size:12.5px;">QUEST と並ぶ閉形式解法 ESOQ シリーズ。本資料の比較対象には含めていないが、フライト実装では QUEST と並ぶ選択肢。</span>
+      </li>
+      <li id="ref10">
+        <span class="author">M. D. Shuster</span>,
+        &ldquo;A survey of attitude representations,&rdquo;
+        <em>The Journal of the Astronautical Sciences</em>, vol. 41, no. 4, pp. 439&ndash;517, 1993.
+        <br><span style="color:var(--ink-soft);font-size:12.5px;">姿勢表現（DCM、クォータニオン、Rodrigues、Euler 角等）の標準的網羅資料。Shepperd 法の正確な記述を含む。</span>
+      </li>
+      <li id="ref11">
+        <span class="author">J. L. Crassidis and J. L. Junkins</span>,
+        <em>Optimal Estimation of Dynamic Systems</em>, 2nd ed. CRC Press, 2011.
+        <br><span style="color:var(--ink-soft);font-size:12.5px;">姿勢決定を含む推定理論の標準教科書。Wahba 問題と各解法の章を持つ。</span>
+      </li>
+      <li id="ref12">
+        <span class="author">F. L. Markley and J. L. Crassidis</span>,
+        <em>Fundamentals of Spacecraft Attitude Determination and Control</em>. Springer, 2014.
+        <br><span style="color:var(--ink-soft);font-size:12.5px;">人工衛星姿勢決定・制御の決定版的標準教科書。TRIAD/QUEST/SVD/拡張カルマンの統一的記述。</span>
+      </li>
+      <li id="ref13">
+        <span class="author">I. Y. Bar-Itzhack</span>,
+        &ldquo;REQUEST: A recursive QUEST algorithm for sequential attitude determination,&rdquo;
+        <em>Journal of Guidance, Control, and Dynamics</em>, vol. 19, no. 5, pp. 1034&ndash;1038, 1996.
+        <br><span style="color:var(--ink-soft);font-size:12.5px;">QUEST を時系列に拡張した REQUEST。本資料の静的版に対して、観測の蓄積を扱う動的拡張。</span>
+      </li>
+      <li id="ref14">
+        <span class="author">M. D. Shuster</span>,
+        &ldquo;The optimal TRIAD,&rdquo;
+        <em>The Journal of the Astronautical Sciences</em>, vol. 55, no. 2, pp. 245&ndash;257, 2007.
+        <br><span style="color:var(--ink-soft);font-size:12.5px;">TRIAD のサブオプ性を解析し、雑音分散に応じてアンカーを最適に混合する拡張。</span>
+      </li>
+    </ol>
+
+    <div class="callout tip">
+      <div class="callout-label">Note · 学ぶ順序のおすすめ</div>
+      <p>初学者は Wahba (1965) <a href="#ref1" class="cite">1</a> → Shuster &amp; Oh (1981) <a href="#ref5" class="cite">5</a> → Markley &amp; Mortari (2000) <a href="#ref7" class="cite">7</a> → Markley &amp; Crassidis (2014) <a href="#ref12" class="cite">12</a> の順で読むと、
+      問題提起 → QUEST の中身 → 全方法の比較 → 教科書的網羅、が綺麗に繋がる。
+      実装する場合は <strong>4×4 Jacobi eigendecomp が動けば q-method が一番ラク</strong>、というのが現代の実用上の結論。</p>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============== FOOTER ============== -->
+<footer class="site-footer">
+  <div class="footer-inner">
+    <a class="footer-back" href="../../">← トップへ戻る</a>
+    <div class="footer-rule"></div>
+    <div class="footer-mark">TRIAD &amp; QUEST · Attitude Determination Methods</div>
+    <p class="footer-credits">
+      Wahba 問題の代表的解法 5 種を、数式・Rust 擬似コード・ブラウザ内 Monte Carlo シミュレーションで横並びに整理した個人用ツール。
+      実装はすべてこのページ単体（外部ライブラリは MathJax のみ）で完結する。
+    </p>
+    <p class="footer-meta">
+      © 2026 Tomoki Mochizuki ·
+      <a href="https://github.com/TomokiMochizuki/aerospace-lectures" target="_blank" rel="noopener">GitHub</a>
+    </p>
+  </div>
+</footer>
+
+<!-- ============== JS: linalg + algorithms + Monte Carlo + animation ============== -->
+<script>
+"use strict";
+
+// ============ Vector / Matrix utilities ============
+const V = {
+  add:  (a,b) => [a[0]+b[0], a[1]+b[1], a[2]+b[2]],
+  sub:  (a,b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]],
+  scl:  (a,s) => [a[0]*s, a[1]*s, a[2]*s],
+  dot:  (a,b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2],
+  crs:  (a,b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]],
+  nrm:  a => Math.sqrt(a[0]*a[0]+a[1]*a[1]+a[2]*a[2]),
+  norm: a => { const n = Math.sqrt(a[0]*a[0]+a[1]*a[1]+a[2]*a[2]); return n < 1e-15 ? [0,0,0] : [a[0]/n, a[1]/n, a[2]/n]; },
+};
+
+function mat3New() { return [[0,0,0],[0,0,0],[0,0,0]]; }
+
+// ============ Quaternion utilities (q = [x, y, z, w], scalar last) ============
+const Q = {
+  mul: (a,b) => [
+    a[3]*b[0] + a[0]*b[3] + a[1]*b[2] - a[2]*b[1],
+    a[3]*b[1] - a[0]*b[2] + a[1]*b[3] + a[2]*b[0],
+    a[3]*b[2] + a[0]*b[1] - a[1]*b[0] + a[2]*b[3],
+    a[3]*b[3] - a[0]*b[0] - a[1]*b[1] - a[2]*b[2],
+  ],
+  conj: a => [-a[0], -a[1], -a[2], a[3]],
+  rot: (q, v) => {
+    // v' = q ⊗ v ⊗ q*
+    const r = Q.mul(Q.mul(q, [v[0], v[1], v[2], 0]), Q.conj(q));
+    return [r[0], r[1], r[2]];
+  },
+  fromAxisAngle: (axis, angle) => {
+    const a = V.norm(axis);
+    const s = Math.sin(angle/2), c = Math.cos(angle/2);
+    return [a[0]*s, a[1]*s, a[2]*s, c];
+  },
+  random: () => {
+    // Marsaglia uniform on S^3
+    let u1, u2, u3, u4, s1, s2;
+    do { u1 = 2*Math.random()-1; u2 = 2*Math.random()-1; s1 = u1*u1 + u2*u2; } while (s1 >= 1);
+    do { u3 = 2*Math.random()-1; u4 = 2*Math.random()-1; s2 = u3*u3 + u4*u4; } while (s2 >= 1 || s2 < 1e-12);
+    const f = Math.sqrt((1 - s1) / s2);
+    return [u1, u2, u3*f, u4*f];
+  },
+  normalize: q => {
+    const n = Math.sqrt(q[0]*q[0] + q[1]*q[1] + q[2]*q[2] + q[3]*q[3]);
+    if (n < 1e-15) return [0,0,0,1];
+    return [q[0]/n, q[1]/n, q[2]/n, q[3]/n];
+  },
+};
+
+// DCM from quaternion: v' = R(q) v
+function quatToMat(q) {
+  const [x,y,z,w] = q;
+  return [
+    [1 - 2*(y*y + z*z), 2*(x*y - z*w),     2*(x*z + y*w)],
+    [2*(x*y + z*w),     1 - 2*(x*x + z*z), 2*(y*z - x*w)],
+    [2*(x*z - y*w),     2*(y*z + x*w),     1 - 2*(x*x + y*y)],
+  ];
+}
+
+// DCM → quaternion (Shepperd's method)
+function matToQuat(R) {
+  const tr = R[0][0] + R[1][1] + R[2][2];
+  let q;
+  if (tr > 0) {
+    const s = 2 * Math.sqrt(1 + tr);
+    q = [
+      (R[2][1] - R[1][2]) / s,
+      (R[0][2] - R[2][0]) / s,
+      (R[1][0] - R[0][1]) / s,
+      s / 4,
+    ];
+  } else if (R[0][0] > R[1][1] && R[0][0] > R[2][2]) {
+    const s = 2 * Math.sqrt(1 + R[0][0] - R[1][1] - R[2][2]);
+    q = [
+      s / 4,
+      (R[0][1] + R[1][0]) / s,
+      (R[0][2] + R[2][0]) / s,
+      (R[2][1] - R[1][2]) / s,
+    ];
+  } else if (R[1][1] > R[2][2]) {
+    const s = 2 * Math.sqrt(1 + R[1][1] - R[0][0] - R[2][2]);
+    q = [
+      (R[0][1] + R[1][0]) / s,
+      s / 4,
+      (R[1][2] + R[2][1]) / s,
+      (R[0][2] - R[2][0]) / s,
+    ];
+  } else {
+    const s = 2 * Math.sqrt(1 + R[2][2] - R[0][0] - R[1][1]);
+    q = [
+      (R[0][2] + R[2][0]) / s,
+      (R[1][2] + R[2][1]) / s,
+      s / 4,
+      (R[1][0] - R[0][1]) / s,
+    ];
+  }
+  return Q.normalize(q);
+}
+
+// ============ Jacobi eigendecomposition for symmetric n×n ============
+function jacobiSym(A_in) {
+  const n = A_in.length;
+  const A = A_in.map(r => r.slice());
+  const V_eig = Array.from({length:n}, (_,i) => Array.from({length:n}, (_,j) => i===j ? 1 : 0));
+  const maxSweeps = 50;
+  for (let sweep = 0; sweep < maxSweeps; sweep++) {
+    let off = 0;
+    for (let i = 0; i < n; i++) for (let j = i+1; j < n; j++) off += A[i][j]*A[i][j];
+    if (off < 1e-26) break;
+    for (let p = 0; p < n-1; p++) {
+      for (let qq = p+1; qq < n; qq++) {
+        const apq = A[p][qq];
+        if (Math.abs(apq) < 1e-15) continue;
+        const theta = (A[qq][qq] - A[p][p]) / (2 * apq);
+        let t;
+        if (Math.abs(theta) > 1e8) t = 0.5 / theta;
+        else t = (theta >= 0 ? 1 : -1) / (Math.abs(theta) + Math.sqrt(theta*theta + 1));
+        const c = 1 / Math.sqrt(1 + t*t);
+        const s = t * c;
+        const app = A[p][p], aqq = A[qq][qq];
+        A[p][p]   = app - t * apq;
+        A[qq][qq] = aqq + t * apq;
+        A[p][qq]  = A[qq][p] = 0;
+        for (let i = 0; i < n; i++) {
+          if (i !== p && i !== qq) {
+            const aip = A[i][p], aiq = A[i][qq];
+            A[i][p]  = A[p][i]  = c * aip - s * aiq;
+            A[i][qq] = A[qq][i] = s * aip + c * aiq;
+          }
+        }
+        for (let i = 0; i < n; i++) {
+          const vip = V_eig[i][p], viq = V_eig[i][qq];
+          V_eig[i][p]  = c * vip - s * viq;
+          V_eig[i][qq] = s * vip + c * viq;
+        }
+      }
+    }
+  }
+  return { values: A.map((r,i) => r[i]), vectors: V_eig };
+}
+
+function topEigVec(K) {
+  const { values, vectors } = jacobiSym(K);
+  let imax = 0;
+  for (let i = 1; i < values.length; i++) if (values[i] > values[imax]) imax = i;
+  const eig = [];
+  for (let i = 0; i < values.length; i++) eig.push(vectors[i][imax]);
+  return { value: values[imax], vector: eig };
+}
+
+// ============ Helpers for B-matrix and 3×3 inverse ============
+function buildBSigmaZ(rs, bs, ws) {
+  const B = mat3New();
+  for (let n = 0; n < rs.length; n++) {
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) {
+      B[i][j] += ws[n] * bs[n][i] * rs[n][j];
+    }
+  }
+  const sigma = B[0][0] + B[1][1] + B[2][2];
+  const S = [
+    [2*B[0][0],       B[0][1]+B[1][0], B[0][2]+B[2][0]],
+    [B[1][0]+B[0][1], 2*B[1][1],       B[1][2]+B[2][1]],
+    [B[2][0]+B[0][2], B[2][1]+B[1][2], 2*B[2][2]],
+  ];
+  const z = [B[1][2] - B[2][1], B[2][0] - B[0][2], B[0][1] - B[1][0]];
+  return { B, S, sigma, z };
+}
+
+function det3(M) {
+  return M[0][0]*(M[1][1]*M[2][2] - M[1][2]*M[2][1])
+       - M[0][1]*(M[1][0]*M[2][2] - M[1][2]*M[2][0])
+       + M[0][2]*(M[1][0]*M[2][1] - M[1][1]*M[2][0]);
+}
+
+function inv3(M) {
+  const d = det3(M);
+  if (Math.abs(d) < 1e-30) return null;
+  const inv = mat3New();
+  inv[0][0] =  (M[1][1]*M[2][2] - M[1][2]*M[2][1]) / d;
+  inv[0][1] = -(M[0][1]*M[2][2] - M[0][2]*M[2][1]) / d;
+  inv[0][2] =  (M[0][1]*M[1][2] - M[0][2]*M[1][1]) / d;
+  inv[1][0] = -(M[1][0]*M[2][2] - M[1][2]*M[2][0]) / d;
+  inv[1][1] =  (M[0][0]*M[2][2] - M[0][2]*M[2][0]) / d;
+  inv[1][2] = -(M[0][0]*M[1][2] - M[0][2]*M[1][0]) / d;
+  inv[2][0] =  (M[1][0]*M[2][1] - M[1][1]*M[2][0]) / d;
+  inv[2][1] = -(M[0][0]*M[2][1] - M[0][1]*M[2][0]) / d;
+  inv[2][2] =  (M[0][0]*M[1][1] - M[0][1]*M[1][0]) / d;
+  return inv;
+}
+
+function matVec(M, v) {
+  return [
+    M[0][0]*v[0] + M[0][1]*v[1] + M[0][2]*v[2],
+    M[1][0]*v[0] + M[1][1]*v[1] + M[1][2]*v[2],
+    M[2][0]*v[0] + M[2][1]*v[1] + M[2][2]*v[2],
+  ];
+}
+
+// ============ Methods ============
+
+// TRIAD
+function methodTriad(rs, bs, ws) {
+  const r1 = rs[0], r2 = rs[1], b1 = bs[0], b2 = bs[1];
+  const t1 = V.norm(r1);
+  const t2 = V.norm(V.crs(r1, r2));
+  const t3 = V.crs(t1, t2);
+  const s1 = V.norm(b1);
+  const s2 = V.norm(V.crs(b1, b2));
+  const s3 = V.crs(s1, s2);
+  const A = mat3New();
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) {
+    A[i][j] = s1[i]*t1[j] + s2[i]*t2[j] + s3[i]*t3[j];
+  }
+  return matToQuat(A);
+}
+
+// Davenport q-method (= direct 4×4 eigendecomp)
+function methodQMethod(rs, bs, ws) {
+  const { S, sigma, z } = buildBSigmaZ(rs, bs, ws);
+  const K = [
+    [S[0][0] - sigma, S[0][1],         S[0][2],         z[0]],
+    [S[1][0],         S[1][1] - sigma, S[1][2],         z[1]],
+    [S[2][0],         S[2][1],         S[2][2] - sigma, z[2]],
+    [z[0],            z[1],            z[2],            sigma],
+  ];
+  const { vector } = topEigVec(K);
+  return Q.normalize(vector);
+}
+
+// QUEST closed-form (no fix)
+function methodQuestClosed(rs, bs, ws) {
+  const { S, sigma, z } = buildBSigmaZ(rs, bs, ws);
+  // λ_max initial guess
+  let lambda = ws.reduce((a,b) => a + b, 0);
+  // simple 2-step refinement (very approximate; for demo)
+  // f(λ) = (λ² - α)(λ² - β) - ... ; we just do a damped step toward the K eigvalue
+  // For the simulation, even leaving λ ≈ Σw_i is fine since noise is small.
+  // Build M = (λ + σ)I - S, invert, multiply by z
+  const M = [
+    [lambda + sigma - S[0][0], -S[0][1], -S[0][2]],
+    [-S[1][0], lambda + sigma - S[1][1], -S[1][2]],
+    [-S[2][0], -S[2][1], lambda + sigma - S[2][2]],
+  ];
+  const Minv = inv3(M);
+  if (Minv === null) {
+    return [0, 0, 0, 1]; // sentinel = failure (will register as huge error)
+  }
+  const Y = matVec(Minv, z);
+  return Q.normalize([Y[0], Y[1], Y[2], 1.0]);
+}
+
+// QUEST with Sequential Rotation
+const SEQ_PRE_ROTATIONS = [
+  [0, 0, 0, 1], // identity
+  [1, 0, 0, 0], // 180° about x
+  [0, 1, 0, 0], // 180° about y
+  [0, 0, 1, 0], // 180° about z
+];
+
+function methodQuestSeqRot(rs, bs, ws) {
+  let best = null, bestQw = -1;
+  for (const p of SEQ_PRE_ROTATIONS) {
+    const pConj = Q.conj(p);
+    const bs_rot = bs.map(b => Q.rot(pConj, b));
+    const q_rot = methodQuestClosedRaw(rs, bs_rot, ws);
+    if (q_rot === null) continue;
+    const qw_abs = Math.abs(q_rot[3]);
+    if (qw_abs > bestQw) {
+      bestQw = qw_abs;
+      best = Q.mul(p, q_rot);
+      if (qw_abs >= 0.5) break; // early exit guarantee
+    }
+  }
+  return best === null ? [0, 0, 0, 1] : Q.normalize(best);
+}
+// "raw" variant returns null on singular inversion (used internally)
+function methodQuestClosedRaw(rs, bs, ws) {
+  const { S, sigma, z } = buildBSigmaZ(rs, bs, ws);
+  let lambda = ws.reduce((a,b) => a + b, 0);
+  const M = [
+    [lambda + sigma - S[0][0], -S[0][1], -S[0][2]],
+    [-S[1][0], lambda + sigma - S[1][1], -S[1][2]],
+    [-S[2][0], -S[2][1], lambda + sigma - S[2][2]],
+  ];
+  const Minv = inv3(M);
+  if (Minv === null) return null;
+  const Y = matVec(Minv, z);
+  return Q.normalize([Y[0], Y[1], Y[2], 1.0]);
+}
+
+// SVD method (Markley)
+function methodSVD(rs, bs, ws) {
+  const B = mat3New();
+  for (let n = 0; n < rs.length; n++) {
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) {
+      B[i][j] += ws[n] * bs[n][i] * rs[n][j];
+    }
+  }
+  // B^T B
+  const BtB = mat3New();
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) {
+    BtB[i][j] = B[0][i]*B[0][j] + B[1][i]*B[1][j] + B[2][i]*B[2][j];
+  }
+  const { values, vectors } = jacobiSym(BtB);
+  // Sort descending
+  const order = [0, 1, 2].sort((a, b) => values[b] - values[a]);
+  const v1 = [vectors[0][order[0]], vectors[1][order[0]], vectors[2][order[0]]];
+  const v2 = [vectors[0][order[1]], vectors[1][order[1]], vectors[2][order[1]]];
+  const v3 = V.norm(V.crs(v1, v2)); // right-handed
+  const Bv1 = matVec(B, v1), Bv2 = matVec(B, v2);
+  const u1 = V.norm(Bv1), u2 = V.norm(Bv2);
+  const u3 = V.crs(u1, u2);
+  const A = mat3New();
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) {
+    A[i][j] = u1[i]*v1[j] + u2[i]*v2[j] + u3[i]*v3[j];
+  }
+  return matToQuat(A);
+}
+
+// ============ Noise model ============
+function randn() {
+  const u1 = Math.max(1e-300, Math.random()), u2 = Math.random();
+  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+}
+
+function perturbVec(v, sigma_rad) {
+  // Small rotation: δθ ~ N(0, σ²I_3), δq ≈ [δθ/2, 1]
+  const dt = [randn()*sigma_rad, randn()*sigma_rad, randn()*sigma_rad];
+  const nrm = Math.sqrt(dt[0]*dt[0] + dt[1]*dt[1] + dt[2]*dt[2]);
+  if (nrm < 1e-12) return v.slice();
+  const half = nrm / 2;
+  const s = Math.sin(half) / nrm, c = Math.cos(half);
+  const dq = [dt[0]*s, dt[1]*s, dt[2]*s, c];
+  return Q.rot(dq, v);
+}
+
+// Angular error between estimated and true quaternion (degrees)
+function angErrorDeg(q_est, q_true) {
+  const qe = Q.mul(q_est, Q.conj(q_true));
+  const w_abs = Math.min(1, Math.abs(qe[3]));
+  return 2 * Math.acos(w_abs) * 180 / Math.PI;
+}
+
+// ============ Monte Carlo ============
+const METHODS = [
+  { id: "triad",         label: "TRIAD",                        fn: methodTriad,        algoBox: "triad" },
+  { id: "qmethod",       label: "q-method (4×4 eig)",           fn: methodQMethod,      algoBox: "qmethod" },
+  { id: "questClosed",   label: "QUEST closed (no fix)",        fn: methodQuestClosed,  algoBox: "questClosed" },
+  { id: "questSeqRot",   label: "QUEST + Sequential Rotation",  fn: methodQuestSeqRot,  algoBox: "questSeqRot" },
+  { id: "svd",           label: "SVD (Markley)",                fn: methodSVD,          algoBox: "svd" },
+];
+
+function sampleNear180Quat() {
+  // q_w in [-0.005, 0.005] → rotation angle ≈ 179.4° ~ 180.6°
+  const qw = (Math.random() - 0.5) * 0.01;
+  // Uniform unit vector in 3D (Marsaglia)
+  let u, v, s;
+  do { u = 2*Math.random()-1; v = 2*Math.random()-1; s = u*u + v*v; } while (s >= 1 || s < 1e-12);
+  const f = 2 * Math.sqrt(1 - s);
+  const ax = [u * f, v * f, 1 - 2 * s];
+  const r = Math.sqrt(Math.max(0, 1 - qw*qw));
+  return [ax[0]*r, ax[1]*r, ax[2]*r, qw];
+}
+
+function runMonteCarlo(N) {
+  const r1 = [1, 0, 0], r2 = [0, 1, 0];
+  const rs = [r1, r2];
+  const ws = [0.5, 0.5];
+  const sigma_rad = 0.5 * Math.PI / 180;
+  const scenarios = ["nominal", "near180"];
+  const results = {};
+  for (const m of METHODS) {
+    results[m.id] = { nominal: [], near180: [] };
+  }
+  for (const sc of scenarios) {
+    for (let trial = 0; trial < N; trial++) {
+      const q_true = (sc === "nominal") ? Q.random() : sampleNear180Quat();
+      const b1_true = Q.rot(q_true, r1);
+      const b2_true = Q.rot(q_true, r2);
+      const b1 = perturbVec(b1_true, sigma_rad);
+      const b2 = perturbVec(b2_true, sigma_rad);
+      const bs = [b1, b2];
+      for (const m of METHODS) {
+        let err;
+        try {
+          const q_est = m.fn(rs, bs, ws);
+          err = angErrorDeg(q_est, q_true);
+          if (!isFinite(err)) err = 180;
+        } catch (e) {
+          err = 180;
+        }
+        results[m.id][sc].push(err);
+      }
+    }
+  }
+  const stats = {};
+  for (const m of METHODS) {
+    stats[m.id] = {};
+    for (const sc of scenarios) {
+      const arr = results[m.id][sc].slice().sort((a,b) => a - b);
+      const rms  = Math.sqrt(arr.reduce((s,x) => s + x*x, 0) / arr.length);
+      const p95  = arr[Math.floor(arr.length * 0.95)];
+      const fail = arr.filter(x => x > 5.0).length / arr.length;
+      stats[m.id][sc] = { rms, p95, fail };
+    }
+  }
+  return stats;
+}
+
+// ============ Animation: line-by-line execution of pseudocode ============
+function animateAlgo(algoBox, durationMs) {
+  return new Promise(resolve => {
+    const body = algoBox.querySelector(".algo-body");
+    const lines = Array.from(body.querySelectorAll(".ln"));
+    const statusEl = algoBox.querySelector("[data-status]");
+    statusEl.textContent = "▶ running…";
+    statusEl.classList.remove("idle", "done", "failed");
+    statusEl.classList.add("running");
+    lines.forEach(l => l.classList.remove("active", "executed"));
+    const perLine = Math.max(20, Math.floor(durationMs / lines.length));
+    let idx = 0;
+    const tick = () => {
+      if (idx > 0) {
+        lines[idx-1].classList.remove("active");
+        lines[idx-1].classList.add("executed");
+      }
+      if (idx >= lines.length) {
+        statusEl.textContent = "✓ done";
+        statusEl.classList.remove("running");
+        statusEl.classList.add("done");
+        resolve();
+        return;
+      }
+      lines[idx].classList.add("active");
+      idx++;
+      setTimeout(tick, perLine);
+    };
+    tick();
+  });
+}
+
+function setAlgoResult(algoBox, text, cls) {
+  const r = algoBox.querySelector("[data-result]");
+  if (!r) return;
+  r.textContent = text;
+  if (cls) r.style.color = cls;
+}
+
+// ============ Chart rendering ============
+function drawBarChart(stats) {
+  const canvas = document.getElementById("bar-chart");
+  if (!canvas) return;
+  const dpr = window.devicePixelRatio || 1;
+  const W = canvas.clientWidth, H = canvas.clientHeight;
+  canvas.width  = W * dpr;
+  canvas.height = H * dpr;
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  // Background
+  ctx.fillStyle = "#ebe2cf";
+  ctx.fillRect(0, 0, W, H);
+
+  // Layout
+  const padL = 96, padR = 28, padT = 30, padB = 60;
+  const innerW = W - padL - padR;
+  const innerH = H - padT - padB;
+
+  // Find max value (clip near-180° large bars)
+  let vmax = 0.01;
+  for (const m of METHODS) {
+    vmax = Math.max(vmax, stats[m.id].nominal.rms, stats[m.id].near180.rms);
+  }
+  vmax = Math.min(vmax * 1.1, 60);  // clip at 60° for readability
+  if (vmax < 2) vmax = 2;
+
+  // Axes
+  ctx.strokeStyle = "#b8a988";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(padL, padT);
+  ctx.lineTo(padL, padT + innerH);
+  ctx.lineTo(padL + innerW, padT + innerH);
+  ctx.stroke();
+
+  // Y-axis ticks (RMS in degrees)
+  ctx.fillStyle = "#2a3a55";
+  ctx.font = "11px 'JetBrains Mono', monospace";
+  ctx.textAlign = "right";
+  const numTicks = 5;
+  for (let i = 0; i <= numTicks; i++) {
+    const y = padT + innerH - (i / numTicks) * innerH;
+    const val = (i / numTicks) * vmax;
+    ctx.fillText(val.toFixed(1) + "°", padL - 8, y + 4);
+    ctx.strokeStyle = "rgba(184,169,136,0.4)";
+    ctx.beginPath();
+    ctx.moveTo(padL, y);
+    ctx.lineTo(padL + innerW, y);
+    ctx.stroke();
+  }
+
+  // Title / labels
+  ctx.fillStyle = "#14243d";
+  ctx.font = "12px 'JetBrains Mono', monospace";
+  ctx.textAlign = "left";
+  ctx.fillText("RMS angular error [deg]", padL, padT - 12);
+
+  // Legend
+  ctx.fillStyle = "#336b6b";
+  ctx.fillRect(padL + innerW - 200, padT - 22, 12, 12);
+  ctx.fillStyle = "#14243d";
+  ctx.fillText("Nominal", padL + innerW - 184, padT - 12);
+  ctx.fillStyle = "#b45309";
+  ctx.fillRect(padL + innerW - 100, padT - 22, 12, 12);
+  ctx.fillStyle = "#14243d";
+  ctx.fillText("Near 180°", padL + innerW - 84, padT - 12);
+
+  // Bars
+  const groupCount = METHODS.length;
+  const groupW = innerW / groupCount;
+  const barGap = 6;
+  const barW = (groupW - barGap * 3) / 2;
+  for (let i = 0; i < groupCount; i++) {
+    const m = METHODS[i];
+    const cx = padL + i * groupW + groupW / 2;
+    // nominal
+    const v1 = stats[m.id].nominal.rms;
+    const h1 = Math.min(innerH, (v1 / vmax) * innerH);
+    ctx.fillStyle = "#336b6b";
+    ctx.fillRect(cx - barW - barGap/2, padT + innerH - h1, barW, h1);
+    // near180
+    const v2 = stats[m.id].near180.rms;
+    const h2 = Math.min(innerH, (v2 / vmax) * innerH);
+    ctx.fillStyle = (v2 > 5) ? "#b91c1c" : "#b45309";
+    ctx.fillRect(cx + barGap/2, padT + innerH - h2, barW, h2);
+    // labels
+    ctx.fillStyle = "#14243d";
+    ctx.font = "11px 'Noto Serif JP', serif";
+    ctx.textAlign = "center";
+    ctx.fillText(m.label.length > 18 ? m.label.slice(0, 16) + "…" : m.label, cx, padT + innerH + 18);
+    ctx.font = "10px 'JetBrains Mono', monospace";
+    ctx.fillStyle = "#2a3a55";
+    ctx.fillText(v1.toFixed(2) + "°", cx - barW/2 - barGap/2, padT + innerH - h1 - 4);
+    ctx.fillStyle = (v2 > 5) ? "#b91c1c" : "#2a3a55";
+    ctx.fillText((v2 > 60 ? ">60" : v2.toFixed(2)) + "°", cx + barW/2 + barGap/2, padT + innerH - h2 - 4);
+    // clipped indicator
+    if (v2 > vmax) {
+      ctx.fillStyle = "#b91c1c";
+      ctx.fillText("▲", cx + barW/2 + barGap/2, padT + 8);
+    }
+  }
+  // x-axis caption
+  ctx.fillStyle = "#2a3a55";
+  ctx.font = "10px 'JetBrains Mono', monospace";
+  ctx.textAlign = "center";
+  ctx.fillText("(Y-axis clipped at " + vmax.toFixed(0) + "° for visibility)", padL + innerW / 2, padT + innerH + 42);
+}
+
+// ============ Table rendering ============
+function fillTable(stats, N) {
+  const tbody = document.getElementById("sim-tbody");
+  tbody.innerHTML = "";
+  for (const m of METHODS) {
+    const tr = document.createElement("tr");
+    const sNom = stats[m.id].nominal;
+    const sNear = stats[m.id].near180;
+    const isBad = sNear.rms > 5;
+    const isGood = sNom.rms < 0.8;
+    if (isBad) tr.classList.add("bad");
+    if (isGood) tr.classList.add("good");
+    tr.innerHTML = `
+      <td class="method">${m.label}</td>
+      <td class="num scenario-nom">${sNom.rms.toFixed(2)}°</td>
+      <td class="num scenario-nom">${sNom.p95.toFixed(2)}°</td>
+      <td class="num scenario-near">${sNear.rms.toFixed(2)}°</td>
+      <td class="num scenario-near">${sNear.p95.toFixed(2)}°</td>
+      <td class="num">${(sNear.fail*100).toFixed(1)}%</td>
+    `;
+    tbody.appendChild(tr);
+  }
+  // Footer note
+  const note = document.createElement("tr");
+  note.innerHTML = `<td colspan="6" style="color:var(--ink-soft); font-size:12.5px; font-family:'JetBrains Mono', monospace; padding:14px 12px;">
+    N = ${N} per scenario · σ_meas = 0.5° per axis · r1=[1,0,0], r2=[0,1,0] · weights w1=w2=0.5
+  </td>`;
+  tbody.appendChild(note);
+}
+
+// ============ Main run loop ============
+let isRunning = false;
+async function runAll(N) {
+  if (isRunning) return;
+  isRunning = true;
+  const statusEl = document.getElementById("sim-status");
+  const statusText = document.getElementById("sim-status-text");
+  statusEl.classList.remove("idle"); statusEl.classList.add("running");
+  statusText.textContent = `Running N=${N}…`;
+  document.getElementById("run-btn").disabled = true;
+  document.getElementById("run-big-btn").disabled = true;
+
+  // Compute first (fast), then animate while displaying
+  const t0 = performance.now();
+  const stats = runMonteCarlo(N);
+  const tComp = performance.now() - t0;
+
+  // Animate each algorithm box in parallel
+  const algoBoxes = Array.from(document.querySelectorAll("[data-algo]"));
+  const algoMap = {};
+  for (const box of algoBoxes) algoMap[box.dataset.algo] = box;
+
+  // Reset all
+  for (const m of METHODS) {
+    const box = algoMap[m.algoBox];
+    if (!box) continue;
+    setAlgoResult(box, "—");
+  }
+
+  const dur = Math.max(900, Math.min(1800, tComp * 8));
+  const animPromises = METHODS.map((m, idx) => {
+    const box = algoMap[m.algoBox];
+    if (!box) return Promise.resolve();
+    return new Promise(res => setTimeout(res, idx * 80)).then(() => animateAlgo(box, dur).then(() => {
+      const s = stats[m.id].nominal;
+      const sNear = stats[m.id].near180;
+      const isBad = sNear.rms > 5;
+      const txt = `RMS ${s.rms.toFixed(2)}° (nom) · ${sNear.rms.toFixed(2)}° (near 180°)${isBad ? " ⚠" : ""}`;
+      setAlgoResult(box, txt, isBad ? "#ff8a80" : "#c3e88d");
+      // update status to failed if bad
+      if (isBad) {
+        const stEl = box.querySelector("[data-status]");
+        stEl.textContent = "⚠ degraded";
+        stEl.classList.remove("done");
+        stEl.classList.add("failed");
+      }
+    }));
+  });
+  await Promise.all(animPromises);
+
+  // Update table + chart
+  fillTable(stats, N);
+  drawBarChart(stats);
+
+  statusEl.classList.remove("running");
+  statusEl.classList.add("idle");
+  statusText.textContent = `Done · N=${N} · compute ${tComp.toFixed(0)}ms`;
+  document.getElementById("run-btn").disabled = false;
+  document.getElementById("run-big-btn").disabled = false;
+  isRunning = false;
+}
+
+// ============================================================
+// LIVE 3D SIMULATION
+// ============================================================
+const METHOD_COLORS = {
+  triad:       "#b08d3c",
+  qmethod:     "#336b6b",
+  questClosed: "#b91c1c",
+  questSeqRot: "#047857",
+  svd:         "#2a3a55",
+};
+
+const LIVE = {
+  running: false,
+  qTrue:   [0, 0, 0, 1],
+  qEst:    {},
+  errs:    {},
+  omega:   0.5,
+  omegaAxis: [0, 0, 1],
+  sigma:   0.5 * Math.PI / 180,
+  t:       0,
+  lastFrameMs: 0,
+  hist:    { time: [], errors: {}, q: [[], [], [], []] },
+  histMaxSec: 8,
+  selectedOverlay: "qmethod",
+};
+
+function liveReset() {
+  LIVE.qTrue = Q.random();
+  LIVE.qEst = {};
+  LIVE.errs = {};
+  for (const m of METHODS) {
+    LIVE.qEst[m.id] = [0, 0, 0, 1];
+    LIVE.errs[m.id] = 0;
+    LIVE.hist.errors[m.id] = [];
+  }
+  // Random rotation axis (non-trivial)
+  let ax;
+  do {
+    ax = [Math.random()*2-1, Math.random()*2-1, Math.random()*2-1];
+  } while (V.nrm(ax) < 0.3);
+  LIVE.omegaAxis = V.norm(ax);
+  LIVE.t = 0;
+  LIVE.lastFrameMs = 0;
+  LIVE.hist.time = [];
+  LIVE.hist.q = [[], [], [], []];
+}
+
+function liveStep(dtMs) {
+  const dt = Math.min(0.05, dtMs / 1000);
+  const dAngle = LIVE.omega * dt;
+  const dq = Q.fromAxisAngle(LIVE.omegaAxis, dAngle);
+  LIVE.qTrue = Q.normalize(Q.mul(dq, LIVE.qTrue));
+  LIVE.t += dt;
+
+  const r1 = [1, 0, 0], r2 = [0, 1, 0];
+  const rs = [r1, r2];
+  const ws = [0.5, 0.5];
+  const b1_true = Q.rot(LIVE.qTrue, r1);
+  const b2_true = Q.rot(LIVE.qTrue, r2);
+  const b1 = perturbVec(b1_true, LIVE.sigma);
+  const b2 = perturbVec(b2_true, LIVE.sigma);
+  const bs = [b1, b2];
+
+  for (const m of METHODS) {
+    let q_est, err;
+    try {
+      q_est = m.fn(rs, bs, ws);
+      err = angErrorDeg(q_est, LIVE.qTrue);
+      if (!isFinite(err)) err = 180;
+    } catch (e) {
+      q_est = [0, 0, 0, 1];
+      err = 180;
+    }
+    LIVE.qEst[m.id] = q_est;
+    LIVE.errs[m.id] = err;
+    LIVE.hist.errors[m.id].push(err);
+  }
+
+  LIVE.hist.time.push(LIVE.t);
+  LIVE.hist.q[0].push(LIVE.qTrue[0]);
+  LIVE.hist.q[1].push(LIVE.qTrue[1]);
+  LIVE.hist.q[2].push(LIVE.qTrue[2]);
+  LIVE.hist.q[3].push(LIVE.qTrue[3]);
+
+  while (LIVE.hist.time.length > 0 && LIVE.t - LIVE.hist.time[0] > LIVE.histMaxSec) {
+    LIVE.hist.time.shift();
+    for (const m of METHODS) LIVE.hist.errors[m.id].shift();
+    for (let i = 0; i < 4; i++) LIVE.hist.q[i].shift();
+  }
+}
+
+// Canvas helper: resize once + clear each frame
+function ensureCanvas(cvs, W, H, dpr) {
+  const tgtW = W * dpr, tgtH = H * dpr;
+  if (cvs._lastW !== tgtW || cvs._lastH !== tgtH) {
+    cvs.width  = tgtW;
+    cvs.height = tgtH;
+    cvs._lastW = tgtW;
+    cvs._lastH = tgtH;
+  }
+  const ctx = cvs.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  return ctx;
+}
+
+// 3D projection (isometric-ish): world (x right, y forward, z up) → screen
+function project3D(p, scale, cx, cy) {
+  // Slight rotation about z then tilt: makes all 3 axes visible
+  const azimuth = 0.55;   // ~31° rotation about z
+  const tilt = 0.45;      // ~26° tilt down from world-z
+  const cosA = Math.cos(azimuth), sinA = Math.sin(azimuth);
+  const cosT = Math.cos(tilt), sinT = Math.sin(tilt);
+  // First rotate about z (azimuth), then tilt about new x
+  const x1 =  p[0] * cosA + p[1] * sinA;
+  const y1 = -p[0] * sinA + p[1] * cosA;
+  const z1 =  p[2];
+  // Tilt: rotate about x1 axis
+  const y2 =  y1 * cosT - z1 * sinT;
+  const z2 =  y1 * sinT + z1 * cosT;
+  // Project: screen x = x1, screen y = -z2 (up)
+  return [cx + scale * x1, cy - scale * z2];
+}
+
+function drawBodyAxes(ctx, q, scale, cx, cy, opts) {
+  const axes = [
+    { v: [opts.axisLen, 0, 0], color: opts.axisColors[0], label: "x" },
+    { v: [0, opts.axisLen, 0], color: opts.axisColors[1], label: "y" },
+    { v: [0, 0, opts.axisLen], color: opts.axisColors[2], label: "z" },
+  ];
+  const p0 = project3D([0, 0, 0], scale, cx, cy);
+  if (opts.dashed) ctx.setLineDash([6, 4]); else ctx.setLineDash([]);
+  for (const a of axes) {
+    const p1 = project3D(Q.rot(q, a.v), scale, cx, cy);
+    ctx.strokeStyle = a.color;
+    ctx.lineWidth = opts.lineWidth;
+    ctx.beginPath();
+    ctx.moveTo(p0[0], p0[1]);
+    ctx.lineTo(p1[0], p1[1]);
+    ctx.stroke();
+    if (opts.showLabels) {
+      ctx.fillStyle = a.color;
+      ctx.font = "10px 'JetBrains Mono', monospace";
+      ctx.fillText(opts.labelPrefix + a.label, p1[0] + 4, p1[1] - 3);
+    }
+  }
+  ctx.setLineDash([]);
+}
+
+function drawBodyCube(ctx, q, scale, cx, cy, opts) {
+  const verts = [
+    [-0.40, -0.25, -0.15], [ 0.40, -0.25, -0.15],
+    [ 0.40,  0.25, -0.15], [-0.40,  0.25, -0.15],
+    [-0.40, -0.25,  0.15], [ 0.40, -0.25,  0.15],
+    [ 0.40,  0.25,  0.15], [-0.40,  0.25,  0.15],
+  ];
+  const edges = [
+    [0,1],[1,2],[2,3],[3,0],
+    [4,5],[5,6],[6,7],[7,4],
+    [0,4],[1,5],[2,6],[3,7],
+  ];
+  const proj = verts.map(p => project3D(Q.rot(q, p), scale, cx, cy));
+  if (opts.fillFaces) {
+    ctx.fillStyle = opts.faceColor;
+    const faces = [[0,1,2,3],[4,5,6,7],[0,1,5,4],[2,3,7,6],[0,3,7,4],[1,2,6,5]];
+    for (const f of faces) {
+      ctx.beginPath();
+      ctx.moveTo(proj[f[0]][0], proj[f[0]][1]);
+      for (let i = 1; i < f.length; i++) ctx.lineTo(proj[f[i]][0], proj[f[i]][1]);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+  ctx.strokeStyle = opts.edgeColor;
+  ctx.lineWidth = opts.edgeWidth;
+  for (const e of edges) {
+    ctx.beginPath();
+    ctx.moveTo(proj[e[0]][0], proj[e[0]][1]);
+    ctx.lineTo(proj[e[1]][0], proj[e[1]][1]);
+    ctx.stroke();
+  }
+}
+
+function drawLive3D() {
+  const cvs = document.getElementById("live-3d");
+  if (!cvs) return;
+  const dpr = window.devicePixelRatio || 1;
+  const W = cvs.clientWidth, H = cvs.clientHeight;
+  if (W < 10 || H < 10) return;
+  const ctx = ensureCanvas(cvs, W, H, dpr);
+
+  ctx.fillStyle = "#1a2438";
+  ctx.fillRect(0, 0, W, H);
+  const cx = W / 2, cy = H / 2 + 20;
+  const scale = Math.min(W, H) * 0.18;
+
+  // Faint inertial frame axes (background reference)
+  const inertAxes = [
+    { v: [1.5, 0, 0], color: "rgba(255,255,255,0.20)", label: "x_i" },
+    { v: [0, 1.5, 0], color: "rgba(255,255,255,0.20)", label: "y_i" },
+    { v: [0, 0, 1.5], color: "rgba(255,255,255,0.20)", label: "z_i" },
+  ];
+  const p0 = project3D([0,0,0], scale, cx, cy);
+  for (const a of inertAxes) {
+    const p1 = project3D(a.v, scale, cx, cy);
+    ctx.strokeStyle = a.color;
+    ctx.lineWidth = 1.2;
+    ctx.setLineDash([2, 4]);
+    ctx.beginPath();
+    ctx.moveTo(p0[0], p0[1]);
+    ctx.lineTo(p1[0], p1[1]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = "rgba(255,255,255,0.45)";
+    ctx.font = "10px 'JetBrains Mono', monospace";
+    ctx.fillText(a.label, p1[0] + 3, p1[1] - 2);
+  }
+
+  // Ground truth: cube + axes
+  drawBodyCube(ctx, LIVE.qTrue, scale, cx, cy, {
+    fillFaces: true,
+    faceColor: "rgba(244,237,224,0.07)",
+    edgeColor: "rgba(244,237,224,0.92)",
+    edgeWidth: 1.6,
+  });
+  drawBodyAxes(ctx, LIVE.qTrue, scale, cx, cy, {
+    axisColors: ["#ff6b6b", "#5ad48a", "#82aaff"],
+    axisLen: 1.05,
+    lineWidth: 2.4,
+    dashed: false,
+    showLabels: true,
+    labelPrefix: "",
+  });
+
+  // Estimator overlay (selected method)
+  const sel = LIVE.selectedOverlay;
+  if (LIVE.qEst[sel]) {
+    const isBad = LIVE.errs[sel] > 5;
+    const overlayColor = isBad ? "#ff6b6b" : "#ffcb6b";
+    drawBodyAxes(ctx, LIVE.qEst[sel], scale, cx, cy, {
+      axisColors: [overlayColor, overlayColor, overlayColor],
+      axisLen: 1.25,
+      lineWidth: 2.0,
+      dashed: true,
+      showLabels: false,
+      labelPrefix: "",
+    });
+  }
+
+  // Overlay info text
+  ctx.fillStyle = "rgba(244,237,224,0.78)";
+  ctx.font = "11px 'JetBrains Mono', monospace";
+  ctx.textAlign = "left";
+  ctx.fillText(`ω = ${LIVE.omega.toFixed(2)} rad/s    σ = ${(LIVE.sigma * 180 / Math.PI).toFixed(2)}°`, 14, 18);
+  ctx.fillText(`t = ${LIVE.t.toFixed(1)}s    q_w(truth) = ${LIVE.qTrue[3].toFixed(3)}`, 14, 34);
+  ctx.fillStyle = "rgba(255,203,107,0.85)";
+  ctx.fillText(`-- -- overlay: ${METHODS.find(m => m.id === sel).label}`, 14, H - 14);
+  ctx.fillStyle = "rgba(244,237,224,0.85)";
+  ctx.fillText("solid: truth (R/G/B = x/y/z)", 14, H - 30);
+}
+
+function drawErrorChart() {
+  const cvs = document.getElementById("live-error-chart");
+  if (!cvs) return;
+  const dpr = window.devicePixelRatio || 1;
+  const W = cvs.clientWidth, H = cvs.clientHeight;
+  if (W < 10 || H < 10) return;
+  const ctx = ensureCanvas(cvs, W, H, dpr);
+
+  ctx.fillStyle = "#faf6ec";
+  ctx.fillRect(0, 0, W, H);
+  const padL = 40, padR = 8, padT = 10, padB = 22;
+  const innerW = W - padL - padR;
+  const innerH = H - padT - padB;
+
+  let ymax = 1;
+  for (const m of METHODS) {
+    for (const v of LIVE.hist.errors[m.id]) if (v > ymax) ymax = v;
+  }
+  ymax = Math.min(ymax * 1.1, 60);
+  if (ymax < 2) ymax = 2;
+
+  // Grid + axes
+  for (let i = 0; i <= 4; i++) {
+    const y = padT + innerH - (i / 4) * innerH;
+    const val = (i / 4) * ymax;
+    ctx.strokeStyle = "rgba(184,169,136,0.3)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(padL, y);
+    ctx.lineTo(padL + innerW, y);
+    ctx.stroke();
+    ctx.fillStyle = "#2a3a55";
+    ctx.font = "9px 'JetBrains Mono', monospace";
+    ctx.textAlign = "right";
+    ctx.fillText(val.toFixed(0) + "°", padL - 4, y + 3);
+  }
+  ctx.strokeStyle = "#b8a988";
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(padL, padT);
+  ctx.lineTo(padL, padT + innerH);
+  ctx.lineTo(padL + innerW, padT + innerH);
+  ctx.stroke();
+
+  const T_window = LIVE.histMaxSec;
+  const t_end = LIVE.t;
+  const t_start = Math.max(0, t_end - T_window);
+
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#2a3a55";
+  for (let i = 0; i <= 4; i++) {
+    const x = padL + (i / 4) * innerW;
+    const tval = t_start + (i / 4) * (t_end - t_start);
+    ctx.fillText(tval.toFixed(1) + "s", x, padT + innerH + 12);
+  }
+
+  // Plot
+  const times = LIVE.hist.time;
+  for (const m of METHODS) {
+    const errs = LIVE.hist.errors[m.id];
+    if (errs.length < 2) continue;
+    ctx.strokeStyle = METHOD_COLORS[m.id];
+    ctx.lineWidth = m.id === "questClosed" ? 2.2 : 1.6;
+    ctx.beginPath();
+    for (let i = 0; i < errs.length; i++) {
+      const t = times[i];
+      const x = padL + ((t - t_start) / T_window) * innerW;
+      const y = padT + innerH - Math.min(innerH, (errs[i] / ymax) * innerH);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+
+  // Legend
+  ctx.font = "9px 'JetBrains Mono', monospace";
+  ctx.textAlign = "left";
+  const shortLabel = {
+    triad: "TRIAD",
+    qmethod: "q-method",
+    questClosed: "QUEST closed",
+    questSeqRot: "QUEST+SeqRot",
+    svd: "SVD",
+  };
+  let lx = padL + 8, ly = padT + 11;
+  for (const m of METHODS) {
+    ctx.fillStyle = METHOD_COLORS[m.id];
+    ctx.fillRect(lx, ly - 7, 9, 8);
+    ctx.fillStyle = "#14243d";
+    ctx.fillText(shortLabel[m.id], lx + 12, ly);
+    lx += 92;
+    if (lx + 90 > padL + innerW) { lx = padL + 8; ly += 11; }
+  }
+}
+
+function drawAttitudeChart() {
+  const cvs = document.getElementById("live-attitude-chart");
+  if (!cvs) return;
+  const dpr = window.devicePixelRatio || 1;
+  const W = cvs.clientWidth, H = cvs.clientHeight;
+  if (W < 10 || H < 10) return;
+  const ctx = ensureCanvas(cvs, W, H, dpr);
+
+  ctx.fillStyle = "#faf6ec";
+  ctx.fillRect(0, 0, W, H);
+  const padL = 40, padR = 8, padT = 18, padB = 22;
+  const innerW = W - padL - padR;
+  const innerH = H - padT - padB;
+
+  // Grid (ticks at -1, -0.5, 0, 0.5, 1)
+  for (const tick of [-1, -0.5, 0, 0.5, 1]) {
+    const y = padT + innerH * (1 - (tick + 1) / 2);
+    ctx.strokeStyle = tick === 0 ? "rgba(184,169,136,0.7)" : "rgba(184,169,136,0.3)";
+    ctx.lineWidth = 1;
+    if (tick === 0) ctx.setLineDash([3, 2]); else ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.moveTo(padL, y);
+    ctx.lineTo(padL + innerW, y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = "#2a3a55";
+    ctx.font = "9px 'JetBrains Mono', monospace";
+    ctx.textAlign = "right";
+    ctx.fillText(tick.toFixed(1), padL - 4, y + 3);
+  }
+  ctx.strokeStyle = "#b8a988";
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(padL, padT);
+  ctx.lineTo(padL, padT + innerH);
+  ctx.lineTo(padL + innerW, padT + innerH);
+  ctx.stroke();
+
+  const T_window = LIVE.histMaxSec;
+  const t_end = LIVE.t;
+  const t_start = Math.max(0, t_end - T_window);
+
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#2a3a55";
+  for (let i = 0; i <= 4; i++) {
+    const x = padL + (i / 4) * innerW;
+    const tval = t_start + (i / 4) * (t_end - t_start);
+    ctx.fillText(tval.toFixed(1) + "s", x, padT + innerH + 12);
+  }
+
+  const q_colors = ["#b91c1c", "#047857", "#82aaff", "#b08d3c"];
+  const q_labels = ["q_x", "q_y", "q_z", "q_w"];
+  const times = LIVE.hist.time;
+  for (let qi = 0; qi < 4; qi++) {
+    const vals = LIVE.hist.q[qi];
+    if (vals.length < 2) continue;
+    ctx.strokeStyle = q_colors[qi];
+    ctx.lineWidth = qi === 3 ? 2.0 : 1.6;
+    ctx.beginPath();
+    for (let i = 0; i < vals.length; i++) {
+      const t = times[i];
+      const x = padL + ((t - t_start) / T_window) * innerW;
+      const y = padT + innerH * (1 - (vals[i] + 1) / 2);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+
+  // Legend
+  ctx.font = "9px 'JetBrains Mono', monospace";
+  ctx.textAlign = "left";
+  let lx = padL + 8;
+  for (let qi = 0; qi < 4; qi++) {
+    ctx.fillStyle = q_colors[qi];
+    ctx.fillRect(lx, padT - 11, 9, 8);
+    ctx.fillStyle = "#14243d";
+    ctx.fillText(q_labels[qi], lx + 12, padT - 5);
+    lx += 56;
+  }
+}
+
+function updateLiveCards() {
+  const wrap = document.getElementById("live-cards");
+  if (!wrap) return;
+  if (wrap.dataset.built !== "1") {
+    wrap.innerHTML = "";
+    for (const m of METHODS) {
+      const div = document.createElement("div");
+      div.className = "live-card";
+      div.dataset.method = m.id;
+      div.style.borderLeftColor = METHOD_COLORS[m.id];
+      div.innerHTML = '<div class="live-card-name">' + m.label + '</div>' +
+                      '<div class="live-card-err" data-err>—</div>' +
+                      '<div class="live-card-bar"><div data-bar></div></div>' +
+                      '<div class="live-card-q" data-q>—</div>';
+      wrap.appendChild(div);
+    }
+    wrap.dataset.built = "1";
+  }
+  for (const m of METHODS) {
+    const div = wrap.querySelector('[data-method="' + m.id + '"]');
+    if (!div) continue;
+    const err = LIVE.errs[m.id];
+    const bad = err > 5;
+    div.classList.toggle("bad", bad);
+    div.querySelector("[data-err]").textContent = err.toFixed(2) + "°";
+    const pct = Math.min(100, (err / 30) * 100);
+    const bar = div.querySelector("[data-bar]");
+    bar.style.width = pct.toFixed(0) + "%";
+    bar.style.background = bad ? "#b91c1c" : (err > 1.5 ? "#b45309" : METHOD_COLORS[m.id]);
+    const q = LIVE.qEst[m.id];
+    div.querySelector("[data-q]").innerHTML =
+      '<span class="pair">qx=' + q[0].toFixed(3) + '</span>' +
+      '<span class="pair">qy=' + q[1].toFixed(3) + '</span>' +
+      '<span class="pair">qz=' + q[2].toFixed(3) + '</span>' +
+      '<span class="pair">qw=' + q[3].toFixed(3) + '</span>';
+  }
+}
+
+function liveDrawAll() {
+  drawLive3D();
+  drawErrorChart();
+  drawAttitudeChart();
+  updateLiveCards();
+}
+
+function liveLoop(tsMs) {
+  if (!LIVE.running) return;
+  const dtMs = LIVE.lastFrameMs > 0 ? (tsMs - LIVE.lastFrameMs) : 16;
+  LIVE.lastFrameMs = tsMs;
+  liveStep(dtMs);
+  liveDrawAll();
+  requestAnimationFrame(liveLoop);
+}
+
+function liveStart() {
+  if (LIVE.running) return;
+  LIVE.running = true;
+  LIVE.lastFrameMs = 0;
+  requestAnimationFrame(liveLoop);
+}
+
+function liveStop() {
+  LIVE.running = false;
+}
+
+function liveResetUI() {
+  liveReset();
+  liveDrawAll();
+}
+
+function setupLive() {
+  liveReset();
+  document.getElementById("live-start").addEventListener("click", liveStart);
+  document.getElementById("live-stop").addEventListener("click", liveStop);
+  document.getElementById("live-reset").addEventListener("click", liveResetUI);
+  const omegaSlider = document.getElementById("omega-slider");
+  const omegaVal = document.getElementById("omega-val");
+  omegaSlider.addEventListener("input", () => {
+    LIVE.omega = parseFloat(omegaSlider.value);
+    omegaVal.textContent = LIVE.omega.toFixed(2) + " r/s";
+  });
+  const sigmaSlider = document.getElementById("sigma-slider");
+  const sigmaVal = document.getElementById("sigma-val");
+  sigmaSlider.addEventListener("input", () => {
+    LIVE.sigma = parseFloat(sigmaSlider.value) * Math.PI / 180;
+    sigmaVal.textContent = parseFloat(sigmaSlider.value).toFixed(1) + "°";
+  });
+  document.getElementById("overlay-select").addEventListener("change", e => {
+    LIVE.selectedOverlay = e.target.value;
+  });
+  liveDrawAll();
+  liveStart();
+}
+
+// ============ Boot ============
+window.addEventListener("DOMContentLoaded", () => {
+  document.getElementById("run-btn").addEventListener("click", () => runAll(3000));
+  document.getElementById("run-big-btn").addEventListener("click", () => runAll(10000));
+  // Initial precompute (no animation), then trigger animated rerun shortly
+  const stats = runMonteCarlo(3000);
+  fillTable(stats, 3000);
+  // Defer chart draw until canvas is sized
+  requestAnimationFrame(() => drawBarChart(stats));
+  // Reset all algo status to idle initially
+  document.querySelectorAll("[data-algo] [data-status]").forEach(el => {
+    el.textContent = "idle";
+    el.classList.add("idle");
+  });
+  // Resize handling
+  let resizeTimer;
+  window.addEventListener("resize", () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      drawBarChart(stats);
+      // Re-trigger live drawing on resize as well
+      if (typeof liveDrawAll === "function") liveDrawAll();
+    }, 150);
+  });
+
+  // Setup Live 3D simulation (auto-starts)
+  setupLive();
+});
+</script>
+
+</body>
+</html>
