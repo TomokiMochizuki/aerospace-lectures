@@ -1,0 +1,2010 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>CDH Memory Management — 人工衛星CDHのメモリ管理とメモリアクセス</title>
+<meta name="description" content="人工衛星のCDH（Command and Data Handling）で扱うメモリ管理・メモリアクセスの基礎。スタック/ヒープ、フェッチ‐デコード‐実行、機械語まで。">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400;500;700&family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=JetBrains+Mono:wght@400;500;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+
+<style>
+:root {
+  --ink: #14243d;
+  --ink-soft: #2a3a55;
+  --paper: #f4ede0;
+  --paper-warm: #ebe2cf;
+  --paper-deep: #ddd0b3;
+  --rule: #b8a988;
+  --accent: #336b6b;
+  --accent-soft: #4f8a8a;
+  --accent-deep: #1f4646;
+  --gold: #b08d3c;
+  --warn: #b45309;
+  --risk: #b91c1c;
+  --good: #047857;
+  --bg-mem: #1a2438;
+  --fg-mem: #e5ecf6;
+  --hl-stack: #82aaff;
+  --hl-heap: #ffcb6b;
+  --hl-text: #c3e88d;
+  --hl-data: #f78c6c;
+  --hl-pc: #ff6b9d;
+  --shadow: 0 1px 0 rgba(20,36,61,0.06), 0 8px 30px rgba(20,36,61,0.06);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; scroll-padding-top: 70px; }
+body {
+  font-family: 'Noto Serif JP', 'Cormorant Garamond', serif;
+  color: var(--ink);
+  background: var(--paper);
+  font-weight: 400;
+  line-height: 1.85;
+  font-feature-settings: "palt";
+  background-image:
+    radial-gradient(circle at 20% 12%, rgba(51,107,107,0.05) 0, transparent 40%),
+    radial-gradient(circle at 80% 70%, rgba(31,58,95,0.05) 0, transparent 40%),
+    repeating-linear-gradient(0deg, transparent 0, transparent 39px, rgba(184,169,136,0.07) 39px, rgba(184,169,136,0.07) 40px);
+}
+
+/* ===== Top Navigation Bar ===== */
+.topbar {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  background: rgba(244,237,224,0.94);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--rule);
+  padding: 14px 32px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.topbar .brand {
+  font-family: 'Playfair Display', serif;
+  font-style: italic;
+  font-size: 18px;
+  color: var(--ink);
+  letter-spacing: 0.02em;
+}
+.topbar .brand strong { font-weight: 900; font-style: normal; letter-spacing: -0.01em; }
+.topbar .brand .dot { color: var(--accent); margin: 0 6px; }
+.topbar .brand .kind {
+  font-family: 'JetBrains Mono', monospace;
+  font-style: normal;
+  font-size: 10px;
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  padding: 2px 7px;
+  margin-left: 10px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+.topbar nav { display: flex; gap: 22px; font-size: 13px; }
+.topbar nav a {
+  color: var(--ink-soft); text-decoration: none;
+  border-bottom: 1px solid transparent;
+  transition: border-color 0.2s, color 0.2s;
+  padding-bottom: 2px;
+  font-family: 'Cormorant Garamond', 'Noto Serif JP', serif;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+.topbar nav a:hover { color: var(--accent); border-bottom-color: var(--accent); }
+.topbar nav a.back-home {
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  padding: 4px 12px;
+  margin-right: 6px;
+  letter-spacing: 0.08em;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  border-bottom: 1px solid var(--accent);
+  transition: background 0.2s, color 0.2s;
+}
+.topbar nav a.back-home:hover { background: var(--accent); color: var(--paper); }
+
+/* ===== Hero ===== */
+.hero {
+  min-height: 88vh;
+  padding: 130px 60px 80px;
+  display: grid;
+  grid-template-columns: 1.05fr 1fr;
+  gap: 60px;
+  align-items: center;
+  position: relative;
+  overflow: hidden;
+}
+.hero::before {
+  content: '';
+  position: absolute;
+  top: 60px; right: -200px;
+  width: 700px; height: 700px;
+  border: 1px solid var(--rule);
+  border-radius: 50%;
+  opacity: 0.5;
+  pointer-events: none;
+}
+.hero::after {
+  content: '';
+  position: absolute;
+  top: 160px; right: -100px;
+  width: 500px; height: 500px;
+  border: 1px solid var(--rule);
+  border-radius: 50%;
+  opacity: 0.5;
+  pointer-events: none;
+}
+.hero-left { position: relative; z-index: 2; }
+.hero .meta {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.3em;
+  color: var(--accent);
+  text-transform: uppercase;
+  margin-bottom: 28px;
+  display: flex; align-items: center; gap: 14px;
+}
+.hero .meta::before { content: ''; width: 50px; height: 1px; background: var(--accent); }
+.hero h1 {
+  font-family: 'Playfair Display', 'Noto Serif JP', serif;
+  font-size: clamp(38px, 5vw, 72px);
+  line-height: 1.0;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  margin-bottom: 24px;
+}
+.hero h1 .em {
+  font-style: italic; font-weight: 400;
+  color: var(--accent);
+  display: block;
+  font-size: 0.68em;
+  margin-top: 8px;
+  letter-spacing: 0.01em;
+}
+.hero h1 .jp {
+  display: block;
+  font-family: 'Noto Serif JP', serif;
+  font-size: 0.34em;
+  font-weight: 500;
+  color: var(--ink-soft);
+  margin-top: 22px;
+  letter-spacing: 0.05em;
+}
+.hero .lede {
+  font-size: 16px;
+  line-height: 1.95;
+  color: var(--ink-soft);
+  max-width: 540px;
+  margin-top: 24px;
+}
+.hero .stats {
+  display: flex; gap: 34px;
+  margin-top: 44px;
+  padding-top: 28px;
+  border-top: 1px solid var(--rule);
+  max-width: 540px;
+}
+.hero .stat .num {
+  font-family: 'Playfair Display', serif;
+  font-size: 30px;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1;
+}
+.hero .stat .lbl {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  color: var(--ink-soft);
+  text-transform: uppercase;
+  margin-top: 8px;
+}
+.hero-right { position: relative; z-index: 1; display: flex; justify-content: flex-end; }
+
+/* ===== Hero schematic ===== */
+.hero-schematic {
+  width: 100%;
+  max-width: 520px;
+  background: var(--bg-mem);
+  color: var(--fg-mem);
+  border-radius: 6px;
+  padding: 24px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  line-height: 1.7;
+  box-shadow: 0 14px 40px rgba(20,36,61,0.22);
+}
+.hero-schematic h4 {
+  font-size: 11px;
+  letter-spacing: 0.25em;
+  color: var(--hl-heap);
+  margin-bottom: 14px;
+  text-transform: uppercase;
+}
+.mem-row {
+  display: grid;
+  grid-template-columns: 90px 1fr 70px;
+  gap: 10px;
+  align-items: center;
+  padding: 7px 0;
+  border-bottom: 1px dashed rgba(229,236,246,0.12);
+}
+.mem-row:last-child { border-bottom: none; }
+.mem-row .addr { color: #8a9aab; }
+.mem-row .name { color: var(--fg-mem); }
+.mem-row .tag-mini {
+  font-size: 10px;
+  text-align: right;
+  letter-spacing: 0.1em;
+}
+.mem-row.stack .tag-mini { color: var(--hl-stack); }
+.mem-row.heap .tag-mini  { color: var(--hl-heap); }
+.mem-row.bss .tag-mini   { color: var(--hl-data); }
+.mem-row.data .tag-mini  { color: var(--hl-data); }
+.mem-row.text .tag-mini  { color: var(--hl-text); }
+.mem-row.rom .tag-mini   { color: #c3a6ff; }
+.mem-row .bar {
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(229,236,246,0.12);
+  overflow: hidden;
+  position: relative;
+}
+.mem-row .bar > span {
+  position: absolute;
+  top: 0; bottom: 0; left: 0;
+  border-radius: 3px;
+}
+.mem-row.stack .bar > span { background: var(--hl-stack); width: 22%; right: 0; left: auto; }
+.mem-row.heap .bar > span  { background: var(--hl-heap); width: 35%; }
+.mem-row.bss .bar > span   { background: var(--hl-data); width: 65%; opacity: 0.7; }
+.mem-row.data .bar > span  { background: var(--hl-data); width: 50%; }
+.mem-row.text .bar > span  { background: var(--hl-text); width: 80%; opacity: 0.8; }
+.mem-row.rom .bar > span   { background: #c3a6ff; width: 100%; opacity: 0.65; }
+
+/* ===== Section Layouts ===== */
+section.part {
+  padding: 100px 60px;
+  position: relative;
+}
+.part-header {
+  max-width: 1200px; margin: 0 auto 50px;
+  display: grid; grid-template-columns: 1fr 2fr; gap: 60px;
+  align-items: end;
+  border-bottom: 2px solid var(--ink);
+  padding-bottom: 36px;
+}
+.part-num {
+  font-family: 'Playfair Display', serif;
+  font-style: italic;
+  font-weight: 400;
+  font-size: 180px;
+  line-height: 0.8;
+  color: var(--ink);
+  letter-spacing: -0.04em;
+}
+.part-num .pp {
+  font-size: 16px;
+  font-style: normal;
+  letter-spacing: 0.3em;
+  display: block;
+  color: var(--accent);
+  margin-bottom: 16px;
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 500;
+}
+.part-title h2 {
+  font-family: 'Noto Serif JP', serif;
+  font-size: 34px;
+  line-height: 1.25;
+  font-weight: 700;
+  margin-bottom: 14px;
+}
+.part-title .en {
+  font-family: 'Playfair Display', serif;
+  font-style: italic;
+  font-size: 19px;
+  color: var(--ink-soft);
+  font-weight: 400;
+}
+.part-intro {
+  max-width: 880px;
+  margin: 0 auto 50px;
+  font-size: 16px;
+  line-height: 2;
+  color: var(--ink-soft);
+}
+.part-intro::first-letter {
+  font-family: 'Playfair Display', serif;
+  font-size: 54px;
+  font-weight: 900;
+  float: left;
+  line-height: 0.85;
+  margin: 6px 12px 0 0;
+  color: var(--accent);
+}
+
+/* ===== Body content ===== */
+.content { max-width: 1080px; margin: 0 auto; }
+.content p { margin-bottom: 16px; font-size: 16px; }
+.content h3 {
+  font-family: 'Noto Serif JP', serif;
+  font-size: 24px;
+  font-weight: 700;
+  margin: 56px 0 18px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--rule);
+  color: var(--ink);
+}
+.content h3 .en {
+  font-family: 'Playfair Display', serif;
+  font-style: italic;
+  font-weight: 400;
+  color: var(--ink-soft);
+  font-size: 0.7em;
+  margin-left: 12px;
+}
+.content h4 {
+  font-family: 'Noto Serif JP', serif;
+  font-size: 17px;
+  font-weight: 700;
+  margin: 32px 0 14px;
+  color: var(--ink);
+  padding-left: 14px;
+  border-left: 3px solid var(--accent);
+  line-height: 1.5;
+}
+.content ul, .content ol { padding-left: 24px; margin: 12px 0 18px; }
+.content li { margin-bottom: 8px; line-height: 1.85; font-size: 15.5px; }
+.content strong {
+  color: var(--ink);
+  font-weight: 700;
+  background: linear-gradient(to top, rgba(51,107,107,0.18) 0%, rgba(51,107,107,0.18) 35%, transparent 35%);
+  padding: 0 2px;
+}
+code, .mono {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.92em;
+  background: rgba(20,36,61,0.06);
+  padding: 1px 6px;
+  border-radius: 3px;
+  color: var(--ink);
+}
+
+/* ===== Callouts ===== */
+.callout {
+  margin: 24px 0;
+  padding: 22px 26px;
+  background: var(--paper-warm);
+  border-left: 4px solid var(--gold);
+  position: relative;
+}
+.callout.theorem { border-left-color: var(--accent-deep); }
+.callout.warn { border-left-color: var(--warn); }
+.callout.risk { border-left-color: var(--risk); }
+.callout.tip  { border-left-color: var(--good); }
+.callout-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: var(--gold);
+  font-weight: 500;
+  margin-bottom: 8px;
+}
+.callout.theorem .callout-label { color: var(--accent-deep); }
+.callout.warn .callout-label { color: var(--warn); }
+.callout.risk .callout-label { color: var(--risk); }
+.callout.tip  .callout-label { color: var(--good); }
+.callout p:last-child { margin-bottom: 0; }
+
+/* ===== Code/Algorithm box ===== */
+.algo {
+  background: var(--bg-mem);
+  color: var(--fg-mem);
+  border-radius: 4px;
+  padding: 0;
+  margin: 28px 0;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  line-height: 1.75;
+  box-shadow: 0 8px 24px rgba(20,36,61,0.18);
+  overflow: hidden;
+}
+.algo-head {
+  background: var(--accent-deep);
+  color: var(--paper);
+  padding: 10px 22px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+.algo-head .algo-no {
+  background: var(--gold);
+  color: var(--ink);
+  padding: 2px 9px;
+  border-radius: 3px;
+  margin-right: 12px;
+  letter-spacing: 0.15em;
+  font-weight: 700;
+}
+.algo-body {
+  padding: 18px 26px;
+  overflow-x: auto;
+}
+.algo-body .kw    { color: #82aaff; font-weight: 500; }
+.algo-body .lit   { color: #ffcb6b; }
+.algo-body .com   { color: #8a9aab; font-style: italic; }
+.algo-body .var   { color: #c3e88d; }
+.algo-body .typ   { color: #c3a6ff; }
+.algo-body .hl    { background: rgba(255,203,107,0.15); padding: 1px 4px; border-radius: 2px; }
+
+/* ===== Tables ===== */
+.content table {
+  width: 100%; border-collapse: collapse;
+  margin: 22px 0;
+  font-size: 14px;
+  background: var(--paper);
+}
+.content th, .content td {
+  text-align: left;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--rule);
+  vertical-align: top;
+}
+.content th {
+  background: var(--ink); color: var(--paper);
+  font-weight: 500;
+  font-family: 'Noto Serif JP', serif;
+  letter-spacing: 0.02em;
+  border-bottom: none;
+}
+.content tbody tr:nth-child(even) td { background: rgba(184,169,136,0.10); }
+.content td.num, .content th.num { text-align: center; font-family: 'JetBrains Mono', monospace; }
+.content td.mono, .content th.mono { font-family: 'JetBrains Mono', monospace; font-size: 13px; }
+
+/* ===== Tags ===== */
+.tag {
+  display: inline-block;
+  padding: 3px 10px;
+  background: var(--ink);
+  color: var(--paper);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  margin: 0 4px 4px 0;
+  text-transform: uppercase;
+}
+.tag.accent { background: var(--accent); }
+.tag.gold   { background: var(--gold); }
+.tag.good   { background: var(--good); }
+.tag.warn   { background: var(--warn); color: var(--paper); }
+.tag.risk   { background: var(--risk); }
+
+/* ===== Interactive Demos ===== */
+.demo {
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-top: 3px solid var(--accent);
+  border-radius: 4px;
+  margin: 36px 0;
+  padding: 28px 32px 24px;
+  box-shadow: var(--shadow);
+}
+.demo-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 18px;
+  border-bottom: 1px dashed var(--rule);
+  padding-bottom: 14px;
+  gap: 14px;
+}
+.demo-head h5 {
+  font-family: 'Playfair Display', 'Noto Serif JP', serif;
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.demo-head .tag-mini {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.demo-desc {
+  font-size: 14.5px;
+  line-height: 1.85;
+  color: var(--ink-soft);
+  margin-bottom: 18px;
+}
+.demo-canvas {
+  background: var(--bg-mem);
+  color: var(--fg-mem);
+  border-radius: 4px;
+  padding: 20px;
+  min-height: 200px;
+  position: relative;
+  overflow: hidden;
+}
+.demo-controls {
+  display: flex; flex-wrap: wrap; gap: 10px;
+  margin-top: 16px;
+  align-items: center;
+}
+.demo-controls button {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  padding: 8px 16px;
+  background: var(--accent);
+  color: var(--paper);
+  border: none;
+  border-radius: 3px;
+  cursor: pointer;
+  transition: background 0.18s, transform 0.1s;
+  text-transform: uppercase;
+}
+.demo-controls button:hover { background: var(--accent-deep); }
+.demo-controls button:active { transform: translateY(1px); }
+.demo-controls button.alt { background: var(--gold); }
+.demo-controls button.alt:hover { background: #8b6e2e; }
+.demo-controls button.warn-btn { background: var(--warn); }
+.demo-controls button.warn-btn:hover { background: #8a3f08; }
+.demo-controls button.good-btn { background: var(--good); }
+.demo-controls button.good-btn:hover { background: #035f43; }
+.demo-controls button.ghost {
+  background: transparent;
+  color: var(--ink-soft);
+  border: 1px solid var(--rule);
+}
+.demo-controls button.ghost:hover {
+  background: var(--paper-warm);
+  color: var(--ink);
+}
+.demo-controls .legend {
+  margin-left: auto;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10.5px;
+  color: var(--ink-soft);
+  letter-spacing: 0.06em;
+  display: flex; gap: 14px;
+  flex-wrap: wrap;
+}
+.demo-controls .legend i {
+  display: inline-block; width: 10px; height: 10px;
+  border-radius: 2px; margin-right: 6px;
+  vertical-align: middle;
+}
+.demo-status {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  color: var(--ink-soft);
+  margin-top: 12px;
+  padding: 8px 12px;
+  background: var(--paper-warm);
+  border-left: 3px solid var(--accent);
+  min-height: 36px;
+  line-height: 1.6;
+}
+
+/* ===== Stack/Heap canvas ===== */
+.sh-canvas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 28px;
+  font-family: 'JetBrains Mono', monospace;
+}
+.sh-column h6 {
+  font-size: 11px;
+  letter-spacing: 0.25em;
+  margin-bottom: 12px;
+  text-transform: uppercase;
+}
+.sh-column.stack h6 { color: var(--hl-stack); }
+.sh-column.heap  h6 { color: var(--hl-heap); }
+.sh-area {
+  background: rgba(229,236,246,0.05);
+  border: 1px dashed rgba(229,236,246,0.18);
+  border-radius: 4px;
+  height: 320px;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+}
+.sh-frame, .sh-block {
+  background: rgba(130,170,255,0.25);
+  border: 1px solid var(--hl-stack);
+  color: var(--fg-mem);
+  font-size: 11.5px;
+  padding: 6px 10px;
+  margin: 3px 0;
+  border-radius: 2px;
+  transition: opacity 0.25s, transform 0.25s, background 0.25s;
+  animation: slideUp 0.3s ease;
+}
+.sh-block {
+  background: rgba(255,203,107,0.25);
+  border-color: var(--hl-heap);
+}
+.sh-block.freed {
+  background: rgba(229,236,246,0.04);
+  border: 1px dashed rgba(229,236,246,0.18);
+  color: rgba(229,236,246,0.35);
+}
+.sh-block.fragmented {
+  border-style: dashed;
+}
+.sh-frame .name, .sh-block .name { display: block; font-weight: 600; }
+.sh-frame .meta, .sh-block .meta {
+  display: block; font-size: 10px; color: rgba(229,236,246,0.55);
+  margin-top: 2px;
+}
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes slideOut {
+  from { opacity: 1; transform: translateY(0); }
+  to   { opacity: 0; transform: translateY(-10px); }
+}
+.sh-frame.removing, .sh-block.removing {
+  animation: slideOut 0.25s ease forwards;
+}
+.sh-pointer {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: rgba(229,236,246,0.6);
+  margin-top: 6px;
+  letter-spacing: 0.08em;
+}
+
+/* ===== CPU/Memory animation ===== */
+.cpu-canvas {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 24px;
+  align-items: stretch;
+}
+.cpu-block, .mem-block {
+  background: rgba(229,236,246,0.04);
+  border: 1px solid rgba(229,236,246,0.14);
+  border-radius: 4px;
+  padding: 14px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12.5px;
+}
+.cpu-block h6, .mem-block h6 {
+  font-size: 10px;
+  letter-spacing: 0.25em;
+  color: var(--hl-heap);
+  margin-bottom: 12px;
+  text-transform: uppercase;
+}
+.reg-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px 12px;
+  margin-bottom: 12px;
+}
+.reg {
+  display: flex;
+  justify-content: space-between;
+  padding: 3px 8px;
+  border-radius: 2px;
+  background: rgba(229,236,246,0.04);
+  border: 1px solid rgba(229,236,246,0.08);
+  transition: background 0.25s, border-color 0.25s, color 0.25s;
+}
+.reg .rn { color: var(--hl-stack); }
+.reg .rv { color: var(--hl-text); }
+.reg.write {
+  background: rgba(195,232,141,0.20);
+  border-color: var(--hl-text);
+}
+.reg.read {
+  background: rgba(255,203,107,0.18);
+  border-color: var(--hl-heap);
+}
+.reg.pc .rn { color: var(--hl-pc); font-weight: 700; }
+.alu {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px dashed rgba(229,236,246,0.18);
+  border-radius: 3px;
+  text-align: center;
+  font-size: 11.5px;
+  color: rgba(229,236,246,0.6);
+  transition: background 0.25s, color 0.25s, border-color 0.25s;
+}
+.alu.active {
+  background: rgba(247,140,108,0.18);
+  color: var(--hl-data);
+  border-color: var(--hl-data);
+}
+.mem-line {
+  display: grid;
+  grid-template-columns: 80px 1fr;
+  gap: 10px;
+  padding: 4px 6px;
+  border-radius: 2px;
+  align-items: center;
+  border: 1px solid transparent;
+  transition: background 0.25s, border-color 0.25s;
+}
+.mem-line .addr { color: rgba(229,236,246,0.5); }
+.mem-line .code .op { color: var(--hl-stack); }
+.mem-line .code .reg-ref { color: var(--hl-text); }
+.mem-line .code .imm { color: var(--hl-heap); }
+.mem-line .code .com-text { color: rgba(229,236,246,0.4); margin-left: 8px; font-style: italic; }
+.mem-line.pc-here {
+  background: rgba(255,107,157,0.20);
+  border-color: var(--hl-pc);
+}
+.mem-line.fetched {
+  background: rgba(130,170,255,0.12);
+  border-color: var(--hl-stack);
+}
+.mem-line.writing {
+  background: rgba(195,232,141,0.18);
+  border-color: var(--hl-text);
+}
+.stage-pills {
+  display: flex; gap: 6px;
+  margin: 0 0 14px;
+  flex-wrap: wrap;
+}
+.stage-pills .pill {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  padding: 4px 9px;
+  border-radius: 2px;
+  border: 1px solid rgba(229,236,246,0.18);
+  color: rgba(229,236,246,0.5);
+  text-transform: uppercase;
+}
+.stage-pills .pill.active {
+  background: var(--gold);
+  color: var(--bg-mem);
+  border-color: var(--gold);
+  font-weight: 700;
+}
+
+/* ===== Cache hierarchy ===== */
+.cache-canvas {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  position: relative;
+  padding: 20px 0 60px;
+  flex-wrap: wrap;
+}
+.cache-layer {
+  flex: 1;
+  min-width: 130px;
+  padding: 18px 12px;
+  background: rgba(229,236,246,0.05);
+  border: 1px solid rgba(229,236,246,0.16);
+  text-align: center;
+  font-family: 'JetBrains Mono', monospace;
+  position: relative;
+  transition: background 0.4s, border-color 0.4s;
+}
+.cache-layer + .cache-layer { margin-left: -1px; }
+.cache-layer.cpu  { background: rgba(255,107,157,0.10); border-color: var(--hl-pc); }
+.cache-layer .lbl {
+  font-size: 10px;
+  letter-spacing: 0.25em;
+  color: var(--hl-heap);
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+.cache-layer .nm {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--fg-mem);
+  margin-bottom: 4px;
+}
+.cache-layer .sz {
+  font-size: 11px;
+  color: rgba(229,236,246,0.55);
+  margin-bottom: 6px;
+}
+.cache-layer .lat {
+  font-size: 10px;
+  color: var(--hl-text);
+  letter-spacing: 0.06em;
+}
+.cache-layer.active {
+  background: rgba(255,203,107,0.22);
+  border-color: var(--gold);
+}
+.cache-arrow {
+  position: absolute;
+  bottom: 18px;
+  left: 0; right: 0;
+  height: 24px;
+  pointer-events: none;
+}
+
+/* ===== Machine language column ===== */
+.column-box {
+  background: linear-gradient(to bottom right, var(--paper-warm), var(--paper-deep));
+  border: 1px solid var(--rule);
+  border-top: 4px double var(--gold);
+  border-bottom: 4px double var(--gold);
+  padding: 40px 48px;
+  margin: 60px auto;
+  max-width: 1080px;
+  position: relative;
+  box-shadow: var(--shadow);
+}
+.column-box::before {
+  content: 'Column';
+  position: absolute;
+  top: -14px;
+  left: 32px;
+  background: var(--gold);
+  color: var(--paper);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.3em;
+  padding: 4px 14px;
+  text-transform: uppercase;
+}
+.column-box h3 {
+  font-family: 'Playfair Display', 'Noto Serif JP', serif;
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 8px;
+  border-bottom: none;
+  padding-bottom: 0;
+}
+.column-box .col-sub {
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  font-size: 16px;
+  color: var(--ink-soft);
+  margin-bottom: 22px;
+}
+.column-box p { font-size: 15px; line-height: 1.9; }
+
+/* ===== Footer ===== */
+footer.foot {
+  border-top: 1px solid var(--rule);
+  padding: 50px 60px 70px;
+  text-align: center;
+  background: var(--paper-warm);
+}
+footer.foot .ft-brand {
+  font-family: 'Playfair Display', serif;
+  font-style: italic;
+  font-size: 18px;
+  color: var(--ink);
+}
+footer.foot .ft-meta {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  color: var(--ink-soft);
+  text-transform: uppercase;
+  margin-top: 14px;
+}
+
+/* ===== Responsive ===== */
+@media (max-width: 900px) {
+  .hero {
+    grid-template-columns: 1fr;
+    padding: 110px 26px 60px;
+  }
+  .hero-right { justify-content: flex-start; }
+  section.part { padding: 60px 26px; }
+  .part-header { grid-template-columns: 1fr; gap: 18px; padding-bottom: 22px; }
+  .part-num { font-size: 100px; }
+  .part-title h2 { font-size: 26px; }
+  .demo { padding: 22px 18px 18px; }
+  .sh-canvas, .cpu-canvas { grid-template-columns: 1fr; }
+  .column-box { padding: 32px 22px; margin: 40px 22px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ====================== Topbar ====================== -->
+<div class="topbar">
+  <div class="brand">
+    <strong>CDH Memory</strong>
+    <span class="dot">·</span> Aerospace Engineering Notes
+    <span class="kind">Tool</span>
+  </div>
+  <nav>
+    <a class="back-home" href="../../">← Home</a>
+    <a href="#part-1">Why</a>
+    <a href="#part-2">Hierarchy</a>
+    <a href="#part-3">Stack / Heap</a>
+    <a href="#part-4">Execution</a>
+    <a href="#part-5">Space</a>
+    <a href="#column">Machine</a>
+  </nav>
+</div>
+
+<!-- ====================== Hero ====================== -->
+<header class="hero">
+  <div class="hero-left">
+    <div class="meta">Tools · Computer Architecture &amp; CDH</div>
+    <h1>
+      Memory &amp; Execution
+      <span class="em">how a satellite&rsquo;s mind reads, writes, and runs</span>
+      <span class="jp">人工衛星 CDH のメモリ管理とメモリアクセス</span>
+    </h1>
+    <p class="lede">
+      人工衛星の頭脳である <strong>CDH (Command and Data Handling)</strong> は、
+      地上で動く PC と同じく「メモリ」に書かれた命令を CPU が逐次読み出して実行している。
+      しかし宇宙環境では放射線によるビット反転、限られた RAM、再起動できないという制約があり、
+      地上のソフトウェアと同じ感覚で書くと痛い目を見る。本ページでは、
+      <em>そもそも CPU はどうやってメモリにアクセスしているのか</em> という第一原理から始めて、
+      スタックとヒープの違い、フェッチ‐デコード‐実行サイクル、そして衛星特有の制約までを、
+      アニメーション付きで一気に辿る。
+    </p>
+    <div class="stats">
+      <div class="stat"><div class="num">5</div><div class="lbl">Parts</div></div>
+      <div class="stat"><div class="num">4</div><div class="lbl">Interactive Demos</div></div>
+      <div class="stat"><div class="num">1</div><div class="lbl">Column: Machine Code</div></div>
+    </div>
+  </div>
+  <div class="hero-right">
+    <div class="hero-schematic">
+      <h4>// Typical CDH MCU Address Map</h4>
+      <div class="mem-row stack">
+        <span class="addr">0x2002FFFF</span>
+        <div class="bar"><span></span></div>
+        <span class="tag-mini">STACK ↓</span>
+      </div>
+      <div class="mem-row heap">
+        <span class="addr">0x2001xxxx</span>
+        <div class="bar"><span></span></div>
+        <span class="tag-mini">HEAP ↑</span>
+      </div>
+      <div class="mem-row bss">
+        <span class="addr">0x20000800</span>
+        <div class="bar"><span></span></div>
+        <span class="tag-mini">.BSS</span>
+      </div>
+      <div class="mem-row data">
+        <span class="addr">0x20000000</span>
+        <div class="bar"><span></span></div>
+        <span class="tag-mini">.DATA</span>
+      </div>
+      <div class="mem-row text">
+        <span class="addr">0x08000400</span>
+        <div class="bar"><span></span></div>
+        <span class="tag-mini">.TEXT</span>
+      </div>
+      <div class="mem-row rom">
+        <span class="addr">0x08000000</span>
+        <div class="bar"><span></span></div>
+        <span class="tag-mini">VECT</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ====================== PART I ====================== -->
+<section class="part" id="part-1">
+  <div class="part-header">
+    <div class="part-num"><span class="pp">Part I</span>01</div>
+    <div class="part-title">
+      <h2>なぜ衛星でメモリ管理が問題になるか</h2>
+      <div class="en">Why Memory Management Matters On Orbit</div>
+    </div>
+  </div>
+  <p class="part-intro">
+    地上の PC では、メモリ管理は OS が裏で勝手にやってくれる。プログラマーは <code>malloc</code> を呼べば
+    数 GB のヒープから好きなだけ確保でき、たとえメモリリークがあっても再起動すれば直る。
+    一方、軌道上の衛星にはこの「再起動して直す」という選択肢が事実上存在しない。
+    RAM は数百 KB〜数 MB しかなく、放射線で勝手にビットが反転し、
+    動かしているソフトウェアは <strong>5〜15 年間ノーミスで走り続ける</strong> ことを要求される。
+    だからこそ、CDH のコードを書く人は「メモリの上で何が起きているのか」を、
+    アプリ層から CPU レジスタの 1 ビットまで一気通貫に把握する必要がある。
+  </p>
+
+  <div class="content">
+
+    <h3>1.1 CDH の役割 <span class="en">Command &amp; Data Handling</span></h3>
+    <p>
+      CDH 系（または OBC: On-Board Computer）は、衛星バス全体の <strong>頭脳</strong> である。具体的には：
+    </p>
+    <ul>
+      <li><strong>コマンド受信</strong>：地上局からのテレコマンドをデコードし、各サブシステムに配信する。</li>
+      <li><strong>テレメトリ生成</strong>：各サブシステムから集めたハウスキーピング値をパケット化し、ダウンリンクに乗せる。</li>
+      <li><strong>姿勢制御の数値計算</strong>：センサ → カルマンフィルタ → 制御則 → アクチュエータ、を 10〜100 Hz で回す。</li>
+      <li><strong>FDIR (Fault Detection, Isolation &amp; Recovery)</strong>：異常検知と自律的なリカバリ。</li>
+      <li><strong>時刻管理</strong>：オンボード時計の維持と GPS/PPS 同期。</li>
+    </ul>
+    <p>
+      これらをすべて、せいぜい数百 MHz・数 MB の RAM の上で走らせる。地上の感覚で
+      「ちょっとログを取っておく」「便利だから動的確保しよう」とやると、
+      ヒープ枯渇やスタックオーバーフローで衛星が静かに死ぬ。
+    </p>
+
+    <h3>1.2 軌道上で起きる典型的なメモリ起因の障害 <span class="en">Failure modes</span></h3>
+
+    <div class="callout risk">
+      <div class="callout-label">▲ Risk</div>
+      <p><strong>Single Event Upset (SEU)</strong>：宇宙線（特に重イオン）が DRAM/SRAM のセルに当たると、
+      ビットが <code>0 ↔ 1</code> で反転する。命令コードが反転すれば未定義動作、
+      フラグ変数なら制御則が暴走する。LEO で年 1〜100 回／MB、MEO・静止軌道はもっと頻度が高い。</p>
+    </div>
+
+    <div class="callout warn">
+      <div class="callout-label">▲ Warn</div>
+      <p><strong>ヒープ断片化</strong>：何年も <code>malloc</code>/<code>free</code> を繰り返すと、
+      合計の空きは足りているのに「連続した N バイト」が取れず、確保が失敗する。
+      これが姿勢制御ループの中で起きると衛星はサバイバルモードに落ちる。</p>
+    </div>
+
+    <div class="callout warn">
+      <div class="callout-label">▲ Warn</div>
+      <p><strong>スタックオーバーフロー</strong>：再帰や巨大なローカル配列でスタックが伸び、
+      隣の領域（.BSS や .DATA、あるいは別タスクのスタック）を上書きする。
+      MMU/MPU が無いか有効化されていない構成では、まったく無関係な変数が突如書き換わったような挙動になり、
+      原因追跡が極めて難しい。</p>
+    </div>
+
+    <div class="callout">
+      <div class="callout-label">⚑ Note</div>
+      <p>NASA JPL の <em>Power of 10</em> ルールや MISRA C などの航空宇宙コーディング規約では、
+      <strong>動的メモリ確保（<code>malloc</code> / <code>new</code>）を原則禁止</strong> している。
+      理由はここで挙げた断片化・予測不能なレイテンシ・最悪ケースのメモリ量が静的解析できないことなど。
+      代わりに <strong>静的プール</strong>（コンパイル時にサイズが決まったメモリ）から払い出す方式が標準。</p>
+    </div>
+
+    <h3>1.3 本ページで取り扱う範囲 <span class="en">Scope</span></h3>
+    <p>以下の順で、下から上に積み上げて読んでいく：</p>
+    <ol>
+      <li><strong>Part II</strong>：メモリ階層とアドレス空間 ── そもそも CPU はどうメモリを「見ている」か。</li>
+      <li><strong>Part III</strong>：スタックとヒープ ── 同じ RAM の中の二つの作法。</li>
+      <li><strong>Part IV</strong>：プログラム実行サイクル ── フェッチ／デコード／実行。</li>
+      <li><strong>Part V</strong>：宇宙特有の制約 ── 放射線・ECC・静的確保・MPU。</li>
+      <li><strong>Column</strong>：機械語ってなに？ ── 1 と 0 がどう「動く」か。</li>
+    </ol>
+  </div>
+</section>
+
+<!-- ====================== PART II ====================== -->
+<section class="part" id="part-2" style="background: var(--paper-warm);">
+  <div class="part-header">
+    <div class="part-num"><span class="pp">Part II</span>02</div>
+    <div class="part-title">
+      <h2>メモリ階層とアドレス空間</h2>
+      <div class="en">Memory Hierarchy &amp; Address Space</div>
+    </div>
+  </div>
+  <p class="part-intro">
+    「メモリ」と一口に言っても、CPU から見るとそれは均一な巨大平面ではない。
+    レジスタ → キャッシュ → 主記憶 → 不揮発メモリ、と <strong>近いほど速くて小さい</strong>
+    階層構造になっており、CPU は同じデータを何度も近場に引き寄せて性能を稼いでいる。
+    まずこの階層を体感し、次に「アドレス」とは具体的に何を指すのかを押さえる。
+  </p>
+
+  <div class="content">
+
+    <h3>2.1 階層が必要な理由 <span class="en">Why hierarchy</span></h3>
+    <p>
+      DRAM へのアクセスは CPU クロックの数十倍〜数百倍も遅い。
+      速いストレージは高価で発熱もする一方、安いストレージは容量を稼ぎやすいが遅い。
+      この物理的なトレードオフを <strong>多段キャッシュ</strong> で隠蔽している。
+    </p>
+
+    <div class="demo">
+      <div class="demo-head">
+        <h5>Demo · Memory Hierarchy — 階層を辿るアクセス</h5>
+        <span class="tag-mini">Interactive</span>
+      </div>
+      <p class="demo-desc">
+        CPU が <code>LOAD r1, [0x2000_1000]</code> を実行したとき、その値がレジスタに届くまでに
+        どの階層を経由するかを順に光らせる。キャッシュヒット／ミスを切り替えて試せる。
+      </p>
+      <div class="demo-canvas">
+        <div class="cache-canvas" id="cacheCanvas">
+          <div class="cache-layer cpu" data-layer="cpu">
+            <div class="lbl">Core</div>
+            <div class="nm">Register</div>
+            <div class="sz">~32×32bit</div>
+            <div class="lat">~0 cycle</div>
+          </div>
+          <div class="cache-layer" data-layer="l1">
+            <div class="lbl">L1 Cache</div>
+            <div class="nm">SRAM</div>
+            <div class="sz">~16–64 KB</div>
+            <div class="lat">~1–4 cycle</div>
+          </div>
+          <div class="cache-layer" data-layer="l2">
+            <div class="lbl">L2 Cache</div>
+            <div class="nm">SRAM</div>
+            <div class="sz">~256 KB–1 MB</div>
+            <div class="lat">~10 cycle</div>
+          </div>
+          <div class="cache-layer" data-layer="ram">
+            <div class="lbl">Main</div>
+            <div class="nm">SRAM/DRAM</div>
+            <div class="sz">~256 KB–8 MB</div>
+            <div class="lat">~50–200 cycle</div>
+          </div>
+          <div class="cache-layer" data-layer="flash">
+            <div class="lbl">Non-volatile</div>
+            <div class="nm">NOR Flash</div>
+            <div class="sz">~512 KB–4 MB</div>
+            <div class="lat">~zero-wait→数十</div>
+          </div>
+        </div>
+      </div>
+      <div class="demo-controls">
+        <button id="cacheHit">▶ L1 ヒット</button>
+        <button class="alt" id="cacheL2">▶ L2 ヒットまで</button>
+        <button class="warn-btn" id="cacheMiss">▶ DRAM ミス</button>
+        <button class="ghost" id="cacheReset">Reset</button>
+        <div class="legend">
+          <span><i style="background:var(--gold)"></i>アクセス中</span>
+        </div>
+      </div>
+      <div class="demo-status" id="cacheStatus">「L1 ヒット」を押すと、レジスタ → L1 で完了するアクセスを観察できる。</div>
+    </div>
+
+    <div class="callout tip">
+      <div class="callout-label">⚙ Tip</div>
+      <p>多くの小型衛星向け MCU（STM32H7 系、Cortex-R5 系など）は <strong>L1 までしか持たない</strong>
+      か、外付け SDRAM の前段に簡易キャッシュを持つ程度。階層が浅いぶん、
+      キャッシュミスは即 RAM レイテンシとして制御ループの最悪実行時間（WCET）に乗る。</p>
+    </div>
+
+    <h3>2.2 アドレス空間 ── CPU から見たメモリ <span class="en">The address space</span></h3>
+    <p>
+      32 bit CPU が見ている世界は、単一の <strong>4 GB（<code>0x00000000</code> 〜 <code>0xFFFFFFFF</code>）の線形アドレス空間</strong>
+      である。しかしこの空間の各番地に対応する実体は均一ではなく、Flash・RAM・周辺デバイス（I/O レジスタ）・
+      未マップ領域などが <strong>メモリマップ</strong>として配置されている。
+      Cortex-M 系の典型的なマップは：
+    </p>
+
+    <table>
+      <thead>
+        <tr><th class="mono">範囲</th><th>用途</th><th>属性</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="mono">0x0000_0000 – 0x1FFF_FFFF</td><td>Code（内蔵 Flash, ROM）</td><td>実行可・読出</td></tr>
+        <tr><td class="mono">0x2000_0000 – 0x3FFF_FFFF</td><td>SRAM</td><td>読書込・実行可</td></tr>
+        <tr><td class="mono">0x4000_0000 – 0x5FFF_FFFF</td><td>Peripheral（USART, SPI, ADC, …）</td><td>memory-mapped I/O</td></tr>
+        <tr><td class="mono">0x6000_0000 – 0xDFFF_FFFF</td><td>External RAM / Device</td><td>用途による</td></tr>
+        <tr><td class="mono">0xE000_0000 – 0xFFFF_FFFF</td><td>System (NVIC, SCB, …)</td><td>特権のみ</td></tr>
+      </tbody>
+    </table>
+
+    <p>
+      重要なのは、<strong>周辺機器（UART・SPI・GPIO・ADC など）もすべてアドレスとして見える</strong> 点だ。
+      たとえば UART のデータレジスタが <code>0x4001_3804</code> にマップされていれば、
+      その番地に <code>STR</code> 命令で書き込むだけで TX バッファに 1 バイトが流れる。
+      これを <strong>memory-mapped I/O (MMIO)</strong> と呼ぶ。
+      CDH ファームウェアはほぼすべて MMIO で外界とやり取りする。
+    </p>
+
+    <h3>2.3 物理アドレスと仮想アドレス <span class="en">Physical vs Virtual</span></h3>
+    <p>
+      地上の Linux PC では MMU が「仮想アドレス → 物理アドレス」の変換を行い、
+      プロセスごとに独立した 4 GB 空間を見せる。これがメモリ保護・スワップ・<code>mmap</code> を可能にしている。
+      一方、衛星 CDH の Cortex-M / SPARC LEON 系は基本的に <strong>仮想記憶を使わない</strong>。
+      実行時のオーバーヘッドと、決定性（WCET 解析）の悪化を嫌うためである。
+      代わりに <strong>MPU (Memory Protection Unit)</strong> を使い、
+      「このタスクはこの番地以外触ったら例外」というレベルの粗いガードだけを掛ける。
+    </p>
+
+    <div class="callout theorem">
+      <div class="callout-label">◆ Takeaway</div>
+      <p>CDH 上のポインタは、ほぼ常に <em>物理アドレスそのもの</em> である。
+      <code>0x4001_3804</code> と書けばリンカは UART を本当に叩く。
+      地上の Linux ユーザランドの感覚（誤って NULL を読んでも SEGV で止まる）は来ないので、
+      ポインタ計算ミスは即 <strong>ハードフォールト</strong> または <strong>I/O 暴走</strong> として現れる。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ====================== PART III ====================== -->
+<section class="part" id="part-3">
+  <div class="part-header">
+    <div class="part-num"><span class="pp">Part III</span>03</div>
+    <div class="part-title">
+      <h2>スタックとヒープ ── 同じ RAM の中の二つの作法</h2>
+      <div class="en">Stack vs Heap</div>
+    </div>
+  </div>
+  <p class="part-intro">
+    RAM 上には、寿命と確保／解放のしかたが対照的な二つの領域がある。
+    ローカル変数を勝手に積み下ろしする <strong>スタック</strong> と、
+    プログラマーが明示的に <code>malloc</code> / <code>free</code> を呼んで使う <strong>ヒープ</strong>。
+    両者の振る舞いを動かして確かめる。
+  </p>
+
+  <div class="content">
+
+    <h3>3.1 ふたつの領域の使い分け <span class="en">Two regions, two contracts</span></h3>
+    <table>
+      <thead>
+        <tr><th>項目</th><th>スタック</th><th>ヒープ</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>確保するもの</td><td>関数のローカル変数、引数、戻り番地</td><td>動的に必要なオブジェクト、可変サイズデータ</td></tr>
+        <tr><td>確保／解放</td><td>関数の入口／出口で自動</td><td>明示的に <code>malloc</code> / <code>free</code></td></tr>
+        <tr><td>速度</td><td>ポインタを 1 つ動かすだけ。決定的に O(1)</td><td>空きリスト探索などが入る。決定性は弱い</td></tr>
+        <tr><td>サイズ</td><td>コンパイル時に既知が望ましい</td><td>実行時に決められる</td></tr>
+        <tr><td>断片化</td><td>起きない（LIFO だから）</td><td>起きる</td></tr>
+        <tr><td>寿命</td><td>関数の生存期間と同じ</td><td>明示的に <code>free</code> するまで</td></tr>
+        <tr><td>典型的な事故</td><td>スタックオーバーフロー</td><td>リーク・二重 free・use-after-free</td></tr>
+      </tbody>
+    </table>
+
+    <h3>3.2 スタックの動作：関数呼び出しと戻り <span class="en">Stack: call &amp; return</span></h3>
+    <p>
+      関数を呼ぶたびに、CPU はその関数の <strong>スタックフレーム</strong>
+      （ローカル変数・引数・戻り番地・退避レジスタ）をスタックの上に積む。
+      関数から戻るときは、フレームを丸ごと下ろす。LIFO（Last-In, First-Out）。
+    </p>
+
+    <div class="demo">
+      <div class="demo-head">
+        <h5>Demo · Stack &amp; Heap — 関数呼び出しと動的確保</h5>
+        <span class="tag-mini">Interactive</span>
+      </div>
+      <p class="demo-desc">
+        左がスタック（高アドレスから下方向に伸びる）、右がヒープ（低アドレスから上方向に伸びる）。
+        関数呼び出しと <code>malloc</code> / <code>free</code> を体感する。
+      </p>
+      <div class="demo-canvas">
+        <div class="sh-canvas">
+          <div class="sh-column stack">
+            <h6>↓ Stack (grows down)</h6>
+            <div class="sh-area" id="stackArea"></div>
+            <div class="sh-pointer" id="spLabel">SP = 0x2002_FFFF</div>
+          </div>
+          <div class="sh-column heap">
+            <h6>↑ Heap (grows up)</h6>
+            <div class="sh-area" id="heapArea" style="flex-direction: column-reverse;"></div>
+            <div class="sh-pointer" id="brkLabel">brk = 0x2001_0000</div>
+          </div>
+        </div>
+      </div>
+      <div class="demo-controls">
+        <button id="stackCall">▶ call f()</button>
+        <button id="stackCallG">▶ call g() in f()</button>
+        <button class="alt" id="stackReturn">⮌ return</button>
+        <button class="warn-btn" id="stackOverflow">▲ overflow!</button>
+        <span style="width: 18px;"></span>
+        <button id="heapAlloc">＋ malloc(N)</button>
+        <button class="alt" id="heapAllocBig">＋ malloc(big)</button>
+        <button class="good-btn" id="heapFree">－ free()</button>
+        <button class="ghost" id="shReset">Reset</button>
+      </div>
+      <div class="demo-status" id="shStatus">スタックは関数の入口で積まれ、出口で外れる。ヒープは明示的な確保／解放だけが効く。</div>
+    </div>
+
+    <div class="callout">
+      <div class="callout-label">⚑ Note</div>
+      <p>多くの ARM Cortex-M ではスタックポインタ <code>SP (R13)</code> は <strong>降順に伸びる（full descending）</strong>。
+      関数の入口で <code>PUSH {R4-R7, LR}</code> のように退避レジスタと戻り番地（LR）をまとめてスタックに積み、
+      出口で <code>POP {R4-R7, PC}</code> でレジスタを戻しつつ PC に戻り番地をロードする ── これが「return」の実体だ。</p>
+    </div>
+
+    <h3>3.3 ヒープの動作：確保・解放・断片化 <span class="en">Heap: alloc / free / fragmentation</span></h3>
+    <p>
+      ヒープ管理は典型的には <strong>空きブロックの単方向／双方向リスト</strong> と、
+      確保時の探索戦略（first-fit, best-fit, segregated lists）で実装される。
+      確保のたびに「十分な大きさの空きブロック」を探し、必要なら分割する。
+      <code>free</code> はブロックを空きリストに戻す。
+    </p>
+
+    <p>
+      下のデモで <code>malloc</code> と <code>free</code> を繰り返してみると、
+      解放した穴と次の確保サイズが一致しないときに <strong>使えない空き</strong>（断片）が残ることが見える。
+      これがヒープ断片化の正体。地上の Linux なら glibc のアロケータが上手に処理してくれるが、
+      組み込みの <code>newlib-nano</code> や独自プールではすぐに詰まる。
+    </p>
+
+    <div class="callout risk">
+      <div class="callout-label">▲ Risk</div>
+      <p>軌道上の長期運用では <strong>動的確保を避ける</strong> のが鉄則。
+      代わりに <em>静的プール</em>（同じサイズのオブジェクト N 個を起動時に確保しておき、
+      使うとフラグを立てるだけ）を多用する。これなら断片化が <strong>原理的に起こらない</strong> し、
+      最大メモリ使用量がコンパイル時に決まるので静的解析できる。</p>
+    </div>
+
+    <h3>3.4 関数呼び出しの中で何が起きているか <span class="en">Call frame anatomy</span></h3>
+    <p>具体的な C コードで見る：</p>
+
+    <div class="algo">
+      <div class="algo-head"><span><span class="algo-no">C</span> Caller / Callee</span><span>simple call</span></div>
+      <div class="algo-body">
+<span class="kw">int</span> <span class="var">add</span>(<span class="typ">int</span> a, <span class="typ">int</span> b) {<br>
+&nbsp;&nbsp;<span class="kw">int</span> <span class="var">sum</span> = a + b;&nbsp;&nbsp;<span class="com">// local: lives on stack</span><br>
+&nbsp;&nbsp;<span class="kw">return</span> sum;<br>
+}<br><br>
+<span class="kw">int</span> <span class="var">main</span>(<span class="kw">void</span>) {<br>
+&nbsp;&nbsp;<span class="kw">int</span> <span class="var">x</span> = <span class="lit">3</span>, <span class="var">y</span> = <span class="lit">4</span>;<br>
+&nbsp;&nbsp;<span class="kw">int</span> <span class="var">z</span> = <span class="hl">add(x, y)</span>;<br>
+&nbsp;&nbsp;<span class="kw">return</span> z;<br>
+}
+      </div>
+    </div>
+
+    <p>
+      <code>add(x, y)</code> 一行の内側では、ざっと次のことが起きている：
+    </p>
+    <ol>
+      <li><strong>引数の渡し</strong>：<code>x</code>, <code>y</code> をレジスタ（ARM AAPCS なら R0, R1）に乗せる。</li>
+      <li><strong>戻り番地の保存</strong>：呼び出し直後のアドレスを <code>LR (R14)</code> に格納（<code>BL</code> 命令）。</li>
+      <li><strong>関数の入口（prologue）</strong>：退避すべきレジスタと LR をスタックに <code>PUSH</code>。
+        ローカル変数用のスペースだけ SP を下げる。</li>
+      <li><strong>関数の本体</strong>：<code>sum = a + b</code> を計算し、結果を R0 に置く。</li>
+      <li><strong>関数の出口（epilogue）</strong>：退避レジスタを戻し、<code>POP</code> で PC に戻り番地をロードして帰る。</li>
+    </ol>
+
+    <p>
+      この流れがあるおかげで、関数は何重にもネストでき、再帰もできる。
+      逆に、戻り番地（LR を退避した場所）が壊れると、関数の終わりに <strong>明後日のアドレスに飛ぶ</strong>。
+      これがバッファオーバーランによるリターンアドレス上書き ── すなわち、地上ではセキュリティ問題、
+      衛星では即ハードフォールトの原因になる。
+    </p>
+  </div>
+</section>
+
+<!-- ====================== PART IV ====================== -->
+<section class="part" id="part-4" style="background: var(--paper-warm);">
+  <div class="part-header">
+    <div class="part-num"><span class="pp">Part IV</span>04</div>
+    <div class="part-title">
+      <h2>プログラム実行 ── フェッチ・デコード・実行</h2>
+      <div class="en">Fetch · Decode · Execute</div>
+    </div>
+  </div>
+  <p class="part-intro">
+    結局のところ「プログラムが動く」とは、CPU がメモリから命令を 1 つ取り出し、
+    意味を解釈し、計算し、結果を書き戻し、次の命令へ進む ── これを毎秒数千万〜数億回繰り返しているだけだ。
+    この基本サイクルを <strong>Fetch–Decode–Execute</strong> と呼ぶ。
+    ここまで来れば、ポインタもキャッシュも関数呼び出しもすべて同じ視点から眺められる。
+  </p>
+
+  <div class="content">
+
+    <h3>4.1 サイクルの 3 段階 <span class="en">The three stages</span></h3>
+    <ul>
+      <li><strong>Fetch（取得）</strong>：PC（プログラムカウンタ）が指すアドレスから命令語を読み出し、命令レジスタに入れる。</li>
+      <li><strong>Decode（解釈）</strong>：命令語のビットパターンを見て、どの演算をどのレジスタ／メモリに対して行うかを決める。</li>
+      <li><strong>Execute（実行）</strong>：ALU・メモリアクセスユニット・分岐ユニットなどを駆動して計算する。
+        結果はレジスタやメモリに書き戻り、PC が次の命令へ進む（あるいは分岐先にジャンプする）。</li>
+    </ul>
+    <p>
+      実際のパイプライン CPU では 5 段（IF, ID, EX, MEM, WB）や 10 段以上に分割され、
+      同時に複数の命令を並行で進行させているが、論理的な意味はこの 3 つに帰着する。
+    </p>
+
+    <div class="demo">
+      <div class="demo-head">
+        <h5>Demo · Fetch–Decode–Execute — CPU が動く瞬間</h5>
+        <span class="tag-mini">Interactive</span>
+      </div>
+      <p class="demo-desc">
+        単純なプログラム
+        <code>r0 ← mem[0x10] ;&nbsp; r1 ← 5 ;&nbsp; r2 ← r0 + r1 ;&nbsp; mem[0x14] ← r2</code>
+        を 1 ステップずつ追う。PC が動き、命令が読み出され、ALU が活性化し、メモリに書き戻されるのが見える。
+      </p>
+      <div class="demo-canvas">
+        <div class="stage-pills">
+          <span class="pill" data-stage="fetch">▸ Fetch</span>
+          <span class="pill" data-stage="decode">▸ Decode</span>
+          <span class="pill" data-stage="execute">▸ Execute</span>
+          <span class="pill" data-stage="writeback">▸ Writeback</span>
+        </div>
+        <div class="cpu-canvas">
+          <div class="mem-block">
+            <h6>// Memory</h6>
+            <div id="memTextLabel" style="font-size: 10px; color: var(--hl-heap); margin-bottom: 6px;">.TEXT (instructions)</div>
+            <div id="memText"></div>
+            <div style="font-size: 10px; color: var(--hl-data); margin: 10px 0 6px;">.DATA (variables)</div>
+            <div id="memData"></div>
+          </div>
+          <div class="cpu-block">
+            <h6>// CPU</h6>
+            <div class="reg-grid" id="regGrid"></div>
+            <div class="alu" id="aluBox">ALU · idle</div>
+            <div style="font-size: 10.5px; color: rgba(229,236,246,0.6); margin-top: 12px; padding-top: 10px; border-top: 1px dashed rgba(229,236,246,0.16);">
+              <span id="busLabel">data bus: ―</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="demo-controls">
+        <button id="cpuStep">▶ step</button>
+        <button class="alt" id="cpuRun">▶▶ run</button>
+        <button class="ghost" id="cpuReset">Reset</button>
+        <div class="legend">
+          <span><i style="background:var(--hl-pc)"></i>PC 位置</span>
+          <span><i style="background:var(--hl-stack)"></i>fetched</span>
+          <span><i style="background:var(--hl-text)"></i>writeback</span>
+        </div>
+      </div>
+      <div class="demo-status" id="cpuStatus">Reset 状態。step を押すと PC = 0x0000 の命令から Fetch が始まる。</div>
+    </div>
+
+    <h3>4.2 ロード／ストアの実体 <span class="en">What &ldquo;reading memory&rdquo; really means</span></h3>
+    <p>
+      C で <code>x = arr[i];</code> と書いたとき、コンパイラはこれを大体こう変換する：
+    </p>
+    <div class="algo">
+      <div class="algo-head"><span><span class="algo-no">ASM</span> ARM Thumb-like</span><span>load idiom</span></div>
+      <div class="algo-body">
+&nbsp;&nbsp;<span class="kw">LDR</span> r0, [r7, <span class="lit">#i_off</span>]&nbsp;&nbsp;&nbsp;&nbsp;<span class="com">; r0 = i (local)</span><br>
+&nbsp;&nbsp;<span class="kw">LDR</span> r1, [r7, <span class="lit">#arr_off</span>]&nbsp;&nbsp;<span class="com">; r1 = &amp;arr[0]</span><br>
+&nbsp;&nbsp;<span class="kw">LDR</span> r2, [r1, r0, <span class="kw">LSL</span> <span class="lit">#2</span>]&nbsp;<span class="com">; r2 = *(r1 + 4*i)</span><br>
+&nbsp;&nbsp;<span class="kw">STR</span> r2, [r7, <span class="lit">#x_off</span>]&nbsp;&nbsp;&nbsp;&nbsp;<span class="com">; x = r2</span>
+      </div>
+    </div>
+    <p>
+      <code>LDR r2, [r1, r0, LSL #2]</code> という 1 命令の内側でも、
+      ① アドレス計算 (<code>r1 + r0×4</code>)、② キャッシュ／RAM 問い合わせ、③ 結果のバス転送、④ r2 への書き込み、
+      が一連の流れとして起きている。配列インデックスは「左シフト」、ポインタ加算は「ベース+オフセット」と、
+      高級言語の言葉がそのまま命令の addressing mode に対応している。
+    </p>
+
+    <h3>4.3 PC をどう動かすか ── 分岐 <span class="en">How control flow works</span></h3>
+    <p>
+      Fetch–Decode–Execute サイクルは「毎回 PC を 4 増やす」だけでは退屈なプログラムしか作れない。
+      条件分岐（<code>if</code>）・ループ（<code>for</code>, <code>while</code>）・関数呼び出し（<code>call</code>）は
+      すべて <strong>PC を別のアドレスに飛ばす</strong> 命令で実現される：
+    </p>
+    <ul>
+      <li><code>B label</code>（無条件分岐）：PC ← label</li>
+      <li><code>BEQ label</code>（条件分岐）：直前の比較結果で flag Z=1 なら PC ← label</li>
+      <li><code>BL func</code>（関数呼び出し）：LR ← 戻り番地、PC ← func</li>
+      <li><code>BX LR</code>（リターン）：PC ← LR</li>
+    </ul>
+    <p>
+      すべての制御構造はこの 4 種類で書ける ── つまり、CPU は条件・繰り返し・関数を「特別な何か」として理解しているわけではなく、
+      ただ PC を書き換える命令を実行しているだけだ。
+    </p>
+
+    <div class="callout theorem">
+      <div class="callout-label">◆ Takeaway</div>
+      <p>プログラム実行とは、<strong>PC が辿るアドレス列</strong> である。
+      バグとは、その列が想定外の場所に飛んでしまうことであり、
+      クラッシュとは、列が「実行可能でない領域」に入ってしまうことだ。
+      この観点に立つと、スタック破壊・関数ポインタ暴走・SEU による命令ビット反転 ──
+      これらがすべて「PC の制御を失う」という同じ現象の別の姿だと見えてくる。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ====================== PART V ====================== -->
+<section class="part" id="part-5">
+  <div class="part-header">
+    <div class="part-num"><span class="pp">Part V</span>05</div>
+    <div class="part-title">
+      <h2>宇宙特有の制約</h2>
+      <div class="en">Space-Specific Constraints</div>
+    </div>
+  </div>
+  <p class="part-intro">
+    地上のメモリ管理に「放射線」「絶対に止められない」「再現性のあるリブートが許されない」
+    という制約を加えると、設計の優先順位が一気に変わる。
+    ここでは衛星特有の四つの主題 ── SEU と ECC、メモリスクラビング、静的確保、MPU ── を駆け足で押さえる。
+  </p>
+
+  <div class="content">
+
+    <h3>5.1 Single Event Upset (SEU) と ECC <span class="en">Bit flips &amp; correction codes</span></h3>
+    <p>
+      宇宙線（特に重イオンと高エネルギー陽子）が SRAM / DRAM のセルにヒットすると、
+      電荷が反転してビットが化ける。これが <strong>SEU</strong>。
+      頻度は軌道（LEO / GEO / 月軌道）、太陽活動、デバイスのプロセス世代に依存するが、
+      <strong>「いつかは必ず起きる」</strong>と考えるべき現象である。
+    </p>
+    <p>
+      対策として広く使われるのが <strong>ECC (Error Correcting Code)</strong>。代表例として
+      <strong>SECDED (Single Error Correct, Double Error Detect)</strong> を持つ Hamming-72/64 が定番。
+      72 bit 中 64 bit がデータ、残り 8 bit がパリティで、1 bit エラーは訂正・2 bit エラーは検出だけする。
+    </p>
+
+    <h3>5.2 メモリスクラビング <span class="en">Memory scrubbing</span></h3>
+    <p>
+      ECC が 1 bit 訂正してくれるとしても、同じワードに 2 bit 目のエラーが <strong>累積</strong> すると
+      訂正不能になる。これを防ぐために、CDH ソフトはバックグラウンドで全 RAM を周期的に
+      「読む → ECC が静かに訂正 → 書き戻す」というスクラビング処理を流す。
+      頻度は数分〜数時間に 1 周。
+    </p>
+    <p>
+      スクラビングは「副作用なくバスとメモリコントローラを占有する処理」なので、
+      <strong>姿勢制御ループとの優先度設計</strong>が重要になる。10 Hz ループの周期内に確実に終わる粒度に分割するのが定石。
+    </p>
+
+    <h3>5.3 静的確保とプール <span class="en">Static pools instead of malloc</span></h3>
+    <p>
+      Part III で触れたように、フライトソフトでは動的確保は基本的に禁止か、起動時に 1 回だけ許される。
+      代わりに <strong>静的プール</strong> が使われる：
+    </p>
+    <div class="algo">
+      <div class="algo-head"><span><span class="algo-no">C</span> static pool example</span><span>flight-safe</span></div>
+      <div class="algo-body">
+<span class="com">// 起動時に 1 回だけ確保される 32 個のテレメパケットバッファ</span><br>
+<span class="kw">#define</span> <span class="var">N_TM_BUF</span> <span class="lit">32</span><br>
+<span class="kw">static</span> <span class="typ">TmPacket</span> tm_pool[<span class="var">N_TM_BUF</span>];<br>
+<span class="kw">static</span> <span class="typ">bool</span>     tm_used[<span class="var">N_TM_BUF</span>] = { <span class="kw">false</span> };<br><br>
+<span class="typ">TmPacket</span>* <span class="var">tm_acquire</span>(<span class="kw">void</span>) {<br>
+&nbsp;&nbsp;<span class="kw">for</span> (<span class="typ">int</span> i = <span class="lit">0</span>; i &lt; <span class="var">N_TM_BUF</span>; i++) {<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">if</span> (!tm_used[i]) { tm_used[i] = <span class="kw">true</span>; <span class="kw">return</span> &amp;tm_pool[i]; }<br>
+&nbsp;&nbsp;}<br>
+&nbsp;&nbsp;<span class="kw">return</span> <span class="kw">NULL</span>;&nbsp;&nbsp;<span class="com">// pool exhausted (caller must handle)</span><br>
+}<br><br>
+<span class="kw">void</span> <span class="var">tm_release</span>(<span class="typ">TmPacket</span>* p) {<br>
+&nbsp;&nbsp;<span class="typ">int</span> idx = p - tm_pool;<br>
+&nbsp;&nbsp;tm_used[idx] = <span class="kw">false</span>;<br>
+}
+      </div>
+    </div>
+    <p>
+      最大同時利用数 <code>N_TM_BUF</code> がコンパイル時に決まるので、
+      <strong>最悪ケースの RAM 使用量を静的に計算できる</strong>。
+      解放を忘れても断片化はせず、最悪「これ以上取れない」と検出できる。これがフライトソフトの基本作法。
+    </p>
+
+    <h3>5.4 MPU でドメインを切る <span class="en">MPU regions</span></h3>
+    <p>
+      Cortex-M / Cortex-R に載っている MPU は、最大 8〜16 個の「領域」に対して
+      アクセス権（RW / RO / NX）を設定できる。代表的な切り方：
+    </p>
+    <ul>
+      <li><code>.TEXT</code> 領域 → <strong>Read-only, eXecute</strong>（命令を勝手に書き換えさせない）</li>
+      <li><code>.DATA</code> / <code>.BSS</code> → <strong>Read-Write, No-eXecute</strong>（データを命令として実行させない）</li>
+      <li>姿勢制御タスクのスタック → そのタスクだけが書ける（隣のタスクが踏んだら例外）</li>
+      <li>I/O 領域 → 特権モードのみ</li>
+    </ul>
+    <p>
+      MMU 付きの仮想記憶ほど細粒度ではないが、これだけでも「壊れたタスクが衛星全体を巻き込む」事故は大幅に減る。
+      FreeRTOS-MPU や DEOS、CFE などの宇宙向け RTOS / フレームワークはこれを前提に作られている。
+    </p>
+
+    <h3>5.5 まとめ：CDH メモリ設計の指針 <span class="en">Design principles</span></h3>
+    <table>
+      <thead>
+        <tr><th>原則</th><th>具体例</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>最悪ケースを静的に確定させる</strong></td><td>動的確保を避け、静的プール／配列で全データ構造を確保</td></tr>
+        <tr><td><strong>ビット反転を前提に守る</strong></td><td>ECC + 周期的スクラビング、重要変数は冗長化（3 個持って多数決）</td></tr>
+        <tr><td><strong>領域を分けて守る</strong></td><td>MPU で TEXT/DATA/I-O を分離、タスク間のスタックを保護</td></tr>
+        <tr><td><strong>復旧経路を用意する</strong></td><td>Watchdog timer・safe mode・冗長 MCU への切替・地上からの再アップロード</td></tr>
+        <tr><td><strong>すべての I/O は MMIO であることを意識する</strong></td><td>ポインタ計算ミスが UART/SPI/モータドライバを叩く可能性を理解する</td></tr>
+      </tbody>
+    </table>
+
+  </div>
+</section>
+
+<!-- ====================== COLUMN ====================== -->
+<section class="part" id="column" style="padding-bottom: 60px;">
+  <div class="column-box">
+    <h3>機械語と人間の言葉のあいだ</h3>
+    <div class="col-sub">Column · Machine Code, Assembly, and High-Level Languages</div>
+
+    <p>
+      「プログラムが動く」とは、突き詰めれば <strong>1 と 0 のパターン</strong> が CPU の中で
+      電気的な信号として処理されている、というだけのことだ。この最も下の層を <strong>機械語 (machine code)</strong> と呼ぶ。
+      たとえば ARM Thumb の <code>ADD r2, r0, r1</code>（r2 ← r0 + r1）という命令は、メモリ上では
+      たった 2 バイトの整数 <span class="mono">0x1842</span> ── ビットでいうと
+      <span class="mono">0001&nbsp;1000&nbsp;0100&nbsp;0010</span> ── として置かれている。
+    </p>
+    <p>
+      CPU はこのビット列の頭から数ビットを「オペコード」として読み、「あ、これは ADD だな」と判断し、
+      残りのフィールドから「ソースは r0 と r1、デスティネーションは r2」を取り出して ALU に流す。
+      <strong>命令はデータと同じくただのメモリ上のバイト列</strong>であり、その意味は CPU の回路（デコーダ）が
+      ビットパターンに対応付けてくれているにすぎない。これを「フォン・ノイマンアーキテクチャ」と呼ぶ。
+    </p>
+    <p>
+      機械語は人間が読み書きするには無理があるので、ニーモニック（<code>ADD</code> や <code>LDR</code> といった記号）に
+      置き換えたものが <strong>アセンブリ言語</strong> である。アセンブラがアセンブリを機械語に翻訳する。
+      さらにその上に C・C++・Rust・Python などの <strong>高級言語</strong> がある。
+      C コンパイラ（GCC や LLVM）は、人間が書いた <code>x = a + b;</code> を
+      <code>ADD r2, r0, r1</code> のようなアセンブリ列に落とす。
+    </p>
+    <p>
+      重要なのは、<strong>抽象化の階段を降りるたびに「自由」が増えてミスも増える</strong>、という事実だ。
+      Python では型エラーは実行時に例外を出して止まる。C では未定義動作になる。
+      アセンブリではそもそも誰も止めてくれず、間違ったレジスタに書けば普通に走り続けて静かに壊れる。
+      機械語では文字どおりビット 1 つの誤りで全く別の命令になる。
+      衛星 CDH のファームウェアを書くとき、私たちは普段は C や Rust で書いているが、
+      <em>その下では今この瞬間にも 1 と 0 のパターンが順番に CPU を流れていて、PC が次のアドレスを指している</em> ──
+      この感覚を一度持ってしまうと、ポインタもキャッシュも割り込みも、
+      ぜんぶ同じ風景の中の出来事として見えるようになる。
+    </p>
+    <p>
+      余談として：機械語にも「方言」がある。ARM・x86・RISC-V・SPARC（LEON）は別の命令体系で、
+      バイト列の意味が違う。だから ARM 用にビルドしたバイナリを x86 で実行すると意味不明な命令列として
+      解釈され、即座にクラッシュする。CDH 系では NASA・ESA が SPARC LEON、商用衛星では
+      ARM Cortex-M / R、最近の研究衛星では RISC-V (NOEL-V など) も増えてきている。
+      機械語の方言ごとに、コンパイラのバックエンドが対応している。
+    </p>
+  </div>
+</section>
+
+<!-- ====================== Footer ====================== -->
+<footer class="foot">
+  <div class="ft-brand">CDH Memory &amp; Execution — a tools note</div>
+  <div class="ft-meta">© Tomoki Mochizuki · Aerospace Engineering Notes &amp; Tools</div>
+</footer>
+
+<!-- ====================== Scripts (Interactive Demos) ====================== -->
+<script>
+/* ---------------- Memory hierarchy demo ---------------- */
+(function() {
+  const layers = ['cpu','l1','l2','ram','flash'];
+  const statusEl = document.getElementById('cacheStatus');
+  const canvas = document.getElementById('cacheCanvas');
+
+  function clearAll() {
+    layers.forEach(l => {
+      const el = canvas.querySelector('[data-layer="'+l+'"]');
+      if (el) el.classList.remove('active');
+    });
+  }
+
+  async function animate(seq, msg) {
+    clearAll();
+    statusEl.textContent = msg + ' (進行中…)';
+    for (const l of seq) {
+      const el = canvas.querySelector('[data-layer="'+l+'"]');
+      if (el) el.classList.add('active');
+      await new Promise(r => setTimeout(r, 480));
+    }
+    statusEl.textContent = msg + ' — 完了。アクセスが要した経路を保持中。';
+  }
+
+  document.getElementById('cacheHit').onclick =
+    () => animate(['cpu','l1','cpu'],
+      'L1 ヒット: CPU → L1 で値が取れた。数サイクルで完了。');
+  document.getElementById('cacheL2').onclick =
+    () => animate(['cpu','l1','l2','l1','cpu'],
+      'L2 ヒット: L1 ミス → L2 から線サイズ分を L1 に上げてから CPU へ。');
+  document.getElementById('cacheMiss').onclick =
+    () => animate(['cpu','l1','l2','ram','l2','l1','cpu'],
+      'DRAM ミス: 全階層を貫通。最大 100+ サイクルの遅延。WCET ではこれを前提に。');
+  document.getElementById('cacheReset').onclick = () => {
+    clearAll();
+    statusEl.textContent = 'Reset。経路をクリアしました。';
+  };
+})();
+
+/* ---------------- Stack & Heap demo ---------------- */
+(function() {
+  const stackArea = document.getElementById('stackArea');
+  const heapArea = document.getElementById('heapArea');
+  const spLabel = document.getElementById('spLabel');
+  const brkLabel = document.getElementById('brkLabel');
+  const statusEl = document.getElementById('shStatus');
+
+  let sp = 0x2002FFFF;
+  let brk = 0x20010000;
+  let heapId = 0;
+  let frameStack = [];
+
+  function fmt(n) { return '0x' + n.toString(16).toUpperCase().padStart(8,'0').replace(/(.{4})/g,'$1_').replace(/_$/,''); }
+  function setSp() { spLabel.textContent = 'SP = ' + fmt(sp); }
+  function setBrk() { brkLabel.textContent = 'brk = ' + fmt(brk); }
+
+  function pushFrame(name, size, info) {
+    const el = document.createElement('div');
+    el.className = 'sh-frame';
+    el.innerHTML = '<span class="name">' + name + '</span>' +
+                   '<span class="meta">' + info + ' · ' + size + ' B</span>';
+    stackArea.appendChild(el);
+    frameStack.push({ el, size });
+    sp -= size;
+    setSp();
+  }
+
+  function popFrame() {
+    if (!frameStack.length) {
+      statusEl.textContent = 'スタックは空。これ以上 return できない（main から戻った状態）。';
+      return;
+    }
+    const f = frameStack.pop();
+    f.el.classList.add('removing');
+    setTimeout(() => { if (f.el.parentNode) f.el.parentNode.removeChild(f.el); }, 250);
+    sp += f.size;
+    setSp();
+  }
+
+  function callF() {
+    if (frameStack.length >= 10) {
+      statusEl.textContent = '⚠ frame 上限に近づきました。次は overflow を試してみてください。';
+      return;
+    }
+    pushFrame('f()', 64, 'int locals + LR');
+    statusEl.textContent = 'f() を呼んだ。フレームが積まれ SP が下がる。';
+  }
+  function callG() {
+    if (!frameStack.length) {
+      statusEl.textContent = '先に call f() を押してください。';
+      return;
+    }
+    pushFrame('g() in f()', 48, 'int locals + LR');
+    statusEl.textContent = 'f() の中から g() を呼んだ。フレームがさらに積まれる（LIFO）。';
+  }
+
+  function overflowDemo() {
+    statusEl.textContent = '⚠ 再帰でフレームを積み続けると…';
+    let i = 0;
+    const iv = setInterval(() => {
+      if (i >= 18) {
+        clearInterval(iv);
+        const banner = document.createElement('div');
+        banner.className = 'sh-frame';
+        banner.style.background = 'rgba(185,28,28,0.35)';
+        banner.style.borderColor = '#ff7070';
+        banner.innerHTML = '<span class="name">▲ STACK OVERFLOW</span><span class="meta">SP が .BSS 領域に侵入</span>';
+        stackArea.appendChild(banner);
+        statusEl.textContent = '▲ SP が降りすぎて、隣の .BSS / heap 領域を上書き。HardFault または静かなデータ破壊。';
+        return;
+      }
+      pushFrame('recurse('+i+')', 32, 'self call');
+      i++;
+    }, 140);
+  }
+
+  function alloc(size, label) {
+    const el = document.createElement('div');
+    el.className = 'sh-block';
+    el.dataset.size = size;
+    el.dataset.id = ++heapId;
+    el.style.minHeight = (12 + size * 0.35) + 'px';
+    el.innerHTML = '<span class="name">block #' + heapId + '</span>' +
+                   '<span class="meta">' + label + ' · ' + size + ' B · ' + fmt(brk) + '</span>';
+    heapArea.appendChild(el);
+    brk += size;
+    setBrk();
+    return el;
+  }
+
+  document.getElementById('stackCall').onclick = callF;
+  document.getElementById('stackCallG').onclick = callG;
+  document.getElementById('stackReturn').onclick = () => {
+    popFrame();
+    statusEl.textContent = 'return: 一番上のフレームを下ろし、SP を戻した。';
+  };
+  document.getElementById('stackOverflow').onclick = overflowDemo;
+
+  document.getElementById('heapAlloc').onclick = () => {
+    alloc(64, 'malloc(64)');
+    statusEl.textContent = '64 B 確保。連続領域として brk が上がる。';
+  };
+  document.getElementById('heapAllocBig').onclick = () => {
+    alloc(160, 'malloc(160)');
+    statusEl.textContent = '160 B 確保。先ほどの 64 B のすぐ上に置かれる。';
+  };
+  document.getElementById('heapFree').onclick = () => {
+    const blocks = Array.from(heapArea.querySelectorAll('.sh-block:not(.freed)'));
+    if (!blocks.length) {
+      statusEl.textContent = '解放できるブロックがない。先に malloc してください。';
+      return;
+    }
+    // free a middle block to demonstrate fragmentation
+    const target = blocks[Math.floor(blocks.length / 2)];
+    target.classList.add('freed', 'fragmented');
+    const meta = target.querySelector('.meta');
+    if (meta) meta.textContent = 'freed · 穴として残る';
+    const nm = target.querySelector('.name');
+    if (nm) nm.textContent = '(freed)';
+    statusEl.textContent = '中間ブロックを free。brk は下がらず、空き穴ができる ⇒ 断片化。';
+  };
+  document.getElementById('shReset').onclick = () => {
+    stackArea.innerHTML = ''; heapArea.innerHTML = '';
+    sp = 0x2002FFFF; brk = 0x20010000; heapId = 0; frameStack = [];
+    setSp(); setBrk();
+    statusEl.textContent = 'Reset。スタック・ヒープ共に空。';
+  };
+
+  setSp(); setBrk();
+})();
+
+/* ---------------- Fetch-Decode-Execute demo ---------------- */
+(function() {
+  const memText = document.getElementById('memText');
+  const memData = document.getElementById('memData');
+  const regGrid = document.getElementById('regGrid');
+  const aluBox = document.getElementById('aluBox');
+  const busLabel = document.getElementById('busLabel');
+  const statusEl = document.getElementById('cpuStatus');
+  const stagePills = document.querySelectorAll('.stage-pills .pill');
+
+  // Program: load mem[0x10] -> r0, load #5 -> r1, add r0+r1->r2, store r2 -> mem[0x14]
+  const program = [
+    { addr: 0x0000, asm: 'LDR  r0, [0x10]', op: 'LDR',  rd: 0, mem: 0x10 },
+    { addr: 0x0004, asm: 'MOV  r1, #5',     op: 'MOV',  rd: 1, imm: 5 },
+    { addr: 0x0008, asm: 'ADD  r2, r0, r1', op: 'ADD',  rd: 2, rs1: 0, rs2: 1 },
+    { addr: 0x000C, asm: 'STR  r2, [0x14]', op: 'STR',  rs1: 2, mem: 0x14 },
+    { addr: 0x0010, asm: 'BX   lr',         op: 'HALT' },
+  ];
+  const dataMem = [
+    { addr: 0x10, val: 7,  label: 'input' },
+    { addr: 0x14, val: 0,  label: 'output' },
+  ];
+  const regs = { pc: 0x0000, r0: 0, r1: 0, r2: 0, r3: 0, lr: 0xFFFFFFFF, sp: 0x2002FFFF };
+
+  function fmt(n, w) { w = w||4; return '0x' + (n>>>0).toString(16).toUpperCase().padStart(w,'0'); }
+
+  function renderMem() {
+    memText.innerHTML = program.map(ins => {
+      const here = (regs.pc === ins.addr) ? ' pc-here' : '';
+      let codeHtml = '';
+      if (ins.op === 'LDR') codeHtml = '<span class="op">LDR</span>  <span class="reg-ref">r'+ins.rd+'</span>, [<span class="imm">'+fmt(ins.mem,2)+'</span>]';
+      else if (ins.op === 'MOV') codeHtml = '<span class="op">MOV</span>  <span class="reg-ref">r'+ins.rd+'</span>, <span class="imm">#'+ins.imm+'</span>';
+      else if (ins.op === 'ADD') codeHtml = '<span class="op">ADD</span>  <span class="reg-ref">r'+ins.rd+'</span>, <span class="reg-ref">r'+ins.rs1+'</span>, <span class="reg-ref">r'+ins.rs2+'</span>';
+      else if (ins.op === 'STR') codeHtml = '<span class="op">STR</span>  <span class="reg-ref">r'+ins.rs1+'</span>, [<span class="imm">'+fmt(ins.mem,2)+'</span>]';
+      else codeHtml = '<span class="op">'+ins.op+'</span>';
+      return '<div class="mem-line'+here+'" data-addr="'+ins.addr+'"><span class="addr">'+fmt(ins.addr)+'</span><span class="code">'+codeHtml+'</span></div>';
+    }).join('');
+    memData.innerHTML = dataMem.map(d =>
+      '<div class="mem-line" data-daddr="'+d.addr+'"><span class="addr">'+fmt(d.addr,2)+'</span><span class="code"><span class="imm">'+d.val+'</span> <span class="com-text">; '+d.label+'</span></span></div>'
+    ).join('');
+  }
+
+  function renderReg() {
+    const list = [
+      { k: 'pc', name: 'PC' }, { k: 'r0', name: 'r0' },
+      { k: 'r1', name: 'r1' }, { k: 'r2', name: 'r2' },
+      { k: 'r3', name: 'r3' }, { k: 'lr', name: 'LR' },
+    ];
+    regGrid.innerHTML = list.map(r =>
+      '<div class="reg' + (r.k==='pc'?' pc':'') + '" data-r="'+r.k+'"><span class="rn">'+r.name+'</span><span class="rv">'+fmt(regs[r.k])+'</span></div>'
+    ).join('');
+  }
+
+  function setPills(active) {
+    stagePills.forEach(p => p.classList.toggle('active', p.dataset.stage === active));
+  }
+
+  function flashLine(addr, cls, dur) {
+    const el = memText.querySelector('[data-addr="'+addr+'"]');
+    if (!el) return;
+    el.classList.add(cls);
+    setTimeout(() => el.classList.remove(cls), dur||700);
+  }
+  function flashDataLine(addr, cls, dur) {
+    const el = memData.querySelector('[data-daddr="'+addr+'"]');
+    if (!el) return;
+    el.classList.add(cls);
+    setTimeout(() => el.classList.remove(cls), dur||700);
+  }
+  function flashReg(k, cls, dur) {
+    const el = regGrid.querySelector('[data-r="'+k+'"]');
+    if (!el) return;
+    el.classList.add(cls);
+    setTimeout(() => el.classList.remove(cls), dur||700);
+  }
+
+  let pcIndex = 0;
+  let busy = false;
+  let runHandle = null;
+
+  async function stepOnce() {
+    if (busy) return;
+    const ins = program[pcIndex];
+    if (!ins || ins.op === 'HALT') {
+      statusEl.textContent = 'プログラム終了。Reset を押すと再実行可能。';
+      setPills(null);
+      return;
+    }
+    busy = true;
+
+    // Fetch
+    setPills('fetch');
+    flashLine(ins.addr, 'fetched', 900);
+    busLabel.textContent = 'addr bus: ' + fmt(ins.addr) + '  →  fetched instruction';
+    statusEl.textContent = 'Fetch: PC = ' + fmt(ins.addr) + ' の命令 ('+ins.asm+') を読み出し中…';
+    await sleep(700);
+
+    // Decode
+    setPills('decode');
+    statusEl.textContent = 'Decode: 命令 ('+ins.asm+') を解釈中…';
+    await sleep(550);
+
+    // Execute
+    setPills('execute');
+    aluBox.classList.add('active');
+    if (ins.op === 'LDR') {
+      const d = dataMem.find(x => x.addr === ins.mem);
+      flashDataLine(ins.mem, 'fetched', 700);
+      busLabel.textContent = 'data bus: mem['+fmt(ins.mem,2)+'] = '+d.val+'  →  r'+ins.rd;
+      aluBox.textContent = 'MEM read · ' + fmt(ins.mem,2);
+      statusEl.textContent = 'Execute (LDR): mem['+fmt(ins.mem,2)+'] = '+d.val+' を r'+ins.rd+' にロード';
+      await sleep(550);
+      regs['r'+ins.rd] = d.val;
+    } else if (ins.op === 'MOV') {
+      busLabel.textContent = 'imm: ' + ins.imm + '  →  r' + ins.rd;
+      aluBox.textContent = 'imm → reg';
+      statusEl.textContent = 'Execute (MOV): #'+ins.imm+' を r'+ins.rd+' にロード';
+      await sleep(450);
+      regs['r'+ins.rd] = ins.imm;
+    } else if (ins.op === 'ADD') {
+      flashReg('r'+ins.rs1, 'read', 700);
+      flashReg('r'+ins.rs2, 'read', 700);
+      aluBox.textContent = 'ALU: r'+ins.rs1+' + r'+ins.rs2+' = ' + (regs['r'+ins.rs1]+regs['r'+ins.rs2]);
+      busLabel.textContent = 'ALU out: ' + (regs['r'+ins.rs1]+regs['r'+ins.rs2]) + '  →  r' + ins.rd;
+      statusEl.textContent = 'Execute (ADD): r'+ins.rs1+' + r'+ins.rs2+' を ALU で計算';
+      await sleep(700);
+      regs['r'+ins.rd] = regs['r'+ins.rs1] + regs['r'+ins.rs2];
+    } else if (ins.op === 'STR') {
+      flashReg('r'+ins.rs1, 'read', 700);
+      const d = dataMem.find(x => x.addr === ins.mem);
+      busLabel.textContent = 'data bus: r'+ins.rs1+' = '+regs['r'+ins.rs1]+'  →  mem['+fmt(ins.mem,2)+']';
+      aluBox.textContent = 'MEM write · ' + fmt(ins.mem,2);
+      statusEl.textContent = 'Execute (STR): r'+ins.rs1+' = '+regs['r'+ins.rs1]+' を mem['+fmt(ins.mem,2)+'] にストア';
+      await sleep(550);
+      d.val = regs['r'+ins.rs1];
+    }
+
+    // Writeback
+    setPills('writeback');
+    if (ins.rd !== undefined) flashReg('r'+ins.rd, 'write', 700);
+    if (ins.op === 'STR') flashDataLine(ins.mem, 'writing', 700);
+    await sleep(500);
+    aluBox.classList.remove('active');
+    aluBox.textContent = 'ALU · idle';
+    busLabel.textContent = 'data bus: ―';
+
+    // Advance PC
+    regs.pc += 4;
+    pcIndex++;
+    renderMem();
+    renderReg();
+    setPills(null);
+    busy = false;
+    if (pcIndex >= program.length || program[pcIndex].op === 'HALT') {
+      statusEl.textContent = '✓ 全 4 命令を実行完了。mem[0x14] = '+dataMem.find(x=>x.addr===0x14).val+'  (= 7 + 5)';
+    }
+  }
+
+  function sleep(ms){ return new Promise(r=>setTimeout(r,ms)); }
+
+  document.getElementById('cpuStep').onclick = stepOnce;
+  document.getElementById('cpuRun').onclick = async () => {
+    if (runHandle) return;
+    runHandle = true;
+    while (pcIndex < program.length && program[pcIndex].op !== 'HALT') {
+      await stepOnce();
+      await sleep(150);
+    }
+    runHandle = null;
+  };
+  document.getElementById('cpuReset').onclick = () => {
+    pcIndex = 0;
+    regs.pc = 0; regs.r0 = 0; regs.r1 = 0; regs.r2 = 0; regs.r3 = 0;
+    dataMem[0].val = 7; dataMem[1].val = 0;
+    aluBox.classList.remove('active');
+    aluBox.textContent = 'ALU · idle';
+    busLabel.textContent = 'data bus: ―';
+    setPills(null);
+    renderMem(); renderReg();
+    statusEl.textContent = 'Reset。step で 1 命令ずつ進む。run で連続実行。';
+  };
+
+  renderMem(); renderReg();
+})();
+</script>
+
+</body>
+</html>
