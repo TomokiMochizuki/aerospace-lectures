@@ -1085,15 +1085,17 @@ MathJax = {
       $$\mathbf{b}_i \;=\; \mathbf{A}\,\mathbf{r}_i \;+\; \boldsymbol{\varepsilon}_i, \qquad i = 1,\dots,N$$
       <span class="eqlabel">(1.1)</span>
     </div>
-    <p>ここで $\mathbf{A}\in SO(3)$ は慣性系から機体系への <strong>姿勢行列 (attitude matrix / DCM)</strong>、$\boldsymbol{\varepsilon}_i$ はセンサ雑音。
+    <p>ここで $\mathbf{A}\in SO(3)$ は慣性系の座標を機体系の座標に <strong>再表現する変換</strong>（<strong>パッシブ回転</strong>、$\mathbf{A} = \mathbf{R}_{BI}$）、$\boldsymbol{\varepsilon}_i$ はセンサ雑音。
+    つまり、同じ物理ベクトルを慣性系で書いたのが $\mathbf{r}_i$、機体系で書いたのが $\mathbf{b}_i$ ── ベクトルを「回す」のではなく、座標系の見方を <strong>慣性系 → 機体系</strong> に切り替える操作が $\mathbf{A}$。
     典型的な参照ベクトルの組は <strong>太陽ベクトル＋地磁気ベクトル</strong>、または <strong>恒星追尾の複数恒星方向</strong>。</p>
 
     <div class="callout">
       <div class="callout-label">Notation · 表記の約束</div>
       <p>本資料を通して、ベクトルは列ベクトル・ボールド体、行列は大文字ボールド、クォータニオンは $\mathbf{q} = [\mathbf{q}_v;\,q_w]^\top \in \mathbb{R}^4$（ベクトル部先・スカラ部最後）とする。
-      DCM とクォータニオンの対応は $\mathbf{A}(\mathbf{q}) = (q_w^2 - \|\mathbf{q}_v\|^2)\mathbf{I} + 2\mathbf{q}_v\mathbf{q}_v^\top + 2 q_w[\mathbf{q}_v]_\times$ で、
-      $\mathbf{A}(\mathbf{q})\mathbf{v} = \mathbf{q}\otimes\mathbf{v}\otimes\mathbf{q}^{-1}$ と等価（Hamilton 積、$\mathbf{v}$ は純虚クォータニオン）。
+      $\mathbf{q}$ は機体姿勢を表す <strong>パッシブ Hamilton クォータニオン</strong> $\mathbf{q}_{BI}$、すなわち $\mathbf{b}^B = \mathbf{q}\otimes\mathbf{r}^I\otimes\mathbf{q}^{-1}$ で慣性→機体の座標変換を行う約束。
+      対応する DCM は $\mathbf{A}(\mathbf{q}) = (q_w^2 - \|\mathbf{q}_v\|^2)\mathbf{I} + 2\mathbf{q}_v\mathbf{q}_v^\top + 2 q_w[\mathbf{q}_v]_\times$（Hamilton 積順）。
       回転角 $\theta$ と回転軸 $\hat{\mathbf{n}}$ に対して $\mathbf{q} = [\sin(\theta/2)\hat{\mathbf{n}};\,\cos(\theta/2)]$。
+      JPL/Shuster 規約は外積項の符号と $\otimes$ 積順が逆になる別流派（§3.2 Convention callout 参照）。
       </p>
     </div>
 
@@ -1269,24 +1271,31 @@ MathJax = {
       <span class="eqlabel">(3.4)</span>
     </div>
     <div class="eq">
-      $$\mathbf{K} \;=\; \begin{bmatrix}\mathbf{S} - \sigma\mathbf{I}_3 & -\mathbf{z}\\[2pt] -\mathbf{z}^\top & \sigma\end{bmatrix}\qquad\text{(Hamilton 規約)}$$
+      $$\mathbf{K} \;=\; \begin{bmatrix}\mathbf{S} - \sigma\mathbf{I}_3 & -\mathbf{z}\\[2pt] -\mathbf{z}^\top & \sigma\end{bmatrix}\qquad\text{(パッシブ Hamilton 規約)}$$
       <span class="eqlabel">(3.5)</span>
     </div>
     <p>本資料では $\mathbf{q}=[\mathbf{q}_v;\,q_w]^\top$（ベクトル部先・スカラ部最後）を採用しているので、$\mathbf{K}$ の最右下がスカラ部 $q_w$ に対応する。
     $\mathbf{z}$ は $\mathbf{B}$ の <strong>反対称部</strong>、$\mathbf{S}$ は <strong>対称化</strong>、$\sigma$ は <strong>トレース</strong> — それぞれ 3 次元の対称分解パーツとして自然な量である。</p>
 
     <div class="callout warn">
-      <div class="callout-label">Convention · Hamilton vs JPL/Shuster での $\mathbf{z}$ の符号</div>
-      <p>$\mathbf{K}$ の非対角ブロックに <strong>$-\mathbf{z}$</strong> が現れているのは、本資料がアクティブ回転の <strong>Hamilton 規約</strong>
-      $\mathbf{A}(\mathbf{q}) = (q_w^2 - \|\mathbf{q}_v\|^2)\mathbf{I} + 2\mathbf{q}_v\mathbf{q}_v^\top + 2 q_w[\mathbf{q}_v]_\times$
-      を採用しているため。Shuster (1981) <a href="#ref5" class="cite">5</a> の原論文は <strong>JPL 規約</strong>
-      $\mathbf{A}(\mathbf{q}) = \cdots - 2 q_w[\mathbf{q}_v]_\times$（外積項の符号が逆）で書かれていて、
-      その世界では K の非対角ブロックは <strong>$+\mathbf{z}$</strong>。両者は外積項の符号がちょうど反転するので、
-      Wahba ゲイン $g(\mathbf{q}) = \mathrm{tr}(\mathbf{A}(\mathbf{q})\mathbf{B}^\top)$ に展開した時に出てくる
-      $-2 q_w\,\mathbf{z}^\top\mathbf{q}_v$（Hamilton）と $+2 q_w\,\mathbf{z}^\top\mathbf{q}_v$（JPL）が
-      逆符号になり、$\mathbf{q}^\top\mathbf{K}\mathbf{q}$ の形にまとめた時の非対角項の符号も入れ替わる。
-      規約を混ぜると K の最大固有ベクトルが <strong>真姿勢の逆回転</strong>を返してしまうので（実測 Monte Carlo で平均約 $90°$ の誤差）、
-      <strong>$\mathbf{Q.rot}$ や $\mathbf{quatToMat}$ と必ず同じ規約に揃える</strong>こと。</p>
+      <div class="callout-label">Convention · パッシブ Hamilton vs パッシブ JPL/Shuster での $\mathbf{z}$ の符号</div>
+      <p>本資料は終始 <strong>パッシブ回転</strong>規約 ── $\mathbf{A}$ は慣性系座標を機体系座標に <strong>再表現</strong>する変換、つまり $\mathbf{b}^B = \mathbf{A}\mathbf{r}^I$ で $\mathbf{A} = \mathbf{R}_{BI}$ ── を採用している。
+      クォータニオン側で同じパッシブ変換を書く方法には 2 つの流派がある：</p>
+      <ul>
+        <li><strong>パッシブ Hamilton 規約</strong>（本資料・modern robotics ／ ROS ／ Eigen ／ Q.mul の積順）：
+        $\mathbf{A}(\mathbf{q}) = (q_w^2 - \|\mathbf{q}_v\|^2)\mathbf{I} + 2\mathbf{q}_v\mathbf{q}_v^\top + 2 q_w[\mathbf{q}_v]_\times$、
+        $\mathbf{A}(\mathbf{q})\mathbf{v} = \mathbf{q}\otimes\mathbf{v}\otimes\mathbf{q}^{-1}$。</li>
+        <li><strong>パッシブ JPL/Shuster 規約</strong>（Shuster 1981 <a href="#ref5" class="cite">5</a> ・NASA 系の古典文献）：
+        $\mathbf{A}(\mathbf{q}) = \cdots - 2 q_w[\mathbf{q}_v]_\times$（外積項の符号が逆）。これは Hamilton 規約の <strong>クォータニオン積順を反転</strong>させたものと等価で、最終的な $\mathbf{A}\mathbf{r}$ は両者で同じ物理結果になるが、$\mathbf{q}$ の成分計算は同じでない。</li>
+      </ul>
+      <p>Wahba ゲイン $g(\mathbf{q}) = \mathrm{tr}(\mathbf{A}(\mathbf{q})\mathbf{B}^\top)$ を展開すると、外積項の符号差が
+      $\mp 2 q_w\,\mathbf{z}^\top\mathbf{q}_v$ という形で残り、$\mathbf{q}^\top\mathbf{K}\mathbf{q}$ にまとめた時の非対角ブロックも符号が入れ替わる：</p>
+      <ul>
+        <li>パッシブ Hamilton：$\mathbf{K} = \bigl[\begin{smallmatrix}\mathbf{S}-\sigma\mathbf{I} & -\mathbf{z}\\ -\mathbf{z}^\top & \sigma\end{smallmatrix}\bigr]$</li>
+        <li>パッシブ JPL：$\mathbf{K} = \bigl[\begin{smallmatrix}\mathbf{S}-\sigma\mathbf{I} & +\mathbf{z}\\ +\mathbf{z}^\top & \sigma\end{smallmatrix}\bigr]$（Shuster の原論文）</li>
+      </ul>
+      <p>規約を <strong>混ぜると</strong> K の最大固有ベクトルが真姿勢の <strong>逆回転（共役）</strong>を返してしまい、Monte Carlo で平均 $\approx 90°$ の誤差が出る。
+      本資料の Live 3D 実装は Q.mul が Hamilton 積順なので、それと整合する <strong>パッシブ Hamilton の $\mathbf{K} = [\cdots,-\mathbf{z};\cdots,\sigma]$</strong> を採用している。</p>
     </div>
 
     <div class="callout tip">
@@ -1342,7 +1351,7 @@ MathJax = {
         <span class="algo-status idle" data-status>idle</span>
       </div>
       <div class="algo-body">
-<span class="ln"><span class="kw">fn</span> <span class="fn">q_method</span>(rs: &amp;[<span class="ty">Vec3</span>], bs: &amp;[<span class="ty">Vec3</span>], ws: &amp;[<span class="ty">f64</span>]) -&gt; <span class="ty">Quat</span> {</span><span class="ln">    <span class="com">// Attitude profile matrix B = Σ w_i b_i r_i^T</span></span><span class="ln">    <span class="kw">let</span> <span class="kw">mut</span> <span class="var">b</span> = <span class="ty">Mat3</span>::<span class="fn">zero</span>();</span><span class="ln">    <span class="kw">for</span> i <span class="kw">in</span> <span class="lit">0</span>..rs.<span class="fn">len</span>() {</span><span class="ln">        <span class="var">b</span> += ws[i] * bs[i].<span class="fn">outer</span>(rs[i]);</span><span class="ln">    }</span><span class="ln">    <span class="com">// Build S, σ, z</span></span><span class="ln">    <span class="kw">let</span> <span class="var">s</span>   = b + b.<span class="fn">transpose</span>();</span><span class="ln">    <span class="kw">let</span> <span class="var">sigma</span> = b.<span class="fn">trace</span>();</span><span class="ln">    <span class="kw">let</span> <span class="var">z</span>   = <span class="ty">Vec3</span>::<span class="fn">new</span>(b[(<span class="lit">1</span>,<span class="lit">2</span>)]-b[(<span class="lit">2</span>,<span class="lit">1</span>)],</span><span class="ln">                       b[(<span class="lit">2</span>,<span class="lit">0</span>)]-b[(<span class="lit">0</span>,<span class="lit">2</span>)],</span><span class="ln">                       b[(<span class="lit">0</span>,<span class="lit">1</span>)]-b[(<span class="lit">1</span>,<span class="lit">0</span>)]);</span><span class="ln">    <span class="com">// 4×4 K matrix = [[S - σI, -z], [-z^T, σ]]  (Hamilton, see §3.2 callout)</span></span><span class="ln">    <span class="kw">let</span> <span class="var">k</span> = <span class="fn">build_k</span>(s, sigma, z);</span><span class="ln">    <span class="com">// Symmetric eigendecomposition (Jacobi)</span></span><span class="ln">    <span class="kw">let</span> (<span class="var">vals</span>, <span class="var">vecs</span>) = <span class="fn">jacobi_eig4</span>(k);</span><span class="ln">    <span class="kw">let</span> <span class="var">i_max</span> = <span class="fn">argmax</span>(&amp;vals);</span><span class="ln">    <span class="kw">let</span> <span class="var">q</span> = vecs.<span class="fn">col</span>(i_max);  <span class="com">// eigenvector for λ_max</span></span><span class="ln" data-ret>    <span class="ret"><span class="kw">return</span> <span class="ty">Quat</span>::<span class="fn">from_slice</span>(&amp;q).<span class="fn">normalize</span>();</span></span><span class="ln">}</span></div>
+<span class="ln"><span class="kw">fn</span> <span class="fn">q_method</span>(rs: &amp;[<span class="ty">Vec3</span>], bs: &amp;[<span class="ty">Vec3</span>], ws: &amp;[<span class="ty">f64</span>]) -&gt; <span class="ty">Quat</span> {</span><span class="ln">    <span class="com">// Attitude profile matrix B = Σ w_i b_i r_i^T</span></span><span class="ln">    <span class="kw">let</span> <span class="kw">mut</span> <span class="var">b</span> = <span class="ty">Mat3</span>::<span class="fn">zero</span>();</span><span class="ln">    <span class="kw">for</span> i <span class="kw">in</span> <span class="lit">0</span>..rs.<span class="fn">len</span>() {</span><span class="ln">        <span class="var">b</span> += ws[i] * bs[i].<span class="fn">outer</span>(rs[i]);</span><span class="ln">    }</span><span class="ln">    <span class="com">// Build S, σ, z</span></span><span class="ln">    <span class="kw">let</span> <span class="var">s</span>   = b + b.<span class="fn">transpose</span>();</span><span class="ln">    <span class="kw">let</span> <span class="var">sigma</span> = b.<span class="fn">trace</span>();</span><span class="ln">    <span class="kw">let</span> <span class="var">z</span>   = <span class="ty">Vec3</span>::<span class="fn">new</span>(b[(<span class="lit">1</span>,<span class="lit">2</span>)]-b[(<span class="lit">2</span>,<span class="lit">1</span>)],</span><span class="ln">                       b[(<span class="lit">2</span>,<span class="lit">0</span>)]-b[(<span class="lit">0</span>,<span class="lit">2</span>)],</span><span class="ln">                       b[(<span class="lit">0</span>,<span class="lit">1</span>)]-b[(<span class="lit">1</span>,<span class="lit">0</span>)]);</span><span class="ln">    <span class="com">// 4×4 K matrix = [[S - σI, -z], [-z^T, σ]]  (passive Hamilton, see §3.2 callout)</span></span><span class="ln">    <span class="kw">let</span> <span class="var">k</span> = <span class="fn">build_k</span>(s, sigma, z);</span><span class="ln">    <span class="com">// Symmetric eigendecomposition (Jacobi)</span></span><span class="ln">    <span class="kw">let</span> (<span class="var">vals</span>, <span class="var">vecs</span>) = <span class="fn">jacobi_eig4</span>(k);</span><span class="ln">    <span class="kw">let</span> <span class="var">i_max</span> = <span class="fn">argmax</span>(&amp;vals);</span><span class="ln">    <span class="kw">let</span> <span class="var">q</span> = vecs.<span class="fn">col</span>(i_max);  <span class="com">// eigenvector for λ_max</span></span><span class="ln" data-ret>    <span class="ret"><span class="kw">return</span> <span class="ty">Quat</span>::<span class="fn">from_slice</span>(&amp;q).<span class="fn">normalize</span>();</span></span><span class="ln">}</span></div>
       <div class="algo-footer">
         <span class="left">Cost: $O(1)$ &middot; build $K$ + Jacobi 4×4 (≈20 sweeps)</span>
         <span class="right" data-result>—</span>
@@ -1481,7 +1490,7 @@ MathJax = {
   <div class="content">
 
     <h3>4.1 K 固有値問題の分割<span class="en">Block Decomposition of K-Eigenvector Eq.</span></h3>
-    <p>$\mathbf{q}^* = [\mathbf{q}_v^*;\,q_w^*]$ と書いて (3.6) を上 3 行・下 1 行に分けると（Hamilton 規約・(3.5) の <strong>$-\mathbf{z}$ ブロック</strong>に注意）：</p>
+    <p>$\mathbf{q}^* = [\mathbf{q}_v^*;\,q_w^*]$ と書いて (3.6) を上 3 行・下 1 行に分けると（パッシブ Hamilton・(3.5) の <strong>$-\mathbf{z}$ ブロック</strong>に注意）：</p>
     <div class="eq">
       $$(\mathbf{S} - \sigma\mathbf{I})\mathbf{q}_v^* - q_w^*\mathbf{z} = \lambda\,\mathbf{q}_v^*$$
       <span class="eqlabel">(4.1a)</span>
@@ -1521,7 +1530,7 @@ MathJax = {
       <span class="eqlabel">(4.5)</span>
     </div>
     <p>ここで $a = \sigma^2 - \mathrm{tr}(\mathrm{adj}\,\mathbf{S})$, $b = \sigma^2 + \|\mathbf{z}\|^2$, $c = \det(\mathbf{S}) + \mathbf{z}^\top\mathbf{S}\mathbf{z}$, $d = \mathbf{z}^\top\mathbf{S}^2\mathbf{z}$。
-    全係数が $\mathbf{z}$ の二乗形なので Hamilton 規約・JPL 規約のどちらでも同じ多項式になる。通常 2〜3 回の NR で十分な収束を見る。
+    全係数が $\mathbf{z}$ の二乗形なのでパッシブ Hamilton・パッシブ JPL のどちらでも同じ多項式になる。通常 2〜3 回の NR で十分な収束を見る。
     本資料の Live 3D ではこの解析展開を採用した <strong>Shuster QUEST</strong>（薄紫オーバーレイ）と、$\mathbf{K}$ を直接 Rayleigh quotient で精密化する <strong>QUEST closed</strong>（赤オーバーレイ、Rayleigh 反復 3 回）の両方を実装して並べている。両者は数学的には同じ $\lambda_{\max}$ に収束する。</p>
 
     <h3>4.3 180° 特異点の発生機構<span class="en">The 180° Singularity</span></h3>
@@ -2234,13 +2243,14 @@ function topEigVec(K) {
 
 // ============ Helpers for B-matrix and 3×3 inverse ============
 // `z` follows Shuster (1981)'s canonical form z = [B23-B32, B31-B13, B12-B21].
-// Shuster's K-matrix derivation assumes the JPL quaternion convention (rotation
-// matrix has −2 q_w [q_v]×). This file's Hamilton convention (+2 q_w [q_v]×,
-// see quatToMat/Q.rot) flips the sign of the cross-product term, so callers
-// of buildBSigmaZ must use −z when packing the K matrix and when computing
-// the QUEST Rodrigues vector q_v = q_w·M⁻¹·(−z). Without that flip, the
-// K eigenvector for λ_max corresponds to the *inverse* attitude (~90° mean
-// error in Monte Carlo).
+// Shuster's K-matrix derivation assumes the passive JPL convention (A(q) =
+// ... − 2 q_w [q_v]×, with reversed quaternion multiplication order). This
+// file is the passive Hamilton convention (A(q) = ... + 2 q_w [q_v]×, see
+// quatToMat/Q.rot/Q.mul), where the cross-product term has the opposite
+// sign, so callers of buildBSigmaZ must use −z when packing the K matrix
+// and when computing the QUEST Rodrigues vector q_v = q_w·M⁻¹·(−z).
+// Without that flip, the K eigenvector for λ_max corresponds to the
+// *inverse* (conjugate) attitude (~90° mean error in Monte Carlo).
 function buildBSigmaZ(rs, bs, ws) {
   const B = mat3New();
   for (let n = 0; n < rs.length; n++) {
@@ -2308,12 +2318,12 @@ function methodTriad(rs, bs, ws) {
 
 // Davenport q-method (= direct 4×4 eigendecomp)
 // NOTE on z sign: buildBSigmaZ returns Shuster's z = [B23-B32, B31-B13, B12-B21].
-// Shuster's K formula assumes the JPL quaternion convention (A(q) has
-// −2q_w[q_v]× in its rotation matrix). This file's Q.rot / quatToMat /
-// matToQuat use the Hamilton convention (+2q_w[q_v]×) instead, so the
-// correct K matrix here uses −z. Without the sign flip, the K eigenvector
-// for λ_max corresponds to the *inverse* of the true attitude and Monte
-// Carlo shows ~90° mean error.
+// Shuster's K formula assumes the *passive JPL* convention (A(q) has
+// −2q_w[q_v]×, JPL quaternion product order). This file's Q.rot / quatToMat /
+// matToQuat use the *passive Hamilton* convention (+2q_w[q_v]×, Hamilton
+// product order) instead, so the correct K matrix here uses −z. Without
+// the sign flip, the K eigenvector for λ_max corresponds to the *inverse*
+// (conjugate) of the true attitude and Monte Carlo shows ~90° mean error.
 function methodQMethod(rs, bs, ws) {
   const { S, sigma, z } = buildBSigmaZ(rs, bs, ws);
   const K = [
@@ -2331,10 +2341,10 @@ function methodQMethod(rs, bs, ws) {
 // accurately (the bare λ≈Σw approximation drifts when σ varies by orders
 // of magnitude across sensors).
 // NOTE on z sign: see methodQMethod's note. K and Y use −z to bridge
-// Shuster's z formula to this file's Hamilton-convention rotation math.
+// Shuster's z formula to this file's passive-Hamilton rotation math.
 function methodQuestClosed(rs, bs, ws) {
   const { S, sigma, z } = buildBSigmaZ(rs, bs, ws);
-  const zH = [-z[0], -z[1], -z[2]];  // Hamilton-convention z
+  const zH = [-z[0], -z[1], -z[2]];  // passive Hamilton z (= −Shuster z)
   const K = [
     [S[0][0] - sigma, S[0][1],         S[0][2],         zH[0]],
     [S[1][0],         S[1][1] - sigma, S[1][2],         zH[1]],
@@ -2395,7 +2405,7 @@ function methodQuestSeqRot(rs, bs, ws) {
   return best === null ? [0, 0, 0, 1] : Q.normalize(best);
 }
 // "raw" variant with Rayleigh-quotient λ refinement; returns null on singular inversion.
-// Uses Hamilton-convention z (= −Shuster z); see methodQMethod note.
+// Uses passive Hamilton z (= −Shuster z); see methodQMethod note.
 function methodQuestClosedRaw(rs, bs, ws) {
   const { S, sigma, z } = buildBSigmaZ(rs, bs, ws);
   const zH = [-z[0], -z[1], -z[2]];
@@ -2466,7 +2476,7 @@ function refineLambdaShusterNR(S, sigma, zH, ws) {
 }
 
 // Shuster QUEST (1981 original): analytical NR on f(λ) + standard Rodrigues
-// vector q_v = −q_w · M⁻¹ z (Hamilton convention).
+// vector q_v = −q_w · M⁻¹ z (passive Hamilton convention).
 function methodShusterQuest(rs, bs, ws) {
   const { S, sigma, z } = buildBSigmaZ(rs, bs, ws);
   const zH = [-z[0], -z[1], -z[2]];
