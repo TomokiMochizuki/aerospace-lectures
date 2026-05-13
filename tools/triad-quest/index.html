@@ -1741,7 +1741,7 @@ MathJax = {
       <div class="live-head">
         <div>
           <div class="live-title">Live · 5 手法同時推定</div>
-          <div class="live-meta">truth (white) · selected estimator overlay (dashed) · 5 methods status</div>
+          <div class="live-meta">truth (white) · selected estimator overlays (dashed, multi-select) · 5 methods status</div>
         </div>
       </div>
 
@@ -1751,15 +1751,16 @@ MathJax = {
         <button class="sim-btn alt" id="live-reset">↺ Reset</button>
         <label>角速度 ω <input type="range" id="omega-slider" min="0.05" max="2.0" step="0.05" value="0.5"> <span class="val-readout" id="omega-val">0.50 r/s</span></label>
         <label>雑音倍率 <input type="range" id="noise-slider" min="0" max="3" step="0.1" value="1.0"> <span class="val-readout" id="noise-val">×1.0</span></label>
-        <label>3D オーバーレイ
-          <select id="overlay-select">
-            <option value="triad">TRIAD</option>
-            <option value="qmethod" selected>q-method (4×4 eig)</option>
-            <option value="questClosed">QUEST closed (no fix)</option>
-            <option value="questSeqRot">QUEST + Seq.Rot</option>
-            <option value="svd">SVD (Markley)</option>
-          </select>
-        </label>
+      </div>
+
+      <div class="sensor-toggles overlay-toggles-row">
+        <span class="sensor-toggles-label">3D オーバーレイ：</span>
+        <label class="sensor-toggle"><input type="checkbox" data-method-id="triad" checked>       <span class="sensor-name" style="color:#ffcb6b;">● TRIAD</span></label>
+        <label class="sensor-toggle"><input type="checkbox" data-method-id="qmethod" checked>     <span class="sensor-name" style="color:#7ad9b8;">● q-method</span></label>
+        <label class="sensor-toggle"><input type="checkbox" data-method-id="questClosed">         <span class="sensor-name" style="color:#ff6b6b;">● QUEST closed</span></label>
+        <label class="sensor-toggle"><input type="checkbox" data-method-id="questSeqRot">         <span class="sensor-name" style="color:#82e0ad;">● QUEST SeqRot</span></label>
+        <label class="sensor-toggle"><input type="checkbox" data-method-id="svd">                 <span class="sensor-name" style="color:#a4b8d4;">● SVD</span></label>
+        <span class="sensor-hint">※ チェックした手法の推定姿勢を 3D ビューに同時表示。デフォルトは TRIAD と q-method の比較。</span>
       </div>
 
       <div class="sensor-toggles">
@@ -1802,7 +1803,7 @@ MathJax = {
     <h3>6.1 表示の読み方<span class="en">How to Read</span></h3>
     <ul>
       <li><strong>3D ビュー</strong>：白いボックスは <strong>真姿勢</strong>。R/G/B の太い軸は機体座標系の x/y/z（赤=機軸前方、緑=右翼、青=上）。
-      点線で重ねた軸は <strong>選択した推定器の推定姿勢</strong>。両者がぴったり重なれば推定成功、ズレが見えれば誤差。</li>
+      点線で重ねた軸は <strong>「3D オーバーレイ」でチェックされた推定器の推定姿勢</strong>（複数選択可）。真姿勢にぴったり重なれば推定成功、ズレが見えれば誤差。色は手法ごとに：TRIAD=金、q-method=シアン、QUEST closed=赤、QUEST SeqRot=緑、SVD=青系。</li>
       <li><strong>センサ構成チェックボックス</strong>：Sun (σ=0.1°)・Mag (σ=1.0°)・STT (3 星, σ=0.01°) を独立に ON/OFF。少なくとも 2 本のベクトルが必要。STT 単独でも 3 星あるので推定可能。</li>
       <li><strong>右のカード</strong>：5 手法それぞれの瞬時誤差。バーが緑〜橙〜赤と変化する。$q_x q_y q_z q_w$ の現在推定値も並記。</li>
       <li><strong>左下のグラフ</strong>：過去 8 秒間の角度誤差履歴。色分けされた 5 本の線。QUEST closed は 180° 通過時にスパイクが出る。</li>
@@ -1822,9 +1823,8 @@ MathJax = {
 
     <div class="callout tip">
       <div class="callout-label">Tip · 観察のすすめ</div>
-      <p>$\omega = 1.0$、雑音倍率 ×1、Sun+Mag のみ、オーバーレイ＝QUEST closed に設定して 30 秒程度回してみると、
-      180° 通過のたびに点線軸（QUEST closed の推定）が一瞬大きく跳ねるのが 3D ビューで見える。
-      同じ条件でオーバーレイを q-method に切り替えると、点線軸が常に白い真姿勢と一致したまま動く。
+      <p>$\omega = 1.0$、雑音倍率 ×1、Sun+Mag のみ、オーバーレイで <strong>QUEST closed と q-method を両方 ON</strong> にして 30 秒程度回してみると、
+      180° 通過のたびに <strong>QUEST closed の点線軸（赤）</strong>が一瞬大きく跳ね、<strong>q-method の点線軸（シアン）</strong>はそのまま白い真姿勢に張り付くのが 3D ビューで同時に見える。
       その後 STT を ON にすると、誤差グラフのスケール（最大値）が一桁下がって TRIAD と q-method の差も観察しやすくなる。</p>
     </div>
 
@@ -2459,6 +2459,16 @@ const METHOD_COLORS = {
   svd:         "#2a3a55",
 };
 
+// Brighter palette for the dark 3D background — used when drawing
+// estimator overlays as dashed axes over the truth cube.
+const OVERLAY_COLORS = {
+  triad:       "#ffcb6b",
+  qmethod:     "#7ad9b8",
+  questClosed: "#ff6b6b",
+  questSeqRot: "#82e0ad",
+  svd:         "#a4b8d4",
+};
+
 // Sensor configurations for Live 3D. Each sensor contributes one or more
 // reference directions and has a fixed σ. Weights = 1/σ² are applied to
 // QUEST-family methods so the most accurate sensor dominates.
@@ -2508,7 +2518,7 @@ const LIVE = {
   lastFrameMs: 0,
   hist:    { time: [], errors: {}, q: [[], [], [], []] },
   histMaxSec: 8,
-  selectedOverlay: "qmethod",
+  overlayOn: { triad: true, qmethod: true, questClosed: false, questSeqRot: false, svd: false },
   insufficient: false,  // true when fewer than 2 reference vectors are enabled
 };
 
@@ -2735,20 +2745,21 @@ function drawLive3D() {
     labelPrefix: "",
   });
 
-  // Estimator overlay (selected method)
-  const sel = LIVE.selectedOverlay;
-  if (LIVE.qEst[sel]) {
-    const isBad = LIVE.errs[sel] > 5;
-    const overlayColor = isBad ? "#ff6b6b" : "#ffcb6b";
-    drawBodyAxes(ctx, LIVE.qEst[sel], scale, cx, cy, {
-      axisColors: [overlayColor, overlayColor, overlayColor],
-      axisLen: 1.25,
-      lineWidth: 2.0,
+  // Estimator overlays (one or more methods selected). Each one is drawn
+  // at a slightly different radius so they don't all stack on the same line.
+  const overlayList = METHODS.filter(m => LIVE.overlayOn[m.id] && LIVE.qEst[m.id]);
+  overlayList.forEach((m, idx) => {
+    const color = OVERLAY_COLORS[m.id] || "#ffcb6b";
+    const len = 1.18 + idx * 0.06;
+    drawBodyAxes(ctx, LIVE.qEst[m.id], scale, cx, cy, {
+      axisColors: [color, color, color],
+      axisLen: len,
+      lineWidth: 1.8,
       dashed: true,
       showLabels: false,
       labelPrefix: "",
     });
-  }
+  });
 
   // Overlay info text
   ctx.fillStyle = "rgba(244,237,224,0.78)";
@@ -2757,10 +2768,26 @@ function drawLive3D() {
   const enabledList = LIVE_SENSORS.filter(s => s.enabled).map(s => s.id).join("+") || "—";
   ctx.fillText(`ω = ${LIVE.omega.toFixed(2)} rad/s    noise ×${LIVE.noiseScale.toFixed(2)}    sensors: ${enabledList}`, 14, 18);
   ctx.fillText(`t = ${LIVE.t.toFixed(1)}s    q_w(truth) = ${LIVE.qTrue[3].toFixed(3)}${LIVE.insufficient ? "    ⚠ N<2: 観測不足" : ""}`, 14, 34);
-  ctx.fillStyle = "rgba(255,203,107,0.85)";
-  ctx.fillText(`-- -- overlay: ${METHODS.find(m => m.id === sel).label}`, 14, H - 14);
+
+  // Bottom legend: listed selected overlays with their colors
+  ctx.font = "11px 'JetBrains Mono', monospace";
   ctx.fillStyle = "rgba(244,237,224,0.85)";
-  ctx.fillText("solid: truth (R/G/B = x/y/z)", 14, H - 30);
+  ctx.fillText("solid: truth (R/G/B = x/y/z) · dashed: estimator overlays", 14, H - 30);
+  let lx = 14, ly = H - 14;
+  ctx.fillStyle = "rgba(244,237,224,0.55)";
+  ctx.fillText("overlay:", lx, ly);
+  lx += 56;
+  if (overlayList.length === 0) {
+    ctx.fillStyle = "rgba(255,203,107,0.65)";
+    ctx.fillText("(none)", lx, ly);
+  } else {
+    for (const m of overlayList) {
+      ctx.fillStyle = OVERLAY_COLORS[m.id] || "#ffcb6b";
+      ctx.fillText("— — " + m.label, lx, ly);
+      lx += ctx.measureText("— — " + m.label).width + 14;
+      if (lx > W - 100) { lx = 70; ly -= 14; }
+    }
+  }
 }
 
 function drawErrorChart() {
@@ -3036,8 +3063,11 @@ function setupLive() {
     LIVE.noiseScale = parseFloat(noiseSlider.value);
     noiseVal.textContent = "×" + LIVE.noiseScale.toFixed(1);
   });
-  document.getElementById("overlay-select").addEventListener("change", e => {
-    LIVE.selectedOverlay = e.target.value;
+  // Overlay on/off checkboxes (3D view shows multiple estimators simultaneously)
+  document.querySelectorAll(".sensor-toggle input[data-method-id]").forEach(cb => {
+    cb.addEventListener("change", () => {
+      LIVE.overlayOn[cb.dataset.methodId] = cb.checked;
+    });
   });
   // Sensor on/off checkboxes
   document.querySelectorAll(".sensor-toggle input[data-sensor-id]").forEach(cb => {
