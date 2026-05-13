@@ -1241,26 +1241,47 @@ MathJax = {
 
   <div class="content">
 
-    <h3>3.1 トレース項のクォータニオン表現<span class="en">Trace in Quaternion Coordinates</span></h3>
+    <h3>3.1 Wahba コストからトレース最大化へ<span class="en">From Wahba Cost to Trace Maximization</span></h3>
+    <p>第 1 章の Wahba コスト (1.2) を $\mathbf{A}\in SO(3)$ について展開する。$\|\mathbf{b}_i - \mathbf{A}\mathbf{r}_i\|^2 = \|\mathbf{b}_i\|^2 + \|\mathbf{r}_i\|^2 - 2\mathbf{b}_i^\top \mathbf{A}\mathbf{r}_i$ で、$\mathbf{r}_i$ も $\mathbf{b}_i$ も単位ベクトルなので：</p>
+    <div class="eq">
+      $$J(\mathbf{A}) \;=\; \sum_i w_i\bigl(1 - \mathbf{b}_i^\top \mathbf{A}\mathbf{r}_i\bigr)
+      \;=\; \sum_i w_i \;-\; \underbrace{\sum_i w_i\,\mathbf{b}_i^\top \mathbf{A}\mathbf{r}_i}_{\displaystyle g(\mathbf{A})}$$
+      <span class="eqlabel">(3.1)</span>
+    </div>
+    <p>$\sum_i w_i$ は定数なので、<strong>$J$ の最小化は $g(\mathbf{A})$ の最大化と等価</strong>。さらに $\sum_i w_i \mathbf{b}_i^\top \mathbf{A}\mathbf{r}_i = \mathrm{tr}(\mathbf{A}\,\mathbf{B}^\top)$ となるように、<strong>姿勢プロファイル行列</strong> $\mathbf{B}\in\mathbb{R}^{3\times 3}$ を定義する：</p>
+    <div class="eq">
+      $$\mathbf{B} \;=\; \sum_i w_i \,\mathbf{b}_i\,\mathbf{r}_i^\top$$
+      <span class="eqlabel">(3.2)</span>
+    </div>
+    <p>これにより Wahba 問題は、SO(3) の制約下で <strong>$g(\mathbf{A}) = \mathrm{tr}(\mathbf{A}\mathbf{B}^\top)$ を最大化する</strong>問題へと等価変形される。Davenport の核心はここから先、$\mathbf{A}$ をクォータニオン $\mathbf{q}$ に書き換える操作にある。</p>
+
+    <h3>3.2 トレース項のクォータニオン表現<span class="en">Trace in Quaternion Coordinates</span></h3>
     <p>$\mathbf{A}(\mathbf{q})$ をクォータニオンの双線形形式で書き、$\mathrm{tr}(\mathbf{A}\mathbf{B}^\top)$ を整理すると：</p>
     <div class="eq">
       $$g(\mathbf{q}) \;=\; \mathrm{tr}(\mathbf{A}(\mathbf{q})\mathbf{B}^\top) \;=\; \mathbf{q}^\top \mathbf{K}\,\mathbf{q}$$
-      <span class="eqlabel">(3.1)</span>
+      <span class="eqlabel">(3.3)</span>
     </div>
     <p>ここで $\mathbf{K}\in\mathbb{R}^{4\times 4}$ は対称行列で、$\mathbf{B}=\sum_i w_i\mathbf{b}_i\mathbf{r}_i^\top$ から以下のように構築される（<strong>Davenport の K 行列</strong>）：</p>
     <div class="eq">
       $$\mathbf{S} = \mathbf{B}+\mathbf{B}^\top,\quad
       \sigma = \mathrm{tr}(\mathbf{B}),\quad
       \mathbf{z} = \begin{bmatrix}B_{23}-B_{32}\\B_{31}-B_{13}\\B_{12}-B_{21}\end{bmatrix}$$
-      <span class="eqlabel">(3.2)</span>
+      <span class="eqlabel">(3.4)</span>
     </div>
     <div class="eq">
       $$\mathbf{K} \;=\; \begin{bmatrix}\mathbf{S} - \sigma\mathbf{I}_3 & \mathbf{z}\\[2pt] \mathbf{z}^\top & \sigma\end{bmatrix}$$
-      <span class="eqlabel">(3.3)</span>
+      <span class="eqlabel">(3.5)</span>
     </div>
-    <p>本資料では $\mathbf{q}=[\mathbf{q}_v;\,q_w]^\top$（ベクトル部先・スカラ部最後）を採用しているので、$\mathbf{K}$ の最右下がスカラ部 $q_w$ に対応する。</p>
+    <p>本資料では $\mathbf{q}=[\mathbf{q}_v;\,q_w]^\top$（ベクトル部先・スカラ部最後）を採用しているので、$\mathbf{K}$ の最右下がスカラ部 $q_w$ に対応する。
+    $\mathbf{z}$ は $\mathbf{B}$ の <strong>反対称部</strong>、$\mathbf{S}$ は <strong>対称化</strong>、$\sigma$ は <strong>トレース</strong> — それぞれ 3 次元の対称分解パーツとして自然な量である。</p>
 
-    <h3>3.2 制約付き最適化と固有値問題<span class="en">Constrained Optimization → Eigenvalue Problem</span></h3>
+    <div class="callout tip">
+      <div class="callout-label">Note · $\mathbf{K}$ の中身の意味</div>
+      <p>$\mathbf{S} - \sigma\mathbf{I}$ は $\mathbf{B}$ の対称部からトレース分を抜いた「方向情報」、$\mathbf{z}$ は $\mathbf{B}$ の反対称部に閉じ込められた「回転情報」と読める。
+      $\mathbf{B}$ という $3\times 3$ 行列に、回転を取り出すための「必要な分解」を 4 次元クォータニオンと同じ次元で詰めた形が $\mathbf{K}$ である。</p>
+    </div>
+
+    <h3>3.3 制約付き最適化と固有値問題<span class="en">Constrained Optimization → Eigenvalue Problem</span></h3>
     <p>$\mathbf{A}\in SO(3)$ という制約は、クォータニオン側では単位制約 $\mathbf{q}^\top\mathbf{q}=1$ になる。Lagrange 関数：</p>
     <div class="eq">
       $$\mathcal{L}(\mathbf{q},\lambda) = \mathbf{q}^\top\mathbf{K}\mathbf{q} - \lambda(\mathbf{q}^\top\mathbf{q}-1)$$
@@ -1268,19 +1289,37 @@ MathJax = {
     <p>停留条件 $\partial \mathcal{L}/\partial\mathbf{q}=\mathbf{0}$ から：</p>
     <div class="eq">
       $$\mathbf{K}\,\mathbf{q}^* \;=\; \lambda_{\max}\,\mathbf{q}^*$$
-      <span class="eqlabel">(3.4)</span>
+      <span class="eqlabel">(3.6)</span>
     </div>
     <p>つまり <strong>最適クォータニオンは $\mathbf{K}$ の最大固有値 $\lambda_{\max}$ に対応する固有ベクトル</strong>。
-    $g(\mathbf{q}^*) = \mathbf{q}^{*\top}\mathbf{K}\mathbf{q}^* = \lambda_{\max}$ なので、$\lambda_{\max}$ そのものが Wahba コストの最大値である。
-    雑音なしなら $\lambda_{\max} = \sum_i w_i$、雑音があるとそれより僅かに小さくなる。</p>
+    $g(\mathbf{q}^*) = \mathbf{q}^{*\top}\mathbf{K}\mathbf{q}^* = \lambda_{\max}$ なので、$\lambda_{\max}$ そのものが Wahba コストの最大値、すなわち $J(\mathbf{A}^*) = \sum_i w_i - \lambda_{\max}$。
+    雑音なしなら $\lambda_{\max} = \sum_i w_i$（$J^* = 0$）、雑音があるとそれより $O(\sigma^2)$ 程度小さくなる。</p>
 
     <div class="callout theorem">
       <div class="callout-label">Theorem · q-method ＝ Wahba MVUE</div>
-      <p>(3.4) の解は Wahba コスト (1.2) の <strong>大域最適解</strong> である。雑音が等方ガウシアンなら、$\mathbf{q}^*$ は <strong>最尤推定量</strong>でもある。
-      よって他のどの解法も「q-method と同じ答えを別ルートで計算しているだけ」と理解できる ── ただし数値安定性と計算コストが異なる。</p>
+      <p>(3.6) の解は Wahba コスト (1.2) の <strong>大域最適解</strong> である。雑音が等方ガウシアンなら、$\mathbf{q}^*$ は <strong>最尤推定量 (MLE)</strong> であり、Cramér-Rao 下界に達する <strong>最小分散不偏推定量 (MVUE)</strong> でもある。
+      よって他のどの Wahba 解法（QUEST 閉形式、Sequential Rotation、SVD/Markley、ESOQ など）も <strong>「q-method と同じ答えを別ルートで計算しているだけ」</strong>と理解できる ── 違うのは数値安定性と計算コストのみ。</p>
     </div>
 
-    <h3>3.3 Rust 擬似コード<span class="en">Pseudocode in Rust</span></h3>
+    <h3>3.4 共分散 / Cramér-Rao 下界<span class="en">Covariance / Fisher Information</span></h3>
+    <p>姿勢誤差 $\delta\bm{\theta}$ の共分散 (CRLB) は、$\mathbf{B}$ から直接得られる：</p>
+    <div class="eq">
+      $$\mathbf{P}_{\delta\theta} \;=\; \left[\,\sum_i w_i\bigl(\mathbf{I} - \mathbf{r}_i\mathbf{r}_i^\top\bigr)\,\right]^{-1}$$
+      <span class="eqlabel">(3.7)</span>
+    </div>
+    <p>$\mathbf{I} - \mathbf{r}_i\mathbf{r}_i^\top$ は <strong>$\mathbf{r}_i$ に直交する 2 次元部分空間への射影</strong>。
+    つまり「$\mathbf{r}_i$ 方向の回転は $\mathbf{r}_i$ 自身では決まらない」という幾何的事実を表す。
+    重みを $w_i = 1/\sigma_i^2$ にとると、$\mathbf{P}_{\delta\theta}^{-1}$ はちょうど <strong>Fisher 情報行列</strong> になり、q-method の解が CRLB を達成する。</p>
+
+    <p>例：<strong>太陽センサ $\mathbf{r}_1 = [1,0,0]^\top, \sigma_1 = 0.1°$</strong>＋<strong>磁気センサ $\mathbf{r}_2 = [\cos 70°, \sin 70°, 0]^\top, \sigma_2 = 1°$</strong> の場合、(3.7) を計算すると：</p>
+    <ul>
+      <li><strong>太陽軸まわりの分散</strong>（最弱の軸）：$\sigma_1^2/\sin^2 70° \approx (1.06°)^2$ ← 磁気の雑音と幾何配置に支配される</li>
+      <li><strong>太陽に直交する方向</strong>：$\approx \sigma_1^2$ ($0.1°)^2$ レベル ← 太陽センサで強く拘束</li>
+    </ul>
+    <p>角度 RMS は $\sqrt{1.06^2 + 0.1^2 + 0.1^2} \approx 1.07°$ で、これが <strong>「Wahba の理論限界」</strong>。TRIAD（太陽 primary）も q-method ($w=1/\sigma^2$) も同じこの値に達する ── <strong>2 ベクトル等価条件</strong>では両者の精度差は出ない。
+    差が出るのは $N \geq 3$ のとき：q-method は 3 本目を加算情報として使えるが、TRIAD は捨ててしまう。</p>
+
+    <h3>3.5 Rust 擬似コード<span class="en">Pseudocode in Rust</span></h3>
 
     <div class="algo" data-algo="qmethod">
       <div class="algo-head">
@@ -1302,6 +1341,108 @@ MathJax = {
       Jacobi 法は対称 4×4 なら 15〜20 sweep で収束し、計算量は実用上 $O(1)$。
       フライトソフトでは Jacobi より <strong>特性多項式の解析解</strong>（QUEST の出発点）で済ませて、4×4 固有値計算を回避するのが普通 ── これが次章の QUEST 閉形式。</p>
     </div>
+
+    <h3>3.6 4×4 固有値問題の数値解法<span class="en">Numerical Eigensolvers for K</span></h3>
+    <p>$\mathbf{K}$ が <strong>実対称 4×4</strong> という小さく素直な構造なので、選べる数値解法は複数ある。それぞれ得意・不得意が異なる：</p>
+    <table>
+      <thead><tr><th>解法</th><th>特徴</th><th>FLOP / 反復</th><th>収束</th><th>$\lambda_{\max}$ 抽出</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><strong>Jacobi 法</strong></td>
+          <td>対称行列専用、回転で非対角要素を 0 にしていく</td>
+          <td>$\sim 200$ (4×4)</td>
+          <td>機械精度まで 15〜20 sweep</td>
+          <td>4 固有値全部を得てから max を取る</td>
+        </tr>
+        <tr>
+          <td><strong>べき乗法 (Power Iteration)</strong></td>
+          <td>$\mathbf{K}^k \mathbf{v}_0$ を反復、最大固有値の固有ベクトルが残る</td>
+          <td>$\sim 32$ (1 iter)</td>
+          <td>$|\lambda_2/\lambda_{\max}|^k$ で収束</td>
+          <td>直接 $\lambda_{\max}$ のみ得る (高速)</td>
+        </tr>
+        <tr>
+          <td><strong>特性多項式 + NR</strong></td>
+          <td>4 次多項式の最大根を Newton-Raphson で求める</td>
+          <td>$\sim 50$ (1 NR step)</td>
+          <td>2 次収束、典型 1〜2 反復</td>
+          <td>$\lambda_{\max}$ から逆代入で $\mathbf{q}^*$ → これが <strong>QUEST</strong></td>
+        </tr>
+        <tr>
+          <td><strong>Rayleigh quotient iteration</strong></td>
+          <td>$\lambda \leftarrow \mathbf{q}^\top \mathbf{K} \mathbf{q}$ を反復、QUEST の自然な改良</td>
+          <td>$\sim 50$ (1 iter)</td>
+          <td>3 次収束、$\sim 3$ 反復で機械精度</td>
+          <td>$\lambda_{\max}$ と $\mathbf{q}^*$ を同時に得る</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>フライトソフトでよく使われるのは <strong>特性多項式 + NR</strong>（=QUEST）と <strong>Jacobi 法</strong>（=本資料の擬似コード）。
+    本資料の Live 3D 実装では QUEST closed の $\lambda$ を <strong>Rayleigh quotient 反復 3 回</strong>で収束させ、重みが桁違いに違うとき（$1/\sigma^2$ が $1$〜$10^4$ にまたがる場合）でも MLE 精度を維持している。</p>
+
+    <h3>3.7 q-method ＆ TRIAD ＆ QUEST 系列 トレードオフ<span class="en">When to Choose Which</span></h3>
+    <table>
+      <thead><tr><th>項目</th><th>TRIAD</th><th>q-method (4×4 eig)</th><th>QUEST 系列 + 対策</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>使用ベクトル数</td>
+          <td class="num">2 のみ</td>
+          <td class="num">$N \geq 2$ すべて</td>
+          <td class="num">$N \geq 2$ すべて</td>
+        </tr>
+        <tr>
+          <td>重み付け</td>
+          <td>不可（primary 選択で代用）</td>
+          <td>$w_i$ をそのまま使う</td>
+          <td>$w_i$ をそのまま使う</td>
+        </tr>
+        <tr>
+          <td>精度 (等雑音・2 ベクトル)</td>
+          <td>MVUE と一致 (理論上)</td>
+          <td>MVUE</td>
+          <td>MVUE</td>
+        </tr>
+        <tr>
+          <td>精度 ($N \geq 3$ または不等 $\sigma$)</td>
+          <td>劣る（情報を捨てる）</td>
+          <td>MVUE</td>
+          <td>MVUE</td>
+        </tr>
+        <tr>
+          <td>180° 特異点</td>
+          <td>無し</td>
+          <td>無し</td>
+          <td>有り（要対策）</td>
+        </tr>
+        <tr>
+          <td>実装コード長 (典型)</td>
+          <td class="num">~30 行</td>
+          <td class="num">~150 行 (Jacobi 含む)</td>
+          <td class="num">~80 行</td>
+        </tr>
+        <tr>
+          <td>計算コスト</td>
+          <td>最小（外積 ×2、行列積 ×1）</td>
+          <td>中（Jacobi 4×4）</td>
+          <td>小〜中（特性多項式 NR + 3×3 逆行列）</td>
+        </tr>
+        <tr>
+          <td>初期姿勢取得・セーフモード</td>
+          <td>◎ 第一選択</td>
+          <td>△ 重い</td>
+          <td>△ 180° 注意</td>
+        </tr>
+        <tr>
+          <td>本番姿勢決定 (ファイン)</td>
+          <td>× 情報損失</td>
+          <td>◎ 第一選択</td>
+          <td>◎ 高速版が必要なら</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>結論として、q-method (Jacobi で 4×4 固有値直接) が <strong>最も筋のよい標準解</strong>。
+    特異点無し・全情報利用・最尤性 ── 唯一の欠点は計算コストだが、現代のフライトコンピュータ（FPU 完備）では十分軽い。
+    1980 年代の制約から生まれた QUEST 閉形式は、今となっては「速い代わりに 180° で破綻するので対策必須」という負債を抱えており、新規設計では q-method を推す論文（Markley &amp; Mortari 2000 <a href="#ref8" class="cite">8</a> など）も多い。</p>
 
   </div>
 </section>
@@ -1326,7 +1467,7 @@ MathJax = {
   <div class="content">
 
     <h3>4.1 K 固有値問題の分割<span class="en">Block Decomposition of K-Eigenvector Eq.</span></h3>
-    <p>$\mathbf{q}^* = [\mathbf{q}_v^*;\,q_w^*]$ と書いて (3.4) を上 3 行・下 1 行に分けると：</p>
+    <p>$\mathbf{q}^* = [\mathbf{q}_v^*;\,q_w^*]$ と書いて (3.6) を上 3 行・下 1 行に分けると：</p>
     <div class="eq">
       $$(\mathbf{S} - \sigma\mathbf{I})\mathbf{q}_v^* + q_w^*\mathbf{z} = \lambda\,\mathbf{q}_v^*$$
       <span class="eqlabel">(4.1a)</span>
@@ -1477,7 +1618,7 @@ MathJax = {
     <!-- ─── 5.2 4×4 Eigendecomp ─── -->
     <h3 id="eig4">5.2 Direct 4×4 Eigendecomposition<span class="en">Just Solve q-method Directly</span></h3>
 
-    <p>もっとも素朴な解決：<strong>QUEST の閉形式を捨てて、q-method の 4×4 固有値問題 (3.4) を直接解く</strong>。
+    <p>もっとも素朴な解決：<strong>QUEST の閉形式を捨てて、q-method の 4×4 固有値問題 (3.6) を直接解く</strong>。
     Jacobi 法なら 4×4 対称行列に対して 15〜20 sweep（実数演算 ~300 回程度）で機械精度まで収束する。
     K 行列の固有値分解には <strong>180° に対応する特異点が存在しない</strong> ── 単に行列の固有ベクトルを求めるだけだから。</p>
 
@@ -2120,26 +2261,45 @@ function methodQMethod(rs, bs, ws) {
   return Q.normalize(vector);
 }
 
-// QUEST closed-form (no fix)
+// QUEST closed-form (no fix). Lambda is refined via Rayleigh quotient
+// iteration on the 4x4 K matrix so heterogeneous weights are handled
+// accurately (the bare λ≈Σw approximation drifts when σ varies by orders
+// of magnitude across sensors).
 function methodQuestClosed(rs, bs, ws) {
   const { S, sigma, z } = buildBSigmaZ(rs, bs, ws);
-  // λ_max initial guess
-  let lambda = ws.reduce((a,b) => a + b, 0);
-  // simple 2-step refinement (very approximate; for demo)
-  // f(λ) = (λ² - α)(λ² - β) - ... ; we just do a damped step toward the K eigvalue
-  // For the simulation, even leaving λ ≈ Σw_i is fine since noise is small.
-  // Build M = (λ + σ)I - S, invert, multiply by z
-  const M = [
-    [lambda + sigma - S[0][0], -S[0][1], -S[0][2]],
-    [-S[1][0], lambda + sigma - S[1][1], -S[1][2]],
-    [-S[2][0], -S[2][1], lambda + sigma - S[2][2]],
+  const K = [
+    [S[0][0] - sigma, S[0][1],         S[0][2],         z[0]],
+    [S[1][0],         S[1][1] - sigma, S[1][2],         z[1]],
+    [S[2][0],         S[2][1],         S[2][2] - sigma, z[2]],
+    [z[0],            z[1],            z[2],            sigma],
   ];
-  const Minv = inv3(M);
-  if (Minv === null) {
-    return [0, 0, 0, 1]; // sentinel = failure (will register as huge error)
+  let lambda = ws.reduce((a, b) => a + b, 0);
+  let lastQ = null;
+  for (let iter = 0; iter < 3; iter++) {
+    const M = [
+      [lambda + sigma - S[0][0], -S[0][1], -S[0][2]],
+      [-S[1][0], lambda + sigma - S[1][1], -S[1][2]],
+      [-S[2][0], -S[2][1], lambda + sigma - S[2][2]],
+    ];
+    const Minv = inv3(M);
+    if (Minv === null) {
+      return lastQ ? lastQ : [0, 0, 0, 1];
+    }
+    const Y = matVec(Minv, z);
+    const q = Q.normalize([Y[0], Y[1], Y[2], 1.0]);
+    lastQ = q;
+    // Rayleigh quotient: λ = q^T K q (true λ_max at convergence)
+    const kq = [
+      K[0][0]*q[0] + K[0][1]*q[1] + K[0][2]*q[2] + K[0][3]*q[3],
+      K[1][0]*q[0] + K[1][1]*q[1] + K[1][2]*q[2] + K[1][3]*q[3],
+      K[2][0]*q[0] + K[2][1]*q[1] + K[2][2]*q[2] + K[2][3]*q[3],
+      K[3][0]*q[0] + K[3][1]*q[1] + K[3][2]*q[2] + K[3][3]*q[3],
+    ];
+    const newLambda = q[0]*kq[0] + q[1]*kq[1] + q[2]*kq[2] + q[3]*kq[3];
+    if (Math.abs(newLambda - lambda) < 1e-10) { lambda = newLambda; break; }
+    lambda = newLambda;
   }
-  const Y = matVec(Minv, z);
-  return Q.normalize([Y[0], Y[1], Y[2], 1.0]);
+  return lastQ;
 }
 
 // QUEST with Sequential Rotation
@@ -2166,19 +2326,39 @@ function methodQuestSeqRot(rs, bs, ws) {
   }
   return best === null ? [0, 0, 0, 1] : Q.normalize(best);
 }
-// "raw" variant returns null on singular inversion (used internally)
+// "raw" variant with Rayleigh-quotient λ refinement; returns null on singular inversion.
 function methodQuestClosedRaw(rs, bs, ws) {
   const { S, sigma, z } = buildBSigmaZ(rs, bs, ws);
-  let lambda = ws.reduce((a,b) => a + b, 0);
-  const M = [
-    [lambda + sigma - S[0][0], -S[0][1], -S[0][2]],
-    [-S[1][0], lambda + sigma - S[1][1], -S[1][2]],
-    [-S[2][0], -S[2][1], lambda + sigma - S[2][2]],
+  const K = [
+    [S[0][0] - sigma, S[0][1],         S[0][2],         z[0]],
+    [S[1][0],         S[1][1] - sigma, S[1][2],         z[1]],
+    [S[2][0],         S[2][1],         S[2][2] - sigma, z[2]],
+    [z[0],            z[1],            z[2],            sigma],
   ];
-  const Minv = inv3(M);
-  if (Minv === null) return null;
-  const Y = matVec(Minv, z);
-  return Q.normalize([Y[0], Y[1], Y[2], 1.0]);
+  let lambda = ws.reduce((a, b) => a + b, 0);
+  let lastQ = null;
+  for (let iter = 0; iter < 3; iter++) {
+    const M = [
+      [lambda + sigma - S[0][0], -S[0][1], -S[0][2]],
+      [-S[1][0], lambda + sigma - S[1][1], -S[1][2]],
+      [-S[2][0], -S[2][1], lambda + sigma - S[2][2]],
+    ];
+    const Minv = inv3(M);
+    if (Minv === null) return lastQ;
+    const Y = matVec(Minv, z);
+    const q = Q.normalize([Y[0], Y[1], Y[2], 1.0]);
+    lastQ = q;
+    const kq = [
+      K[0][0]*q[0] + K[0][1]*q[1] + K[0][2]*q[2] + K[0][3]*q[3],
+      K[1][0]*q[0] + K[1][1]*q[1] + K[1][2]*q[2] + K[1][3]*q[3],
+      K[2][0]*q[0] + K[2][1]*q[1] + K[2][2]*q[2] + K[2][3]*q[3],
+      K[3][0]*q[0] + K[3][1]*q[1] + K[3][2]*q[2] + K[3][3]*q[3],
+    ];
+    const newLambda = q[0]*kq[0] + q[1]*kq[1] + q[2]*kq[2] + q[3]*kq[3];
+    if (Math.abs(newLambda - lambda) < 1e-10) { lambda = newLambda; break; }
+    lambda = newLambda;
+  }
+  return lastQ;
 }
 
 // SVD method (Markley)
