@@ -1515,8 +1515,14 @@ MathJax = {
     <div class="eq">
       $$\lambda \leftarrow \lambda \;-\; \frac{f(\lambda)}{f'(\lambda)}, \qquad f(\lambda) = \det(\mathbf{K} - \lambda\mathbf{I})$$
     </div>
-    <p>$f(\lambda)$ は 4 次多項式で、$a, b, c, d$ という補助スカラ量を使った Shuster の標準形が知られる <a href="#ref5" class="cite">5</a><a href="#ref9" class="cite">9</a>。
-    通常 2 回の NR で十分な収束を見る。</p>
+    <p>$f(\lambda)$ は 4 次多項式で、$a, b, c, d$ という補助スカラ量を使った Shuster の標準形が知られる <a href="#ref5" class="cite">5</a><a href="#ref9" class="cite">9</a>：</p>
+    <div class="eq">
+      $$f(\lambda) = \lambda^4 - (a+b)\lambda^2 - c\lambda + (ab + c\sigma - d)$$
+      <span class="eqlabel">(4.5)</span>
+    </div>
+    <p>ここで $a = \sigma^2 - \mathrm{tr}(\mathrm{adj}\,\mathbf{S})$, $b = \sigma^2 + \|\mathbf{z}\|^2$, $c = \det(\mathbf{S}) + \mathbf{z}^\top\mathbf{S}\mathbf{z}$, $d = \mathbf{z}^\top\mathbf{S}^2\mathbf{z}$。
+    全係数が $\mathbf{z}$ の二乗形なので Hamilton 規約・JPL 規約のどちらでも同じ多項式になる。通常 2〜3 回の NR で十分な収束を見る。
+    本資料の Live 3D ではこの解析展開を採用した <strong>Shuster QUEST</strong>（薄紫オーバーレイ）と、$\mathbf{K}$ を直接 Rayleigh quotient で精密化する <strong>QUEST closed</strong>（赤オーバーレイ、Rayleigh 反復 3 回）の両方を実装して並べている。両者は数学的には同じ $\lambda_{\max}$ に収束する。</p>
 
     <h3>4.3 180° 特異点の発生機構<span class="en">The 180° Singularity</span></h3>
     <p>(4.4) は <strong>$q_w^* = 1$ を仮置き</strong>している。これは「真の姿勢が単位姿勢に近い」場合に有効な仮定で、
@@ -1698,8 +1704,34 @@ MathJax = {
       </div>
     </div>
 
-    <!-- ─── 5.4 TRIAD fallback ─── -->
-    <h3 id="triad-fallback">5.4 補助対策 — TRIAD フォールバック<span class="en">TRIAD as Safety Net</span></h3>
+    <!-- ─── 5.4 Γ-pivot QUEST ─── -->
+    <h3 id="gamma-pivot">5.4 Γ-pivot QUEST (ESOQ 系)<span class="en">Adaptive Pivot on K − λI</span></h3>
+
+    <p>これは「$q_w=1$ と仮置きする」という QUEST 閉形式の選択を <strong>4 つの候補</strong>に拡張するアプローチ。
+    $\boldsymbol{\Gamma} = \mathbf{K} - \lambda_{\max}\mathbf{I}$ は最適解 $\mathbf{q}^*$ を零空間に持つ <strong>$4\times 4$ ランク 3 行列</strong>。
+    4 つの量子化成分 $\{q_x, q_y, q_z, q_w\}$ の <strong>どれを 1 と仮置きしてもよい</strong> ので、それぞれについて残り 3 成分を $3\times 3$ 線形系で解き、最も「残りの大きさ」が小さい解（＝仮置きした成分が <strong>最大</strong>）を採用する。</p>
+
+    <div class="eq">
+      $$\boldsymbol{\Gamma}\,\mathbf{q}^* = \mathbf{0},\qquad \text{pivot}\;i \in \{0,1,2,3\}:\;\;q_i^* = 1,\;\;\text{solve for the rest from rows }k\neq i$$
+      <span class="eqlabel">(5.1)</span>
+    </div>
+
+    <p>単位クォータニオンでは少なくとも 1 つの成分が $|q_i| \geq 0.5$ を満たすので、<strong>4 つのうち最良のピボットを選べば常に安全</strong>。
+    QUEST 閉形式が $q_w=1$ 固定なので $|q_w|\to 0$（=180°）で破綻するのに対し、Γ-pivot は他の成分を pivot に切り替えて回避する。
+    実装上は Mortari の <strong>ESOQ (Estimator of the Optimal Quaternion)</strong> <a href="#ref8" class="cite">8</a> と同等で、随伴行列 (adjugate) の列選択と等価。</p>
+
+    <div class="method-grid">
+      <div class="method-card">
+        <h5>(D) Γ-pivot QUEST / ESOQ</h5>
+        <div class="small-meta">Mortari 1997 · 単一固定 pivot を放棄</div>
+        <p>$\boldsymbol{\Gamma} = \mathbf{K} - \lambda\mathbf{I}$ の 4 つの pivot を全部試し最良を採用。</p>
+        <div class="pros">180° 特異点なし・分岐ロジック単純・$4 \times 3\times 3$ 系を解くだけで実装軽量</div>
+        <div class="cons">$\lambda_{\max}$ の事前計算は必要（NR か Rayleigh）・4 候補比較のオーバーヘッド (typ. ~2×)</div>
+      </div>
+    </div>
+
+    <!-- ─── 5.5 TRIAD fallback ─── -->
+    <h3 id="triad-fallback">5.5 補助対策 — TRIAD フォールバック<span class="en">TRIAD as Safety Net</span></h3>
 
     <p>本質的な対策ではないが、実装上の保険として：</p>
     <ul>
@@ -1716,7 +1748,7 @@ MathJax = {
       Sequential Rotation や 4×4 eigendecomp は <strong>そもそも分岐ロジックを持たない</strong> 点で運用上優位 ── 「分岐の無いコードは分岐バグを持たない」。</p>
     </div>
 
-    <h3>5.5 対処法の比較<span class="en">Comparison of Three Cures</span></h3>
+    <h3>5.6 対処法の比較<span class="en">Comparison of the Cures</span></h3>
     <table>
       <thead>
         <tr><th>対処法</th><th>追加コスト vs QUEST</th><th>分岐ロジック</th><th>誤差（180°近傍）</th><th>誤差（公称）</th></tr>
@@ -1725,6 +1757,7 @@ MathJax = {
         <tr><td>Sequential Rotation</td><td>最悪 4×（早期終了で平均 1〜2×）</td><td>あり (4 候補比較)</td><td class="good">公称と同等</td><td class="good">最適</td></tr>
         <tr><td>Direct 4×4 eigendecomp (q-method)</td><td>3〜5× (Jacobi 反復)</td><td>なし</td><td class="good">公称と同等</td><td class="good">最適 (MVUE)</td></tr>
         <tr><td>SVD (Markley)</td><td>5〜10×</td><td>なし</td><td class="good">公称と同等</td><td class="good">最適 (MVUE)</td></tr>
+        <tr><td>Γ-pivot QUEST (ESOQ)</td><td>~2× (4 候補 3×3 系)</td><td>あり (4 候補比較)</td><td class="good">公称と同等</td><td class="good">最適 (MVUE)</td></tr>
         <tr><td>TRIAD フォールバック</td><td>1× (TRIAD 単独)</td><td>あり (閾値)</td><td>サブオプ (RMS ~1.1×)</td><td>サブオプ</td></tr>
       </tbody>
     </table>
@@ -1772,8 +1805,10 @@ MathJax = {
         <span class="sensor-toggles-label">3D オーバーレイ：</span>
         <label class="sensor-toggle"><input type="checkbox" data-method-id="triad" checked>       <span class="sensor-name" style="color:#ffcb6b;">● TRIAD</span></label>
         <label class="sensor-toggle"><input type="checkbox" data-method-id="qmethod" checked>     <span class="sensor-name" style="color:#7ad9b8;">● q-method</span></label>
+        <label class="sensor-toggle"><input type="checkbox" data-method-id="shusterQuest">        <span class="sensor-name" style="color:#c4a3ff;">● Shuster QUEST</span></label>
         <label class="sensor-toggle"><input type="checkbox" data-method-id="questClosed">         <span class="sensor-name" style="color:#ff6b6b;">● QUEST closed</span></label>
         <label class="sensor-toggle"><input type="checkbox" data-method-id="questSeqRot">         <span class="sensor-name" style="color:#82e0ad;">● QUEST SeqRot</span></label>
+        <label class="sensor-toggle"><input type="checkbox" data-method-id="gammaPivot">          <span class="sensor-name" style="color:#ff9966;">● Γ-pivot QUEST</span></label>
         <label class="sensor-toggle"><input type="checkbox" data-method-id="svd">                 <span class="sensor-name" style="color:#a4b8d4;">● SVD</span></label>
         <span class="sensor-hint">※ チェックした手法の推定姿勢を 3D ビューに同時表示。デフォルトは TRIAD と q-method の比較。</span>
       </div>
@@ -1818,7 +1853,7 @@ MathJax = {
     <h3>6.1 表示の読み方<span class="en">How to Read</span></h3>
     <ul>
       <li><strong>3D ビュー</strong>：白いボックスは <strong>真姿勢</strong>。R/G/B の太い軸は機体座標系の x/y/z（赤=機軸前方、緑=右翼、青=上）。
-      点線で重ねた軸は <strong>「3D オーバーレイ」でチェックされた推定器の推定姿勢</strong>（複数選択可）。真姿勢にぴったり重なれば推定成功、ズレが見えれば誤差。色は手法ごとに：TRIAD=金、q-method=シアン、QUEST closed=赤、QUEST SeqRot=緑、SVD=青系。</li>
+      点線で重ねた軸は <strong>「3D オーバーレイ」でチェックされた推定器の推定姿勢</strong>（複数選択可）。真姿勢にぴったり重なれば推定成功、ズレが見えれば誤差。色は手法ごとに：TRIAD=金、q-method=シアン、Shuster QUEST=薄紫、QUEST closed=赤、QUEST SeqRot=緑、Γ-pivot QUEST=橙、SVD=青系。</li>
       <li><strong>センサ構成チェックボックス</strong>：Sun (σ=0.1°)・Mag (σ=1.0°)・STT (3 星, σ=0.01°) を独立に ON/OFF。少なくとも 2 本のベクトルが必要。STT 単独でも 3 星あるので推定可能。</li>
       <li><strong>右のカード</strong>：5 手法それぞれの瞬時誤差。バーが緑〜橙〜赤と変化する。$q_x q_y q_z q_w$ の現在推定値も並記。</li>
       <li><strong>左下のグラフ</strong>：過去 8 秒間の角度誤差履歴。色分けされた 5 本の線。QUEST closed は 180° 通過時にスパイクが出る。</li>
@@ -2396,6 +2431,118 @@ function methodQuestClosedRaw(rs, bs, ws) {
   return lastQ;
 }
 
+// ---- Shuster QUEST: Newton-Raphson on the characteristic polynomial of K ----
+// Returns the refined λ_max (also reusable by Γ-pivot QUEST).
+// f(λ) = λ⁴ − (a+b) λ² − c λ + (a b + c σ − d)
+//   a = σ² − tr(adj S)
+//   b = σ² + |z|²
+//   c = det(S) + zᵀ S z
+//   d = zᵀ S² z
+// Coefficients are invariant under z → −z, so we feed either Shuster z or
+// Hamilton z here — same polynomial either way.
+function refineLambdaShusterNR(S, sigma, zH, ws) {
+  const trAdjS = (S[1][1]*S[2][2] - S[1][2]*S[2][1])
+               + (S[0][0]*S[2][2] - S[0][2]*S[2][0])
+               + (S[0][0]*S[1][1] - S[0][1]*S[1][0]);
+  const a = sigma*sigma - trAdjS;
+  const b = sigma*sigma + zH[0]*zH[0] + zH[1]*zH[1] + zH[2]*zH[2];
+  const detS = det3(S);
+  const Sz = matVec(S, zH);
+  const c = detS + zH[0]*Sz[0] + zH[1]*Sz[1] + zH[2]*Sz[2];
+  const SSz = matVec(S, Sz);
+  const d = zH[0]*SSz[0] + zH[1]*SSz[1] + zH[2]*SSz[2];
+
+  let lambda = ws.reduce((p, q) => p + q, 0);  // noiseless λ_max = Σw_i
+  for (let iter = 0; iter < 5; iter++) {
+    const l2 = lambda * lambda;
+    const f  = l2*l2 - (a + b)*l2 - c*lambda + (a*b + c*sigma - d);
+    const fp = 4*l2*lambda - 2*(a + b)*lambda - c;
+    if (Math.abs(fp) < 1e-30) break;
+    const step = f / fp;
+    lambda -= step;
+    if (Math.abs(step) < 1e-12) break;
+  }
+  return lambda;
+}
+
+// Shuster QUEST (1981 original): analytical NR on f(λ) + standard Rodrigues
+// vector q_v = −q_w · M⁻¹ z (Hamilton convention).
+function methodShusterQuest(rs, bs, ws) {
+  const { S, sigma, z } = buildBSigmaZ(rs, bs, ws);
+  const zH = [-z[0], -z[1], -z[2]];
+  const lambda = refineLambdaShusterNR(S, sigma, zH, ws);
+  const M = [
+    [lambda + sigma - S[0][0], -S[0][1], -S[0][2]],
+    [-S[1][0], lambda + sigma - S[1][1], -S[1][2]],
+    [-S[2][0], -S[2][1], lambda + sigma - S[2][2]],
+  ];
+  const Minv = inv3(M);
+  if (Minv === null) return [0, 0, 0, 1];
+  const Y = matVec(Minv, zH);
+  return Q.normalize([Y[0], Y[1], Y[2], 1.0]);
+}
+
+// Γ-pivot QUEST (a.k.a. ESOQ-style pivot selection): build Γ = K − λ_max I,
+// try each of the 4 quaternion components as the pivot (= the one set to 1),
+// solve the resulting 3×3 system for the other 3, and keep the answer with
+// the smallest "other-three" magnitude — i.e. the pivot whose component is
+// the largest in magnitude on the unit 4-sphere. This makes the method
+// singularity-free even at the 180° rotation point (one of q_x, q_y, q_z is
+// always ≥ 0.5 in magnitude when q_w → 0).
+function methodGammaPivotQuest(rs, bs, ws) {
+  const { S, sigma, z } = buildBSigmaZ(rs, bs, ws);
+  const zH = [-z[0], -z[1], -z[2]];
+  const lambda = refineLambdaShusterNR(S, sigma, zH, ws);
+  const K = [
+    [S[0][0] - sigma, S[0][1],         S[0][2],         zH[0]],
+    [S[1][0],         S[1][1] - sigma, S[1][2],         zH[1]],
+    [S[2][0],         S[2][1],         S[2][2] - sigma, zH[2]],
+    [zH[0],           zH[1],           zH[2],           sigma],
+  ];
+  // Γ = K − λI
+  const Gamma = [
+    [K[0][0]-lambda, K[0][1],        K[0][2],        K[0][3]],
+    [K[1][0],        K[1][1]-lambda, K[1][2],        K[1][3]],
+    [K[2][0],        K[2][1],        K[2][2]-lambda, K[2][3]],
+    [K[3][0],        K[3][1],        K[3][2],        K[3][3]-lambda],
+  ];
+
+  let bestQ = null;
+  let bestOtherNorm = Infinity;
+  for (let pivot = 0; pivot < 4; pivot++) {
+    // 3×3 system: rows {k ≠ pivot}, cols {j ≠ pivot}, RHS = −col[pivot]
+    const A = [];
+    const rhs = [];
+    for (let k = 0; k < 4; k++) {
+      if (k === pivot) continue;
+      const row = [];
+      for (let j = 0; j < 4; j++) {
+        if (j === pivot) continue;
+        row.push(Gamma[k][j]);
+      }
+      A.push(row);
+      rhs.push(-Gamma[k][pivot]);
+    }
+    const Ainv = inv3(A);
+    if (Ainv === null) continue;
+    const x = matVec(Ainv, rhs);
+    const otherNorm = Math.sqrt(x[0]*x[0] + x[1]*x[1] + x[2]*x[2]);
+    if (otherNorm < bestOtherNorm) {
+      bestOtherNorm = otherNorm;
+      const q = [0, 0, 0, 0];
+      q[pivot] = 1;
+      let idx = 0;
+      for (let j = 0; j < 4; j++) {
+        if (j === pivot) continue;
+        q[j] = x[idx++];
+      }
+      bestQ = q;
+    }
+  }
+  if (bestQ === null) return [0, 0, 0, 1];
+  return Q.normalize(bestQ);
+}
+
 // SVD method (Markley)
 function methodSVD(rs, bs, ws) {
   const B = mat3New();
@@ -2476,32 +2623,38 @@ function methodTriadBest2(rs, bs, sigmas) {
 
 // Method set used by Section 6 Live 3D simulation
 const METHODS = [
-  { id: "triad",         label: "TRIAD",                        fn: methodTriadBest2,   algoBox: "triad" },
-  { id: "qmethod",       label: "q-method (4x4 eig)",           fn: methodQMethod,      algoBox: "qmethod" },
-  { id: "questClosed",   label: "QUEST closed (no fix)",        fn: methodQuestClosed,  algoBox: "questClosed" },
-  { id: "questSeqRot",   label: "QUEST + Sequential Rotation",  fn: methodQuestSeqRot,  algoBox: "questSeqRot" },
-  { id: "svd",           label: "SVD (Markley)",                fn: methodSVD,          algoBox: "svd" },
+  { id: "triad",          label: "TRIAD",                        fn: methodTriadBest2,     algoBox: "triad" },
+  { id: "qmethod",        label: "q-method (4x4 eig)",           fn: methodQMethod,        algoBox: "qmethod" },
+  { id: "shusterQuest",   label: "Shuster QUEST (NR char poly)", fn: methodShusterQuest,   algoBox: "questClosed" },
+  { id: "questClosed",    label: "QUEST closed (no fix)",        fn: methodQuestClosed,    algoBox: "questClosed" },
+  { id: "questSeqRot",    label: "QUEST + Sequential Rotation",  fn: methodQuestSeqRot,    algoBox: "questSeqRot" },
+  { id: "gammaPivot",     label: "Γ-pivot QUEST (ESOQ)",         fn: methodGammaPivotQuest, algoBox: "questSeqRot" },
+  { id: "svd",            label: "SVD (Markley)",                fn: methodSVD,            algoBox: "svd" },
 ];
 
 // ============================================================
 // LIVE 3D SIMULATION
 // ============================================================
 const METHOD_COLORS = {
-  triad:       "#b08d3c",
-  qmethod:     "#336b6b",
-  questClosed: "#b91c1c",
-  questSeqRot: "#047857",
-  svd:         "#2a3a55",
+  triad:        "#b08d3c",
+  qmethod:      "#336b6b",
+  shusterQuest: "#7c3aed",
+  questClosed:  "#b91c1c",
+  questSeqRot:  "#047857",
+  gammaPivot:   "#c2410c",
+  svd:          "#2a3a55",
 };
 
 // Brighter palette for the dark 3D background — used when drawing
 // estimator overlays as dashed axes over the truth cube.
 const OVERLAY_COLORS = {
-  triad:       "#ffcb6b",
-  qmethod:     "#7ad9b8",
-  questClosed: "#ff6b6b",
-  questSeqRot: "#82e0ad",
-  svd:         "#a4b8d4",
+  triad:        "#ffcb6b",
+  qmethod:      "#7ad9b8",
+  shusterQuest: "#c4a3ff",
+  questClosed:  "#ff6b6b",
+  questSeqRot:  "#82e0ad",
+  gammaPivot:   "#ff9966",
+  svd:          "#a4b8d4",
 };
 
 // Sensor configurations for Live 3D. Each sensor contributes one or more
@@ -2553,7 +2706,7 @@ const LIVE = {
   lastFrameMs: 0,
   hist:    { time: [], errors: {}, q: [[], [], [], []] },
   histMaxSec: 8,
-  overlayOn: { triad: true, qmethod: true, questClosed: false, questSeqRot: false, svd: false },
+  overlayOn: { triad: true, qmethod: true, shusterQuest: false, questClosed: false, questSeqRot: false, gammaPivot: false, svd: false },
   insufficient: false,  // true when fewer than 2 reference vectors are enabled
 };
 
@@ -2906,11 +3059,13 @@ function drawErrorChart() {
   ctx.font = "9px 'JetBrains Mono', monospace";
   ctx.textAlign = "left";
   const shortLabel = {
-    triad: "TRIAD",
-    qmethod: "q-method",
-    questClosed: "QUEST closed",
-    questSeqRot: "QUEST+SeqRot",
-    svd: "SVD",
+    triad:        "TRIAD",
+    qmethod:      "q-method",
+    shusterQuest: "Shuster QUEST",
+    questClosed:  "QUEST closed",
+    questSeqRot:  "QUEST+SeqRot",
+    gammaPivot:   "Γ-pivot QUEST",
+    svd:          "SVD",
   };
   let lx = padL + 8, ly = padT + 11;
   for (const m of METHODS) {
