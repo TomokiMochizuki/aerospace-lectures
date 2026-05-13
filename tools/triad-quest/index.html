@@ -572,7 +572,7 @@ MathJax = {
   .sim-status.idle .dot { background: var(--ink-soft); }
 
   .chart-canvas {
-    width: 100%; height: 320px;
+    width: 100%; height: 380px;
     background: var(--paper-warm);
     border-radius: 2px;
     margin-bottom: 22px;
@@ -594,6 +594,7 @@ MathJax = {
     text-align: right; font-family: 'JetBrains Mono', monospace;
   }
   .sim-table td.method { font-weight: 600; color: var(--ink); }
+  .sim-table td.num.good { color: var(--good); font-weight: 700; background: rgba(195,232,141,0.08); }
   .sim-table tr.bad td.num.scenario-near    { color: var(--risk); font-weight: 700; }
   .sim-table tr.good td.num.scenario-nom    { color: var(--good); }
   .sim-table td .sub { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--ink-soft); margin-left: 4px; }
@@ -656,6 +657,51 @@ MathJax = {
     padding: 2px 6px; border-radius: 2px;
     min-width: 48px; text-align: right;
     border: 1px solid rgba(51,107,107,0.18);
+  }
+  .sensor-toggles {
+    display: flex; gap: 16px; flex-wrap: wrap;
+    align-items: center;
+    margin-bottom: 22px;
+    padding: 10px 18px;
+    background: rgba(184,169,136,0.10);
+    border: 1px solid var(--rule);
+    border-radius: 3px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+  }
+  .sensor-toggles-label {
+    color: var(--ink);
+    letter-spacing: 0.06em;
+    font-weight: 600;
+    margin-right: 6px;
+  }
+  .sensor-toggle {
+    display: flex; align-items: center; gap: 6px;
+    cursor: pointer;
+    padding: 4px 10px;
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    border-radius: 2px;
+    transition: background 0.15s, border-color 0.15s;
+    user-select: none;
+  }
+  .sensor-toggle:hover { border-color: var(--accent); }
+  .sensor-toggle input { accent-color: var(--accent); cursor: pointer; }
+  .sensor-toggle .sensor-name {
+    font-weight: 600; letter-spacing: 0.02em;
+  }
+  .sensor-toggle .sensor-meta {
+    color: var(--ink-soft); font-size: 11px;
+  }
+  .sensor-toggle:has(input:not(:checked)) { opacity: 0.45; }
+  .sensor-hint {
+    color: var(--ink-soft);
+    font-size: 11px;
+    letter-spacing: 0.02em;
+    margin-left: auto;
+  }
+  @media (max-width: 720px) {
+    .sensor-hint { margin-left: 0; flex-basis: 100%; }
   }
   .live-grid {
     display: grid;
@@ -939,17 +985,18 @@ MathJax = {
       <span class="jp">人工衛星 姿勢決定アルゴリズム比較 ── TRIAD と QUEST</span>
     </h1>
     <p class="lede">
-      二つの慣性参照ベクトル（太陽・地磁気・恒星方向など）と機体座標系での観測から、
+      慣性参照ベクトル（太陽・地磁気・恒星方向など）と機体座標系での観測から、
       機体姿勢を一発で決定する <strong>Wahba 問題</strong> の代表的解法を比較する。
       TRIAD、Davenport の q-method、Shuster の QUEST 閉形式、
       そして QUEST が抱える <strong>180° 特異点</strong> の3つの解決法
       ── Sequential Rotation、Direct 4×4 eigendecomposition、SVD (Markley) フォールバック
-      ── を、数式・Rust 擬似コード・Monte Carlo シミュレーションで横並びに整理する。
+      ── を、数式・Rust 擬似コード・<strong>ライブ 3D シミュレーション</strong>で横並びに整理する。
+      Live 3D では <strong>太陽センサ・磁気センサ・スタートラッカ</strong>を自由に ON/OFF して、不等 σ の現実構成での挙動も確認できる。
     </p>
     <div class="stats">
       <div class="stat"><div class="num">5</div><div class="lbl">Algorithms</div></div>
       <div class="stat"><div class="num">180°</div><div class="lbl">Singularity</div></div>
-      <div class="stat"><div class="num">N=3000</div><div class="lbl">Monte Carlo</div></div>
+      <div class="stat"><div class="num">3</div><div class="lbl">Sensor types</div></div>
     </div>
   </div>
   <div class="hero-right">
@@ -1009,9 +1056,8 @@ MathJax = {
     <a href="#part-quest"><span class="toc-num">4</span><span class="toc-text">QUEST 閉形式と 180° 特異点</span></a>
     <a href="#part-fixes"><span class="toc-num">5</span><span class="toc-text">180° 特異点 — 3 つの対処法</span></a>
     <a href="#part-live"><span class="toc-num">6</span><span class="toc-text">ライブ 3D シミュレーション</span></a>
-    <a href="#part-sim"><span class="toc-num">7</span><span class="toc-text">Monte Carlo シミュレーション</span></a>
-    <a href="#part-decide"><span class="toc-num">8</span><span class="toc-text">判断フロー</span></a>
-    <a href="#part-refs"><span class="toc-num">9</span><span class="toc-text">参考文献</span></a>
+    <a href="#part-decide"><span class="toc-num">7</span><span class="toc-text">判断フロー</span></a>
+    <a href="#part-refs"><span class="toc-num">8</span><span class="toc-text">参考文献</span></a>
   </div>
 </section>
 
@@ -1543,6 +1589,8 @@ MathJax = {
   <p class="part-intro">
     人工衛星を <strong>3 軸姿勢の付いた箱型ボディ</strong> として表示し、ユーザが設定した <strong>一定角速度</strong> で回転させる。
     毎フレーム雑音入りベクトル観測を 5 手法に通し、それぞれの推定姿勢を <strong>リアルタイム</strong> で表示する。
+    <strong>センサ構成は太陽センサ・磁気センサ・スタートラッカ (STT, 3 星) を自由に ON/OFF</strong> でき、不等 σ の現実的な構成で挙動を確認できる
+    （重みは $w_i = 1/\sigma_i^2$、TRIAD は σ 最小の 2 本を自動選択）。
     180° を通過する場面で QUEST 閉形式（無防備）が破綻し、他の手法はそのまま追従する様子が <strong>視覚的に</strong>確認できる。
   </p>
 
@@ -1561,7 +1609,7 @@ MathJax = {
         <button class="sim-btn alt" id="live-stop">■ Pause</button>
         <button class="sim-btn alt" id="live-reset">↺ Reset</button>
         <label>角速度 ω <input type="range" id="omega-slider" min="0.05" max="2.0" step="0.05" value="0.5"> <span class="val-readout" id="omega-val">0.50 r/s</span></label>
-        <label>雑音 σ <input type="range" id="sigma-slider" min="0" max="3" step="0.1" value="0.5"> <span class="val-readout" id="sigma-val">0.5°</span></label>
+        <label>雑音倍率 <input type="range" id="noise-slider" min="0" max="3" step="0.1" value="1.0"> <span class="val-readout" id="noise-val">×1.0</span></label>
         <label>3D オーバーレイ
           <select id="overlay-select">
             <option value="triad">TRIAD</option>
@@ -1571,6 +1619,26 @@ MathJax = {
             <option value="svd">SVD (Markley)</option>
           </select>
         </label>
+      </div>
+
+      <div class="sensor-toggles">
+        <span class="sensor-toggles-label">センサ構成：</span>
+        <label class="sensor-toggle">
+          <input type="checkbox" data-sensor-id="sun" checked>
+          <span class="sensor-name" style="color:#b08d3c;">● Sun</span>
+          <span class="sensor-meta">太陽センサ・σ=0.1°</span>
+        </label>
+        <label class="sensor-toggle">
+          <input type="checkbox" data-sensor-id="mag" checked>
+          <span class="sensor-name" style="color:#b45309;">● Mag</span>
+          <span class="sensor-meta">磁気センサ・σ=1.0°</span>
+        </label>
+        <label class="sensor-toggle">
+          <input type="checkbox" data-sensor-id="stt">
+          <span class="sensor-name" style="color:#336b6b;">● STT</span>
+          <span class="sensor-meta">スタートラッカ・3星・σ=0.01°</span>
+        </label>
+        <span class="sensor-hint">※ 重み = 1/σ² で QUEST 系に反映。TRIAD は σ 最小の 2 本を自動選択。</span>
       </div>
 
       <div class="live-grid">
@@ -1594,6 +1662,7 @@ MathJax = {
     <ul>
       <li><strong>3D ビュー</strong>：白いボックスは <strong>真姿勢</strong>。R/G/B の太い軸は機体座標系の x/y/z（赤=機軸前方、緑=右翼、青=上）。
       点線で重ねた軸は <strong>選択した推定器の推定姿勢</strong>。両者がぴったり重なれば推定成功、ズレが見えれば誤差。</li>
+      <li><strong>センサ構成チェックボックス</strong>：Sun (σ=0.1°)・Mag (σ=1.0°)・STT (3 星, σ=0.01°) を独立に ON/OFF。少なくとも 2 本のベクトルが必要。STT 単独でも 3 星あるので推定可能。</li>
       <li><strong>右のカード</strong>：5 手法それぞれの瞬時誤差。バーが緑〜橙〜赤と変化する。$q_x q_y q_z q_w$ の現在推定値も並記。</li>
       <li><strong>左下のグラフ</strong>：過去 8 秒間の角度誤差履歴。色分けされた 5 本の線。QUEST closed は 180° 通過時にスパイクが出る。</li>
       <li><strong>右下のグラフ</strong>：真姿勢のクォータニオン成分時系列。$q_w$ が 0 を横切る瞬間が「180° 通過」のタイミング。</li>
@@ -1602,113 +1671,30 @@ MathJax = {
     <h3>6.2 注目すべき瞬間<span class="en">Moments to Watch</span></h3>
     <p>$q_w$ の符号が反転する瞬間（180° 通過）に右下グラフが0を横切るのが見える。同時に左下の誤差グラフで <strong>QUEST closed (赤)</strong> だけが急峻なスパイクを示し、
     上の 5 手法カードでも QUEST closed のバーが赤くなる。他の 4 手法は 180° を意識せず追従する。</p>
-    <p>$\omega$ を上げる（早く回す）ほど 180° 通過の頻度が上がり、QUEST closed の失敗が頻繁になる。
-    $\sigma$ を 0 にすると雑音消失、QUEST closed 以外は機械精度まで一致する。</p>
+    <p><strong>センサ ON/OFF を切り替えて</strong>：</p>
+    <ul>
+      <li>Mag を OFF にして Sun だけにすると、N=1 で観測不足になり全手法 N/A 表示。</li>
+      <li>STT を ON にすると一気に誤差が下がる（σ=0.01° が支配的）。Sun+Mag を OFF にして STT 単独にすれば「スタートラッカのみ運用」を再現。</li>
+      <li>Sun+Mag のみで STT OFF にすると、雑音倍率を上げた時に Mag の 1° 雑音が支配し、TRIAD と q-method (1/σ²) はほぼ同じ精度、雑音は太陽センサが抑える。</li>
+      <li>雑音倍率を 0 にすると雑音消失、QUEST closed 以外は機械精度まで一致する。</li>
+    </ul>
 
     <div class="callout tip">
       <div class="callout-label">Tip · 観察のすすめ</div>
-      <p>$\omega = 1.0$, $\sigma = 0.5°$, オーバーレイ＝QUEST closed に設定して 30 秒程度回してみると、
+      <p>$\omega = 1.0$、雑音倍率 ×1、Sun+Mag のみ、オーバーレイ＝QUEST closed に設定して 30 秒程度回してみると、
       180° 通過のたびに点線軸（QUEST closed の推定）が一瞬大きく跳ねるのが 3D ビューで見える。
-      同じ条件でオーバーレイを q-method に切り替えると、点線軸が常に白い真姿勢と一致したまま動く。</p>
+      同じ条件でオーバーレイを q-method に切り替えると、点線軸が常に白い真姿勢と一致したまま動く。
+      その後 STT を ON にすると、誤差グラフのスケール（最大値）が一桁下がって TRIAD と q-method の差も観察しやすくなる。</p>
     </div>
 
   </div>
 </section>
 
-<!-- ============== PART 7: MONTE CARLO ============== -->
-<section class="part" id="part-sim">
-  <div class="part-header">
-    <div class="part-num">7<span class="pp">Sim</span></div>
-    <div class="part-title">
-      <h2>Monte Carlo シミュレーション</h2>
-      <div class="en">JavaScript Monte Carlo, in your browser</div>
-    </div>
-  </div>
 
-  <p class="part-intro">
-    本章では <strong>このページ上で実際に動く JavaScript 実装</strong> で 5 手法を比較する。
-    雑音モデル・参照ベクトル配置・真姿勢分布を以下に固定し、$N=3000$ 回の Monte Carlo を回す。
-    シナリオは <strong>公称（一様ランダム姿勢）</strong> と <strong>180° 近傍（$|q_w| \leq 0.02$ に強制）</strong> の 2 つ。
-    Run ボタンで再計算でき、その間、各擬似コードが <strong>1 行ずつハイライトされて実行されている</strong> 様子が表示される。
-  </p>
-
-  <div class="content">
-
-    <h3>6.1 シミュレーション設定<span class="en">Simulation Setup</span></h3>
-    <table>
-      <thead><tr><th>パラメータ</th><th>値</th><th>備考</th></tr></thead>
-      <tbody>
-        <tr><td>参照ベクトル $\mathbf{r}_1$</td><td>$[1,0,0]^\top$</td><td>典型的には太陽方向</td></tr>
-        <tr><td>参照ベクトル $\mathbf{r}_2$</td><td>$[0,1,0]^\top$</td><td>典型的には地磁気方向 (90° 配置)</td></tr>
-        <tr><td>センサ雑音 $\sigma_{\mathrm{meas}}$</td><td>$0.5°$</td><td>1σ・各ベクトル独立・各成分ガウス</td></tr>
-        <tr><td>重み $w_1, w_2$</td><td>$0.5, 0.5$</td><td>等価信頼度</td></tr>
-        <tr><td>試行回数 $N$</td><td>$3000$</td><td>シナリオごとに独立</td></tr>
-        <tr><td>真姿勢分布（公称）</td><td>$S^3$ 一様</td><td>Marsaglia 法</td></tr>
-        <tr><td>真姿勢分布（180°近傍）</td><td>$|q_w^*| \leq 0.005$</td><td>強制サンプリング（回転角 179.4° ~ 180.6°）</td></tr>
-      </tbody>
-    </table>
-
-    <h3>6.2 結果ダッシュボード<span class="en">Results Dashboard</span></h3>
-    <p>初期表示はページロード時の自動実行結果。<strong>Run again</strong> で再サンプリング、<strong>Run (大規模)</strong> で $N=10000$ 試行。
-    Run 中、各アルゴリズム箱が「実行中」表示になり、対応する Rust 擬似コードの上で行ハイライトが流れる。</p>
-
-    <div class="sim-panel">
-      <div class="sim-head">
-        <div>
-          <div class="sim-title">Monte Carlo · 5 手法比較</div>
-          <div class="sim-meta">N=3000 · σ_meas=0.5° · r1⊥r2 · in-browser</div>
-        </div>
-        <div class="sim-status idle" id="sim-status"><span class="dot"></span><span id="sim-status-text">Ready</span></div>
-      </div>
-
-      <div class="sim-controls">
-        <button class="sim-btn" id="run-btn">▸ Run again (N=3000)</button>
-        <button class="sim-btn alt" id="run-big-btn">▸ Run (N=10000)</button>
-      </div>
-
-      <canvas id="bar-chart" class="chart-canvas" width="1080" height="320"></canvas>
-
-      <div class="sim-table-wrap">
-        <table class="sim-table" id="sim-table">
-          <thead>
-            <tr>
-              <th>手法</th>
-              <th class="num">公称・RMS [°]</th>
-              <th class="num">公称・p95 [°]</th>
-              <th class="num">180°近傍・RMS [°]</th>
-              <th class="num">180°近傍・p95 [°]</th>
-              <th class="num">失敗率 (>5°)</th>
-            </tr>
-          </thead>
-          <tbody id="sim-tbody">
-            <!-- filled by JS -->
-          </tbody>
-        </table>
-      </div>
-    </div>
-
-    <h3>6.3 結果の読み方<span class="en">Interpretation</span></h3>
-    <p>典型的な結果（実行毎にわずかに変動するが大局は不変）：</p>
-    <ul>
-      <li><strong>公称シナリオ</strong>：q-method、Sequential Rotation、SVD は全て同じ RMS ≈ 0.6°（Wahba MVUE の理論限界に一致）。TRIAD は ~0.7° で僅かに劣る（重み無視のサブオプ）。</li>
-      <li><strong>180° 近傍シナリオ</strong>：QUEST 閉形式（無防備）だけが RMS 30°〜45° と <strong>2 桁悪化</strong>。残り 4 手法は公称と同じ性能。</li>
-      <li><strong>失敗率（誤差 &gt;5°）</strong>：QUEST 無防備のみが 180° 近傍で 30〜70% という壊滅的な値を示す。他は ≈ 0%。</li>
-    </ul>
-
-    <div class="callout theorem">
-      <div class="callout-label">Conclusion · 結論</div>
-      <p>正しく対処された 4 手法（TRIAD・q-method・Sequential Rotation・SVD）は、姿勢のどこにいても安定して動く。
-      QUEST 閉形式は「公称運用範囲が 180° から離れていることが保証できる」場合に限り使う。
-      <strong>180° を跨ぐ可能性のある運用</strong>（例：姿勢制御の捕捉フェーズ、デタンブリング、リオリエンテーション中）では <strong>必ず</strong> 何らかの対策を入れる必要がある。</p>
-    </div>
-
-  </div>
-</section>
-
-<!-- ============== PART 8: DECISION FLOW ============== -->
+<!-- ============== PART 7: DECISION FLOW ============== -->
 <section class="part" id="part-decide">
   <div class="part-header">
-    <div class="part-num">8<span class="pp">Decide</span></div>
+    <div class="part-num">7<span class="pp">Decide</span></div>
     <div class="part-title">
       <h2>判断フロー</h2>
       <div class="en">Method Selection Flowchart</div>
@@ -1762,10 +1748,10 @@ MathJax = {
   </div>
 </section>
 
-<!-- ============== PART 9: REFERENCES ============== -->
+<!-- ============== PART 8: REFERENCES ============== -->
 <section class="part" id="part-refs">
   <div class="part-header">
-    <div class="part-num">9<span class="pp">References</span></div>
+    <div class="part-num">8<span class="pp">References</span></div>
     <div class="part-title">
       <h2>参考文献</h2>
       <div class="en">References &amp; Further Reading</div>
@@ -2248,312 +2234,39 @@ function angErrorDeg(q_est, q_true) {
   return 2 * Math.acos(w_abs) * 180 / Math.PI;
 }
 
-// ============ Monte Carlo ============
+// ============ Realistic Scenario Monte Carlo ============
+// ============ Helpers reused by Live 3D ============
+
+// Smart TRIAD that picks the 2 sensors with lowest sigma (best = primary).
+function methodTriadBest2(rs, bs, sigmas) {
+  const idx = sigmas
+    .map((s, i) => [s, i])
+    .sort((a, b) => a[0] - b[0])
+    .slice(0, 2)
+    .map(x => x[1]);
+  const r1 = rs[idx[0]], r2 = rs[idx[1]];
+  const b1 = bs[idx[0]], b2 = bs[idx[1]];
+  const t1 = V.norm(r1);
+  const t2 = V.norm(V.crs(r1, r2));
+  const t3 = V.crs(t1, t2);
+  const s1 = V.norm(b1);
+  const s2 = V.norm(V.crs(b1, b2));
+  const s3 = V.crs(s1, s2);
+  const A = mat3New();
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) {
+    A[i][j] = s1[i]*t1[j] + s2[i]*t2[j] + s3[i]*t3[j];
+  }
+  return matToQuat(A);
+}
+
+// Method set used by Section 6 Live 3D simulation
 const METHODS = [
-  { id: "triad",         label: "TRIAD",                        fn: methodTriad,        algoBox: "triad" },
-  { id: "qmethod",       label: "q-method (4×4 eig)",           fn: methodQMethod,      algoBox: "qmethod" },
+  { id: "triad",         label: "TRIAD",                        fn: methodTriadBest2,   algoBox: "triad" },
+  { id: "qmethod",       label: "q-method (4x4 eig)",           fn: methodQMethod,      algoBox: "qmethod" },
   { id: "questClosed",   label: "QUEST closed (no fix)",        fn: methodQuestClosed,  algoBox: "questClosed" },
   { id: "questSeqRot",   label: "QUEST + Sequential Rotation",  fn: methodQuestSeqRot,  algoBox: "questSeqRot" },
   { id: "svd",           label: "SVD (Markley)",                fn: methodSVD,          algoBox: "svd" },
 ];
-
-function sampleNear180Quat() {
-  // q_w in [-0.005, 0.005] → rotation angle ≈ 179.4° ~ 180.6°
-  const qw = (Math.random() - 0.5) * 0.01;
-  // Uniform unit vector in 3D (Marsaglia)
-  let u, v, s;
-  do { u = 2*Math.random()-1; v = 2*Math.random()-1; s = u*u + v*v; } while (s >= 1 || s < 1e-12);
-  const f = 2 * Math.sqrt(1 - s);
-  const ax = [u * f, v * f, 1 - 2 * s];
-  const r = Math.sqrt(Math.max(0, 1 - qw*qw));
-  return [ax[0]*r, ax[1]*r, ax[2]*r, qw];
-}
-
-function runMonteCarlo(N) {
-  const r1 = [1, 0, 0], r2 = [0, 1, 0];
-  const rs = [r1, r2];
-  const ws = [0.5, 0.5];
-  const sigma_rad = 0.5 * Math.PI / 180;
-  const scenarios = ["nominal", "near180"];
-  const results = {};
-  for (const m of METHODS) {
-    results[m.id] = { nominal: [], near180: [] };
-  }
-  for (const sc of scenarios) {
-    for (let trial = 0; trial < N; trial++) {
-      const q_true = (sc === "nominal") ? Q.random() : sampleNear180Quat();
-      const b1_true = Q.rot(q_true, r1);
-      const b2_true = Q.rot(q_true, r2);
-      const b1 = perturbVec(b1_true, sigma_rad);
-      const b2 = perturbVec(b2_true, sigma_rad);
-      const bs = [b1, b2];
-      for (const m of METHODS) {
-        let err;
-        try {
-          const q_est = m.fn(rs, bs, ws);
-          err = angErrorDeg(q_est, q_true);
-          if (!isFinite(err)) err = 180;
-        } catch (e) {
-          err = 180;
-        }
-        results[m.id][sc].push(err);
-      }
-    }
-  }
-  const stats = {};
-  for (const m of METHODS) {
-    stats[m.id] = {};
-    for (const sc of scenarios) {
-      const arr = results[m.id][sc].slice().sort((a,b) => a - b);
-      const rms  = Math.sqrt(arr.reduce((s,x) => s + x*x, 0) / arr.length);
-      const p95  = arr[Math.floor(arr.length * 0.95)];
-      const fail = arr.filter(x => x > 5.0).length / arr.length;
-      stats[m.id][sc] = { rms, p95, fail };
-    }
-  }
-  return stats;
-}
-
-// ============ Animation: line-by-line execution of pseudocode ============
-function animateAlgo(algoBox, durationMs) {
-  return new Promise(resolve => {
-    const body = algoBox.querySelector(".algo-body");
-    const lines = Array.from(body.querySelectorAll(".ln"));
-    const statusEl = algoBox.querySelector("[data-status]");
-    statusEl.textContent = "▶ running…";
-    statusEl.classList.remove("idle", "done", "failed");
-    statusEl.classList.add("running");
-    lines.forEach(l => l.classList.remove("active", "executed"));
-    const perLine = Math.max(20, Math.floor(durationMs / lines.length));
-    let idx = 0;
-    const tick = () => {
-      if (idx > 0) {
-        lines[idx-1].classList.remove("active");
-        lines[idx-1].classList.add("executed");
-      }
-      if (idx >= lines.length) {
-        statusEl.textContent = "✓ done";
-        statusEl.classList.remove("running");
-        statusEl.classList.add("done");
-        resolve();
-        return;
-      }
-      lines[idx].classList.add("active");
-      idx++;
-      setTimeout(tick, perLine);
-    };
-    tick();
-  });
-}
-
-function setAlgoResult(algoBox, text, cls) {
-  const r = algoBox.querySelector("[data-result]");
-  if (!r) return;
-  r.textContent = text;
-  if (cls) r.style.color = cls;
-}
-
-// ============ Chart rendering ============
-function drawBarChart(stats) {
-  const canvas = document.getElementById("bar-chart");
-  if (!canvas) return;
-  const dpr = window.devicePixelRatio || 1;
-  const W = canvas.clientWidth, H = canvas.clientHeight;
-  canvas.width  = W * dpr;
-  canvas.height = H * dpr;
-  const ctx = canvas.getContext("2d");
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.clearRect(0, 0, W, H);
-  // Background
-  ctx.fillStyle = "#ebe2cf";
-  ctx.fillRect(0, 0, W, H);
-
-  // Layout
-  const padL = 96, padR = 28, padT = 30, padB = 60;
-  const innerW = W - padL - padR;
-  const innerH = H - padT - padB;
-
-  // Find max value (clip near-180° large bars)
-  let vmax = 0.01;
-  for (const m of METHODS) {
-    vmax = Math.max(vmax, stats[m.id].nominal.rms, stats[m.id].near180.rms);
-  }
-  vmax = Math.min(vmax * 1.1, 60);  // clip at 60° for readability
-  if (vmax < 2) vmax = 2;
-
-  // Axes
-  ctx.strokeStyle = "#b8a988";
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(padL, padT);
-  ctx.lineTo(padL, padT + innerH);
-  ctx.lineTo(padL + innerW, padT + innerH);
-  ctx.stroke();
-
-  // Y-axis ticks (RMS in degrees)
-  ctx.fillStyle = "#2a3a55";
-  ctx.font = "11px 'JetBrains Mono', monospace";
-  ctx.textAlign = "right";
-  const numTicks = 5;
-  for (let i = 0; i <= numTicks; i++) {
-    const y = padT + innerH - (i / numTicks) * innerH;
-    const val = (i / numTicks) * vmax;
-    ctx.fillText(val.toFixed(1) + "°", padL - 8, y + 4);
-    ctx.strokeStyle = "rgba(184,169,136,0.4)";
-    ctx.beginPath();
-    ctx.moveTo(padL, y);
-    ctx.lineTo(padL + innerW, y);
-    ctx.stroke();
-  }
-
-  // Title / labels
-  ctx.fillStyle = "#14243d";
-  ctx.font = "12px 'JetBrains Mono', monospace";
-  ctx.textAlign = "left";
-  ctx.fillText("RMS angular error [deg]", padL, padT - 12);
-
-  // Legend
-  ctx.fillStyle = "#336b6b";
-  ctx.fillRect(padL + innerW - 200, padT - 22, 12, 12);
-  ctx.fillStyle = "#14243d";
-  ctx.fillText("Nominal", padL + innerW - 184, padT - 12);
-  ctx.fillStyle = "#b45309";
-  ctx.fillRect(padL + innerW - 100, padT - 22, 12, 12);
-  ctx.fillStyle = "#14243d";
-  ctx.fillText("Near 180°", padL + innerW - 84, padT - 12);
-
-  // Bars
-  const groupCount = METHODS.length;
-  const groupW = innerW / groupCount;
-  const barGap = 6;
-  const barW = (groupW - barGap * 3) / 2;
-  for (let i = 0; i < groupCount; i++) {
-    const m = METHODS[i];
-    const cx = padL + i * groupW + groupW / 2;
-    // nominal
-    const v1 = stats[m.id].nominal.rms;
-    const h1 = Math.min(innerH, (v1 / vmax) * innerH);
-    ctx.fillStyle = "#336b6b";
-    ctx.fillRect(cx - barW - barGap/2, padT + innerH - h1, barW, h1);
-    // near180
-    const v2 = stats[m.id].near180.rms;
-    const h2 = Math.min(innerH, (v2 / vmax) * innerH);
-    ctx.fillStyle = (v2 > 5) ? "#b91c1c" : "#b45309";
-    ctx.fillRect(cx + barGap/2, padT + innerH - h2, barW, h2);
-    // labels
-    ctx.fillStyle = "#14243d";
-    ctx.font = "11px 'Noto Serif JP', serif";
-    ctx.textAlign = "center";
-    ctx.fillText(m.label.length > 18 ? m.label.slice(0, 16) + "…" : m.label, cx, padT + innerH + 18);
-    ctx.font = "10px 'JetBrains Mono', monospace";
-    ctx.fillStyle = "#2a3a55";
-    ctx.fillText(v1.toFixed(2) + "°", cx - barW/2 - barGap/2, padT + innerH - h1 - 4);
-    ctx.fillStyle = (v2 > 5) ? "#b91c1c" : "#2a3a55";
-    ctx.fillText((v2 > 60 ? ">60" : v2.toFixed(2)) + "°", cx + barW/2 + barGap/2, padT + innerH - h2 - 4);
-    // clipped indicator
-    if (v2 > vmax) {
-      ctx.fillStyle = "#b91c1c";
-      ctx.fillText("▲", cx + barW/2 + barGap/2, padT + 8);
-    }
-  }
-  // x-axis caption
-  ctx.fillStyle = "#2a3a55";
-  ctx.font = "10px 'JetBrains Mono', monospace";
-  ctx.textAlign = "center";
-  ctx.fillText("(Y-axis clipped at " + vmax.toFixed(0) + "° for visibility)", padL + innerW / 2, padT + innerH + 42);
-}
-
-// ============ Table rendering ============
-function fillTable(stats, N) {
-  const tbody = document.getElementById("sim-tbody");
-  tbody.innerHTML = "";
-  for (const m of METHODS) {
-    const tr = document.createElement("tr");
-    const sNom = stats[m.id].nominal;
-    const sNear = stats[m.id].near180;
-    const isBad = sNear.rms > 5;
-    const isGood = sNom.rms < 0.8;
-    if (isBad) tr.classList.add("bad");
-    if (isGood) tr.classList.add("good");
-    tr.innerHTML = `
-      <td class="method">${m.label}</td>
-      <td class="num scenario-nom">${sNom.rms.toFixed(2)}°</td>
-      <td class="num scenario-nom">${sNom.p95.toFixed(2)}°</td>
-      <td class="num scenario-near">${sNear.rms.toFixed(2)}°</td>
-      <td class="num scenario-near">${sNear.p95.toFixed(2)}°</td>
-      <td class="num">${(sNear.fail*100).toFixed(1)}%</td>
-    `;
-    tbody.appendChild(tr);
-  }
-  // Footer note
-  const note = document.createElement("tr");
-  note.innerHTML = `<td colspan="6" style="color:var(--ink-soft); font-size:12.5px; font-family:'JetBrains Mono', monospace; padding:14px 12px;">
-    N = ${N} per scenario · σ_meas = 0.5° per axis · r1=[1,0,0], r2=[0,1,0] · weights w1=w2=0.5
-  </td>`;
-  tbody.appendChild(note);
-}
-
-// ============ Main run loop ============
-let isRunning = false;
-async function runAll(N) {
-  if (isRunning) return;
-  isRunning = true;
-  const statusEl = document.getElementById("sim-status");
-  const statusText = document.getElementById("sim-status-text");
-  statusEl.classList.remove("idle"); statusEl.classList.add("running");
-  statusText.textContent = `Running N=${N}…`;
-  document.getElementById("run-btn").disabled = true;
-  document.getElementById("run-big-btn").disabled = true;
-
-  // Compute first (fast), then animate while displaying
-  const t0 = performance.now();
-  const stats = runMonteCarlo(N);
-  const tComp = performance.now() - t0;
-
-  // Animate each algorithm box in parallel
-  const algoBoxes = Array.from(document.querySelectorAll("[data-algo]"));
-  const algoMap = {};
-  for (const box of algoBoxes) algoMap[box.dataset.algo] = box;
-
-  // Reset all
-  for (const m of METHODS) {
-    const box = algoMap[m.algoBox];
-    if (!box) continue;
-    setAlgoResult(box, "—");
-  }
-
-  const dur = Math.max(900, Math.min(1800, tComp * 8));
-  const animPromises = METHODS.map((m, idx) => {
-    const box = algoMap[m.algoBox];
-    if (!box) return Promise.resolve();
-    return new Promise(res => setTimeout(res, idx * 80)).then(() => animateAlgo(box, dur).then(() => {
-      const s = stats[m.id].nominal;
-      const sNear = stats[m.id].near180;
-      const isBad = sNear.rms > 5;
-      const txt = `RMS ${s.rms.toFixed(2)}° (nom) · ${sNear.rms.toFixed(2)}° (near 180°)${isBad ? " ⚠" : ""}`;
-      setAlgoResult(box, txt, isBad ? "#ff8a80" : "#c3e88d");
-      // update status to failed if bad
-      if (isBad) {
-        const stEl = box.querySelector("[data-status]");
-        stEl.textContent = "⚠ degraded";
-        stEl.classList.remove("done");
-        stEl.classList.add("failed");
-      }
-    }));
-  });
-  await Promise.all(animPromises);
-
-  // Update table + chart
-  fillTable(stats, N);
-  drawBarChart(stats);
-
-  statusEl.classList.remove("running");
-  statusEl.classList.add("idle");
-  statusText.textContent = `Done · N=${N} · compute ${tComp.toFixed(0)}ms`;
-  document.getElementById("run-btn").disabled = false;
-  document.getElementById("run-big-btn").disabled = false;
-  isRunning = false;
-}
 
 // ============================================================
 // LIVE 3D SIMULATION
@@ -2566,6 +2279,43 @@ const METHOD_COLORS = {
   svd:         "#2a3a55",
 };
 
+// Sensor configurations for Live 3D. Each sensor contributes one or more
+// reference directions and has a fixed σ. Weights = 1/σ² are applied to
+// QUEST-family methods so the most accurate sensor dominates.
+const LIVE_SENSORS = [
+  {
+    id: "sun",
+    label: "Sun sensor",
+    note: "σ=0.1°",
+    enabled: true,
+    sigmaDeg: 0.1,
+    refs: [ V.norm([1, 0, 0]) ],
+    color: "#b08d3c",
+  },
+  {
+    id: "mag",
+    label: "Magnetometer",
+    note: "σ=1.0°",
+    enabled: true,
+    sigmaDeg: 1.0,
+    refs: [ V.norm([Math.cos(70 * Math.PI / 180), Math.sin(70 * Math.PI / 180), 0]) ],
+    color: "#b45309",
+  },
+  {
+    id: "stt",
+    label: "Star tracker (3 stars)",
+    note: "σ=0.01°",
+    enabled: false,
+    sigmaDeg: 0.01,
+    refs: [
+      V.norm([ 0.3,  0.9,  0.3]),
+      V.norm([-0.2,  0.5,  0.85]),
+      V.norm([ 0.5, -0.3,  0.8]),
+    ],
+    color: "#336b6b",
+  },
+];
+
 const LIVE = {
   running: false,
   qTrue:   [0, 0, 0, 1],
@@ -2573,12 +2323,13 @@ const LIVE = {
   errs:    {},
   omega:   0.5,
   omegaAxis: [0, 0, 1],
-  sigma:   0.5 * Math.PI / 180,
+  noiseScale: 1.0,      // multiplies each sensor's σ for educational scrubbing
   t:       0,
   lastFrameMs: 0,
   hist:    { time: [], errors: {}, q: [[], [], [], []] },
   histMaxSec: 8,
   selectedOverlay: "qmethod",
+  insufficient: false,  // true when fewer than 2 reference vectors are enabled
 };
 
 function liveReset() {
@@ -2609,28 +2360,43 @@ function liveStep(dtMs) {
   LIVE.qTrue = Q.normalize(Q.mul(dq, LIVE.qTrue));
   LIVE.t += dt;
 
-  const r1 = [1, 0, 0], r2 = [0, 1, 0];
-  const rs = [r1, r2];
-  const ws = [0.5, 0.5];
-  const b1_true = Q.rot(LIVE.qTrue, r1);
-  const b2_true = Q.rot(LIVE.qTrue, r2);
-  const b1 = perturbVec(b1_true, LIVE.sigma);
-  const b2 = perturbVec(b2_true, LIVE.sigma);
-  const bs = [b1, b2];
-
-  for (const m of METHODS) {
-    let q_est, err;
-    try {
-      q_est = m.fn(rs, bs, ws);
-      err = angErrorDeg(q_est, LIVE.qTrue);
-      if (!isFinite(err)) err = 180;
-    } catch (e) {
-      q_est = [0, 0, 0, 1];
-      err = 180;
+  // Build measurement set from enabled sensors.
+  const rs = [], bs = [], sigmasDeg = [];
+  for (const sensor of LIVE_SENSORS) {
+    if (!sensor.enabled) continue;
+    const sigmaRad = sensor.sigmaDeg * Math.PI / 180 * LIVE.noiseScale;
+    for (const r of sensor.refs) {
+      const b_true = Q.rot(LIVE.qTrue, r);
+      rs.push(r);
+      bs.push(perturbVec(b_true, sigmaRad));
+      sigmasDeg.push(sensor.sigmaDeg);
     }
-    LIVE.qEst[m.id] = q_est;
-    LIVE.errs[m.id] = err;
-    LIVE.hist.errors[m.id].push(err);
+  }
+  const ws = sigmasDeg.map(s => 1 / (s * s));
+
+  LIVE.insufficient = (rs.length < 2);
+
+  if (!LIVE.insufficient) {
+    for (const m of METHODS) {
+      let q_est, err;
+      try {
+        // TRIAD wants σ to pick best 2; QUEST-family methods want weights.
+        q_est = (m.id === "triad") ? m.fn(rs, bs, sigmasDeg) : m.fn(rs, bs, ws);
+        err = angErrorDeg(q_est, LIVE.qTrue);
+        if (!isFinite(err)) err = 180;
+      } catch (e) {
+        q_est = [0, 0, 0, 1];
+        err = 180;
+      }
+      LIVE.qEst[m.id] = q_est;
+      LIVE.errs[m.id] = err;
+      LIVE.hist.errors[m.id].push(err);
+    }
+  } else {
+    for (const m of METHODS) {
+      LIVE.errs[m.id] = NaN;
+      LIVE.hist.errors[m.id].push(NaN);
+    }
   }
 
   LIVE.hist.time.push(LIVE.t);
@@ -2808,8 +2574,9 @@ function drawLive3D() {
   ctx.fillStyle = "rgba(244,237,224,0.78)";
   ctx.font = "11px 'JetBrains Mono', monospace";
   ctx.textAlign = "left";
-  ctx.fillText(`ω = ${LIVE.omega.toFixed(2)} rad/s    σ = ${(LIVE.sigma * 180 / Math.PI).toFixed(2)}°`, 14, 18);
-  ctx.fillText(`t = ${LIVE.t.toFixed(1)}s    q_w(truth) = ${LIVE.qTrue[3].toFixed(3)}`, 14, 34);
+  const enabledList = LIVE_SENSORS.filter(s => s.enabled).map(s => s.id).join("+") || "—";
+  ctx.fillText(`ω = ${LIVE.omega.toFixed(2)} rad/s    noise ×${LIVE.noiseScale.toFixed(2)}    sensors: ${enabledList}`, 14, 18);
+  ctx.fillText(`t = ${LIVE.t.toFixed(1)}s    q_w(truth) = ${LIVE.qTrue[3].toFixed(3)}${LIVE.insufficient ? "    ⚠ N<2: 観測不足" : ""}`, 14, 34);
   ctx.fillStyle = "rgba(255,203,107,0.85)";
   ctx.fillText(`-- -- overlay: ${METHODS.find(m => m.id === sel).label}`, 14, H - 14);
   ctx.fillStyle = "rgba(244,237,224,0.85)";
@@ -2880,11 +2647,15 @@ function drawErrorChart() {
     ctx.strokeStyle = METHOD_COLORS[m.id];
     ctx.lineWidth = m.id === "questClosed" ? 2.2 : 1.6;
     ctx.beginPath();
+    let penDown = false;
     for (let i = 0; i < errs.length; i++) {
+      const v = errs[i];
+      if (!isFinite(v)) { penDown = false; continue; }
       const t = times[i];
       const x = padL + ((t - t_start) / T_window) * innerW;
-      const y = padT + innerH - Math.min(innerH, (errs[i] / ymax) * innerH);
-      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      const y = padT + innerH - Math.min(innerH, (v / ymax) * innerH);
+      if (!penDown) { ctx.moveTo(x, y); penDown = true; }
+      else ctx.lineTo(x, y);
     }
     ctx.stroke();
   }
@@ -3013,19 +2784,26 @@ function updateLiveCards() {
     const div = wrap.querySelector('[data-method="' + m.id + '"]');
     if (!div) continue;
     const err = LIVE.errs[m.id];
-    const bad = err > 5;
+    const isNa = !isFinite(err);
+    const bad = !isNa && err > 5;
     div.classList.toggle("bad", bad);
-    div.querySelector("[data-err]").textContent = err.toFixed(2) + "°";
-    const pct = Math.min(100, (err / 30) * 100);
+    div.querySelector("[data-err]").textContent = isNa ? "N/A" : (err.toFixed(2) + "°");
     const bar = div.querySelector("[data-bar]");
-    bar.style.width = pct.toFixed(0) + "%";
-    bar.style.background = bad ? "#b91c1c" : (err > 1.5 ? "#b45309" : METHOD_COLORS[m.id]);
-    const q = LIVE.qEst[m.id];
-    div.querySelector("[data-q]").innerHTML =
-      '<span class="pair">qx=' + q[0].toFixed(3) + '</span>' +
-      '<span class="pair">qy=' + q[1].toFixed(3) + '</span>' +
-      '<span class="pair">qz=' + q[2].toFixed(3) + '</span>' +
-      '<span class="pair">qw=' + q[3].toFixed(3) + '</span>';
+    if (isNa) {
+      bar.style.width = "0%";
+      bar.style.background = "transparent";
+    } else {
+      const pct = Math.min(100, (err / 30) * 100);
+      bar.style.width = pct.toFixed(0) + "%";
+      bar.style.background = bad ? "#b91c1c" : (err > 1.5 ? "#b45309" : METHOD_COLORS[m.id]);
+    }
+    const q = LIVE.qEst[m.id] || [0, 0, 0, 1];
+    div.querySelector("[data-q]").innerHTML = isNa
+      ? '<span class="pair" style="color:#8a9aab;">観測不足 (N&lt;2)</span>'
+      : ('<span class="pair">qx=' + q[0].toFixed(3) + '</span>' +
+         '<span class="pair">qy=' + q[1].toFixed(3) + '</span>' +
+         '<span class="pair">qz=' + q[2].toFixed(3) + '</span>' +
+         '<span class="pair">qw=' + q[3].toFixed(3) + '</span>');
   }
 }
 
@@ -3072,14 +2850,22 @@ function setupLive() {
     LIVE.omega = parseFloat(omegaSlider.value);
     omegaVal.textContent = LIVE.omega.toFixed(2) + " r/s";
   });
-  const sigmaSlider = document.getElementById("sigma-slider");
-  const sigmaVal = document.getElementById("sigma-val");
-  sigmaSlider.addEventListener("input", () => {
-    LIVE.sigma = parseFloat(sigmaSlider.value) * Math.PI / 180;
-    sigmaVal.textContent = parseFloat(sigmaSlider.value).toFixed(1) + "°";
+  const noiseSlider = document.getElementById("noise-slider");
+  const noiseVal = document.getElementById("noise-val");
+  noiseSlider.addEventListener("input", () => {
+    LIVE.noiseScale = parseFloat(noiseSlider.value);
+    noiseVal.textContent = "×" + LIVE.noiseScale.toFixed(1);
   });
   document.getElementById("overlay-select").addEventListener("change", e => {
     LIVE.selectedOverlay = e.target.value;
+  });
+  // Sensor on/off checkboxes
+  document.querySelectorAll(".sensor-toggle input[data-sensor-id]").forEach(cb => {
+    cb.addEventListener("change", () => {
+      const id = cb.dataset.sensorId;
+      const sensor = LIVE_SENSORS.find(s => s.id === id);
+      if (sensor) sensor.enabled = cb.checked;
+    });
   });
   liveDrawAll();
   liveStart();
@@ -3087,25 +2873,17 @@ function setupLive() {
 
 // ============ Boot ============
 window.addEventListener("DOMContentLoaded", () => {
-  document.getElementById("run-btn").addEventListener("click", () => runAll(3000));
-  document.getElementById("run-big-btn").addEventListener("click", () => runAll(10000));
-  // Initial precompute (no animation), then trigger animated rerun shortly
-  const stats = runMonteCarlo(3000);
-  fillTable(stats, 3000);
-  // Defer chart draw until canvas is sized
-  requestAnimationFrame(() => drawBarChart(stats));
   // Reset all algo status to idle initially
   document.querySelectorAll("[data-algo] [data-status]").forEach(el => {
     el.textContent = "idle";
     el.classList.add("idle");
   });
-  // Resize handling
+
+  // Resize handling (Live 3D redraws on size change)
   let resizeTimer;
   window.addEventListener("resize", () => {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => {
-      drawBarChart(stats);
-      // Re-trigger live drawing on resize as well
       if (typeof liveDrawAll === "function") liveDrawAll();
     }, 150);
   });
