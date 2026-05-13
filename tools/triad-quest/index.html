@@ -703,6 +703,9 @@ MathJax = {
   @media (max-width: 720px) {
     .sensor-hint { margin-left: 0; flex-basis: 100%; }
   }
+  .replay-row .replay-pick { cursor: pointer; }
+  .replay-row .replay-pick:hover .sensor-name { text-decoration: underline; }
+  .replay-row #replay-scrub:disabled { opacity: 0.4; }
   .live-grid {
     display: grid;
     grid-template-columns: 1.4fr 1fr;
@@ -1842,6 +1845,21 @@ MathJax = {
         <span class="sensor-hint">※ 重み = 1/σ² で QUEST 系に反映。TRIAD は σ 最小の 2 本を自動選択。</span>
       </div>
 
+      <div class="sensor-toggles replay-row">
+        <span class="sensor-toggles-label">ORTS リプレイ：</span>
+        <label class="sensor-toggle replay-pick">
+          <input type="file" id="replay-file" accept=".ndjson,.jsonl,.json,.log,.txt,text/plain" style="display:none;">
+          <span class="sensor-name" id="replay-pick-label" style="color:#7ad9b8;">▸ Load NDJSON</span>
+        </label>
+        <button class="sim-btn alt" id="replay-clear" disabled>✕ Clear</button>
+        <span class="sensor-meta" id="replay-status">未読込（生成方法は tools/triad-quest/orts-plugin/README.md）</span>
+        <label style="flex:1; min-width:220px; display:flex; align-items:center; gap:8px;">
+          <span style="font-size:11px; color:var(--ink-soft); white-space:nowrap;">シーク</span>
+          <input type="range" id="replay-scrub" min="0" max="100" value="0" step="1" disabled style="flex:1;">
+          <span class="val-readout" id="replay-frame">— / —</span>
+        </label>
+      </div>
+
       <div class="live-grid">
         <canvas id="live-3d" class="live-3d-canvas" width="700" height="420"></canvas>
         <div class="live-cards" id="live-cards"></div>
@@ -2719,6 +2737,19 @@ const LIVE = {
   // Per-method visibility — drives Live cards, error chart, and 3D overlays simultaneously.
   methodOn: { triad: true, qmethod: true, shusterQuest: false, questClosed: false, questSeqRot: false, gammaPivot: false, svd: false },
   insufficient: false,  // true when fewer than 2 reference vectors are enabled
+
+  // ORTS NDJSON replay state. When replay.active is true, liveStep pulls
+  // (r_sun, r_mag, b_sun, b_mag, q_truth) from frames[idx] instead of
+  // generating them synthetically, and the 7 estimators run against those.
+  replay: {
+    active: false,
+    frames: null,         // Array of { t, jd, r_sun_eci, r_mag_eci, b_sun_body, b_mag_body, q_truth }
+    idx: 0,
+    filename: "",
+    virtualTime: 0,       // seconds since frames[0].t, advanced by ω·dt
+    sigmaSunDeg: 0.1,     // weights used for q-method family
+    sigmaMagDeg: 1.0,
+  },
 };
 
 function liveReset() {
@@ -2743,6 +2774,11 @@ function liveReset() {
 }
 
 function liveStep(dtMs) {
+  // ORTS NDJSON replay mode short-circuits the synthetic generator.
+  if (LIVE.replay.active && LIVE.replay.frames && LIVE.replay.frames.length > 0) {
+    liveStepReplay(dtMs);
+    return;
+  }
   const dt = Math.min(0.05, dtMs / 1000);
   const dAngle = LIVE.omega * dt;
   const dq = Q.fromAxisAngle(LIVE.omegaAxis, dAngle);
@@ -2799,6 +2835,182 @@ function liveStep(dtMs) {
     for (const m of METHODS) LIVE.hist.errors[m.id].shift();
     for (let i = 0; i < 4; i++) LIVE.hist.q[i].shift();
   }
+}
+
+// Run one step of replay playback. Advances replay.idx based on the
+// ORTS NDJSON timestamps and the omega slider (used as a speed multiplier),
+// then runs all 7 estimators on the recorded measurements and updates
+// LIVE.qEst / LIVE.errs / LIVE.hist exactly like the synthetic mode does.
+function liveStepReplay(dtMs) {
+  const r = LIVE.replay;
+  const dt = Math.min(0.5, dtMs / 1000);
+  const speed = Math.max(0.01, LIVE.omega);
+  r.virtualTime += dt * speed;
+
+  // Find current frame using recording's own timestamps.
+  const t0 = r.frames[0].t;
+  const targetT = t0 + r.virtualTime;
+  while (r.idx + 1 < r.frames.length && r.frames[r.idx + 1].t <= targetT) {
+    r.idx++;
+  }
+  // Clamp at the end — UI can scrub back or load a new file.
+  let atEnd = false;
+  if (r.idx >= r.frames.length - 1) {
+    r.idx = r.frames.length - 1;
+    atEnd = true;
+  }
+
+  const f = r.frames[r.idx];
+  LIVE.qTrue = [f.q_truth[0], f.q_truth[1], f.q_truth[2], f.q_truth[3]];
+  LIVE.t = f.t;
+
+  // Reference and body vectors from the recording. Always 2 vectors for the
+  // current PoC plugin (sun + mag); STT extension is a TODO on both sides.
+  const rs = [
+    [f.r_sun_eci[0], f.r_sun_eci[1], f.r_sun_eci[2]],
+    [f.r_mag_eci[0], f.r_mag_eci[1], f.r_mag_eci[2]],
+  ];
+  const bs = [
+    [f.b_sun_body[0], f.b_sun_body[1], f.b_sun_body[2]],
+    [f.b_mag_body[0], f.b_mag_body[1], f.b_mag_body[2]],
+  ];
+  const sigmasDeg = [r.sigmaSunDeg, r.sigmaMagDeg];
+  const ws = sigmasDeg.map(s => 1 / (s * s));
+
+  LIVE.insufficient = false;
+  for (const m of METHODS) {
+    let q_est, err;
+    try {
+      q_est = (m.id === "triad") ? m.fn(rs, bs, sigmasDeg) : m.fn(rs, bs, ws);
+      err = angErrorDeg(q_est, LIVE.qTrue);
+      if (!isFinite(err)) err = 180;
+    } catch (e) {
+      q_est = [0, 0, 0, 1];
+      err = 180;
+    }
+    LIVE.qEst[m.id] = q_est;
+    LIVE.errs[m.id] = err;
+    LIVE.hist.errors[m.id].push(err);
+  }
+
+  LIVE.hist.time.push(LIVE.t);
+  LIVE.hist.q[0].push(LIVE.qTrue[0]);
+  LIVE.hist.q[1].push(LIVE.qTrue[1]);
+  LIVE.hist.q[2].push(LIVE.qTrue[2]);
+  LIVE.hist.q[3].push(LIVE.qTrue[3]);
+  while (LIVE.hist.time.length > 0 && LIVE.t - LIVE.hist.time[0] > LIVE.histMaxSec) {
+    LIVE.hist.time.shift();
+    for (const m of METHODS) LIVE.hist.errors[m.id].shift();
+    for (let i = 0; i < 4; i++) LIVE.hist.q[i].shift();
+  }
+
+  // Keep the scrub slider in sync.
+  const scrub = document.getElementById("replay-scrub");
+  const frameLabel = document.getElementById("replay-frame");
+  if (scrub) scrub.value = String(r.idx);
+  if (frameLabel) frameLabel.textContent = `${r.idx + 1} / ${r.frames.length}`;
+
+  if (atEnd) {
+    // Auto-pause at the end so the user can scrub or reload.
+    if (LIVE.running) liveStop();
+  }
+}
+
+// Parse the NDJSON the plugin emits ("REPLAY {…}" lines, but also accept
+// raw NDJSON without the prefix). Returns { frames, sigmaSunDeg, sigmaMagDeg }.
+function parseReplayNDJSON(text) {
+  const frames = [];
+  const lines = text.split(/\r?\n/);
+  for (const raw of lines) {
+    let line = raw.trim();
+    if (!line) continue;
+    if (line.startsWith("REPLAY ")) line = line.slice(7).trim();
+    // Skip lines that aren't JSON objects.
+    if (!line.startsWith("{")) continue;
+    let obj;
+    try { obj = JSON.parse(line); } catch (_e) { continue; }
+    if (!obj || obj.v !== 1) continue;
+    if (!Array.isArray(obj.r_sun_eci) || obj.r_sun_eci.length !== 3) continue;
+    if (!Array.isArray(obj.r_mag_eci) || obj.r_mag_eci.length !== 3) continue;
+    if (!Array.isArray(obj.b_sun_body) || obj.b_sun_body.length !== 3) continue;
+    if (!Array.isArray(obj.b_mag_body) || obj.b_mag_body.length !== 3) continue;
+    if (!Array.isArray(obj.q_truth) || obj.q_truth.length !== 4) continue;
+    frames.push({
+      t: Number(obj.t) || 0,
+      jd: Number(obj.jd) || 0,
+      r_sun_eci: obj.r_sun_eci.map(Number),
+      r_mag_eci: obj.r_mag_eci.map(Number),
+      b_sun_body: obj.b_sun_body.map(Number),
+      b_mag_body: obj.b_mag_body.map(Number),
+      q_truth: obj.q_truth.map(Number),
+    });
+  }
+  return frames;
+}
+
+function loadReplayFile(file) {
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    const text = String(ev.target.result || "");
+    const frames = parseReplayNDJSON(text);
+    const status = document.getElementById("replay-status");
+    if (frames.length === 0) {
+      if (status) status.textContent = `読み込み失敗：${file.name} に v=1 NDJSON 行が見つかりません`;
+      return;
+    }
+    LIVE.replay.frames = frames;
+    LIVE.replay.idx = 0;
+    LIVE.replay.virtualTime = 0;
+    LIVE.replay.filename = file.name;
+    LIVE.replay.active = true;
+
+    const scrub = document.getElementById("replay-scrub");
+    const frameLabel = document.getElementById("replay-frame");
+    const clearBtn = document.getElementById("replay-clear");
+    if (scrub) {
+      scrub.disabled = false;
+      scrub.min = "0";
+      scrub.max = String(frames.length - 1);
+      scrub.value = "0";
+    }
+    if (frameLabel) frameLabel.textContent = `1 / ${frames.length}`;
+    if (clearBtn) clearBtn.disabled = false;
+    if (status) {
+      const dur = frames[frames.length - 1].t - frames[0].t;
+      status.textContent = `${file.name} · ${frames.length} 行 · 約 ${dur.toFixed(1)} 秒`;
+    }
+    // Reset history so the error chart shows replay data cleanly.
+    LIVE.hist.time = [];
+    LIVE.hist.q = [[], [], [], []];
+    for (const m of METHODS) LIVE.hist.errors[m.id] = [];
+    if (!LIVE.running) liveStart();
+    liveDrawAll();
+  };
+  reader.onerror = () => {
+    const status = document.getElementById("replay-status");
+    if (status) status.textContent = `読み込みエラー：${file.name}`;
+  };
+  reader.readAsText(file);
+}
+
+function clearReplay() {
+  LIVE.replay.active = false;
+  LIVE.replay.frames = null;
+  LIVE.replay.idx = 0;
+  LIVE.replay.virtualTime = 0;
+  LIVE.replay.filename = "";
+  const scrub = document.getElementById("replay-scrub");
+  const frameLabel = document.getElementById("replay-frame");
+  const clearBtn = document.getElementById("replay-clear");
+  const status = document.getElementById("replay-status");
+  const picker = document.getElementById("replay-file");
+  if (scrub) { scrub.disabled = true; scrub.value = "0"; }
+  if (frameLabel) frameLabel.textContent = "— / —";
+  if (clearBtn) clearBtn.disabled = true;
+  if (status) status.textContent = "未読込（生成方法は tools/triad-quest/orts-plugin/README.md）";
+  if (picker) picker.value = "";
+  liveReset();
+  liveDrawAll();
 }
 
 // Canvas helper: resize once + clear each frame
@@ -2964,9 +3176,15 @@ function drawLive3D() {
   ctx.fillStyle = "rgba(244,237,224,0.78)";
   ctx.font = "11px 'JetBrains Mono', monospace";
   ctx.textAlign = "left";
-  const enabledList = LIVE_SENSORS.filter(s => s.enabled).map(s => s.id).join("+") || "—";
-  ctx.fillText(`ω = ${LIVE.omega.toFixed(2)} rad/s    noise ×${LIVE.noiseScale.toFixed(2)}    sensors: ${enabledList}`, 14, 18);
-  ctx.fillText(`t = ${LIVE.t.toFixed(1)}s    q_w(truth) = ${LIVE.qTrue[3].toFixed(3)}${LIVE.insufficient ? "    ⚠ N<2: 観測不足" : ""}`, 14, 34);
+  if (LIVE.replay.active && LIVE.replay.frames) {
+    const f = LIVE.replay.frames[LIVE.replay.idx];
+    ctx.fillText(`REPLAY  ${LIVE.replay.filename}  ×${LIVE.omega.toFixed(2)}  σ_sun=${LIVE.replay.sigmaSunDeg}° σ_mag=${LIVE.replay.sigmaMagDeg}°`, 14, 18);
+    ctx.fillText(`frame ${LIVE.replay.idx + 1}/${LIVE.replay.frames.length}    JD=${(f.jd || 0).toFixed(3)}    t=${LIVE.t.toFixed(1)}s    q_w=${LIVE.qTrue[3].toFixed(3)}`, 14, 34);
+  } else {
+    const enabledList = LIVE_SENSORS.filter(s => s.enabled).map(s => s.id).join("+") || "—";
+    ctx.fillText(`ω = ${LIVE.omega.toFixed(2)} rad/s    noise ×${LIVE.noiseScale.toFixed(2)}    sensors: ${enabledList}`, 14, 18);
+    ctx.fillText(`t = ${LIVE.t.toFixed(1)}s    q_w(truth) = ${LIVE.qTrue[3].toFixed(3)}${LIVE.insufficient ? "    ⚠ N<2: 観測不足" : ""}`, 14, 34);
+  }
 
   // Bottom legend: caption line + wrap-friendly color-dot/short-label rows.
   drawOverlayLegend(ctx, W, H, overlayList);
@@ -3353,6 +3571,33 @@ function setupLive() {
       if (sensor) sensor.enabled = cb.checked;
     });
   });
+
+  // ORTS NDJSON replay loader
+  const replayFile = document.getElementById("replay-file");
+  if (replayFile) {
+    replayFile.addEventListener("change", (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (f) loadReplayFile(f);
+    });
+  }
+  const replayClear = document.getElementById("replay-clear");
+  if (replayClear) replayClear.addEventListener("click", clearReplay);
+  const replayScrub = document.getElementById("replay-scrub");
+  if (replayScrub) {
+    replayScrub.addEventListener("input", () => {
+      if (!LIVE.replay.active || !LIVE.replay.frames) return;
+      const idx = Math.max(0, Math.min(LIVE.replay.frames.length - 1, parseInt(replayScrub.value, 10) || 0));
+      LIVE.replay.idx = idx;
+      LIVE.replay.virtualTime = LIVE.replay.frames[idx].t - LIVE.replay.frames[0].t;
+      // Reset history so chart restarts from the scrub point.
+      LIVE.hist.time = [];
+      LIVE.hist.q = [[], [], [], []];
+      for (const m of METHODS) LIVE.hist.errors[m.id] = [];
+      // Single immediate step to refresh the display even when paused.
+      liveStepReplay(0);
+      liveDrawAll();
+    });
+  }
   liveDrawAll();
   liveStart();
 }

@@ -44,6 +44,11 @@ struct Config {
     /// 1-sigma magnetometer noise [deg-equivalent]. Used as 1/sigma^2 weight.
     #[serde(default = "default_sigma_mag")]
     sigma_mag_deg: f64,
+    /// When true, emit one NDJSON line per tick (prefixed with `REPLAY ` in
+    /// the host log) so the browser tool can replay the run. Filter and
+    /// strip the prefix with shell tools (see README).
+    #[serde(default)]
+    record: bool,
 }
 
 fn default_sample_period() -> f64 { 1.0 }
@@ -56,6 +61,7 @@ impl Default for Config {
             sample_period: default_sample_period(),
             sigma_sun_deg: default_sigma_sun(),
             sigma_mag_deg: default_sigma_mag(),
+            record: false,
         }
     }
 }
@@ -139,6 +145,10 @@ impl bindings::Guest for Component {
                 ),
             );
 
+            if cfg.record {
+                emit_replay_line(&epoch, &r_sun_eci, &r_mag_eci, &b_sun, &b_mag, &q_truth);
+            }
+
             // We are an estimator, not a controller — issue an empty command.
             tick_io::send_command(&noop_command());
         }
@@ -180,6 +190,40 @@ fn noop_command() -> Command {
 fn epoch_seconds_since_j2000(e: &Epoch) -> f64 {
     let jd = e.julian_day as f64 + e.day_fraction;
     (jd - J2000_JD) * 86400.0
+}
+
+/// Emit a single NDJSON line, prefixed with `REPLAY `, that the browser tool
+/// at `tools/triad-quest/index.html` can ingest in its replay mode.
+/// Schema (v1):
+///   { "v":1, "t": seconds-since-J2000, "jd": julian-day-float,
+///     "r_sun_eci":[x,y,z] (unit), "r_mag_eci":[x,y,z] (unit),
+///     "b_sun_body":[x,y,z] (unit), "b_mag_body":[x,y,z] (unit),
+///     "q_truth":[x,y,z,w] }
+fn emit_replay_line(
+    epoch: &Epoch,
+    r_sun_eci: &Vector3<f64>,
+    r_mag_eci: &Vector3<f64>,
+    b_sun_body: &Vector3<f64>,
+    b_mag_body: &Vector3<f64>,
+    q_truth: &Vector4<f64>,
+) {
+    let jd = epoch.julian_day as f64 + epoch.day_fraction;
+    let t = (jd - J2000_JD) * 86400.0;
+    let line = format!(
+        "REPLAY {{\"v\":1,\"t\":{:.6},\"jd\":{:.9},\
+        \"r_sun_eci\":[{:.6},{:.6},{:.6}],\
+        \"r_mag_eci\":[{:.6},{:.6},{:.6}],\
+        \"b_sun_body\":[{:.6},{:.6},{:.6}],\
+        \"b_mag_body\":[{:.6},{:.6},{:.6}],\
+        \"q_truth\":[{:.6},{:.6},{:.6},{:.6}]}}",
+        t, jd,
+        r_sun_eci.x, r_sun_eci.y, r_sun_eci.z,
+        r_mag_eci.x, r_mag_eci.y, r_mag_eci.z,
+        b_sun_body.x, b_sun_body.y, b_sun_body.z,
+        b_mag_body.x, b_mag_body.y, b_mag_body.z,
+        q_truth.x, q_truth.y, q_truth.z, q_truth.w,
+    );
+    host_env::log(host_env::LogLevel::Info, &line);
 }
 
 // ---------- Wahba / q-method ----------

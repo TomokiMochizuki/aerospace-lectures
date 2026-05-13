@@ -61,10 +61,13 @@ config = """
 {
   "sample_period": 1.0,
   "sigma_sun_deg": 0.1,
-  "sigma_mag_deg": 1.0
+  "sigma_mag_deg": 1.0,
+  "record": true
 }
 """
 ```
+
+`record: true` を立てると、毎 tick `REPLAY {...}` 形式の NDJSON 行をホストログに流す。
 
 ```bash
 orts run --config orts.toml
@@ -80,6 +83,34 @@ INFO  t=12346.000s  err=0.8421°  q_est=[0.0023,-0.0119,0.7064,0.7078]
 ```
 
 CSV / RRD への記録は ORTS 本体の機能で取れるので、`orts convert` などでオフライン解析へ流せる。
+
+## ブラウザツールへの NDJSON リプレイ
+
+`record: true` で走らせたあと、ORTS のログから `REPLAY ` 行だけを抽出して
+`recording.ndjson` を作る :
+
+```bash
+# ログを stdout に出している場合
+orts run --config orts.toml | grep '^REPLAY ' | sed 's/^REPLAY //' > recording.ndjson
+
+# ログを既にファイルに保存している場合
+grep '^REPLAY ' orts.log | sed 's/^REPLAY //' > recording.ndjson
+```
+
+1 行 1 JSON で、スキーマは次の通り (v=1) :
+
+```json
+{"v":1,"t":123.456789,"jd":2460000.000000000,
+ "r_sun_eci":[0.41,0.83,0.36],
+ "r_mag_eci":[0.12,-0.94,0.31],
+ "b_sun_body":[0.42,0.82,0.35],
+ "b_mag_body":[0.14,-0.93,0.32],
+ "q_truth":[0.01,0.02,0.71,0.71]}
+```
+
+`recording.ndjson` ができたら `tools/triad-quest/index.html` を開いて
+**「ORTS リプレイ：Load NDJSON」** ボタンから読み込めば、ブラウザ側で 7 手法を
+同じ観測ベクトルに対して走らせ直し、3D / カード / 誤差グラフでビジュアル化される。
 
 ## コードレイアウト
 
