@@ -1802,7 +1802,7 @@ MathJax = {
       </div>
 
       <div class="sensor-toggles overlay-toggles-row">
-        <span class="sensor-toggles-label">3D オーバーレイ：</span>
+        <span class="sensor-toggles-label">表示する手法：</span>
         <label class="sensor-toggle"><input type="checkbox" data-method-id="triad" checked>       <span class="sensor-name" style="color:#ffcb6b;">● TRIAD</span></label>
         <label class="sensor-toggle"><input type="checkbox" data-method-id="qmethod" checked>     <span class="sensor-name" style="color:#7ad9b8;">● q-method</span></label>
         <label class="sensor-toggle"><input type="checkbox" data-method-id="shusterQuest">        <span class="sensor-name" style="color:#c4a3ff;">● Shuster QUEST</span></label>
@@ -1810,7 +1810,7 @@ MathJax = {
         <label class="sensor-toggle"><input type="checkbox" data-method-id="questSeqRot">         <span class="sensor-name" style="color:#82e0ad;">● QUEST SeqRot</span></label>
         <label class="sensor-toggle"><input type="checkbox" data-method-id="gammaPivot">          <span class="sensor-name" style="color:#ff9966;">● Γ-pivot QUEST</span></label>
         <label class="sensor-toggle"><input type="checkbox" data-method-id="svd">                 <span class="sensor-name" style="color:#a4b8d4;">● SVD</span></label>
-        <span class="sensor-hint">※ チェックした手法の推定姿勢を 3D ビューに同時表示。デフォルトは TRIAD と q-method の比較。</span>
+        <span class="sensor-hint">※ チェックした手法だけが <strong>3D オーバーレイ・ライブカード・誤差履歴グラフ</strong> に表示されます (連動)。誤差グラフの Y スケールも有効手法に追従。</span>
       </div>
 
       <div class="sensor-toggles">
@@ -2706,7 +2706,8 @@ const LIVE = {
   lastFrameMs: 0,
   hist:    { time: [], errors: {}, q: [[], [], [], []] },
   histMaxSec: 8,
-  overlayOn: { triad: true, qmethod: true, shusterQuest: false, questClosed: false, questSeqRot: false, gammaPivot: false, svd: false },
+  // Per-method visibility — drives Live cards, error chart, and 3D overlays simultaneously.
+  methodOn: { triad: true, qmethod: true, shusterQuest: false, questClosed: false, questSeqRot: false, gammaPivot: false, svd: false },
   insufficient: false,  // true when fewer than 2 reference vectors are enabled
 };
 
@@ -2935,7 +2936,7 @@ function drawLive3D() {
 
   // Estimator overlays (one or more methods selected). Each one is drawn
   // at a slightly different radius so they don't all stack on the same line.
-  const overlayList = METHODS.filter(m => LIVE.overlayOn[m.id] && LIVE.qEst[m.id]);
+  const overlayList = METHODS.filter(m => LIVE.methodOn[m.id] && LIVE.qEst[m.id]);
   overlayList.forEach((m, idx) => {
     const color = OVERLAY_COLORS[m.id] || "#ffcb6b";
     const len = 1.18 + idx * 0.06;
@@ -2992,9 +2993,12 @@ function drawErrorChart() {
   const innerW = W - padL - padR;
   const innerH = H - padT - padB;
 
+  // Only consider visible methods so that hiding QUEST closed (the 180° spikes)
+  // lets the chart auto-zoom into the µ-degree range of the other estimators.
+  const visibleMethods = METHODS.filter(m => LIVE.methodOn[m.id]);
   let ymax = 1;
-  for (const m of METHODS) {
-    for (const v of LIVE.hist.errors[m.id]) if (v > ymax) ymax = v;
+  for (const m of visibleMethods) {
+    for (const v of LIVE.hist.errors[m.id]) if (isFinite(v) && v > ymax) ymax = v;
   }
   ymax = Math.min(ymax * 1.1, 60);
   if (ymax < 2) ymax = 2;
@@ -3034,9 +3038,9 @@ function drawErrorChart() {
     ctx.fillText(tval.toFixed(1) + "s", x, padT + innerH + 12);
   }
 
-  // Plot
+  // Plot — only visible methods
   const times = LIVE.hist.time;
-  for (const m of METHODS) {
+  for (const m of visibleMethods) {
     const errs = LIVE.hist.errors[m.id];
     if (errs.length < 2) continue;
     ctx.strokeStyle = METHOD_COLORS[m.id];
@@ -3055,7 +3059,7 @@ function drawErrorChart() {
     ctx.stroke();
   }
 
-  // Legend
+  // Legend (visible methods only)
   ctx.font = "9px 'JetBrains Mono', monospace";
   ctx.textAlign = "left";
   const shortLabel = {
@@ -3067,14 +3071,19 @@ function drawErrorChart() {
     gammaPivot:   "Γ-pivot QUEST",
     svd:          "SVD",
   };
-  let lx = padL + 8, ly = padT + 11;
-  for (const m of METHODS) {
-    ctx.fillStyle = METHOD_COLORS[m.id];
-    ctx.fillRect(lx, ly - 7, 9, 8);
-    ctx.fillStyle = "#14243d";
-    ctx.fillText(shortLabel[m.id], lx + 12, ly);
-    lx += 92;
-    if (lx + 90 > padL + innerW) { lx = padL + 8; ly += 11; }
+  if (visibleMethods.length === 0) {
+    ctx.fillStyle = "#8a9aab";
+    ctx.fillText("(no methods selected)", padL + 8, padT + 11);
+  } else {
+    let lx = padL + 8, ly = padT + 11;
+    for (const m of visibleMethods) {
+      ctx.fillStyle = METHOD_COLORS[m.id];
+      ctx.fillRect(lx, ly - 7, 9, 8);
+      ctx.fillStyle = "#14243d";
+      ctx.fillText(shortLabel[m.id], lx + 12, ly);
+      lx += 92;
+      if (lx + 90 > padL + innerW) { lx = padL + 8; ly += 11; }
+    }
   }
 }
 
@@ -3180,6 +3189,12 @@ function updateLiveCards() {
   for (const m of METHODS) {
     const div = wrap.querySelector('[data-method="' + m.id + '"]');
     if (!div) continue;
+    // Hide cards for methods that are unchecked in the method-toggle row.
+    if (!LIVE.methodOn[m.id]) {
+      div.style.display = "none";
+      continue;
+    }
+    div.style.display = "";
     const err = LIVE.errs[m.id];
     const isNa = !isFinite(err);
     const bad = !isNa && err > 5;
@@ -3256,7 +3271,9 @@ function setupLive() {
   // Overlay on/off checkboxes (3D view shows multiple estimators simultaneously)
   document.querySelectorAll(".sensor-toggle input[data-method-id]").forEach(cb => {
     cb.addEventListener("change", () => {
-      LIVE.overlayOn[cb.dataset.methodId] = cb.checked;
+      LIVE.methodOn[cb.dataset.methodId] = cb.checked;
+      // Re-render immediately so the change is visible even while paused.
+      liveDrawAll();
     });
   });
   // Sensor on/off checkboxes
