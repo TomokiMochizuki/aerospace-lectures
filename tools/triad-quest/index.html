@@ -2958,23 +2958,82 @@ function drawLive3D() {
   ctx.fillText(`ω = ${LIVE.omega.toFixed(2)} rad/s    noise ×${LIVE.noiseScale.toFixed(2)}    sensors: ${enabledList}`, 14, 18);
   ctx.fillText(`t = ${LIVE.t.toFixed(1)}s    q_w(truth) = ${LIVE.qTrue[3].toFixed(3)}${LIVE.insufficient ? "    ⚠ N<2: 観測不足" : ""}`, 14, 34);
 
-  // Bottom legend: listed selected overlays with their colors
+  // Bottom legend: caption line + wrap-friendly color-dot/short-label rows.
+  drawOverlayLegend(ctx, W, H, overlayList);
+}
+
+// Multi-row, auto-wrapping legend that uses short labels and small color
+// dots so that even 7 overlay entries fit on a 700-pixel-wide canvas without
+// the text colliding.
+const OVERLAY_SHORT_LABEL = {
+  triad:        "TRIAD",
+  qmethod:      "q-method",
+  shusterQuest: "Shuster",
+  questClosed:  "QUEST closed",
+  questSeqRot:  "SeqRot",
+  gammaPivot:   "Γ-pivot",
+  svd:          "SVD",
+};
+function drawOverlayLegend(ctx, W, H, overlayList) {
   ctx.font = "11px 'JetBrains Mono', monospace";
-  ctx.fillStyle = "rgba(244,237,224,0.85)";
-  ctx.fillText("solid: truth (R/G/B = x/y/z) · dashed: estimator overlays", 14, H - 30);
-  let lx = 14, ly = H - 14;
-  ctx.fillStyle = "rgba(244,237,224,0.55)";
-  ctx.fillText("overlay:", lx, ly);
-  lx += 56;
+  ctx.textAlign = "left";
+
+  const padX = 14;
+  const lineH = 14;
+  const dotW = 12;     // color dot + gap
+  const itemGap = 14;
+  const captionY = H - 30;
+  const firstLineY = H - 14;
+
+  // Empty case — single line at the bottom.
   if (overlayList.length === 0) {
+    ctx.fillStyle = "rgba(244,237,224,0.78)";
+    ctx.fillText("solid: truth (R/G/B = x/y/z)", padX, captionY);
     ctx.fillStyle = "rgba(255,203,107,0.65)";
-    ctx.fillText("(none)", lx, ly);
-  } else {
-    for (const m of overlayList) {
-      ctx.fillStyle = OVERLAY_COLORS[m.id] || "#ffcb6b";
-      ctx.fillText("— — " + m.label, lx, ly);
-      lx += ctx.measureText("— — " + m.label).width + 14;
-      if (lx > W - 100) { lx = 70; ly -= 14; }
+    ctx.fillText("overlay: (none)", padX, firstLineY);
+    return;
+  }
+
+  // Pre-measure label widths.
+  const items = overlayList.map(m => {
+    const label = OVERLAY_SHORT_LABEL[m.id] || m.label;
+    return { m, label, width: dotW + ctx.measureText(label).width };
+  });
+
+  // Greedy line wrap.
+  const maxWidth = W - 2 * padX;
+  const lines = [];
+  let cur = [], curW = 0;
+  for (const it of items) {
+    const w = it.width + itemGap;
+    if (cur.length > 0 && curW + w > maxWidth) {
+      lines.push(cur);
+      cur = [];
+      curW = 0;
+    }
+    cur.push(it);
+    curW += w;
+  }
+  if (cur.length > 0) lines.push(cur);
+
+  // The legend grows upward. Position caption above the topmost legend row.
+  const topLegendY = firstLineY - (lines.length - 1) * lineH;
+  ctx.fillStyle = "rgba(244,237,224,0.78)";
+  ctx.fillText("solid: truth (R/G/B = x/y/z) · dashed: overlays", padX, topLegendY - lineH);
+
+  for (let li = 0; li < lines.length; li++) {
+    const y = topLegendY + li * lineH;
+    let x = padX;
+    for (const it of lines[li]) {
+      // Color dot
+      ctx.fillStyle = OVERLAY_COLORS[it.m.id] || "#ffcb6b";
+      ctx.beginPath();
+      ctx.arc(x + 4, y - 4, 3.5, 0, 2 * Math.PI);
+      ctx.fill();
+      // Label
+      ctx.fillStyle = "rgba(244,237,224,0.92)";
+      ctx.fillText(it.label, x + dotW, y);
+      x += it.width + itemGap;
     }
   }
 }
