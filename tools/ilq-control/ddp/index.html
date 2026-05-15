@@ -914,19 +914,55 @@ MathJax = {
       <span class="eqlabel">(4.6)</span>
     </div>
 
-    <h3>4.4 正則化<span class="en">Regularization</span></h3>
-    <p>$Q_{k,\mathbf{uu}}$ が（数値誤差や雑な名目軌道のせいで）正定値でなくなると逆行列が暴走する。実装上は対角に $\mu \mathbf{I}$ を加える Tikhonov 正則化が一般的：</p>
+    <h3>4.4 正則化 — $Q_{k,\mathbf{uu}} \mathrel{+}= \mu\mathbf{I}$ の意図<span class="en">Regularization · What and Why</span></h3>
+
+    <p>backward sweep の <strong>(4.4) で $Q_{k,\mathbf{uu}}^{-1}$ を取る</strong>のが DDP の心臓部だが、ここに 3 つの落とし穴がある：</p>
+    <ol>
+      <li><strong>非正定値の罠</strong>：名目軌道が最適から遠い・$\mathbf{f}_{\mathbf{xx}}$ テンソル項の符号が悪い・$V_{k+1,\mathbf{xx}}$ の数値誤差、いずれかが原因で $Q_{k,\mathbf{uu}}$ の固有値に <strong>負・零</strong>が混ざる。逆行列の意味そのものが壊れ、$\mathbf{k}_k$ が cost を <strong>増やす方向</strong>に飛ぶ。</li>
+      <li><strong>条件数の罠</strong>：固有値が正でも、最小値がほぼ 0 だと $Q_{k,\mathbf{uu}}^{-1}$ の成分が爆発し、$\mathbf{k}_k$ が天文学的なサイズに ── 2 次モデルの信頼領域を一発で踏み出す。</li>
+      <li><strong>過信の罠</strong>：そもそも 2 次展開は名目軌道の周りでしか正しくない。$Q_{k,\mathbf{uu}}^{-1}$ をフルに使った Newton ステップは「2 次モデルが厳密」と仮定するので、初期反復では大きすぎる更新になりがち。</li>
+    </ol>
+
+    <p>これら 3 つを同時に潰す古典的処方が <strong>Tikhonov 正則化</strong>：</p>
     <div class="eq">
-      $$Q_{k,\mathbf{uu}}^{(\text{reg})} = Q_{k,\mathbf{uu}} + \mu\,\mathbf{I}$$
+      $$Q_{k,\mathbf{uu}}^{(\text{reg})} \;=\; Q_{k,\mathbf{uu}} \;+\; \mu\,\mathbf{I},\qquad \mu > 0$$
       <span class="eqlabel">(4.7)</span>
     </div>
-    <p>$\mu$ は外側ループで動的に増減させる ── 反復で改善があれば $\mu \leftarrow \mu/\rho$、改善できなければ $\mu \leftarrow \mu\cdot\rho$（典型的に $\rho = 2$）。これは Levenberg-Marquardt 的なアダプティブ戦略。
-    本ツールでは初期値 $\mu = 10^{-6}$ で開始する。</p>
+
+    <p>たった 1 行で何が起きるか：</p>
+    <ul>
+      <li><strong>全固有値が $\mu$ だけ右にシフト</strong>：$\lambda_i(Q_{\mathbf{uu}}^{(\text{reg})}) = \lambda_i(Q_{\mathbf{uu}}) + \mu$。最小固有値が $-\epsilon$ でも、$\mu > \epsilon$ なら正定値が <strong>保証</strong>される（落とし穴 1 解消）。</li>
+      <li><strong>最小固有値が $\mu$ で下から押さえられる</strong> → 条件数が $\lambda_{\max}/\mu$ で頭打ち、$\mathbf{k}_k$ の暴走を防ぐ（落とし穴 2 解消）。</li>
+      <li><strong>ステップ幅が縮む</strong>：$\mathbf{k}_k = -(Q_{\mathbf{uu}} + \mu\mathbf{I})^{-1} Q_\mathbf{u}$ は $\mu$ が大きいほど $-Q_\mathbf{u}/\mu$（負勾配方向）に寄る ── つまり Newton から <strong>勾配降下</strong>に滑らかに切り替わる（落とし穴 3 解消）。</li>
+    </ul>
+
+    <div class="callout theorem">
+      <div class="callout-label">Geometric View · $\mu$ は信頼領域の半径</div>
+      <p>$\mu$ を変えると <strong>Newton ⇔ Gradient Descent</strong> の連続スペクトル上を移動する：</p>
+      <ul style="margin:6px 0 6px 18px;">
+        <li>$\mu \to 0$ → 純 Newton ステップ。曲率 $Q_{\mathbf{uu}}^{-1}$ をフルに使い、最適解の近くで <strong>2 次収束</strong>。</li>
+        <li>$\mu \to \infty$ → 純勾配降下 $\mathbf{k}_k \approx -Q_\mathbf{u}/\mu$。1 次収束だが <strong>常に正しい方向</strong>に下る。</li>
+      </ul>
+      <p>これは非線形最小二乗の <strong>Levenberg-Marquardt 法</strong>と完全に同じ精神。$\mu$ は実質的に「2 次モデルをどの半径まで信じるか」という <strong>信頼領域 (trust region)</strong>の半径相当。</p>
+    </div>
+
+    <p>$\mu$ は反復で <strong>動的に増減</strong>させる ── これが Levenberg-Marquardt 風アダプティブ戦略の心臓：</p>
+    <ul>
+      <li>line search で <strong>$\alpha=1$ が通った</strong>（フル Newton ステップが効いた） ⇒ 2 次モデルが信頼できる範囲にいる ⇒ $\mu \leftarrow \mu/\rho$ で <strong>大胆になる</strong>（典型 $\rho = 2$）。</li>
+      <li>全 $\alpha$ で <strong>cost が下がらなかった</strong> or 後退掃引で $Q_{\mathbf{uu}}^{(\text{reg})}$ が非正定値のまま ⇒ 2 次モデルが信用できない ⇒ $\mu \leftarrow \mu\cdot\rho$ で <strong>慎重になる</strong>。</li>
+    </ul>
+    <p>本ツールは初期値 $\mu = 10^{-6}$（実質ほぼ Newton）からスタートし、失敗が連発すれば $\rho = 4$ ペースで上昇、改善があれば $/2$ ペースで戻す（コードは <code>ddpIterate()</code> 内）。最終収束領域では $\mu$ がほぼ 0 に張り付き、2 次収束の恩恵をフルに受ける構造。</p>
 
     <div class="callout warn">
-      <div class="callout-label">Caveat · 正則化と性能トレードオフ</div>
-      <p>$\mu$ が大きいと <strong>勾配降下に近づき</strong>収束が遅くなる（2 次収束を失う）。逆に小さすぎると <strong>非正定値で発散</strong>。
-      実機ガイダンス計算では $\mu$ の適応戦略が肝で、Tassa et al. (2014) <a href="#ref3" class="cite">3</a> が提案した「state regularization」（$V_{k,\mathbf{xx}}$ にも正則化を加える）はその代表。本ツールは control regularization のみ。</p>
+      <div class="callout-label">Caveat · 過正則化と過小正則化</div>
+      <p>$\mu$ が <strong>大きすぎる</strong>と勾配降下に近づき、せっかく組み立てた 2 次モデルの曲率情報が活かされず収束が遅くなる（指数 → 1 次に落ちる）。逆に <strong>小さすぎる</strong>と非正定値領域で逆行列が暴走し発散。
+      実機ガイダンス計算ではこの $\mu$ 適応が肝で、Tassa et al. (2014) <a href="#ref3" class="cite">3</a> が提案した <strong>state regularization</strong>（$V_{k,\mathbf{xx}}$ にも別の $\mu_V$ を加える二段構え）はその発展形。本ツールは制御側のみの control regularization (4.7) のみ。</p>
+    </div>
+
+    <div class="callout tip">
+      <div class="callout-label">Note · なぜ $\mu \mathbf{I}$ で対称に加えるか</div>
+      <p>$Q_{k,\mathbf{uu}}$ は対称行列。これに <strong>非対角成分を加える</strong>と対称性が壊れて固有値分解の前提が崩れる。$\mu\mathbf{I}$ は対角に等量を足すので <strong>対称性も正定値方向の単調シフトも同時に保証</strong>される最もシンプルな摂動。
+      実装上、コードでは Cholesky 分解が失敗した時点で $\mu$ を上げて再試行するパターンがよく使われる（本ツールも 2×2 で det &lt; 1e-12 を判定して再試行）。</p>
     </div>
 
   </div>
