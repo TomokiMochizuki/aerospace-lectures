@@ -191,8 +191,8 @@ MathJax = {
   }
   .part-num .pp {
     position: absolute;
-    bottom: 12px; left: 100%;
-    margin-left: -10px;
+    top: 100%; left: 4px;
+    margin-top: -10px;
     font-family: 'JetBrains Mono', monospace;
     font-size: 11px;
     color: var(--accent);
@@ -235,16 +235,19 @@ MathJax = {
   .eq {
     background: var(--paper-warm);
     border-left: 3px solid var(--accent);
-    padding: 16px 22px 14px 22px;
+    padding: 16px 60px 14px 22px;   /* extra right padding so eqlabel never hits the math */
     margin: 22px 0;
     font-size: 15px;
     position: relative;
     border-radius: 0 2px 2px 0;
+    overflow-x: auto;                /* long matrices scroll instead of overlapping */
   }
   .eq .eqlabel {
     position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
     font-family: 'JetBrains Mono', monospace;
     font-size: 11px; color: var(--accent);
+    background: var(--paper-warm);
+    padding-left: 4px;
   }
 
   .callout {
