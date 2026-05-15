@@ -706,6 +706,49 @@ MathJax = {
   .replay-row .replay-pick { cursor: pointer; }
   .replay-row .replay-pick:hover .sensor-name { text-decoration: underline; }
   .replay-row #replay-scrub:disabled { opacity: 0.4; }
+  .replay-howto {
+    margin: -8px 0 22px;
+    padding: 0 6px;
+    font-size: 12px;
+    color: var(--ink-soft);
+  }
+  .replay-howto > summary {
+    cursor: pointer;
+    color: #7ad9b8;
+    padding: 4px 0;
+    user-select: none;
+  }
+  .replay-howto > summary:hover { text-decoration: underline; }
+  .replay-howto[open] > summary { margin-bottom: 6px; }
+  .replay-howto-body {
+    padding: 4px 14px 10px;
+    border-left: 2px solid rgba(122, 217, 184, 0.4);
+    margin-left: 4px;
+  }
+  .replay-howto-body p { margin: 6px 0; line-height: 1.55; }
+  .replay-howto-body code {
+    font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
+    font-size: 11.5px;
+    background: rgba(255,255,255,0.04);
+    padding: 1px 4px;
+    border-radius: 3px;
+  }
+  .replay-howto-body pre {
+    background: rgba(0,0,0,0.25);
+    border: 1px solid rgba(122, 217, 184, 0.25);
+    border-radius: 4px;
+    padding: 8px 10px;
+    margin: 6px 0 10px;
+    overflow-x: auto;
+    color: var(--ink);
+  }
+  .replay-howto-body pre code {
+    background: transparent;
+    padding: 0;
+    font-size: 11.5px;
+    color: inherit;
+  }
+  .replay-howto-body a { color: #7ad9b8; }
   .live-grid {
     display: grid;
     grid-template-columns: 1.4fr 1fr;
@@ -1865,6 +1908,46 @@ MathJax = {
           <span class="val-readout" id="replay-frame">— / —</span>
         </label>
       </div>
+
+      <details class="replay-howto">
+        <summary>▸ NDJSON 生成方法（同梱サンプル / 実機 ORTS）</summary>
+        <div class="replay-howto-body">
+          <p>
+            <strong>① 同梱サンプルを再生成する（Rust 不要）。</strong>
+            リポジトリ直下で次の PowerShell スクリプトを叩くと
+            <code>tools/triad-quest/orts-plugin/sample.ndjson</code> が決定的に再生成される。
+            シナリオパラメタはスクリプト冒頭で変更可能。
+          </p>
+<pre><code>pwsh -NoProfile -ExecutionPolicy Bypass `
+  -File tools/triad-quest/orts-plugin/generate-sample.ps1</code></pre>
+
+          <p>
+            <strong>② 実機 ORTS から記録する。</strong>
+            <code>orts.toml</code> の対象衛星に triad-quest プラグインを刺し、
+            <code>config</code> に <code>"record": true</code> を入れて走らせ、ログから
+            <code>REPLAY </code> 行だけ抽出する。
+          </p>
+<pre><code>orts run --config orts.toml \
+  | grep '^REPLAY ' | sed 's/^REPLAY //' &gt; recording.ndjson</code></pre>
+
+          <p>
+            <strong>スキーマ (v=1)。</strong> 1 行 1 JSON。
+            すべての <em>r_*</em> / <em>b_*</em> は単位ベクトル、
+            <code>q_truth</code> は <code>[qx, qy, qz, qw]</code>（passive Hamilton）。
+          </p>
+<pre><code>{"v":1,"t":123.456,"jd":2460676.5,
+ "r_sun_eci":[0.41,0.83,0.36], "r_mag_eci":[0.12,-0.94,0.31],
+ "b_sun_body":[0.42,0.82,0.35],"b_mag_body":[0.14,-0.93,0.32],
+ "q_truth":[0.01,0.02,0.71,0.71]}</code></pre>
+
+          <p style="margin-bottom:0;">
+            詳細は GitHub の
+            <a href="https://github.com/TomokiMochizuki/aerospace-lectures/blob/main/tools/triad-quest/orts-plugin/README.md"
+               target="_blank" rel="noopener noreferrer">orts-plugin/README.md</a>
+            を参照。
+          </p>
+        </div>
+      </details>
 
       <div class="live-grid">
         <canvas id="live-3d" class="live-3d-canvas" width="700" height="420"></canvas>
