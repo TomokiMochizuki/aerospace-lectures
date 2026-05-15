@@ -852,44 +852,93 @@ footer a { color: var(--accent-deep); text-decoration: none; border-bottom: 1px 
     </div>
   </div>
   <p class="part-intro">
-    線形系 $x_{k+1} = A x_k + B u_k$ と 2 次コストに対しては，動的計画法の <em>backward pass</em> だけで最適解が閉じる ──
-    これが Kalman の <strong>LQR</strong>．iLQ ファミリ全体の論理構造はこの根っこをほぼ完全に踏襲しているので，
-    まず LQR の式を頭に入れておくと以降の議論が「同じ式の繰り返し」に見えてくる．
+    線形系と 2 次コストに対しては，動的計画法の <em>backward pass</em> だけで最適解が閉じる ── これが Kalman の <strong>LQR</strong>．
+    連続時間と離散時間で書き方は変わるが，どちらも <strong>Riccati 方程式</strong> という同じ構造に行き着く．
+    <em>「線形項 + 二次項 + 定数項」</em> の Riccati の形がもっとも素直に見えるのは <strong>連続時間版</strong> なので，まずそこから始める．
+    iLQ ファミリ全体の論理構造はこの根っこをほぼ完全に踏襲しているので，LQR の式を頭に入れておくと以降の議論が「同じ式の繰り返し」に見えてくる．
   </p>
 
   <div class="content">
 
-    <h3>2.1 有限時間 LQR の Riccati 漸化式 <span class="en">Finite-horizon Riccati recursion</span></h3>
+    <h3>2.1 連続時間 LQR と Riccati 微分方程式 <span class="en">Continuous-time Riccati ODE</span></h3>
     <p>
-      コスト
-      $$ J = \tfrac{1}{2} x_N^\top Q_f x_N + \tfrac{1}{2}\sum_{k=0}^{N-1} \big( x_k^\top Q x_k + u_k^\top R u_k \big) $$
-      を最小化する制御則は，<strong>線形フィードバック</strong> $u_k = -K_k x_k$ で与えられる．
-      $K_k$ は次の Riccati 漸化式から得る．
+      線形系とコストを連続時間で書く：
+      $$ \dot{x}(t) = A\, x(t) + B\, u(t), \qquad
+         J = \tfrac{1}{2} x(T)^\top Q_f\, x(T) + \tfrac{1}{2}\int_0^T \!\!\big( x^\top Q\, x + u^\top R\, u \big)\, dt. $$
+      $Q \succeq 0$，$R \succ 0$．最適制御は <strong>時変線形フィードバック</strong> $u(t) = -K(t)\, x(t)$ の形で，
+      gain は
+      $$ K(t) \;=\; R^{-1} B^\top P(t) $$
+      で与えられる．ここで $P(t) \succeq 0$ は <strong>連続時間 Riccati 微分方程式 (CTDRE)</strong> を満たす：
     </p>
     <div class="callout theorem">
-      <div class="callout-label">▶ Riccati</div>
+      <div class="callout-label">▶ Continuous-time Riccati ODE</div>
+      <p>
+      $$ -\dot{P}(t) \;=\; A^\top P(t) + P(t)\, A \;-\; P(t)\, B R^{-1} B^\top P(t) \;+\; Q,
+         \qquad P(T) = Q_f. $$
+      </p>
+    </div>
+    <p>
+      この式の <strong>3 つの部分</strong> がそれぞれ独立の意味を持っている．これが Riccati の「典型形」だ：
+    </p>
+    <ul>
+      <li><strong>線形項</strong> $A^\top P + P A$ ── 系の動力学が値関数を時間方向に運ぶ部分．Lyapunov 方程式と同じ形．</li>
+      <li><strong>二次項</strong> $-\,P B R^{-1} B^\top P$ ── これが <em>「Riccati」の名前の由来</em>．制御を打つことで cost-to-go が減る分．$R^{-1}$ で入力コストが軽いほど大きく減る．</li>
+      <li><strong>定数項</strong> $+\, Q$ ── 状態 2 次コスト．時々刻々値関数に積まれていく．</li>
+    </ul>
+    <p>
+      終端条件 $P(T) = Q_f$ から時間を <em>遡って</em> 積分し，$P(t)$ を得る．得られた $P(t)$ から $K(t) = R^{-1} B^\top P(t)$ を抽出して，
+      各時刻の状態にかける ── これだけで最適制御が出る．
+    </p>
+
+    <h3>2.2 定常解 ── 代数 Riccati 方程式 (CARE) <span class="en">Algebraic Riccati at the infinite horizon</span></h3>
+    <p>
+      時間ホライズンを無限大に伸ばす ($T \to \infty$) と $\dot{P} = 0$ となり，<strong>代数 Riccati 方程式 (CARE)</strong> が得られる：
+    </p>
+    <div class="callout theorem">
+      <div class="callout-label">▶ Continuous Algebraic Riccati Equation (CARE)</div>
+      <p>
+      $$ A^\top P + P\, A - P\, B R^{-1} B^\top P + Q \;=\; 0. $$
+      </p>
+    </div>
+    <p>
+      これを解けば <strong>定常 gain</strong> $K = R^{-1} B^\top P$ が一発で出る．制御の教科書で単に「Riccati 方程式」と書かれているのはふつうこの代数版で，
+      MATLAB の <code>lqr()</code> や Python の <code>scipy.linalg.solve_continuous_are</code> が解いているのもこの式だ．
+    </p>
+
+    <h3>2.3 離散時間 LQR ── iLQR が使う形 <span class="en">Discrete-time form for iLQR</span></h3>
+    <p>
+      iLQR が回す backward pass は離散時間で動く．連続系 $\dot{x} = Ax + Bu$ を Euler 等で離散化したものを
+      $x_{k+1} = A_d x_k + B_d u_k$ と書き，コスト
+      $$ J = \tfrac{1}{2} x_N^\top Q_f x_N + \tfrac{1}{2}\sum_{k=0}^{N-1} \big( x_k^\top Q x_k + u_k^\top R u_k \big) $$
+      に対する DP を回すと，最適制御は $u_k = -K_k x_k$ で，<strong>離散 Riccati 漸化式</strong> が得られる：
+    </p>
+    <div class="callout theorem">
+      <div class="callout-label">▶ Discrete-time Riccati recursion</div>
       <p>
       $$ \begin{aligned}
       P_N &= Q_f \\
-      K_k &= (R + B^\top P_{k+1} B)^{-1} B^\top P_{k+1} A \\
-      P_k &= Q + A^\top P_{k+1} A - A^\top P_{k+1} B\, K_k
+      K_k &= \big(R + B_d^\top P_{k+1} B_d\big)^{-1} B_d^\top P_{k+1} A_d \\
+      P_k &= Q + A_d^\top P_{k+1} A_d \;-\; A_d^\top P_{k+1} B_d\, K_k
       \end{aligned} $$
       </p>
     </div>
     <p>
-      ここで $P_k$ は <em>cost-to-go</em>（残りコストを最適に積む時の 2 次形式の係数行列）であり，
-      <strong>値関数の Hessian そのもの</strong> である．
-      iLQR ではこれを $V_{xx,\,k}$ と呼ぶ ── 名前が違うだけで実体は同じ．
+      見た目は連続時間より <em>ごちゃごちゃして見える</em> が，本質は同じ．
+      $A_d^\top P_{k+1} A_d$ は連続時間の $A^\top P + P A$，
+      $A_d^\top P_{k+1} B_d (R + B_d^\top P_{k+1} B_d)^{-1} B_d^\top P_{k+1} A_d$ は連続時間の $P B R^{-1} B^\top P$，
+      $+ Q$ はそのまま $+ Q$ ── という対応がある（離散化のとき逆行列の前後が入れ替わるだけ）．
+      $P_k$ は <em>cost-to-go</em> の Hessian であり，<strong>iLQR の backward pass で計算する $V_{xx,\,k}$ はまさにこの $P_k$</strong>．
+      名前が違うだけで実体は同じ．
     </p>
 
-    <h3>2.2 LQR の何が嬉しいか <span class="en">Why LQR matters</span></h3>
+    <h3>2.4 LQR の何が嬉しいか <span class="en">Why LQR matters</span></h3>
     <ul>
       <li><strong>閉形式</strong>：反復不要．$N$ 回の代数演算で終わる．</li>
       <li><strong>フィードバック制御則</strong>：$K_k$ は <em>状態に依存しない</em> ── オフラインで計算しておけばオンボードでは行列乗算だけ．</li>
       <li><strong>安定性保証</strong>：$Q \succeq 0$，$R \succ 0$ で $P_k$ は正定．無限時間極限の代数 Riccati 解は閉ループの最適性に直結する．</li>
     </ul>
 
-    <h3>2.3 LQR の限界 ── 非線形系で何が壊れるか <span class="en">When LQR breaks</span></h3>
+    <h3>2.5 LQR の限界 ── 非線形系で何が壊れるか <span class="en">When LQR breaks</span></h3>
     <p>
       ロケット降下は <strong>線形ではない</strong>．具体的には：
     </p>
