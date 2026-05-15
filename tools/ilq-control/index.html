@@ -1175,6 +1175,16 @@ footer a { color: var(--accent-deep); text-decoration: none; border-bottom: 1px 
     両者は同じソルバの「2 次項を入れるオプション」として併存している．
   </p>
 
+  <div class="callout" style="background:var(--paper-2,#ebe2cf);border-left:3px solid var(--teal,#336b6b);">
+    <div class="callout-label" style="color:var(--teal,#336b6b);font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.16em;text-transform:uppercase;margin-bottom:6px;">▶ Deep-dive subpage</div>
+    <p style="margin:0;">
+      本章 (Part V) では DDP の家系図上の位置づけと iLQR との対比に絞る．
+      <strong>DP の Bellman 原理からの導出，一般 DDP 式 (テンソル項 $\mathbf{f}_{\mathbf{xx}}, \mathbf{f}_{\mathbf{uu}}, \mathbf{f}_{\mathbf{ux}}$ を含む完全形)，月面 2D 動力降下の高度依存重力モデル，反復ごとに軌道が更新されるライブソルバ</strong>は、
+      別ページに分離した：
+      <strong><a href="./ddp/" style="color:var(--teal,#336b6b);">→ DDP で月着陸の動力降下軌道を解く</a></strong>．
+    </p>
+  </div>
+
   <div class="content">
 
     <h3>5.1 動力学 2 次展開項 <span class="en">Adding the dynamics Hessian</span></h3>
@@ -1185,9 +1195,9 @@ footer a { color: var(--accent-deep); text-decoration: none; border-bottom: 1px 
       <div class="callout-label">▶ DDP correction</div>
       <p>
       $$ \begin{aligned}
-      Q_{xx} &= \ell_{xx} + f_x^\top V_{xx}\, f_x \;\;\hl{+\; V_x \cdot f_{xx}} \\
-      Q_{uu} &= \ell_{uu} + f_u^\top V_{xx}\, f_u \;\;\hl{+\; V_x \cdot f_{uu}} \\
-      Q_{ux} &= \ell_{ux} + f_u^\top V_{xx}\, f_x \;\;\hl{+\; V_x \cdot f_{ux}}
+      Q_{xx} &= \ell_{xx} + f_x^\top V_{xx}\, f_x \;\;\bbox[#fff0c2,2pt]{+\; V_x \cdot f_{xx}} \\
+      Q_{uu} &= \ell_{uu} + f_u^\top V_{xx}\, f_u \;\;\bbox[#fff0c2,2pt]{+\; V_x \cdot f_{uu}} \\
+      Q_{ux} &= \ell_{ux} + f_u^\top V_{xx}\, f_x \;\;\bbox[#fff0c2,2pt]{+\; V_x \cdot f_{ux}}
       \end{aligned} $$
       </p>
       <p style="font-size:0.95em; color:var(--ink-soft); margin-top:6px;">

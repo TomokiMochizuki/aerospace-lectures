@@ -452,7 +452,8 @@ MathJax = {
     <strong>Aerospace</strong> Lectures<span class="dot">·</span><span class="kind">Tool</span>
   </div>
   <nav>
-    <a href="../../" class="back-home">← home</a>
+    <a href="../../../" class="back-home">← home</a>
+    <a href="../" class="back-home" style="background:rgba(51,107,107,0.06);">↑ iLQ Family</a>
     <a href="#part-setup">setup</a>
     <a href="#part-dp">DP</a>
     <a href="#part-ddp">DDP</a>
@@ -819,6 +820,12 @@ MathJax = {
       <p>適切なステップサイズと正定値性条件下で、DDP は <strong>2 次収束 (quadratic convergence)</strong> する。
       iLQR は名目軌道が最適解に十分近い領域で <strong>線形〜超線形収束</strong>。
       実用上、現代の SOTA 軌道最適化（SpaceX 着陸ロケット、月着陸船 SLIM 等）の地上計算は iLQR / Convex MPC が主流で、DDP は研究・離線設計でよく使われる。</p>
+    </div>
+
+    <div class="callout tip">
+      <div class="callout-label">▶ 家系図 — 親ページへ</div>
+      <p>DDP は <strong>LQR → iLQR → DDP → AL-iLQR</strong> という非線形軌道最適化の家系図のうち、ダイナミクス 2 次まで使う「枝」に位置する。
+      他の枝（iLQG・AL-iLQR・LQR 自身）との比較や 1D ロケット降下での横並びデモは、親ページの <strong><a href="../" style="color:var(--accent);">iLQ Family — 非線形軌道最適化の家系図</a></strong> を参照。</p>
     </div>
 
   </div>
