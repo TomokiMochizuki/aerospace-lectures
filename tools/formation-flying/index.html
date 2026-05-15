@@ -1,0 +1,1314 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>編隊飛行衛星 ── 相対運動モデルの家系図</title>
+<meta name="description" content="衛星編隊飛行 (Spacecraft Formation Flying) の相対運動モデルを家系図的に整理 ── HCW 線形近似から TH/YA (楕円軌道)・SS/Sabatini (J2 摂動)・D'Amico ROE まで。Hill 座標系での 3D ライブ相対軌道シミュレーション付き。">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400;500;700&family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=JetBrains+Mono:wght@400;500;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+
+<script>
+MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$','$$'],['\\[','\\]']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+
+<style>
+  :root {
+    --ink: #14243d;
+    --ink-soft: #2a3a55;
+    --paper: #f4ede0;
+    --paper-warm: #ebe2cf;
+    --paper-deep: #ddd0b3;
+    --rule: #b8a988;
+    --accent: #4a6ea8;
+    --accent-deep: #2a4778;
+    --gold: #b08d3c;
+    --teal: #336b6b;
+    --warn: #b45309;
+    --risk: #b91c1c;
+    --good: #047857;
+    --algo-bg: #1a2438;
+    --algo-fg: #e5ecf6;
+    --shadow: 0 1px 0 rgba(20,36,61,0.06), 0 8px 30px rgba(20,36,61,0.06);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; scroll-padding-top: 70px; }
+  body {
+    font-family: 'Noto Serif JP', 'Cormorant Garamond', serif;
+    color: var(--ink); background: var(--paper);
+    line-height: 1.85; font-feature-settings: "palt";
+    background-image:
+      radial-gradient(circle at 20% 12%, rgba(74,110,168,0.05) 0, transparent 40%),
+      radial-gradient(circle at 80% 70%, rgba(31,58,95,0.05) 0, transparent 40%),
+      repeating-linear-gradient(0deg, transparent 0, transparent 39px, rgba(184,169,136,0.07) 39px, rgba(184,169,136,0.07) 40px);
+  }
+  .topbar {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    background: rgba(244,237,224,0.94); backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--rule);
+    padding: 14px 32px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .topbar .brand { font-family: 'Playfair Display', serif; font-style: italic; font-size: 18px; color: var(--ink); }
+  .topbar .brand strong { font-weight: 900; font-style: normal; }
+  .topbar .brand .dot { color: var(--accent); margin: 0 6px; }
+  .topbar .brand .kind {
+    font-family: 'JetBrains Mono', monospace; font-style: normal; font-size: 10px;
+    border: 1px solid var(--accent); color: var(--accent);
+    padding: 2px 7px; margin-left: 10px; letter-spacing: 0.18em; text-transform: uppercase;
+  }
+  .topbar nav { display: flex; gap: 16px; font-size: 13px; flex-wrap: wrap; }
+  .topbar nav a {
+    color: var(--ink-soft); text-decoration: none;
+    border-bottom: 1px solid transparent; padding-bottom: 2px;
+    font-family: 'Cormorant Garamond', 'Noto Serif JP', serif;
+    font-weight: 500; letter-spacing: 0.04em;
+  }
+  .topbar nav a:hover { color: var(--accent); border-bottom-color: var(--accent); }
+  .topbar nav a.back-home {
+    border: 1px solid var(--accent); color: var(--accent);
+    padding: 4px 12px; margin-right: 4px;
+    font-family: 'JetBrains Mono', monospace; font-size: 12px;
+  }
+  .topbar nav a.back-home:hover { background: var(--accent); color: var(--paper); }
+
+  .hero {
+    padding: 130px 60px 70px;
+    display: grid; grid-template-columns: 1.4fr 1fr; gap: 60px;
+    align-items: center; max-width: 1400px; margin: 0 auto;
+  }
+  .hero-left .meta {
+    font-family: 'JetBrains Mono', monospace; font-size: 11px;
+    color: var(--accent); letter-spacing: 0.22em; text-transform: uppercase;
+    margin-bottom: 22px;
+  }
+  .hero-left h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 72px; color: var(--ink);
+    line-height: 1.0; font-weight: 900; letter-spacing: -0.025em;
+    margin-bottom: 30px;
+  }
+  .hero-left h1 .em { color: var(--accent); font-style: italic; font-weight: 400; }
+  .hero-left h1 .jp {
+    display: block; margin-top: 12px;
+    font-family: 'Noto Serif JP', serif; font-size: 18px;
+    color: var(--ink-soft); font-weight: 500;
+  }
+  .hero-left .lede { font-size: 16px; color: var(--ink-soft); margin-top: 24px; }
+  .hero-left .stats { margin-top: 32px; display: flex; gap: 30px; flex-wrap: wrap; }
+  .hero-left .stat .num {
+    font-family: 'Playfair Display', serif;
+    font-size: 32px; font-weight: 700; color: var(--accent); line-height: 1;
+  }
+  .hero-left .stat .lbl {
+    font-family: 'JetBrains Mono', monospace; font-size: 10px;
+    color: var(--ink-soft); letter-spacing: 0.15em; text-transform: uppercase; margin-top: 6px;
+  }
+  .hero-right svg { width: 100%; height: auto; }
+
+  .toc {
+    max-width: 1400px; margin: 0 auto 60px;
+    padding: 24px 60px;
+    border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule);
+  }
+  .toc-header { display: flex; align-items: baseline; gap: 16px; margin-bottom: 18px; }
+  .toc-eyebrow {
+    font-family: 'JetBrains Mono', monospace; font-size: 11px;
+    color: var(--accent); letter-spacing: 0.22em; text-transform: uppercase;
+  }
+  .toc-title { font-family: 'Noto Serif JP', serif; color: var(--ink); font-size: 22px; }
+  .toc-list-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 24px; }
+  .toc-list-grid a {
+    display: flex; gap: 10px; align-items: baseline;
+    color: var(--ink); text-decoration: none;
+    font-family: 'Noto Serif JP', serif; font-size: 14px;
+    border-left: 2px solid transparent; padding: 6px 0 6px 10px;
+  }
+  .toc-list-grid a:hover { border-left-color: var(--accent); color: var(--accent); }
+  .toc-list-grid .toc-num {
+    font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--accent); min-width: 22px;
+  }
+
+  .part {
+    max-width: 1080px; margin: 0 auto;
+    padding: 80px 60px;
+    border-top: 1px solid var(--rule);
+  }
+  .part-header { display: flex; gap: 36px; align-items: baseline; margin-bottom: 40px; }
+  .part-num {
+    font-family: 'Playfair Display', serif;
+    font-size: 120px; color: var(--paper-deep);
+    line-height: 1; font-weight: 900; position: relative;
+  }
+  .part-num .pp {
+    position: absolute; top: 100%; left: 4px; margin-top: -10px;
+    font-family: 'JetBrains Mono', monospace; font-size: 11px;
+    color: var(--accent); letter-spacing: 0.18em; text-transform: uppercase; white-space: nowrap;
+  }
+  .part-title h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 36px; line-height: 1.2;
+    color: var(--ink); font-weight: 700; letter-spacing: -0.015em;
+  }
+  .part-title .en {
+    font-family: 'Cormorant Garamond', serif; font-style: italic;
+    font-size: 18px; color: var(--accent); margin-top: 6px;
+  }
+  .part-intro { font-size: 16px; color: var(--ink-soft); margin-bottom: 32px; }
+  .content p { margin-bottom: 18px; font-size: 15px; }
+  .content strong { color: var(--accent-deep); font-weight: 600; }
+  .content h3 {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 21px; color: var(--ink);
+    margin: 36px 0 14px;
+    padding-bottom: 6px; border-bottom: 1px solid var(--rule);
+  }
+  .content h3 .en {
+    margin-left: 12px;
+    font-family: 'Cormorant Garamond', serif; font-style: italic;
+    font-size: 14px; color: var(--accent);
+  }
+  .content h4 { font-family: 'Noto Serif JP', serif; font-size: 17px; color: var(--ink-soft); margin: 22px 0 10px; }
+  .content ul, .content ol { padding-left: 24px; margin-bottom: 22px; }
+  .content li { margin-bottom: 8px; font-size: 15px; }
+
+  .eq {
+    background: var(--paper-warm);
+    border-left: 3px solid var(--accent);
+    padding: 16px 60px 14px 22px;
+    margin: 22px 0;
+    font-size: 15px;
+    position: relative;
+    border-radius: 0 2px 2px 0;
+    overflow-x: auto;
+  }
+  .eq .eqlabel {
+    position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
+    font-family: 'JetBrains Mono', monospace; font-size: 11px;
+    color: var(--accent); background: var(--paper-warm); padding-left: 4px;
+  }
+
+  .callout {
+    background: var(--paper-warm);
+    border: 1px solid var(--rule);
+    border-left: 3px solid var(--accent);
+    padding: 18px 24px; margin: 22px 0; font-size: 14.5px;
+  }
+  .callout-label {
+    font-family: 'JetBrains Mono', monospace; font-size: 11px;
+    color: var(--accent); letter-spacing: 0.16em; text-transform: uppercase; margin-bottom: 8px;
+  }
+  .callout.theorem { border-left-color: var(--good); } .callout.theorem .callout-label { color: var(--good); }
+  .callout.tip { border-left-color: var(--gold); } .callout.tip .callout-label { color: var(--gold); }
+  .callout.warn { border-left-color: var(--warn); } .callout.warn .callout-label { color: var(--warn); }
+  .callout.risk { border-left-color: var(--risk); background: rgba(185,28,28,0.04); } .callout.risk .callout-label { color: var(--risk); }
+
+  .content table {
+    width: 100%; border-collapse: collapse;
+    margin: 22px 0; font-size: 14px; background: var(--paper);
+  }
+  .content th, .content td {
+    text-align: left; padding: 12px 14px;
+    border-bottom: 1px solid var(--rule); vertical-align: top;
+  }
+  .content th { background: var(--ink); color: var(--paper); font-weight: 500; }
+  .content tbody tr:nth-child(even) td { background: rgba(184,169,136,0.10); }
+  .content td.num, .content th.num { text-align: center; font-family: 'JetBrains Mono', monospace; }
+
+  .sim-panel {
+    background: var(--paper); border: 1px solid var(--rule);
+    border-radius: 4px; padding: 28px; margin: 28px 0;
+    box-shadow: var(--shadow);
+  }
+  .sim-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 14px; }
+  .sim-title { font-family: 'Playfair Display', serif; font-size: 22px; font-weight: 700; color: var(--ink); }
+  .sim-meta { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--ink-soft); letter-spacing: 0.12em; text-transform: uppercase; }
+  .sim-controls {
+    display: flex; gap: 14px; flex-wrap: wrap; align-items: center; margin: 14px 0 22px;
+    padding: 14px 18px; background: rgba(20,36,61,0.025);
+    border: 1px solid var(--rule); border-radius: 3px;
+  }
+  .sim-controls label { display: flex; align-items: center; gap: 8px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--ink-soft); }
+  .sim-controls input[type="range"] { width: 110px; accent-color: var(--accent); }
+  .sim-btn {
+    font-family: 'JetBrains Mono', monospace; font-size: 12px;
+    padding: 7px 14px;
+    background: var(--accent); color: var(--paper);
+    border: 1px solid var(--accent); cursor: pointer;
+    letter-spacing: 0.08em;
+  }
+  .sim-btn:hover { background: var(--accent-deep); }
+  .sim-btn.alt { background: transparent; color: var(--accent); }
+  .sim-btn.alt:hover { background: var(--accent); color: var(--paper); }
+  .val-readout {
+    font-family: 'JetBrains Mono', monospace; font-size: 12px;
+    color: var(--ink); background: rgba(74,110,168,0.10);
+    padding: 2px 7px; border-radius: 2px;
+    min-width: 48px; text-align: right;
+    border: 1px solid rgba(74,110,168,0.25);
+  }
+  .sim-toggles {
+    display: flex; gap: 12px; flex-wrap: wrap; align-items: center;
+    margin: 14px 0; padding: 10px 18px;
+    background: rgba(184,169,136,0.10);
+    border: 1px solid var(--rule); border-radius: 3px;
+    font-family: 'JetBrains Mono', monospace; font-size: 12px;
+  }
+  .sim-toggle { display: flex; align-items: center; gap: 6px; cursor: pointer; padding: 4px 10px; background: var(--paper); border: 1px solid var(--rule); border-radius: 2px; user-select: none; }
+  .sim-toggle input { accent-color: var(--accent); cursor: pointer; }
+  .sim-toggle:has(input:not(:checked)) { opacity: 0.45; }
+  .preset-btn { font-family: 'JetBrains Mono', monospace; font-size: 11px; padding: 4px 10px; background: transparent; color: var(--accent); border: 1px solid var(--accent); cursor: pointer; letter-spacing: 0.06em; }
+  .preset-btn:hover { background: var(--accent); color: var(--paper); }
+
+  .chart-canvas { background: #faf6ec; width: 100%; height: 320px; display: block; border-radius: 3px; }
+  .chart-row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 22px; }
+  .chart-title { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--ink-soft); letter-spacing: 0.10em; text-transform: uppercase; margin-bottom: 8px; }
+
+  .references { max-width: 1080px; margin: 0 auto; padding: 80px 60px 120px; border-top: 1px solid var(--rule); }
+  .references-list { font-size: 14px; color: var(--ink-soft); }
+  .references-list .ref-item { margin-bottom: 14px; padding-left: 28px; position: relative; }
+  .references-list .ref-num { position: absolute; left: 0; top: 0; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--accent); }
+  .references-list .author { color: var(--ink); font-weight: 500; }
+
+  @media (max-width: 980px) {
+    .hero { grid-template-columns: 1fr; padding: 130px 30px 50px; }
+    .hero-left h1 { font-size: 54px; }
+    .toc, .part, .references { padding-left: 24px; padding-right: 24px; }
+    .toc-list-grid { grid-template-columns: 1fr 1fr; }
+    .chart-row { grid-template-columns: 1fr; }
+    .part-num { font-size: 90px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <strong>Aerospace</strong> Lectures<span class="dot">·</span><span class="kind">Tool</span>
+  </div>
+  <nav>
+    <a href="../../" class="back-home">← home</a>
+    <a href="#part-why">なぜ</a>
+    <a href="#part-frame">座標系</a>
+    <a href="#part-hcw">HCW</a>
+    <a href="#part-ext">拡張</a>
+    <a href="#part-roe">ROE</a>
+    <a href="#part-sim">demo</a>
+    <a href="#part-miss">missions</a>
+    <a href="#part-refs">refs</a>
+  </nav>
+</div>
+
+<section class="hero">
+  <div class="hero-left">
+    <div class="meta">Tool · Spacecraft Formation Flying</div>
+    <h1>
+      Relative motion,<br>
+      <span class="em">family tree.</span>
+      <span class="jp">編隊飛行衛星 ── HCW から ROE までの相対運動モデル家系図</span>
+    </h1>
+    <p class="lede">
+      複数の衛星を <strong>編隊 (formation)</strong> として運用すると、 単一衛星では不可能な計測ベースラインが生まれる ── GRACE-FO の重力場、 TanDEM-X の地形干渉、 LISA/DECIGO の重力波。
+      この設計の核は <strong>chief 衛星から見た deputy の相対運動</strong>を扱うダイナミクスモデルで、 教科書 <strong>HCW</strong> から始まり、 楕円軌道版 <strong>TH/YA</strong>、 J2 摂動を含む <strong>SS/Sabatini</strong>、 軌道要素ベースの <strong>D'Amico ROE</strong> まで、 用途と仮定で多数の流派が育っている。
+      本ツールはその家系図を整理し、 Hill (LVLH) フレームでの相対軌道をライブで眺める。
+    </p>
+    <div class="stats">
+      <div class="stat"><div class="num">10+</div><div class="lbl">相対運動モデル</div></div>
+      <div class="stat"><div class="num">HCW</div><div class="lbl">教科書の原点</div></div>
+      <div class="stat"><div class="num">live</div><div class="lbl">Hill frame demo</div></div>
+    </div>
+  </div>
+  <div class="hero-right">
+    <svg viewBox="0 0 540 540" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="hArr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#4a6ea8"/>
+        </marker>
+      </defs>
+      <!-- Earth -->
+      <circle cx="270" cy="380" r="70" fill="none" stroke="#b8a988" stroke-width="1.4" opacity="0.6"/>
+      <ellipse cx="270" cy="380" rx="70" ry="20" fill="none" stroke="#b8a988" stroke-width="1" opacity="0.4"/>
+      <!-- Reference orbit -->
+      <ellipse cx="270" cy="380" rx="190" ry="80" fill="none" stroke="#336b6b" stroke-width="1.4" stroke-dasharray="3 4" opacity="0.7"/>
+      <!-- Chief -->
+      <circle cx="100" cy="380" r="9" fill="#b08d3c"/>
+      <text x="64" y="375" font-family="Cormorant Garamond" font-style="italic" font-size="13" fill="#b08d3c">Chief</text>
+      <!-- LVLH triad at chief -->
+      <line x1="100" y1="380" x2="60" y2="380" stroke="#b91c1c" stroke-width="2" marker-end="url(#hArr)"/>
+      <text x="40" y="395" font-family="JetBrains Mono" font-size="10" fill="#b91c1c">x (radial)</text>
+      <line x1="100" y1="380" x2="100" y2="340" stroke="#047857" stroke-width="2" marker-end="url(#hArr)"/>
+      <text x="108" y="335" font-family="JetBrains Mono" font-size="10" fill="#047857">y (along)</text>
+      <line x1="100" y1="380" x2="115" y2="395" stroke="#4a6ea8" stroke-width="2" marker-end="url(#hArr)"/>
+      <text x="120" y="408" font-family="JetBrains Mono" font-size="10" fill="#4a6ea8">z (cross)</text>
+      <!-- Deputy + relative ellipse -->
+      <ellipse cx="100" cy="360" rx="32" ry="16" fill="none" stroke="#4a6ea8" stroke-width="1.8" stroke-dasharray="2 2"/>
+      <circle cx="132" cy="360" r="6" fill="#4a6ea8"/>
+      <text x="140" y="358" font-family="Cormorant Garamond" font-style="italic" font-size="13" fill="#4a6ea8">Deputy</text>
+      <text x="130" y="375" font-family="JetBrains Mono" font-size="9" fill="#4a6ea8">relative ellipse</text>
+      <!-- Reference orbit arrow -->
+      <text x="260" y="280" font-family="Playfair Display" font-style="italic" font-size="14" fill="#336b6b">Reference orbit</text>
+      <!-- Title text -->
+      <text x="270" y="500" text-anchor="middle" font-family="Playfair Display" font-style="italic" font-size="15" fill="#14243d">Chief defines LVLH; deputy moves in Hill frame</text>
+    </svg>
+  </div>
+</section>
+
+<section class="toc" id="toc">
+  <div class="toc-header">
+    <div class="toc-eyebrow">Contents · 目次</div>
+    <div class="toc-title">編隊飛行衛星の相対運動 8 章</div>
+  </div>
+  <div class="toc-list-grid">
+    <a href="#part-why"><span class="toc-num">1</span><span>なぜ編隊飛行？</span></a>
+    <a href="#part-frame"><span class="toc-num">2</span><span>座標系 ── ECI と LVLH</span></a>
+    <a href="#part-hcw"><span class="toc-num">3</span><span>HCW モデル ── 線形相対運動</span></a>
+    <a href="#part-ext"><span class="toc-num">4</span><span>拡張 ── TH / SS / Sabatini / QV</span></a>
+    <a href="#part-roe"><span class="toc-num">5</span><span>軌道要素差 (ROE)</span></a>
+    <a href="#part-sim"><span class="toc-num">6</span><span>ライブ Hill frame シミュレーション</span></a>
+    <a href="#part-miss"><span class="toc-num">7</span><span>代表ミッション</span></a>
+    <a href="#part-refs"><span class="toc-num">8</span><span>参考文献</span></a>
+  </div>
+</section>
+
+<!-- ============== PART 1 ============== -->
+<section class="part" id="part-why">
+  <div class="part-header">
+    <div class="part-num">1<span class="pp">Why</span></div>
+    <div class="part-title">
+      <h2>なぜ編隊飛行？</h2>
+      <div class="en">Why fly in formation?</div>
+    </div>
+  </div>
+  <p class="part-intro">
+    1 機の衛星ができないことを、 複数機 (チーフ + デプティ) が <strong>固定相対形状を保ちながら</strong>飛ぶことで実現する ── これが編隊飛行の動機。 観測ベースライン・干渉計・冗長性、 いずれも 1 機では絶対に取れない情報を生む。
+  </p>
+  <div class="content">
+    <h3>1.1 編隊飛行で取れる物理量<span class="en">What Only a Formation Can Measure</span></h3>
+    <ul>
+      <li><strong>重力場の高精度マッピング</strong> ── 2 機の距離変動 (GRACE/GRACE-FO で μm 級) から重力ポテンシャル勾配を逆解析</li>
+      <li><strong>地形 SAR 干渉計</strong> ── TanDEM-X が ~m スケール DEM を作るのに使うベースライン干渉</li>
+      <li><strong>重力波検出</strong> ── LISA (3 機 250 万 km トライアングル) / DECIGO (3 機 1000 km) の光路長変動</li>
+      <li><strong>恒星掩蔽の高精度計測</strong> ── PROBA-3 (太陽コロナグラフ、 150 m 一定距離)</li>
+      <li><strong>分散開口光学・電波干渉</strong> ── 編隊で巨大開口を等価形成</li>
+    </ul>
+
+    <h3>1.2 編隊維持の難所<span class="en">Challenges</span></h3>
+    <ul>
+      <li><strong>軌道力学の効き方が左右の機で違う</strong> ── 微小な高度差・離心率差・傾斜差が <strong>secular drift</strong>として時間で増幅する</li>
+      <li><strong>J2 摂動</strong> (地球扁平) ── 上昇ノードとペリジー引数を高度・傾斜の関数で動かす。 編隊面が崩れていく</li>
+      <li><strong>大気抵抗</strong> ── 低高度では機ごとの面積・質量比 (BC) の違いが secular drift を生む</li>
+      <li><strong>太陽輻射圧</strong> ── GEO/編隊レーザ通信などで非無視</li>
+    </ul>
+    <p>「これらの摂動下で形状を維持する制御を、 どんなモデルで設計するか」が編隊飛行の中心テーマ。 そのモデルが本章の主役。</p>
+  </div>
+</section>
+
+<!-- ============== PART 2 ============== -->
+<section class="part" id="part-frame">
+  <div class="part-header">
+    <div class="part-num">2<span class="pp">Frame</span></div>
+    <div class="part-title">
+      <h2>座標系 ── ECI と LVLH (Hill frame)</h2>
+      <div class="en">ECI vs Local-Vertical Local-Horizontal</div>
+    </div>
+  </div>
+  <p class="part-intro">
+    編隊問題では「絶対座標系 ECI で 2 機を独立に解いて差を取る」より、「<strong>チーフに張り付いた回転座標系 LVLH で deputy の相対位置を直接書く</strong>」方が見通しがよい。
+    HCW 以下の全モデルはこの LVLH (= Hill フレーム) の上で定式化される。
+  </p>
+  <div class="content">
+
+    <h3>2.1 ECI (Earth-Centered Inertial)<span class="en">Inertial Frame</span></h3>
+    <p>地球中心・慣性固定 (春分点方向 $\hat{X}_I$、 自転軸 $\hat{Z}_I$、 $\hat{Y}_I = \hat{Z}_I \times \hat{X}_I$)。
+    Kepler 軌道力学・伝搬の計算はすべてここで行う。 衛星位置 $\mathbf{R} = (X, Y, Z)$、 速度 $\mathbf{V} = (\dot X, \dot Y, \dot Z)$。</p>
+
+    <h3>2.2 LVLH (Local Vertical Local Horizontal)<span class="en">Hill Frame on the Chief</span></h3>
+    <p>チーフ衛星に乗った回転座標系。 軸の定義 (本資料・Clohessy-Wiltshire 流)：</p>
+    <div class="eq">
+      $$\hat{\mathbf{x}}_L = \frac{\mathbf{R}_c}{|\mathbf{R}_c|}\;(\text{radial, zenith}),\quad
+        \hat{\mathbf{z}}_L = \frac{\mathbf{R}_c\times\mathbf{V}_c}{|\mathbf{R}_c\times\mathbf{V}_c|}\;(\text{orbit normal}),\quad
+        \hat{\mathbf{y}}_L = \hat{\mathbf{z}}_L \times \hat{\mathbf{x}}_L\;(\text{along-track})$$
+      <span class="eqlabel">(2.1)</span>
+    </div>
+    <p>$\mathbf{R}_c, \mathbf{V}_c$ はチーフの ECI 位置・速度。 円軌道なら $\hat{\mathbf{y}}_L$ は速度方向と一致、 楕円軌道では速度方向は radial 成分を持つので $\hat{\mathbf{y}}_L \neq \hat{\mathbf{V}}_c$ となる点に注意。</p>
+
+    <div class="callout warn">
+      <div class="callout-label">▶ 軸の選び方は流派あり</div>
+      <p>本資料は <strong>$\hat{\mathbf{x}}$ = radial</strong>, <strong>$\hat{\mathbf{y}}$ = along-track</strong>, <strong>$\hat{\mathbf{z}}$ = cross-track</strong> の Hill 流派 (HCW 教科書) を採用。 一方 RSW フレームでは順序が違ったり、 NTW (along, cross, normal) という別流派もある。 論文を読む際は <strong>軸の定義に毎回 注意</strong>すること。</p>
+    </div>
+
+    <h3>2.3 LVLH の角速度<span class="en">Angular Velocity</span></h3>
+    <p>チーフが角速度 $\boldsymbol{\omega}_{LI}$ で慣性系に対し回転している (円軌道なら $\omega = n = \sqrt{\mu/a^3}$ 一定)。 LVLH 上の任意ベクトル $\mathbf{r}$ の慣性系での時間微分は：</p>
+    <div class="eq">
+      $$\left.\frac{d\mathbf{r}}{dt}\right|_I \;=\; \left.\frac{d\mathbf{r}}{dt}\right|_L \;+\; \boldsymbol{\omega}_{LI}\times\mathbf{r}$$
+      <span class="eqlabel">(2.2)</span>
+    </div>
+    <p>これを 2 階微分すると相対加速度に <strong>遠心力 ($\omega\times(\omega\times\mathbf{r})$) と Coriolis ($2\omega\times\dot{\mathbf{r}}$)</strong>が現れる ── HCW の特徴的な $\pm 2n\dot y, 3n^2 x$ の項はここから来る。</p>
+  </div>
+</section>
+
+<!-- ============== PART 3: HCW ============== -->
+<section class="part" id="part-hcw">
+  <div class="part-header">
+    <div class="part-num">3<span class="pp">HCW</span></div>
+    <div class="part-title">
+      <h2>HCW モデル ── 線形相対運動</h2>
+      <div class="en">Hill-Clohessy-Wiltshire (Hill 1878 / Clohessy &amp; Wiltshire 1960)</div>
+    </div>
+  </div>
+  <p class="part-intro">
+    Hill が 1878 年に月運動論で導き、 Clohessy &amp; Wiltshire が 1960 年に宇宙ランデブー (Apollo の月軌道ドッキング設計) のために再発見した <strong>線形・時不変の相対運動方程式</strong>。
+    多くの仮定の下で成立し、 教科書的に最も重要。 ほぼすべての他モデルはこの HCW の <strong>拡張形</strong>と読める。
+  </p>
+  <div class="content">
+
+    <h3>3.1 仮定<span class="en">Assumptions</span></h3>
+    <ol>
+      <li>チーフ軌道は <strong>円</strong> ($e_c = 0$)</li>
+      <li>相対距離はチーフの軌道半径より十分小さい ($|\boldsymbol{\rho}| \ll R_c$) ── 1 次線形化が成立</li>
+      <li>2 体力学のみ (J2 等の摂動・抵抗無視)</li>
+      <li>制御入力なし (homogeneous 状態方程式)</li>
+    </ol>
+
+    <h3>3.2 状態方程式<span class="en">The Equations</span></h3>
+    <p>LVLH での deputy 相対位置 $\boldsymbol{\rho} = (x, y, z)^\top$、 チーフの平均運動 $n = \sqrt{\mu/a_c^3}$：</p>
+    <div class="eq">
+      $$\begin{aligned}
+        \ddot x \;-\; 2 n \dot y \;-\; 3 n^2 x &= 0 \\
+        \ddot y \;+\; 2 n \dot x                &= 0 \\
+        \ddot z \;+\; n^2 z                     &= 0
+      \end{aligned}$$
+      <span class="eqlabel">(3.1)</span>
+    </div>
+    <p>面内 ($x, y$) と面外 ($z$) が完全に <strong>分離</strong>するのが構造的特徴。 面外は単純な調和振動子 (周期 = 軌道周期 $T$)。 面内 ($x, y$) は連成だが線形なので解析解がある。</p>
+
+    <h3>3.3 解析解<span class="en">Closed-Form Solution</span></h3>
+    <p>初期条件 $(x_0, y_0, z_0, \dot x_0, \dot y_0, \dot z_0)$ に対して：</p>
+    <div class="eq">
+      $$\begin{aligned}
+        x(t) &= \Bigl(4 - 3\cos nt\Bigr) x_0 + \frac{\sin nt}{n}\dot x_0 + \frac{2(1-\cos nt)}{n}\dot y_0 \\
+        y(t) &= 6\bigl(\sin nt - nt\bigr) x_0 + y_0 - \frac{2(1-\cos nt)}{n}\dot x_0 + \frac{4\sin nt - 3nt}{n}\dot y_0 \\
+        z(t) &= \cos nt\,z_0 + \frac{\sin nt}{n}\dot z_0
+      \end{aligned}$$
+      <span class="eqlabel">(3.2)</span>
+    </div>
+    <p>$y(t)$ に <strong>$-6 n x_0 t - 3 \dot y_0 t$</strong> という線形 $t$ 項があるのが要注意：</p>
+
+    <div class="callout risk">
+      <div class="callout-label">▶ Secular drift ── 編隊が崩れる原因</div>
+      <p>$y(t)$ 中の $t$ 線形項：</p>
+      <p>$$\Delta y_\text{drift}(t) \;=\; -\bigl(6 n x_0 + 3\dot y_0\bigr)\,t$$</p>
+      <p>これは <strong>恒久的 along-track drift</strong>。 deputy がチーフから前後にじりじり離れていく。 「<strong>編隊維持</strong>」の文脈ではこれを 0 にすることが第一目標。</p>
+    </div>
+
+    <h3>3.4 Bounded Motion 条件<span class="en">Drift-Free Initial Conditions</span></h3>
+    <p>secular drift を消すには：</p>
+    <div class="eq">
+      $$\dot y_0 \;=\; -2 n\,x_0$$
+      <span class="eqlabel">(3.3)</span>
+    </div>
+    <p>これが満たされていれば、 相対軌道は HCW 解析解上で <strong>周期 $2\pi/n = T_\text{orbit}$ の閉軌道</strong>になる。 編隊維持の <strong>第一定理</strong>。</p>
+
+    <h3>3.5 自然編隊の代表型<span class="en">Natural Formations</span></h3>
+    <p>(3.3) を満たした上で初期条件を選ぶと、 LVLH 上に固有の形が出る：</p>
+    <table>
+      <thead><tr><th>編隊型</th><th>初期条件</th><th>形状</th><th>用途</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Leader-Follower (along-track)</strong></td><td>$x_0=z_0=0$、 $\dot{\mathbf{r}}_0 = \mathbf{0}$、 $y_0\neq 0$</td><td>同一軌道上前後一定距離</td><td>GRACE-FO 距離測距</td></tr>
+        <tr><td><strong>In-plane elliptic</strong></td><td>$z_0 = \dot z_0 = 0$、 $\dot y_0 = -2 n x_0$</td><td>LVLH 内 $(x, y)$ 平面の 2:1 楕円 (along 方向長軸)</td><td>編成内 ranging</td></tr>
+        <tr><td><strong>Out-of-plane oscillation</strong></td><td>$x_0=y_0=\dot x_0=\dot y_0=0$、 $z_0$ or $\dot z_0\neq 0$</td><td>$z$ 軸単振動</td><td>cross-track ベースライン</td></tr>
+        <tr><td><strong>Projected Circular Orbit (PCO)</strong></td><td>面内楕円 + 面外振動を位相 90° 合わせ</td><td>chief 上方から見て真円 (along-cross 平面で)</td><td>SAR 干渉、 視差ベースライン</td></tr>
+        <tr><td><strong>General Circular Orbit (GCO)</strong></td><td>3D 上で円形 (radial-cross 面で円)</td><td>3D で見て真円</td><td>分散開口光学</td></tr>
+      </tbody>
+    </table>
+
+    <h3>3.6 状態空間表現<span class="en">State-Space Form</span></h3>
+    <p>HCW を状態 $\mathbf{X} = (x, y, z, \dot x, \dot y, \dot z)^\top$ で書くと <strong>線形時不変系</strong>：</p>
+    <div class="eq">
+      $$\dot{\mathbf{X}} \;=\; \mathbf{A}_\text{HCW}\,\mathbf{X},\qquad
+        \mathbf{A}_\text{HCW} = \begin{bmatrix}
+        \mathbf{0}_3 & \mathbf{I}_3 \\
+        \begin{matrix}3n^2 & 0 & 0\\0 & 0 & 0\\0 & 0 & -n^2\end{matrix} &
+        \begin{matrix}0 & 2n & 0\\-2n & 0 & 0\\0 & 0 & 0\end{matrix}
+        \end{bmatrix}$$
+      <span class="eqlabel">(3.4)</span>
+    </div>
+    <p>これが <strong>線形制御の枠に乗る</strong> ── LQR / iLQR / H∞ がそのまま使える。 編隊維持のための $\Delta v$ 設計に LQR + 制約付き MPC を投入するのは標準。</p>
+  </div>
+</section>
+
+<!-- ============== PART 4: Extensions ============== -->
+<section class="part" id="part-ext">
+  <div class="part-header">
+    <div class="part-num">4<span class="pp">Ext</span></div>
+    <div class="part-title">
+      <h2>HCW の拡張 ── 楕円軌道・J2 摂動・非線形</h2>
+      <div class="en">TH/YA, SS/Sabatini, QV, Lawden, Carter</div>
+    </div>
+  </div>
+  <p class="part-intro">
+    HCW の 4 つの仮定 (円軌道・近接・2 体・無制御) のどれを緩めるかで分岐する豊富なモデル系列がある。 用途で使い分けるのが実務。
+  </p>
+  <div class="content">
+
+    <h3>4.1 楕円軌道版 ── Tschauner-Hempel / Lawden / Carter / Yamanaka-Ankersen<span class="en">Eccentric Reference Orbit</span></h3>
+    <p>チーフ軌道に離心率 $e_c \neq 0$ が乗ると、 平均運動 $n$ が一定でなくなり HCW (3.1) は使えない。 真近点角 $\nu$ を独立変数に変えると <strong>時変係数の線形 ODE</strong>になる ── これが <strong>Tschauner-Hempel (1965) / Lawden (1963)</strong>：</p>
+    <div class="eq">
+      $$\begin{aligned}
+        x'' - \frac{2 e\sin\nu}{1+e\cos\nu}x' - \frac{3+e\cos\nu}{1+e\cos\nu}x &= 2 y' \\
+        y'' - \frac{2 e\sin\nu}{1+e\cos\nu}y'                                  &= -2 x' \\
+        z'' + z &= 0
+      \end{aligned}$$
+      <span class="eqlabel">(4.1)</span>
+    </div>
+    <p>$x' = dx/d\nu$ (真近点角微分)。 系数が $\nu$ の関数なので時変。 Lawden が「いずれにせよ解析解は出ない」と書いたが、 <strong>Carter (1990)</strong> は楕円積分形で閉形式を提示、 <strong>Yamanaka-Ankersen (2002)</strong> は状態遷移行列を非特異な閉形式で導出 ── 数値計算に使いやすい。</p>
+
+    <h3>4.2 J2 摂動を入れる ── Schweighart-Sedwick / Sabatini<span class="en">J2-Perturbed Relative Motion</span></h3>
+    <p>地球の偏平 $J_2 \approx 1.083\times 10^{-3}$ は LEO 編隊で支配的な外乱。 HCW + J2 効果を <strong>定数行列のまま</strong>取り込んだのが <strong>Schweighart-Sedwick (2002)</strong>：</p>
+    <div class="eq">
+      $$\begin{aligned}
+        \ddot x \;-\; 2 n c\,\dot y \;-\; (5 c^2 - 2) n^2 x &= 0 \\
+        \ddot y \;+\; 2 n c\,\dot x                          &= 0 \\
+        \ddot z \;+\; q^2 z                                  &= 0
+      \end{aligned}$$
+      <span class="eqlabel">(4.2)</span>
+    </div>
+    <p>$c, q$ は $J_2$、 軌道傾斜 $i$、 軌道半径 $a$ の関数 (具体形は参考文献参照)。 $J_2 = 0$ で $c = q/n = 1$ となり HCW に縮退。 SS モデルは <strong>linear time-invariant のまま</strong>なので扱いやすく、 LEO 編隊設計の現代スタンダード。</p>
+
+    <p>離心率も J2 も両方扱う <strong>Sabatini モデル (2007)</strong>は時変係数線形系 ── 高精度だが解析解が複雑。</p>
+
+    <h3>4.3 非線形補正 ── Quadratic Volterra<span class="en">2nd-Order Nonlinear Terms</span></h3>
+    <p>相対距離が増えると 1 次線形化が破綻する。 ${|\boldsymbol{\rho}|}/R_c$ の 2 次項まで残した <strong>Quadratic Volterra (QV) 級数モデル</strong>は kilometer 級ベースラインで HCW より精度がよい。</p>
+
+    <h3>4.4 真の非線形 EOM<span class="en">True Nonlinear Equation</span></h3>
+    <p>線形化なしの厳密な相対運動方程式は：</p>
+    <div class="eq">
+      $$\ddot{\boldsymbol{\rho}} + 2\boldsymbol{\omega}\times\dot{\boldsymbol{\rho}} + \dot{\boldsymbol{\omega}}\times\boldsymbol{\rho} + \boldsymbol{\omega}\times(\boldsymbol{\omega}\times\boldsymbol{\rho})
+        \;=\; -\mu\frac{\mathbf{R}_c + \boldsymbol{\rho}}{|\mathbf{R}_c + \boldsymbol{\rho}|^3} + \mu\frac{\mathbf{R}_c}{|\mathbf{R}_c|^3}$$
+      <span class="eqlabel">(4.3)</span>
+    </div>
+    <p>$\boldsymbol{\omega}$ はチーフの軌道角速度ベクトル。 数値積分用 (本ツールのライブデモでもこれを採用)。 HCW は (4.3) を $\boldsymbol{\rho}/R_c$ の 1 次まで展開して、 さらに $e_c = 0$, $\dot\omega = 0$ と置いたもの。</p>
+
+    <h3>4.5 モデル選定表<span class="en">Which Model When</span></h3>
+    <table>
+      <thead><tr><th>モデル</th><th>離心率</th><th>J2</th><th>線形性</th><th>典型用途</th></tr></thead>
+      <tbody>
+        <tr><td><strong>HCW</strong></td><td>$e=0$</td><td>無し</td><td>LTI</td><td>教科書・初期設計</td></tr>
+        <tr><td><strong>TH / YA</strong></td><td>任意</td><td>無し</td><td>LTV</td><td>楕円軌道 (GTO)</td></tr>
+        <tr><td><strong>SS</strong></td><td>$e=0$</td><td>1 次</td><td>LTI</td><td>LEO 編隊設計</td></tr>
+        <tr><td><strong>Sabatini</strong></td><td>任意</td><td>1 次</td><td>LTV</td><td>LEO 楕円軌道</td></tr>
+        <tr><td><strong>QV</strong></td><td>$e=0$</td><td>無し</td><td>非線形 (2 次)</td><td>km 級ベースライン</td></tr>
+        <tr><td><strong>True NL (4.3)</strong></td><td>任意</td><td>追加可</td><td>非線形</td><td>シミュ verification</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ============== PART 5: ROE ============== -->
+<section class="part" id="part-roe">
+  <div class="part-header">
+    <div class="part-num">5<span class="pp">ROE</span></div>
+    <div class="part-title">
+      <h2>軌道要素差表現 (ROE)</h2>
+      <div class="en">Relative Orbital Elements — D'Amico, Gim-Alfriend, Schaub</div>
+    </div>
+  </div>
+  <p class="part-intro">
+    HCW 系は <strong>LVLH 位置・速度 $(\mathbf{r}, \dot{\mathbf{r}})$ を状態</strong>に取るが、 編隊設計では <strong>「軌道要素の差」を状態に取る</strong>方が直感的。
+    D'Amico (2010) は <strong>relative orbital elements (ROE)</strong>を 6 つの無次元量で定義し、 J2 を含む long-period 摂動を簡潔に書ける形を提示した。
+  </p>
+  <div class="content">
+
+    <h3>5.1 古典的軌道要素差<span class="en">Naive Element Differences</span></h3>
+    <p>素朴には 6 古典要素 $(a, e, i, \Omega, \omega, M)$ の差を取る：</p>
+    <div class="eq">
+      $$\Delta\boldsymbol{\alpha} = (\Delta a, \Delta e, \Delta i, \Delta\Omega, \Delta\omega, \Delta M)^\top$$
+    </div>
+    <p>これでも編隊形状はわかるが、$e, i, \Omega$ の組合せが特異 (low-eccentricity, equatorial) で扱いにくい。</p>
+
+    <h3>5.2 D'Amico の Relative Orbital Elements (ROE)<span class="en">Singular-Free Set</span></h3>
+    <p>$e\to 0$ や $i\to 0$ の特異を回避するため <strong>非特異要素</strong>に組替え：</p>
+    <div class="eq">
+      $$\boldsymbol{\delta\alpha} \;=\; \begin{bmatrix}
+        \delta a \\ \delta\lambda \\ \delta e_x \\ \delta e_y \\ \delta i_x \\ \delta i_y
+      \end{bmatrix}
+      \;=\; \begin{bmatrix}
+        (a_d - a_c)/a_c                              \\
+        u_d - u_c + (\Omega_d - \Omega_c)\cos i_c    \\
+        e_d\cos\omega_d - e_c\cos\omega_c            \\
+        e_d\sin\omega_d - e_c\sin\omega_c            \\
+        i_d - i_c                                    \\
+        (\Omega_d - \Omega_c)\sin i_c
+      \end{bmatrix}$$
+      <span class="eqlabel">(5.1)</span>
+    </div>
+    <p>各成分の物理的意味：</p>
+    <ul>
+      <li><strong>$\delta a$</strong> ── 半長径の <strong>相対</strong>誤差。 0 でないと secular drift</li>
+      <li><strong>$\delta\lambda$</strong> ── 平均纬度方向のオフセット (along-track 相当)</li>
+      <li><strong>$\delta\mathbf{e} = (\delta e_x, \delta e_y)$</strong> ── 偏心ベクトル差 (in-plane 相対楕円のサイズと位相)</li>
+      <li><strong>$\delta\mathbf{i} = (\delta i_x, \delta i_y)$</strong> ── 傾斜ベクトル差 (out-of-plane の振幅と位相)</li>
+    </ul>
+
+    <h3>5.3 secular drift と J2 設計<span class="en">Secular-Drift-Free Design</span></h3>
+    <p>2 体力学下では、ROE のうち $\delta a, \delta\mathbf{e}, \delta\mathbf{i}$ が <strong>定数</strong>になり、 $\delta\lambda$ だけが時間で増える。 つまり「$\delta a = 0$ にすれば secular drift なし」── HCW の (3.3) を ROE で書き直したのと等価。</p>
+
+    <p>J2 摂動の効果は ROE で <strong>非常に簡潔</strong>に書ける：</p>
+    <div class="eq">
+      $$\langle \dot{\boldsymbol{\delta\alpha}}\rangle_\text{J2} \;=\; \mathbf{A}_{J2}(a_c, e_c, i_c)\,\boldsymbol{\delta\alpha}$$
+      <span class="eqlabel">(5.2)</span>
+    </div>
+    <p>長周期平均後の係数行列 $\mathbf{A}_{J2}$ は ROE 同士の混合を表す。 <strong>「$\delta\mathbf{e}$ と $\delta\mathbf{i}$ を平行に取る」</strong>(eccentricity / inclination vector separation) という設計則で J2 効果による drift を直交化できる ── TanDEM-X / PRISMA が採用した方針。</p>
+
+    <h3>5.4 LVLH と ROE の対応<span class="en">Mapping ROE ↔ Hill</span></h3>
+    <p>ROE と LVLH 相対位置 $\boldsymbol{\rho}$ は線形変換で対応する (Gim-Alfriend mapping)。 例えば円軌道極限 ($e_c = 0$) なら：</p>
+    <div class="eq">
+      $$\begin{aligned}
+        x &= a_c(\delta a - \delta e_x\cos u - \delta e_y\sin u) \\
+        y &= a_c(\delta\lambda - 1.5\delta a\,u + 2\delta e_x\sin u - 2\delta e_y\cos u) \\
+        z &= a_c(\delta i_x\sin u - \delta i_y\cos u)
+      \end{aligned}$$
+      <span class="eqlabel">(5.3)</span>
+    </div>
+    <p>$u = \omega + \nu$ は引数纬度。 LVLH での「in-plane 楕円の振幅」は $a_c |\delta\mathbf{e}|$、 「out-of-plane 振幅」は $a_c |\delta\mathbf{i}|$ ── 物理的直感がそのまま見える。</p>
+
+    <div class="callout tip">
+      <div class="callout-label">▶ ROE vs HCW の使い分け</div>
+      <p>
+        <strong>制御則の設計</strong> ── HCW 状態空間 ($\mathbf{r}, \dot{\mathbf{r}}$) で LQR/MPC を回す方が自然 (短時間スケール)。<br>
+        <strong>編隊形状の設計と長期維持</strong> ── ROE で形状指定 + J2 drift 解析が圧倒的に楽 (長時間スケール)。<br>
+        実機ミッションでは <strong>両方を行き来する</strong>ことが多い ── 形状を ROE で決め、 LVLH に変換して短期制御に乗せる。
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ============== PART 6: Live demo ============== -->
+<section class="part" id="part-sim">
+  <div class="part-header">
+    <div class="part-num">6<span class="pp">Demo</span></div>
+    <div class="part-title">
+      <h2>ライブ Hill frame シミュレーション</h2>
+      <div class="en">Live LVLH Relative Motion</div>
+    </div>
+  </div>
+  <p class="part-intro">
+    HCW 解析解 (3.2) と、 真の非線形 EOM (4.3) を 2 体 + (オプションで J2) 込みで数値積分した結果を、 <strong>同じ Hill frame に重ねて</strong>表示する。
+    プリセットで Leader-Follower / In-plane Elliptic / PCO 等の自然編隊を即時呼び出せる。
+  </p>
+  <div class="content">
+
+    <div class="sim-panel">
+      <div class="sim-head">
+        <div>
+          <div class="sim-title">HCW vs 真の非線形相対軌道</div>
+          <div class="sim-meta">LVLH (Hill frame) · 初期条件設定 · 軌道 N 周期分</div>
+        </div>
+        <div id="sim-status" style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--ink-soft);">idle</div>
+      </div>
+
+      <div class="sim-controls">
+        <button class="sim-btn" id="run-btn">▸ Run</button>
+        <button class="sim-btn alt" id="reset-btn">↺ Reset</button>
+        <label>軌道高度 [km] <input type="range" id="alt" min="300" max="2000" step="50" value="500"><span class="val-readout" id="alt-val">500</span></label>
+        <label>周回数 <input type="range" id="orbits" min="1" max="6" step="1" value="3"><span class="val-readout" id="orbits-val">3</span></label>
+        <label>x₀ [m] <input type="range" id="x0" min="-200" max="200" step="10" value="100"><span class="val-readout" id="x0-val">100</span></label>
+        <label>y₀ [m] <input type="range" id="y0" min="-500" max="500" step="20" value="0"><span class="val-readout" id="y0-val">0</span></label>
+        <label>z₀ [m] <input type="range" id="z0" min="-200" max="200" step="10" value="100"><span class="val-readout" id="z0-val">100</span></label>
+        <label>ẋ₀ [m/s] <input type="range" id="vx0" min="-0.3" max="0.3" step="0.01" value="0"><span class="val-readout" id="vx0-val">0.00</span></label>
+        <label>ẏ₀ auto-bounded <input type="checkbox" id="bound" checked> <span class="val-readout" id="vy0-val">auto</span></label>
+        <label>ż₀ [m/s] <input type="range" id="vz0" min="-0.3" max="0.3" step="0.01" value="0"><span class="val-readout" id="vz0-val">0.00</span></label>
+      </div>
+
+      <div class="sim-toggles">
+        <span style="color:var(--ink);font-weight:600;letter-spacing:0.06em;margin-right:6px;">プリセット：</span>
+        <button class="preset-btn" data-preset="leader">Leader-Follower</button>
+        <button class="preset-btn" data-preset="elliptic">In-plane 2:1 楕円</button>
+        <button class="preset-btn" data-preset="cross">Cross-track 振動</button>
+        <button class="preset-btn" data-preset="pco">PCO (Projected Circular)</button>
+        <button class="preset-btn" data-preset="drift">Drift 例 (NG)</button>
+      </div>
+
+      <div class="sim-toggles">
+        <span style="color:var(--ink);font-weight:600;letter-spacing:0.06em;margin-right:6px;">表示する手法：</span>
+        <label class="sim-toggle"><input type="checkbox" id="show-hcw" checked> <span style="color:#b08d3c;">● HCW (解析解)</span></label>
+        <label class="sim-toggle"><input type="checkbox" id="show-true" checked> <span style="color:#4a6ea8;">● True NL (2-body)</span></label>
+        <label class="sim-toggle"><input type="checkbox" id="show-j2"> <span style="color:#b91c1c;">● True NL + J2</span></label>
+      </div>
+
+      <div class="chart-row">
+        <div>
+          <div class="chart-title">In-plane 投影 (x-y, radial - along-track)</div>
+          <canvas id="xy-canvas" class="chart-canvas"></canvas>
+        </div>
+        <div>
+          <div class="chart-title">Cross-track 投影 (y-z, along - cross)</div>
+          <canvas id="yz-canvas" class="chart-canvas"></canvas>
+        </div>
+      </div>
+      <div class="chart-row">
+        <div>
+          <div class="chart-title">Radial-Cross 投影 (x-z)</div>
+          <canvas id="xz-canvas" class="chart-canvas"></canvas>
+        </div>
+        <div>
+          <div class="chart-title">Drift メトリクス ── HCW vs True NL 誤差 [m]</div>
+          <canvas id="err-canvas" class="chart-canvas"></canvas>
+        </div>
+      </div>
+
+      <table style="margin-top:18px;">
+        <thead><tr><th>項目</th><th class="num">値</th></tr></thead>
+        <tbody>
+          <tr><td>軌道周期 T_orbit</td><td class="num" id="t-orbit">—</td></tr>
+          <tr><td>平均運動 n = √(μ/a³)</td><td class="num" id="t-n">—</td></tr>
+          <tr><td>HCW bounded 条件 ẏ₀ = -2nx₀</td><td class="num" id="t-bound">—</td></tr>
+          <tr><td>HCW vs True 最終誤差</td><td class="num" id="t-err">—</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>6.1 観察ポイント<span class="en">What to Look For</span></h3>
+    <ul>
+      <li><strong>「Leader-Follower」</strong> ── y₀ だけ非零、 deputy はチーフの前後一定距離。 HCW でも真でも閉軌道。 GRACE-FO がこの形態</li>
+      <li><strong>「In-plane 2:1 楕円」</strong> ── x₀ 非零で ẏ₀ = -2nx₀ を満たす。 LVLH 上で y 方向 2 倍、x 方向 1 倍の楕円</li>
+      <li><strong>「PCO」</strong> ── 面内楕円 + 面外振動の位相を 90° 揃えて、 along-cross 平面で円形</li>
+      <li><strong>「Drift 例 (NG)」</strong> ── bounded 条件を外す、 along-track 方向にじりじり drift する典型</li>
+      <li><strong>「True NL + J2 ON」</strong>にすると、 HCW 解と真の軌跡がじわじわ離れていく ── これが J2 摂動による設計マージン</li>
+    </ul>
+
+    <div class="callout theorem">
+      <div class="callout-label">▶ HCW vs 真の挙動 ── 教訓</div>
+      <p>HCW は <strong>近接・円・無摂動</strong>の前提下で <strong>厳密</strong>な解析解を提供する強力なモデル。 LEO 中位 (500 km) で初期分離 < 1 km 程度なら、 1 軌道周期スケールでは <strong>m 級の精度</strong>で真の軌跡と一致する。
+      離れていく要因は (i) 非線形性 ($\rho/R_c$ が小さくない)、 (ii) J2 摂動 (LEO で支配的)、 (iii) チーフ軌道の離心率。
+      実機編隊設計では HCW で形状とゲインを決めて、 J2 SS モデルや真の非線形シミュで verify する 2 段運用が標準。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============== PART 7: Missions ============== -->
+<section class="part" id="part-miss">
+  <div class="part-header">
+    <div class="part-num">7<span class="pp">Miss</span></div>
+    <div class="part-title">
+      <h2>代表ミッション</h2>
+      <div class="en">Notable Formation-Flying Missions</div>
+    </div>
+  </div>
+  <div class="content">
+    <table>
+      <thead><tr><th>ミッション</th><th>機数</th><th>編隊形態</th><th>距離スケール</th><th>用途</th></tr></thead>
+      <tbody>
+        <tr><td><strong>GRACE / GRACE-FO</strong></td><td class="num">2</td><td>Leader-Follower</td><td>~200 km</td><td>重力場・氷床質量変動</td></tr>
+        <tr><td><strong>TanDEM-X</strong></td><td class="num">2</td><td>近接 helix 編隊</td><td>~250 m</td><td>SAR 干渉地形図 (DEM)</td></tr>
+        <tr><td><strong>PRISMA</strong></td><td class="num">2</td><td>多形態テストベッド</td><td>~100 m〜30 km</td><td>編隊技術実証</td></tr>
+        <tr><td><strong>PROBA-3</strong></td><td class="num">2</td><td>Sun-Earth L1 軌道 + 一定 150 m</td><td>150 m</td><td>太陽コロナグラフ</td></tr>
+        <tr><td><strong>LISA</strong></td><td class="num">3</td><td>正三角形 (heliocentric)</td><td>~2.5×10⁶ km</td><td>低周波重力波</td></tr>
+        <tr><td><strong>DECIGO / B-DECIGO</strong></td><td class="num">3</td><td>正三角形 (heliocentric)</td><td>~1000 km</td><td>中間周波重力波</td></tr>
+        <tr><td><strong>MMS</strong></td><td class="num">4</td><td>正四面体</td><td>10 km〜数百 km</td><td>磁気圏物理 (磁気リコネクション)</td></tr>
+      </tbody>
+    </table>
+    <p>距離スケールが <strong>250 m から 250 万 km まで 7 桁</strong>にわたる。 共通の数学的基盤が HCW/ROE 系列 ── ミッションごとに適切なモデルと制御戦略を組合せる。</p>
+  </div>
+</section>
+
+<!-- ============== PART 8: References ============== -->
+<section class="references" id="part-refs">
+  <div class="part-header">
+    <div class="part-num">8<span class="pp">References</span></div>
+    <div class="part-title">
+      <h2>参考文献</h2>
+      <div class="en">Bibliography</div>
+    </div>
+  </div>
+  <div class="references-list">
+    <div class="ref-item"><span class="ref-num">[1]</span>
+      <span class="author">Hill, G. W.</span> (1878).
+      &ldquo;Researches in the Lunar Theory,&rdquo;
+      <em>American Journal of Mathematics</em>, 1. HCW 方程式の起源。
+    </div>
+    <div class="ref-item"><span class="ref-num">[2]</span>
+      <span class="author">Clohessy, W. H., &amp; Wiltshire, R. S.</span> (1960).
+      &ldquo;Terminal Guidance System for Satellite Rendezvous,&rdquo;
+      <em>Journal of Aerospace Sciences</em>, 27(9). 宇宙ランデブー文脈での再発見。
+    </div>
+    <div class="ref-item"><span class="ref-num">[3]</span>
+      <span class="author">Tschauner, J., &amp; Hempel, P.</span> (1965).
+      &ldquo;Rendezvous zu einem in elliptischer Bahn umlaufenden Ziel,&rdquo;
+      <em>Astronautica Acta</em>, 11. 楕円軌道版の TH 方程式。
+    </div>
+    <div class="ref-item"><span class="ref-num">[4]</span>
+      <span class="author">Yamanaka, K., &amp; Ankersen, F.</span> (2002).
+      &ldquo;New State Transition Matrix for Relative Motion on an Arbitrary Elliptical Orbit,&rdquo;
+      <em>Journal of Guidance, Control, and Dynamics</em>, 25(1). YA 状態遷移行列。
+    </div>
+    <div class="ref-item"><span class="ref-num">[5]</span>
+      <span class="author">Schweighart, S. A., &amp; Sedwick, R. J.</span> (2002).
+      &ldquo;High-Fidelity Linearized $J_2$ Model for Satellite Formation Flight,&rdquo;
+      <em>JGCD</em>, 25(6). SS モデル。
+    </div>
+    <div class="ref-item"><span class="ref-num">[6]</span>
+      <span class="author">Sabatini, M., &amp; Palmerini, G. B.</span> (2008).
+      &ldquo;Linearized Formation-Flying Dynamics in a Perturbed Orbital Environment,&rdquo;
+      <em>IEEE Aerospace Conf.</em>. 離心 + J2 込みの線形モデル。
+    </div>
+    <div class="ref-item"><span class="ref-num">[7]</span>
+      <span class="author">Gim, D.-W., &amp; Alfriend, K. T.</span> (2003).
+      &ldquo;State Transition Matrix of Relative Motion for the Perturbed Noncircular Reference Orbit,&rdquo;
+      <em>JGCD</em>, 26(6). GA 状態遷移、 軌道要素から LVLH への精密 mapping。
+    </div>
+    <div class="ref-item"><span class="ref-num">[8]</span>
+      <span class="author">D'Amico, S.</span> (2010).
+      &ldquo;Autonomous Formation Flying in Low Earth Orbit,&rdquo;
+      <em>PhD thesis, TU Delft</em>. ROE 形式と TanDEM-X / PRISMA 設計手法。
+    </div>
+    <div class="ref-item"><span class="ref-num">[9]</span>
+      <span class="author">Schaub, H., &amp; Junkins, J. L.</span> (2003).
+      &ldquo;Analytical Mechanics of Space Systems,&rdquo;
+      <em>AIAA Education Series</em>. 編隊飛行の標準教科書。
+    </div>
+    <div class="ref-item"><span class="ref-num">[10]</span>
+      <span class="author">Alfriend, K. T., Vadali, S. R., Gurfil, P., How, J. P., &amp; Breger, L.</span> (2009).
+      &ldquo;Spacecraft Formation Flying: Dynamics, Control and Navigation,&rdquo;
+      <em>Elsevier</em>. 編隊飛行の総合教科書 (本資料の家系図対応)。
+    </div>
+    <div class="ref-item"><span class="ref-num">[11]</span>
+      Internal Ref: <em>SpacecraftFormationFlying_nlab.pdf</em> (ISSL 輪講資料)。 本ページ §3〜§5 の構成はこれに準拠。
+    </div>
+  </div>
+</section>
+
+<script>
+"use strict";
+// =====================================================
+// Formation flying — LVLH relative motion sim
+// Compare HCW closed form vs nonlinear 2-body truth (+ optional J2)
+// =====================================================
+
+const MU = 398600.4418e9;       // [m³/s²]
+const RE = 6378137;             // [m]
+const J2 = 1.08263e-3;
+
+const SIM = {
+  altKm: 500, orbits: 3,
+  x0: 100, y0: 0, z0: 100, vx0: 0, vy0: 0, vz0: 0,
+  autoBound: true,
+  show: { hcw: true, true: true, j2: false },
+  // results
+  hcw: { t: [], r: [] },   // r: array of [x,y,z]
+  tru: { t: [], r: [] },
+  truJ2: { t: [], r: [] },
+};
+const COL = { hcw: "#b08d3c", true: "#4a6ea8", j2: "#b91c1c" };
+
+// --- helpers
+function altToA() { return RE + SIM.altKm * 1000; }
+function nFromA(a) { return Math.sqrt(MU / (a*a*a)); }
+function periodFromA(a) { return 2 * Math.PI / nFromA(a); }
+
+// --- HCW analytical solution
+function hcwTrajectory(x0, y0, z0, vx0, vy0, vz0, n, tArr) {
+  const out = [];
+  for (const t of tArr) {
+    const cn = Math.cos(n*t), sn = Math.sin(n*t);
+    const x = (4 - 3*cn)*x0 + (sn/n)*vx0 + (2*(1-cn)/n)*vy0;
+    const y = 6*(sn - n*t)*x0 + y0 - (2*(1-cn)/n)*vx0 + ((4*sn - 3*n*t)/n)*vy0;
+    const z = cn*z0 + (sn/n)*vz0;
+    out.push([x, y, z]);
+  }
+  return out;
+}
+
+// --- True nonlinear (2-body + optional J2) — propagate chief and deputy in ECI
+// Initial chief: circular equatorial orbit at radius a
+// Initial deputy: chief position + relative position transformed via LVLH basis
+function propagateTrue(x0, y0, z0, vx0, vy0, vz0, a, tMax, dt, withJ2) {
+  // Chief initial state (circular orbit in equatorial plane, RAAN=0, inc=0)
+  // R_c = [a, 0, 0], V_c = [0, n*a, 0] (along-track is +y_ECI initially)
+  const n = nFromA(a);
+  let Rc = [a, 0, 0];
+  let Vc = [0, n*a, 0];
+  // LVLH basis at chief (initial):
+  //   x_L = +x_ECI = radial,  y_L = +y_ECI = along,  z_L = +z_ECI = cross
+  // Deputy initial position/velocity in ECI:
+  //   R_d = R_c + ρ_LVLH (with current LVLH basis)
+  //   V_d = V_c + ω×ρ + ρ̇  (in inertial frame)
+  // For circular eq orbit, ω = n·z_L (= n·z_ECI) initially
+  function lvlhBasis(R, V) {
+    const r = Math.hypot(R[0],R[1],R[2]);
+    const xh = [R[0]/r, R[1]/r, R[2]/r];
+    const cx = R[1]*V[2]-R[2]*V[1], cy = R[2]*V[0]-R[0]*V[2], cz = R[0]*V[1]-R[1]*V[0];
+    const c = Math.hypot(cx,cy,cz);
+    const zh = [cx/c, cy/c, cz/c];
+    const yh = [zh[1]*xh[2]-zh[2]*xh[1], zh[2]*xh[0]-zh[0]*xh[2], zh[0]*xh[1]-zh[1]*xh[0]];
+    return { xh, yh, zh };
+  }
+  function rel_to_eci(rho, vrho, B, omega) {
+    // r in ECI = sum of components in basis
+    const rEci = [
+      rho[0]*B.xh[0] + rho[1]*B.yh[0] + rho[2]*B.zh[0],
+      rho[0]*B.xh[1] + rho[1]*B.yh[1] + rho[2]*B.zh[1],
+      rho[0]*B.xh[2] + rho[1]*B.yh[2] + rho[2]*B.zh[2],
+    ];
+    // velocity = ω×ρ_eci + ρ̇_eci
+    const cross = [omega[1]*rEci[2]-omega[2]*rEci[1], omega[2]*rEci[0]-omega[0]*rEci[2], omega[0]*rEci[1]-omega[1]*rEci[0]];
+    const vrhoEci = [
+      vrho[0]*B.xh[0] + vrho[1]*B.yh[0] + vrho[2]*B.zh[0],
+      vrho[0]*B.xh[1] + vrho[1]*B.yh[1] + vrho[2]*B.zh[1],
+      vrho[0]*B.xh[2] + vrho[1]*B.yh[2] + vrho[2]*B.zh[2],
+    ];
+    return { rEci, vEci: [cross[0]+vrhoEci[0], cross[1]+vrhoEci[1], cross[2]+vrhoEci[2]] };
+  }
+  function eci_to_lvlh(rRel, B) {
+    return [
+      rRel[0]*B.xh[0] + rRel[1]*B.xh[1] + rRel[2]*B.xh[2],
+      rRel[0]*B.yh[0] + rRel[1]*B.yh[1] + rRel[2]*B.yh[2],
+      rRel[0]*B.zh[0] + rRel[1]*B.zh[1] + rRel[2]*B.zh[2],
+    ];
+  }
+
+  // Initial LVLH at t=0
+  const B0 = lvlhBasis(Rc, Vc);
+  const omega0 = [0, 0, n];   // for circular equatorial
+  const initDep = rel_to_eci([x0, y0, z0], [vx0, vy0, vz0], B0, omega0);
+  let Rd = [Rc[0]+initDep.rEci[0], Rc[1]+initDep.rEci[1], Rc[2]+initDep.rEci[2]];
+  let Vd = [Vc[0]+initDep.vEci[0], Vc[1]+initDep.vEci[1], Vc[2]+initDep.vEci[2]];
+
+  function accel(R) {
+    const r = Math.hypot(R[0],R[1],R[2]);
+    const r3 = r*r*r;
+    let ax = -MU*R[0]/r3, ay = -MU*R[1]/r3, az = -MU*R[2]/r3;
+    if (withJ2) {
+      // J2 acceleration (geographic equatorial, z=0 plane assumed, but use general formula)
+      const k = 1.5 * J2 * MU * RE * RE / (r3 * r * r);
+      const z2r2 = (R[2]*R[2]) / (r*r);
+      ax += k * R[0] * (5 * z2r2 - 1);
+      ay += k * R[1] * (5 * z2r2 - 1);
+      az += k * R[2] * (5 * z2r2 - 3);
+    }
+    return [ax, ay, az];
+  }
+  function rk4(R, V, dt) {
+    const a1 = accel(R);
+    const k1R = V, k1V = a1;
+    const R2 = [R[0]+0.5*dt*k1R[0], R[1]+0.5*dt*k1R[1], R[2]+0.5*dt*k1R[2]];
+    const V2 = [V[0]+0.5*dt*k1V[0], V[1]+0.5*dt*k1V[1], V[2]+0.5*dt*k1V[2]];
+    const a2 = accel(R2);
+    const k2R = V2, k2V = a2;
+    const R3 = [R[0]+0.5*dt*k2R[0], R[1]+0.5*dt*k2R[1], R[2]+0.5*dt*k2R[2]];
+    const V3 = [V[0]+0.5*dt*k2V[0], V[1]+0.5*dt*k2V[1], V[2]+0.5*dt*k2V[2]];
+    const a3 = accel(R3);
+    const k3R = V3, k3V = a3;
+    const R4 = [R[0]+dt*k3R[0], R[1]+dt*k3R[1], R[2]+dt*k3R[2]];
+    const V4 = [V[0]+dt*k3V[0], V[1]+dt*k3V[1], V[2]+dt*k3V[2]];
+    const a4 = accel(R4);
+    const k4R = V4, k4V = a4;
+    const Rn = [R[0]+dt*(k1R[0]+2*k2R[0]+2*k3R[0]+k4R[0])/6, R[1]+dt*(k1R[1]+2*k2R[1]+2*k3R[1]+k4R[1])/6, R[2]+dt*(k1R[2]+2*k2R[2]+2*k3R[2]+k4R[2])/6];
+    const Vn = [V[0]+dt*(k1V[0]+2*k2V[0]+2*k3V[0]+k4V[0])/6, V[1]+dt*(k1V[1]+2*k2V[1]+2*k3V[1]+k4V[1])/6, V[2]+dt*(k1V[2]+2*k2V[2]+2*k3V[2]+k4V[2])/6];
+    return [Rn, Vn];
+  }
+
+  const N = Math.floor(tMax / dt);
+  const tArr = new Array(N+1), rArr = new Array(N+1);
+  for (let k = 0; k <= N; k++) {
+    const t = k*dt;
+    // record relative position in LVLH (using current chief state)
+    const B = lvlhBasis(Rc, Vc);
+    const rRel = [Rd[0]-Rc[0], Rd[1]-Rc[1], Rd[2]-Rc[2]];
+    const rho = eci_to_lvlh(rRel, B);
+    tArr[k] = t; rArr[k] = rho;
+    // propagate
+    [Rc, Vc] = rk4(Rc, Vc, dt);
+    [Rd, Vd] = rk4(Rd, Vd, dt);
+  }
+  return { t: tArr, r: rArr };
+}
+
+function runSim() {
+  const a = altToA();
+  const n = nFromA(a);
+  const T = periodFromA(a);
+  const tMax = T * SIM.orbits;
+  const dt = T / 200;        // 200 samples per orbit
+  // HCW
+  const Nh = Math.floor(tMax / dt);
+  const tArr = new Array(Nh+1);
+  for (let k = 0; k <= Nh; k++) tArr[k] = k*dt;
+  const vy0Use = SIM.autoBound ? (-2*n*SIM.x0) : SIM.vy0;
+  SIM.hcw = { t: tArr, r: hcwTrajectory(SIM.x0, SIM.y0, SIM.z0, SIM.vx0, vy0Use, SIM.vz0, n, tArr) };
+  // True NL
+  SIM.tru = propagateTrue(SIM.x0, SIM.y0, SIM.z0, SIM.vx0, vy0Use, SIM.vz0, a, tMax, dt, false);
+  SIM.truJ2 = propagateTrue(SIM.x0, SIM.y0, SIM.z0, SIM.vx0, vy0Use, SIM.vz0, a, tMax, dt, true);
+  // stats
+  document.getElementById("t-orbit").textContent = (T/60).toFixed(2) + " min";
+  document.getElementById("t-n").textContent = n.toExponential(3) + " rad/s";
+  document.getElementById("t-bound").textContent = (-2*n*SIM.x0).toExponential(2) + " m/s";
+  // final HCW-vs-True error
+  const lastH = SIM.hcw.r[SIM.hcw.r.length-1];
+  const lastT = SIM.tru.r[SIM.tru.r.length-1];
+  const err = Math.hypot(lastH[0]-lastT[0], lastH[1]-lastT[1], lastH[2]-lastT[2]);
+  document.getElementById("t-err").textContent = err.toFixed(2) + " m";
+}
+
+// ----- Drawing
+function ensureCanvas(cvs) {
+  const dpr = window.devicePixelRatio || 1;
+  const W = cvs.clientWidth, H = cvs.clientHeight;
+  if (W < 10 || H < 10) return null;
+  cvs.width = W * dpr; cvs.height = H * dpr;
+  const ctx = cvs.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  return { ctx, W, H };
+}
+function getRange(arrs, ix, iy) {
+  let xMin = Infinity, xMax = -Infinity, yMin = Infinity, yMax = -Infinity;
+  for (const arr of arrs) {
+    if (!arr) continue;
+    for (const p of arr) {
+      if (p[ix] < xMin) xMin = p[ix];
+      if (p[ix] > xMax) xMax = p[ix];
+      if (p[iy] < yMin) yMin = p[iy];
+      if (p[iy] > yMax) yMax = p[iy];
+    }
+  }
+  if (!isFinite(xMin)) { xMin = -1; xMax = 1; yMin = -1; yMax = 1; }
+  const padX = Math.max(10, (xMax - xMin) * 0.1), padY = Math.max(10, (yMax - yMin) * 0.1);
+  return { xMin: xMin-padX, xMax: xMax+padX, yMin: yMin-padY, yMax: yMax+padY };
+}
+function drawProjection(canvasId, ix, iy, labels) {
+  const cvs = document.getElementById(canvasId);
+  const info = ensureCanvas(cvs); if (!info) return;
+  const { ctx, W, H } = info;
+  ctx.fillStyle = "#faf6ec"; ctx.fillRect(0, 0, W, H);
+  const pad = { l: 50, r: 14, t: 14, b: 30 };
+  const innerW = W - pad.l - pad.r, innerH = H - pad.t - pad.b;
+  const arrs = [];
+  if (SIM.show.hcw) arrs.push(SIM.hcw.r);
+  if (SIM.show.true) arrs.push(SIM.tru.r);
+  if (SIM.show.j2) arrs.push(SIM.truJ2.r);
+  if (arrs.length === 0) { drawFrame(ctx, W, H, pad); return; }
+  // make ranges symmetric and aspect-preserving
+  let rng = getRange(arrs, ix, iy);
+  // For position plots, use aspect ratio preservation
+  const dataW = rng.xMax - rng.xMin, dataH = rng.yMax - rng.yMin;
+  const aspect = innerW / innerH;
+  const dataAspect = dataW / dataH;
+  if (dataAspect > aspect) {
+    const extra = (dataW / aspect - dataH) / 2;
+    rng.yMin -= extra; rng.yMax += extra;
+  } else {
+    const extra = (dataH * aspect - dataW) / 2;
+    rng.xMin -= extra; rng.xMax += extra;
+  }
+  function X(v) { return pad.l + ((v - rng.xMin) / (rng.xMax - rng.xMin)) * innerW; }
+  function Y(v) { return pad.t + (1 - (v - rng.yMin) / (rng.yMax - rng.yMin)) * innerH; }
+  // grid
+  ctx.strokeStyle = "rgba(184,169,136,0.3)"; ctx.lineWidth = 1;
+  ctx.fillStyle = "#2a3a55"; ctx.font = "10px 'JetBrains Mono', monospace"; ctx.textAlign = "right";
+  for (let i = 0; i <= 4; i++) {
+    const v = rng.yMin + (i/4)*(rng.yMax - rng.yMin);
+    const y = Y(v);
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W - pad.r, y); ctx.stroke();
+    ctx.fillText(v.toFixed(0), pad.l - 4, y + 3);
+  }
+  ctx.textAlign = "center";
+  for (let i = 0; i <= 4; i++) {
+    const v = rng.xMin + (i/4)*(rng.xMax - rng.xMin);
+    const x = X(v);
+    ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, H - pad.b); ctx.stroke();
+    ctx.fillText(v.toFixed(0), x, H - pad.b + 14);
+  }
+  // zero lines
+  if (rng.xMin < 0 && rng.xMax > 0) {
+    ctx.strokeStyle = "rgba(184,169,136,0.6)"; ctx.beginPath();
+    ctx.moveTo(X(0), pad.t); ctx.lineTo(X(0), H - pad.b); ctx.stroke();
+  }
+  if (rng.yMin < 0 && rng.yMax > 0) {
+    ctx.strokeStyle = "rgba(184,169,136,0.6)"; ctx.beginPath();
+    ctx.moveTo(pad.l, Y(0)); ctx.lineTo(W - pad.r, Y(0)); ctx.stroke();
+  }
+  drawFrame(ctx, W, H, pad);
+  // axis labels
+  ctx.fillStyle = "#14243d"; ctx.font = "11px 'JetBrains Mono', monospace";
+  ctx.textAlign = "left"; ctx.fillText(labels[0] + " [m]", pad.l + 4, H - pad.b - 4);
+  ctx.save(); ctx.translate(pad.l - 32, pad.t + innerH/2);
+  ctx.rotate(-Math.PI/2); ctx.textAlign = "center"; ctx.fillText(labels[1] + " [m]", 0, 0); ctx.restore();
+  // origin marker (chief)
+  if (rng.xMin <= 0 && rng.xMax >= 0 && rng.yMin <= 0 && rng.yMax >= 0) {
+    ctx.fillStyle = "#b08d3c"; ctx.beginPath(); ctx.arc(X(0), Y(0), 6, 0, 2*Math.PI); ctx.fill();
+    ctx.fillStyle = "#14243d"; ctx.font = "10px 'JetBrains Mono', monospace";
+    ctx.textAlign = "left"; ctx.fillText("chief", X(0) + 8, Y(0) - 6);
+  }
+  // trajectories
+  function drawLine(arr, color) {
+    if (!arr || arr.length < 2) return;
+    ctx.strokeStyle = color; ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    for (let i = 0; i < arr.length; i++) {
+      const x = X(arr[i][ix]), y = Y(arr[i][iy]);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    // start point
+    ctx.fillStyle = color;
+    ctx.beginPath(); ctx.arc(X(arr[0][ix]), Y(arr[0][iy]), 4, 0, 2*Math.PI); ctx.fill();
+  }
+  if (SIM.show.hcw) drawLine(SIM.hcw.r, COL.hcw);
+  if (SIM.show.true) drawLine(SIM.tru.r, COL.true);
+  if (SIM.show.j2) drawLine(SIM.truJ2.r, COL.j2);
+}
+function drawErrChart() {
+  const cvs = document.getElementById("err-canvas");
+  const info = ensureCanvas(cvs); if (!info) return;
+  const { ctx, W, H } = info;
+  ctx.fillStyle = "#faf6ec"; ctx.fillRect(0, 0, W, H);
+  const pad = { l: 50, r: 14, t: 14, b: 30 };
+  const innerW = W - pad.l - pad.r, innerH = H - pad.t - pad.b;
+  if (!SIM.hcw.r || SIM.hcw.r.length < 2) { drawFrame(ctx, W, H, pad); return; }
+  // compute |HCW - True| and |HCW - True+J2|
+  const errs = { tru: [], j2: [] };
+  for (let i = 0; i < SIM.hcw.r.length; i++) {
+    const h = SIM.hcw.r[i], tr = SIM.tru.r[i], tj = SIM.truJ2.r[i];
+    errs.tru.push(Math.hypot(h[0]-tr[0], h[1]-tr[1], h[2]-tr[2]));
+    errs.j2.push(Math.hypot(h[0]-tj[0], h[1]-tj[1], h[2]-tj[2]));
+  }
+  let yMax = 1;
+  for (const k of ["tru","j2"]) for (const v of errs[k]) if (v > yMax) yMax = v;
+  yMax *= 1.1;
+  const tMin = 0, tMax = SIM.hcw.t[SIM.hcw.t.length-1];
+  function X(t) { return pad.l + (t / tMax) * innerW; }
+  function Y(v) { return pad.t + (1 - v/yMax) * innerH; }
+  ctx.strokeStyle = "rgba(184,169,136,0.3)"; ctx.lineWidth = 1;
+  ctx.fillStyle = "#2a3a55"; ctx.font = "10px 'JetBrains Mono', monospace"; ctx.textAlign = "right";
+  for (let i = 0; i <= 4; i++) {
+    const v = (i/4)*yMax;
+    const y = Y(v);
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W - pad.r, y); ctx.stroke();
+    ctx.fillText(v.toFixed(1), pad.l - 4, y + 3);
+  }
+  ctx.textAlign = "center";
+  for (let i = 0; i <= 4; i++) {
+    const t = (i/4)*tMax;
+    const x = X(t);
+    ctx.fillText((t/60).toFixed(1) + "m", x, H - pad.b + 14);
+  }
+  drawFrame(ctx, W, H, pad);
+  // |HCW - True|
+  if (SIM.show.true) {
+    ctx.strokeStyle = COL.true; ctx.lineWidth = 1.6; ctx.beginPath();
+    for (let i = 0; i < errs.tru.length; i++) {
+      const x = X(SIM.hcw.t[i]), y = Y(errs.tru[i]);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+  // |HCW - True+J2|
+  if (SIM.show.j2) {
+    ctx.strokeStyle = COL.j2; ctx.lineWidth = 1.6; ctx.beginPath();
+    for (let i = 0; i < errs.j2.length; i++) {
+      const x = X(SIM.hcw.t[i]), y = Y(errs.j2[i]);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+  // legend
+  ctx.font = "10px 'JetBrains Mono', monospace"; ctx.textAlign = "left";
+  ctx.fillStyle = COL.true; ctx.fillRect(pad.l + 4, pad.t + 4, 10, 3);
+  ctx.fillStyle = "#14243d"; ctx.fillText("|HCW - True|", pad.l + 18, pad.t + 8);
+  ctx.fillStyle = COL.j2; ctx.fillRect(pad.l + 100, pad.t + 4, 10, 3);
+  ctx.fillStyle = "#14243d"; ctx.fillText("|HCW - True+J2|", pad.l + 114, pad.t + 8);
+}
+function drawFrame(ctx, W, H, pad) {
+  ctx.strokeStyle = "#b8a988"; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(pad.l, pad.t); ctx.lineTo(pad.l, H - pad.b); ctx.lineTo(W - pad.r, H - pad.b);
+  ctx.stroke();
+}
+function draw() {
+  drawProjection("xy-canvas", 0, 1, ["x (radial)", "y (along)"]);
+  drawProjection("yz-canvas", 1, 2, ["y (along)", "z (cross)"]);
+  drawProjection("xz-canvas", 0, 2, ["x (radial)", "z (cross)"]);
+  drawErrChart();
+}
+
+// ----- presets
+function applyPreset(name) {
+  switch (name) {
+    case "leader": SIM.x0 = 0; SIM.y0 = 200; SIM.z0 = 0; SIM.vx0 = 0; SIM.vz0 = 0; SIM.autoBound = true; break;
+    case "elliptic": SIM.x0 = 100; SIM.y0 = 0; SIM.z0 = 0; SIM.vx0 = 0; SIM.vz0 = 0; SIM.autoBound = true; break;
+    case "cross": SIM.x0 = 0; SIM.y0 = 0; SIM.z0 = 150; SIM.vx0 = 0; SIM.vz0 = 0; SIM.autoBound = true; break;
+    case "pco": SIM.x0 = 100; SIM.y0 = 0; SIM.z0 = 0; SIM.vx0 = 0; SIM.vz0 = 0.2; SIM.autoBound = true; break;
+    case "drift": SIM.x0 = 100; SIM.y0 = 0; SIM.z0 = 50; SIM.vx0 = 0; SIM.vy0 = 0; SIM.vz0 = 0; SIM.autoBound = false; break;
+  }
+  syncSlidersFromSIM();
+  runSim(); draw();
+}
+
+function syncSlidersFromSIM() {
+  document.getElementById("x0").value = SIM.x0;  document.getElementById("x0-val").textContent = SIM.x0;
+  document.getElementById("y0").value = SIM.y0;  document.getElementById("y0-val").textContent = SIM.y0;
+  document.getElementById("z0").value = SIM.z0;  document.getElementById("z0-val").textContent = SIM.z0;
+  document.getElementById("vx0").value = SIM.vx0; document.getElementById("vx0-val").textContent = SIM.vx0.toFixed(2);
+  document.getElementById("vz0").value = SIM.vz0; document.getElementById("vz0-val").textContent = SIM.vz0.toFixed(2);
+  document.getElementById("bound").checked = SIM.autoBound;
+  const n = nFromA(altToA());
+  document.getElementById("vy0-val").textContent = SIM.autoBound ? "auto " + (-2*n*SIM.x0).toExponential(2) : "manual";
+}
+
+function readSliders() {
+  SIM.altKm = parseFloat(document.getElementById("alt").value);
+  SIM.orbits = parseInt(document.getElementById("orbits").value, 10);
+  SIM.x0 = parseFloat(document.getElementById("x0").value);
+  SIM.y0 = parseFloat(document.getElementById("y0").value);
+  SIM.z0 = parseFloat(document.getElementById("z0").value);
+  SIM.vx0 = parseFloat(document.getElementById("vx0").value);
+  SIM.vz0 = parseFloat(document.getElementById("vz0").value);
+  SIM.autoBound = document.getElementById("bound").checked;
+  document.getElementById("alt-val").textContent = SIM.altKm;
+  document.getElementById("orbits-val").textContent = SIM.orbits;
+  document.getElementById("x0-val").textContent = SIM.x0;
+  document.getElementById("y0-val").textContent = SIM.y0;
+  document.getElementById("z0-val").textContent = SIM.z0;
+  document.getElementById("vx0-val").textContent = SIM.vx0.toFixed(2);
+  document.getElementById("vz0-val").textContent = SIM.vz0.toFixed(2);
+  const n = nFromA(altToA());
+  document.getElementById("vy0-val").textContent = SIM.autoBound ? "auto " + (-2*n*SIM.x0).toExponential(2) : "manual";
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  document.getElementById("run-btn").addEventListener("click", () => {
+    readSliders(); runSim(); draw();
+    document.getElementById("sim-status").textContent = "ran " + SIM.orbits + " orbits";
+  });
+  document.getElementById("reset-btn").addEventListener("click", () => {
+    SIM.x0 = 100; SIM.y0 = 0; SIM.z0 = 100; SIM.vx0 = 0; SIM.vz0 = 0; SIM.autoBound = true; SIM.altKm = 500; SIM.orbits = 3;
+    document.getElementById("alt").value = 500; document.getElementById("orbits").value = 3;
+    syncSlidersFromSIM(); readSliders(); runSim(); draw();
+    document.getElementById("sim-status").textContent = "reset";
+  });
+  for (const id of ["alt","orbits","x0","y0","z0","vx0","vz0","bound"]) {
+    document.getElementById(id).addEventListener("input", () => { readSliders(); runSim(); draw(); });
+  }
+  for (const m of ["hcw","true","j2"]) {
+    document.getElementById("show-" + m).addEventListener("change", (e) => {
+      SIM.show[m === "true" ? "true" : m] = e.target.checked; draw();
+    });
+  }
+  document.querySelectorAll(".preset-btn").forEach(b => {
+    b.addEventListener("click", () => applyPreset(b.dataset.preset));
+  });
+  readSliders(); runSim(); draw();
+  let timer;
+  window.addEventListener("resize", () => { clearTimeout(timer); timer = setTimeout(draw, 150); });
+});
+</script>
+
+</body>
+</html>
