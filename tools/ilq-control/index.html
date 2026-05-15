@@ -1520,37 +1520,122 @@ footer a { color: var(--accent-deep); text-decoration: none; border-bottom: 1px 
     </div>
   </div>
   <p class="part-intro">
-    iLQR で得るのは「ノミナル入力列 $\{u^*_k\}$」と「フィードバック gain $\{K_k\}$」の組．
-    iLQR を <strong>open-loop で適用</strong>すると外乱に弱いが，<strong>$K_k$ を併用した closed-loop で適用</strong>するとロバスト性が劇的に上がる．
-    Todorov &amp; Li (2005) はこの観点を <em>ノイズを陽に入れた</em> 形で定式化し直した ── これが <strong>iLQG</strong>．
+    Part IV で見た <strong>LQG</strong>（線形・確率・Gauss・分離原理）を，そのまま <strong>非線形系に拡張</strong> したのが iLQG．
+    iLQR が「LQR の non-linear + iterative 版」だったのと完全に並行で，iLQG は「LQG の non-linear + iterative 版」．
+    ここで読み解きたい疑問は 3 つ ── <em>ノイズを入れたら何が変わるのか？</em>，
+    <em>なぜ backward pass の式は iLQR とほぼ同じになるのか？</em>，
+    <em>結果として iLQR との実質的な違いはどこに現れるのか？</em>
+    順に展開する．
   </p>
 
   <div class="content">
 
-    <h3>4.1 加法ノイズ系の問題 <span class="en">Stochastic dynamics</span></h3>
+    <h3>5.1 確率動力学と Bellman 期待値方程式 <span class="en">Stochastic dynamics &amp; expected Bellman</span></h3>
     <p>
-      動力学を $x_{k+1} = f(x_k, u_k) + w_k, \;\; w_k \sim \mathcal{N}(0, \Sigma_w)$ に拡張．
-      Bellman の <strong>期待値</strong> 形：
-      $$ V_k(x_k) = \min_{u_k} \big[ \ell(x_k, u_k) + \mathbb{E}_{w_k}\, V_{k+1}(f(x_k, u_k) + w_k) \big] $$
+      非線形系に <strong>加法 Gauss プロセスノイズ</strong> を入れる：
+      $$ x_{k+1} \;=\; f(x_k, u_k) + w_k, \qquad w_k \sim \mathcal{N}(0,\, \Sigma_w),\quad w_k \perp w_j\, (k\ne j). $$
+      ノイズが独立同分布で平均ゼロ，共分散 $\Sigma_w$．たとえば 1D ロケット降下では $w_k = (\Delta h_k, \Delta v_k)^\top$
+      ── 風による高度ずれと突風による速度誤差 ── が典型例．
     </p>
     <p>
-      $V$ を 2 次近似すると $\mathbb{E}[V] = V^*_{k+1} + \tfrac{1}{2}\operatorname{tr}(V_{xx}\Sigma_w)$
-      で 0 階の項が増えるだけで，<strong>$Q_x, Q_u, Q_{xx}, Q_{uu}, Q_{ux}$ の式はすべて iLQR とまったく同じ</strong>．
-      つまり加法 Gaussian ノイズの下では，最適 <em>線形フィードバック</em> 則も $\mathbf{k}_k$, $K_k$ も iLQR と一致する
-      （正確には Todorov–Li 流に <em>control-multiplicative noise</em> まで含めると $Q_{uu}$ にノイズ項が加わるが，
-      ここでは加法ノイズのみを扱う）．
+      最適制御は <strong>「期待コストを最小化する」</strong> ことになり，Bellman 方程式の右辺に期待値が入る：
     </p>
     <div class="callout theorem">
-      <div class="callout-label">▶ Key Insight</div>
+      <div class="callout-label">▶ Stochastic Bellman equation</div>
       <p>
-        iLQG の数式的核心は <strong>「ノイズが加法 Gaussian なら，2 次近似の枠で iLQR の式に追加項なしで吸収される」</strong> こと．
-        違うのは <strong>使い方</strong>．iLQR では $u^*_k$ を流すだけだが iLQG では $u_k = u^*_k + K_k(x_k - x^*_k)$ を流す．
-        $K_k$ が「分散の Riccati」から自然に出てくる線形フィードバック行列なのが iLQG．
+      $$ V_k(x_k) \;=\; \min_{u_k} \Bigl[\, \ell(x_k, u_k) \;+\; \mathbb{E}_{w_k}\!\left[\, V_{k+1}\!\bigl(f(x_k, u_k) + w_k\bigr) \,\right] \,\Bigr] $$
+      </p>
+    </div>
+    <p>
+      決定論版 Bellman との違いは括弧の中の $\mathbb{E}_{w_k}[\cdot]$ ただ 1 つ．これをどう <strong>2 次近似の枠内</strong>
+      で評価するかが iLQG の核心．
+    </p>
+
+    <h3>5.2 期待値の 2 次展開 ── trace 項の出現 <span class="en">Expansion of the expectation</span></h3>
+    <p>
+      iLQR と同様に，名目次状態を $\bar{x}_{k+1} = f(x_k, u_k)$，値関数を $\bar{x}_{k+1}$ 周りで 2 次まで展開する．
+      ずれ $\delta = w_k$ について：
+      $$ V_{k+1}(\bar{x}_{k+1} + \delta) \;\approx\;
+         V^*_{k+1} \;+\; V_x^\top \delta \;+\; \tfrac{1}{2}\,\delta^\top V_{xx}\, \delta $$
+      $V_x, V_{xx}$ は $\bar{x}_{k+1}$ における値（backward pass で前のループから運ばれてくる）．
+      ここに $\delta = w_k$ を代入して期待値を取る．使う恒等式は 2 つだけ：
+    </p>
+    <ul>
+      <li>$\mathbb{E}[w_k] = 0$ ── 平均ゼロなので 1 次項は消える</li>
+      <li>$\mathbb{E}[w_k^\top M w_k] = \operatorname{tr}(M\, \Sigma_w)$ ── トレース恒等式．二次形式の期待値はトレースに化ける</li>
+    </ul>
+    <div class="callout theorem">
+      <div class="callout-label">▶ Expected value expansion</div>
+      <p>
+      $$ \begin{aligned}
+      \mathbb{E}_{w}\bigl[\, V_{k+1}(\bar{x}_{k+1} + w)\, \bigr]
+      &\approx\; V^*_{k+1} \;+\; V_x^\top\, \underbrace{\mathbb{E}[w]}_{=\,0}
+              \;+\; \tfrac{1}{2}\,\mathbb{E}\!\left[\, w^\top V_{xx}\, w \,\right] \\[4pt]
+      &=\; V^*_{k+1} \;+\; \tfrac{1}{2}\,\operatorname{tr}\!\bigl( V_{xx}\, \Sigma_w \bigr)
+      \end{aligned} $$
+      </p>
+    </div>
+    <p>
+      右辺の <strong>第 2 項がノイズの効果のすべて</strong>．これは <em>分散ペナルティ</em> と呼ばれることもあり，
+      不確実性が大きい状態（$V_{xx}$ が大きい）や雑音が強い方向（$\Sigma_w$ が大きい）ほど cost-to-go を底上げする．
+    </p>
+
+    <h3>5.3 なぜ backward pass の式が iLQR と一致するか <span class="en">Why the backward pass is unchanged</span></h3>
+    <p>
+      ここが iLQG の <strong>数式的核心</strong>．trace 項
+      $\tfrac{1}{2} \operatorname{tr}( V_{xx}\, \Sigma_w )$ をよく見ると：
+    </p>
+    <ul>
+      <li>$V_{xx}$ は <em>前のループで決まった</em> 値．今のステップでは <strong>固定</strong></li>
+      <li>$\Sigma_w$ はモデルパラメータで <strong>定数</strong></li>
+      <li>従って trace 項は $u_k$ にも $x_k$ にも <strong>依存しないただの定数オフセット</strong></li>
+    </ul>
+    <p>
+      Bellman の右辺で最小化するのは $u_k$ について．定数は arg min を変えないので：
+    </p>
+    <div class="callout theorem">
+      <div class="callout-label">▶ Key identity</div>
+      <p>
+      $$ \arg\min_{u_k}\!\Big[\, \ell(x_k, u_k) + \mathbb{E}_{w}\, V_{k+1}(f + w) \,\Big]
+         \;=\; \arg\min_{u_k}\!\Big[\, \ell(x_k, u_k) + V_{k+1}(f) \,\Big] $$
+      </p>
+      <p style="font-size:0.95em; color:var(--ink-soft); margin-top:6px;">
+      ↑ 右辺は iLQR の Bellman そのもの．従って $Q_x, Q_u, Q_{xx}, Q_{uu}, Q_{ux}$
+      および $\mathbf{k}_k, K_k$ の式は <em>一字一句</em> iLQR と同じ．
+      </p>
+    </div>
+    <p>
+      trace 項は <strong>$V^*_k$ の数値だけ底上げする</strong>（つまり Bellman の値関数の <em>最適値</em> は変わるが，
+      <em>その値を達成する制御則</em> は変わらない）．これは LQG の <strong>確実性等価原理 (Certainty Equivalence)</strong>
+      ── Part IV §4.2 で扱った定理 ── が，非線形系の局所線形 LQ 近似のもとでもそのまま成り立つことを意味する．
+    </p>
+
+    <div class="callout warn">
+      <div class="callout-label">▲ Caveat · 近似的な確実性等価</div>
+      <p>
+        確実性等価が厳密に成立するのは <strong>線形系 + Gauss ノイズ + 2 次コスト</strong> の三点セットのみ．
+        iLQG では <em>各反復ごとに線形・2 次近似を作り直す</em> ので，名目軌道の十分近くでは近似的に等価が成り立つ．
+        2 次以上の非線形性が強くなったり，ノイズが大きく軌道から大きく逸脱する状況では，
+        本来は <strong>サンプリングベース確率最適制御</strong>（unscented DDP, PI control, MPPI 等）に切り替えるべき領域に入る．
       </p>
     </div>
 
-    <h3>4.2 ノイズ下でのアルゴリズム差 <span class="en">Open-loop vs closed-loop</span></h3>
-    <p>下表が iLQR と iLQG の本質的な差．Backward pass の式は一緒，違うのは「フィードバックを使うか／使わないか」だけ．</p>
+    <h3>5.4 何が違うのか ── 実行時の閉ループ <span class="en">What changes: closed-loop deployment</span></h3>
+    <p>
+      「同じ式」なら何が iLQG を別物にするか？ <strong>実行時に $K_k$ を使うかどうか</strong> ── ただこれだけ．
+      Backward pass で得た $(\mathbf{k}_k, K_k)$ のうち，
+    </p>
+    <ul>
+      <li><strong>iLQR (open-loop deploy)</strong>: 計画後は $u_k = u^*_k$ をそのまま流す．$K_k$ は backward で計算されたが <em>捨てる</em>．</li>
+      <li><strong>iLQG (closed-loop deploy)</strong>: 観測 $x_k$ と名目 $x^*_k$ の偏差にフィードバックを加える：
+        $$ u_k \;=\; u^*_k \;+\; K_k\,(x_k - x^*_k) $$
+        backward で得た $K_k$ をそのまま実機で使う．</li>
+    </ul>
+    <p>
+      <strong>2 つは同じ計算量で得られる</strong>．iLQR のソルバを実装すれば $K_k$ は副産物として既に手元にある．
+      従って「iLQR を実装しておいて，本番は iLQG で動かす」というのが現代の常道．
+    </p>
+
     <table>
       <thead>
         <tr>
@@ -1560,12 +1645,45 @@ footer a { color: var(--accent-deep); text-decoration: none; border-bottom: 1px 
         </tr>
       </thead>
       <tbody>
+        <tr><td>軌道計画</td><td colspan="2" style="text-align:center;">同じ ── 同じ backward / forward pass</td></tr>
         <tr><td>軌道計画後の制御</td><td class="mono">u_k = u*_k</td><td class="mono">u_k = u*_k + K_k·(x_k − x*_k)</td></tr>
         <tr><td>$K_k$ の計算</td><td>計算はするが捨てる</td><td>計算して保持．実機の各 cycle で使う</td></tr>
+        <tr><td>$x_k$ の取得</td><td>不要（時間で進める）</td><td>必要（センサ／推定器から）</td></tr>
         <tr><td>外乱に対する性能</td><td>軌道が大きくずれ得る</td><td>$K_k$ が引き戻す方向に作用</td></tr>
-        <tr><td>計算量</td><td colspan="2" style="text-align:center;">同じ（backward は一回しか回さない）</td></tr>
+        <tr><td>追加の前提</td><td>—</td><td>状態 $x_k$ がほぼ完全観測 or Kalman 等で推定可能</td></tr>
       </tbody>
     </table>
+
+    <h3>5.5 制御乗法的ノイズ ── Todorov–Li のオリジナルの貢献 <span class="en">Control-multiplicative noise</span></h3>
+    <p>
+      ここまで「加法ノイズなら iLQR と式は同じ」と述べたが，読者は当然 <em>「ではなぜわざわざ Todorov–Li は論文を書いた？」</em>
+      と思うだろう．彼らの本来の貢献は加法ノイズではなく，<strong>制御乗法的ノイズ (control-multiplicative noise)</strong> にある：
+      $$ x_{k+1} \;=\; f(x_k, u_k) \;+\; \underbrace{C(u_k)\, \xi_k}_{\text{大きさが } u_k \text{ に比例}},
+         \qquad \xi_k \sim \mathcal{N}(0, I) $$
+      ノイズ強度が <strong>入力に依存</strong> する形．大きく舵を切るほどスラスタの誤差も大きくなる，
+      モータの signal-dependent noise，など現実の物理系では珍しくない構造である．
+    </p>
+    <p>
+      期待値展開を慎重にやると今度は <strong>$u_k$ にも依存する trace 項</strong> が現れ，<strong>$Q_{uu}$ に追加項</strong> が入る：
+    </p>
+    <div class="callout">
+      <div class="callout-label">▶ Q_uu modification (multiplicative noise)</div>
+      <p>
+      $$ Q_{uu}^{\text{iLQG, mult}} \;=\; Q_{uu}^{\text{iLQR}}
+         \;+\; \sum_i C_i^\top\, V_{xx}\, C_i $$
+      ($C_i$ は $C(u_k)$ の各列の感度行列に対応．加法ノイズだけなら $C_i = 0$ で iLQR に戻る．)
+      </p>
+    </div>
+    <p>
+      実用上の結果として gain $K_k$ が <strong>「open-loop 方向に縮退」</strong> する ──
+      強く制御を入れるとノイズも大きくなるので，<em>あえて控えめに</em> 動かすのが最適になる．
+      Todorov の本来のモチベーションは <strong>生体運動制御</strong>（筋出力の signal-dependent noise が運動の滑らかさを決める）
+      で，このトレードオフが本質的だった．
+    </p>
+    <p>
+      航空宇宙で扱う多くのアクチュエータ ── リアクションホイール，スラスタ，舵面 ── は linearity の高い領域で動くことが多く，
+      <strong>加法ノイズ近似で十分</strong>な場合が多い．Demo 2 もこの近似のもとで実行している．
+    </p>
 
     <!-- ============= DEMO 2 ============= -->
     <div class="demo" id="demo-ilqg">
@@ -1637,7 +1755,7 @@ footer a { color: var(--accent-deep); text-decoration: none; border-bottom: 1px 
 
   <div class="content">
 
-    <h3>5.1 動力学 2 次展開項 <span class="en">Adding the dynamics Hessian</span></h3>
+    <h3>6.1 動力学 2 次展開項 <span class="en">Adding the dynamics Hessian</span></h3>
     <p>
       DDP では $Q$-関数の Hessian にもう一段，動力学の 2 次微分が混入する：
     </p>
@@ -1656,7 +1774,7 @@ footer a { color: var(--accent-deep); text-decoration: none; border-bottom: 1px 
       </p>
     </div>
 
-    <h3>5.2 何が嬉しいか／何が痛いか <span class="en">Pros &amp; cons</span></h3>
+    <h3>6.2 何が嬉しいか／何が痛いか <span class="en">Pros &amp; cons</span></h3>
     <ul>
       <li><strong>○ 二次収束</strong>：解の近くで反復回数が劇的に減る．高精度を求めるロボティクス用途で活きる．</li>
       <li><strong>○ 動力学の曲率を捉える</strong>：1 次線形化では損失する情報を拾うので，
@@ -1724,7 +1842,7 @@ footer a { color: var(--accent-deep); text-decoration: none; border-bottom: 1px 
 
   <div class="content">
 
-    <h3>6.1 制約付き OCP <span class="en">Constrained OCP</span></h3>
+    <h3>7.1 制約付き OCP <span class="en">Constrained OCP</span></h3>
     <p>
       制約 $g(x_k, u_k) \le 0$ を加えた問題：
       $$ \min J \quad\text{s.t.}\quad x_{k+1} = f(x_k, u_k),\;\; g(x_k, u_k) \le 0 $$
@@ -1734,7 +1852,7 @@ footer a { color: var(--accent-deep); text-decoration: none; border-bottom: 1px 
       $\lambda_k$ は <em>双対変数</em>．
     </p>
 
-    <h3>6.2 アルゴリズム <span class="en">Outer-inner loop</span></h3>
+    <h3>7.2 アルゴリズム <span class="en">Outer-inner loop</span></h3>
     <div class="algo">
       <div class="algo-head"><span><span class="algo-no">Alg</span>AL-iLQR</span><span>pseudocode</span></div>
       <div class="algo-body"><span class="kw">function</span> <span class="var">AL_iLQR</span>(<span class="var">x₀</span>, <span class="var">u⁰</span>):
@@ -1749,7 +1867,7 @@ footer a { color: var(--accent-deep); text-decoration: none; border-bottom: 1px 
     <span class="kw">return</span> <span class="var">x*, u*</span></div>
     </div>
 
-    <h3>6.3 なぜ「素朴な penalty + iLQR」より優れるか <span class="en">Why AL beats pure penalty</span></h3>
+    <h3>7.3 なぜ「素朴な penalty + iLQR」より優れるか <span class="en">Why AL beats pure penalty</span></h3>
     <p>
       純粋なペナルティ法は，制約を厳密に満たすには $\rho \to \infty$ が必要で，$Q_{uu}$ の条件数が爆発する．
       拡張ラグランジアンは <strong>双対変数 $\lambda$ が「永続的なバイアス」として残る</strong> ため，
