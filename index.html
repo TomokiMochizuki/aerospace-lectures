@@ -388,6 +388,17 @@ footer a {
     </div>
   </a>
 
+  <a href="./spacecraft-control/" class="lecture-card">
+    <div class="lecture-tag">宇宙機制御工学 · Spacecraft Control</div>
+    <h2 class="lecture-title">宇宙機制御工学</h2>
+    <div class="lecture-title-en">Spacecraft Control Engineering &mdash; from DCM to KF/EKF</div>
+    <p class="lecture-desc">人工衛星の姿勢決定と姿勢制御を、DCM/Euler/Quaternion → 剛体ダイナミクス → 環境トルク (Gravity Gradient/SRP/Magnetic) → 姿勢安定化 4 モード (Single/Dual Spin/Bias/Zero Momentum) → Kalman Filter 一般理論 → Multiplicative EKF (IRU+Star Sensor 姿勢推定) まで 7 章で一気通貫。Kalman (1960) と Lefferts/Markley/Shuster (1982) MEKF を主柱に。</p>
+    <div class="lecture-meta">
+      <span>7 chapters · KF/EKF 中心</span>
+      <span class="arrow">→</span>
+    </div>
+  </a>
+
   <a href="./space-engineering-exercises/" class="lecture-card">
     <div class="lecture-tag">宇宙工学演習 · Space Eng. Exercises</div>
     <h2 class="lecture-title">宇宙工学演習</h2>
@@ -480,6 +491,17 @@ footer a {
     <p class="lecture-desc">LQR を根に、iLQR (非線形拡張)・iLQG (ノイズ対応・feedback gain)・DDP (動力学 2 次展開)・AL-iLQR (拡張ラグランジアン制約) を一気通貫で解説。Bellman 原理から backward/forward pass・line search・Levenberg-Marquardt 正則化までを 1D ロケット降下のブラウザ内ソルバで実演。Kalman 1960 / Jacobson&amp;Mayne 1970 / Todorov&amp;Li 2005 / Tassa 2012 / ALTRO 2019 などへの参照付き。</p>
     <div class="lecture-meta">
       <span>7 parts · 3 live solvers</span>
+      <span class="arrow">→</span>
+    </div>
+  </a>
+
+  <a href="./tools/state-estimation/" class="lecture-card tool-card">
+    <div class="lecture-tag">State Estimation · 非線形フィルタ</div>
+    <h2 class="lecture-title">UKF / Particle / Cubature ── 非線形状態推定の家系図</h2>
+    <div class="lecture-title-en">Sigma points, particles, cubatures &mdash; beyond EKF</div>
+    <p class="lecture-desc">EKF の限界 (線形化誤差・Jacobian 計算コスト・初期推定への弱さ) から始まる非線形フィルタの家系図。Unscented Transform で 3 次精度を達成する UKF、 多峰分布を扱える Particle Filter、 パラメータレスで正定値保証の Cubature KF を数式・サンプリング戦略・ブラウザ内 1D 推定デモで横並びに。 講義 <a href="./spacecraft-control/" style="color:var(--teal);">宇宙機制御工学</a> §6 EKF の続編として位置づけ。</p>
+    <div class="lecture-meta">
+      <span>5 parts · live 1D demo</span>
       <span class="arrow">→</span>
     </div>
   </a>

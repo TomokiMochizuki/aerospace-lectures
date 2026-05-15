@@ -1,0 +1,1200 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>非線形状態推定の家系図 ── UKF / Particle / Cubature</title>
+<meta name="description" content="EKF の限界から始まる非線形状態推定の家系図。Unscented Kalman Filter、Particle Filter、Cubature Kalman Filter の数式・サンプリング戦略・ライブ 1D 推定比較。">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400;500;700&family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=JetBrains+Mono:wght@400;500;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+
+<script>
+MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$','$$'],['\\[','\\]']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+
+<style>
+  :root {
+    --ink: #14243d;
+    --ink-soft: #2a3a55;
+    --paper: #f4ede0;
+    --paper-warm: #ebe2cf;
+    --paper-deep: #ddd0b3;
+    --rule: #b8a988;
+    --accent: #336b6b;
+    --accent-deep: #1f4646;
+    --gold: #b08d3c;
+    --warn: #b45309;
+    --risk: #b91c1c;
+    --good: #047857;
+    --algo-bg: #1a2438;
+    --algo-fg: #e5ecf6;
+    --shadow: 0 1px 0 rgba(20,36,61,0.06), 0 8px 30px rgba(20,36,61,0.06);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; scroll-padding-top: 70px; }
+  body {
+    font-family: 'Noto Serif JP', 'Cormorant Garamond', serif;
+    color: var(--ink); background: var(--paper);
+    line-height: 1.85; font-feature-settings: "palt";
+    background-image:
+      radial-gradient(circle at 20% 12%, rgba(51,107,107,0.05) 0, transparent 40%),
+      radial-gradient(circle at 80% 70%, rgba(31,58,95,0.05) 0, transparent 40%),
+      repeating-linear-gradient(0deg, transparent 0, transparent 39px, rgba(184,169,136,0.07) 39px, rgba(184,169,136,0.07) 40px);
+  }
+  .topbar {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    background: rgba(244,237,224,0.94); backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--rule);
+    padding: 14px 32px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .topbar .brand { font-family: 'Playfair Display', serif; font-style: italic; font-size: 18px; color: var(--ink); }
+  .topbar .brand strong { font-weight: 900; font-style: normal; }
+  .topbar .brand .dot { color: var(--accent); margin: 0 6px; }
+  .topbar .brand .kind {
+    font-family: 'JetBrains Mono', monospace; font-style: normal; font-size: 10px;
+    border: 1px solid var(--accent); color: var(--accent);
+    padding: 2px 7px; margin-left: 10px; letter-spacing: 0.18em; text-transform: uppercase;
+  }
+  .topbar nav { display: flex; gap: 16px; font-size: 13px; flex-wrap: wrap; }
+  .topbar nav a {
+    color: var(--ink-soft); text-decoration: none;
+    border-bottom: 1px solid transparent; padding-bottom: 2px;
+    font-family: 'Cormorant Garamond', 'Noto Serif JP', serif;
+    font-weight: 500; letter-spacing: 0.04em;
+  }
+  .topbar nav a:hover { color: var(--accent); border-bottom-color: var(--accent); }
+  .topbar nav a.back-home {
+    border: 1px solid var(--accent); color: var(--accent);
+    padding: 4px 12px; margin-right: 4px;
+    font-family: 'JetBrains Mono', monospace; font-size: 12px;
+  }
+  .topbar nav a.back-home:hover { background: var(--accent); color: var(--paper); }
+
+  .hero {
+    padding: 130px 60px 70px;
+    display: grid; grid-template-columns: 1.4fr 1fr; gap: 60px;
+    align-items: center; max-width: 1400px; margin: 0 auto;
+  }
+  .hero-left .meta {
+    font-family: 'JetBrains Mono', monospace; font-size: 11px;
+    color: var(--accent); letter-spacing: 0.22em; text-transform: uppercase;
+    margin-bottom: 22px;
+  }
+  .hero-left h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 72px; color: var(--ink);
+    line-height: 1.0; font-weight: 900; letter-spacing: -0.025em;
+    margin-bottom: 30px;
+  }
+  .hero-left h1 .em { color: var(--accent); font-style: italic; font-weight: 400; }
+  .hero-left h1 .jp {
+    display: block; margin-top: 12px;
+    font-family: 'Noto Serif JP', serif; font-size: 18px;
+    color: var(--ink-soft); font-weight: 500;
+  }
+  .hero-left .lede { font-size: 16px; color: var(--ink-soft); margin-top: 24px; }
+  .hero-left .stats { margin-top: 32px; display: flex; gap: 30px; flex-wrap: wrap; }
+  .hero-left .stat .num {
+    font-family: 'Playfair Display', serif;
+    font-size: 32px; font-weight: 700; color: var(--accent); line-height: 1;
+  }
+  .hero-left .stat .lbl {
+    font-family: 'JetBrains Mono', monospace; font-size: 10px;
+    color: var(--ink-soft); letter-spacing: 0.15em; text-transform: uppercase; margin-top: 6px;
+  }
+  .hero-right svg { width: 100%; height: auto; }
+
+  .toc {
+    max-width: 1400px; margin: 0 auto 60px;
+    padding: 24px 60px;
+    border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule);
+  }
+  .toc-header { display: flex; align-items: baseline; gap: 16px; margin-bottom: 18px; }
+  .toc-eyebrow {
+    font-family: 'JetBrains Mono', monospace; font-size: 11px;
+    color: var(--accent); letter-spacing: 0.22em; text-transform: uppercase;
+  }
+  .toc-title { font-family: 'Noto Serif JP', serif; color: var(--ink); font-size: 22px; }
+  .toc-list-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 24px; }
+  .toc-list-grid a {
+    display: flex; gap: 10px; align-items: baseline;
+    color: var(--ink); text-decoration: none;
+    font-family: 'Noto Serif JP', serif; font-size: 14px;
+    border-left: 2px solid transparent; padding: 6px 0 6px 10px;
+  }
+  .toc-list-grid a:hover { border-left-color: var(--accent); color: var(--accent); }
+  .toc-list-grid .toc-num {
+    font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--accent); min-width: 22px;
+  }
+
+  .part {
+    max-width: 1080px; margin: 0 auto;
+    padding: 80px 60px;
+    border-top: 1px solid var(--rule);
+  }
+  .part-header { display: flex; gap: 36px; align-items: baseline; margin-bottom: 40px; }
+  .part-num {
+    font-family: 'Playfair Display', serif;
+    font-size: 120px; color: var(--paper-deep);
+    line-height: 1; font-weight: 900; position: relative;
+  }
+  .part-num .pp {
+    position: absolute; top: 100%; left: 4px; margin-top: -10px;
+    font-family: 'JetBrains Mono', monospace; font-size: 11px;
+    color: var(--accent); letter-spacing: 0.18em; text-transform: uppercase; white-space: nowrap;
+  }
+  .part-title h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 36px; line-height: 1.2;
+    color: var(--ink); font-weight: 700; letter-spacing: -0.015em;
+  }
+  .part-title .en {
+    font-family: 'Cormorant Garamond', serif; font-style: italic;
+    font-size: 18px; color: var(--accent); margin-top: 6px;
+  }
+  .part-intro { font-size: 16px; color: var(--ink-soft); margin-bottom: 32px; }
+  .content p { margin-bottom: 18px; font-size: 15px; }
+  .content strong { color: var(--accent-deep); font-weight: 600; }
+  .content h3 {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 21px; color: var(--ink);
+    margin: 36px 0 14px;
+    padding-bottom: 6px; border-bottom: 1px solid var(--rule);
+  }
+  .content h3 .en {
+    margin-left: 12px;
+    font-family: 'Cormorant Garamond', serif; font-style: italic;
+    font-size: 14px; color: var(--accent);
+  }
+  .content h4 { font-family: 'Noto Serif JP', serif; font-size: 17px; color: var(--ink-soft); margin: 22px 0 10px; }
+  .content ul, .content ol { padding-left: 24px; margin-bottom: 22px; }
+  .content li { margin-bottom: 8px; font-size: 15px; }
+
+  .eq {
+    background: var(--paper-warm);
+    border-left: 3px solid var(--accent);
+    padding: 16px 60px 14px 22px;
+    margin: 22px 0;
+    font-size: 15px;
+    position: relative;
+    border-radius: 0 2px 2px 0;
+    overflow-x: auto;
+  }
+  .eq .eqlabel {
+    position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
+    font-family: 'JetBrains Mono', monospace; font-size: 11px;
+    color: var(--accent); background: var(--paper-warm); padding-left: 4px;
+  }
+
+  .callout {
+    background: var(--paper-warm);
+    border: 1px solid var(--rule);
+    border-left: 3px solid var(--accent);
+    padding: 18px 24px; margin: 22px 0; font-size: 14.5px;
+  }
+  .callout-label {
+    font-family: 'JetBrains Mono', monospace; font-size: 11px;
+    color: var(--accent); letter-spacing: 0.16em; text-transform: uppercase; margin-bottom: 8px;
+  }
+  .callout.theorem { border-left-color: var(--good); } .callout.theorem .callout-label { color: var(--good); }
+  .callout.tip { border-left-color: var(--gold); } .callout.tip .callout-label { color: var(--gold); }
+  .callout.warn { border-left-color: var(--warn); } .callout.warn .callout-label { color: var(--warn); }
+  .callout.risk { border-left-color: var(--risk); background: rgba(185,28,28,0.04); } .callout.risk .callout-label { color: var(--risk); }
+
+  .algo {
+    background: var(--algo-bg); color: var(--algo-fg);
+    border-radius: 4px; margin: 28px 0; overflow: hidden;
+    box-shadow: var(--shadow);
+  }
+  .algo-head {
+    background: rgba(0,0,0,0.30); padding: 12px 22px;
+    font-family: 'JetBrains Mono', monospace; font-size: 12px;
+    display: flex; justify-content: space-between;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+  .algo-no { background: var(--accent); color: var(--paper); padding: 2px 8px; margin-right: 12px; font-size: 10px; letter-spacing: 0.16em; }
+  .algo-body {
+    padding: 18px 22px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px; line-height: 1.65;
+    white-space: pre; overflow-x: auto;
+  }
+  .algo-body .kw { color: #82aaff; font-weight: 500; }
+  .algo-body .com { color: #8a9aab; font-style: italic; }
+  .algo-body .fn { color: #ffcb6b; }
+  .algo-body .lit { color: #c3e88d; }
+
+  .content table {
+    width: 100%; border-collapse: collapse;
+    margin: 22px 0; font-size: 14px; background: var(--paper);
+  }
+  .content th, .content td {
+    text-align: left; padding: 12px 14px;
+    border-bottom: 1px solid var(--rule); vertical-align: top;
+  }
+  .content th { background: var(--ink); color: var(--paper); font-weight: 500; }
+  .content tbody tr:nth-child(even) td { background: rgba(184,169,136,0.10); }
+  .content td.num, .content th.num { text-align: center; font-family: 'JetBrains Mono', monospace; }
+
+  /* Simulation panel */
+  .sim-panel {
+    background: var(--paper); border: 1px solid var(--rule);
+    border-radius: 4px; padding: 28px; margin: 28px 0;
+    box-shadow: var(--shadow);
+  }
+  .sim-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 14px; }
+  .sim-title { font-family: 'Playfair Display', serif; font-size: 22px; font-weight: 700; color: var(--ink); }
+  .sim-meta { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--ink-soft); letter-spacing: 0.12em; text-transform: uppercase; }
+  .sim-controls {
+    display: flex; gap: 14px; flex-wrap: wrap; align-items: center; margin: 14px 0 22px;
+    padding: 14px 18px; background: rgba(20,36,61,0.025);
+    border: 1px solid var(--rule); border-radius: 3px;
+  }
+  .sim-controls label { display: flex; align-items: center; gap: 8px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--ink-soft); }
+  .sim-controls input[type="range"] { width: 120px; accent-color: var(--accent); }
+  .sim-btn {
+    font-family: 'JetBrains Mono', monospace; font-size: 12px;
+    padding: 7px 14px;
+    background: var(--accent); color: var(--paper);
+    border: 1px solid var(--accent); cursor: pointer;
+    letter-spacing: 0.08em;
+  }
+  .sim-btn:hover { background: var(--accent-deep); }
+  .sim-btn.alt { background: transparent; color: var(--accent); }
+  .sim-btn.alt:hover { background: var(--accent); color: var(--paper); }
+  .sim-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .val-readout {
+    font-family: 'JetBrains Mono', monospace; font-size: 12px;
+    color: var(--ink); background: rgba(51,107,107,0.08);
+    padding: 2px 7px; border-radius: 2px;
+    min-width: 48px; text-align: right;
+    border: 1px solid rgba(51,107,107,0.18);
+  }
+  .chart-canvas { background: #faf6ec; width: 100%; height: 320px; display: block; border-radius: 3px; }
+  .chart-row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 22px; }
+  .chart-title { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--ink-soft); letter-spacing: 0.10em; text-transform: uppercase; margin-bottom: 8px; }
+
+  .references { max-width: 1080px; margin: 0 auto; padding: 80px 60px 120px; border-top: 1px solid var(--rule); }
+  .references-list { font-size: 14px; color: var(--ink-soft); }
+  .references-list .ref-item { margin-bottom: 14px; padding-left: 28px; position: relative; }
+  .references-list .ref-num { position: absolute; left: 0; top: 0; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--accent); }
+  .references-list .author { color: var(--ink); font-weight: 500; }
+
+  @media (max-width: 980px) {
+    .hero { grid-template-columns: 1fr; padding: 130px 30px 50px; }
+    .hero-left h1 { font-size: 54px; }
+    .toc, .part, .references { padding-left: 24px; padding-right: 24px; }
+    .toc-list-grid { grid-template-columns: 1fr 1fr; }
+    .chart-row { grid-template-columns: 1fr; }
+    .part-num { font-size: 90px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <strong>Aerospace</strong> Lectures<span class="dot">·</span><span class="kind">Tool</span>
+  </div>
+  <nav>
+    <a href="../../" class="back-home">← home</a>
+    <a href="#part-limit">EKF の限界</a>
+    <a href="#part-ukf">UKF</a>
+    <a href="#part-pf">PF</a>
+    <a href="#part-ckf">CKF</a>
+    <a href="#part-sim">demo</a>
+    <a href="#part-refs">refs</a>
+  </nav>
+</div>
+
+<section class="hero">
+  <div class="hero-left">
+    <div class="meta">Tool · Nonlinear State Estimation</div>
+    <h1>
+      Sigma points,<br>
+      <span class="em">particles, cubatures.</span>
+      <span class="jp">非線形状態推定の家系図 ── UKF / Particle / Cubature</span>
+    </h1>
+    <p class="lede">
+      講義 <a href="../../spacecraft-control/" style="color:var(--accent);">宇宙機制御工学</a> で扱った
+      <strong>KF と EKF</strong> はガウシアン仮定 + 線形化に立脚していて、 強非線形・多峰分布・大初期誤差では破綻する。
+      その先の <strong>UKF (Unscented Kalman Filter)</strong>、<strong>Particle Filter (PF)</strong>、<strong>Cubature Kalman Filter (CKF)</strong> は
+      Jacobian を計算せず、 サンプル点 / 粒子群を通して事後分布を近似する家系。
+      本ツールでは 3 つを数式・サンプリング戦略・ブラウザ内 1D 推定デモで横並びに比較する。
+    </p>
+    <div class="stats">
+      <div class="stat"><div class="num">3</div><div class="lbl">手法</div></div>
+      <div class="stat"><div class="num">2n+1</div><div class="lbl">UKF sigma</div></div>
+      <div class="stat"><div class="num">live</div><div class="lbl">1D demo</div></div>
+    </div>
+  </div>
+  <div class="hero-right">
+    <svg viewBox="0 0 540 540" xmlns="http://www.w3.org/2000/svg">
+      <!-- Sigma-point cloud + nonlinear bend -->
+      <defs>
+        <marker id="hArr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#336b6b"/>
+        </marker>
+      </defs>
+      <!-- Input gaussian -->
+      <ellipse cx="120" cy="270" rx="50" ry="80" fill="none" stroke="#336b6b" stroke-width="2" opacity="0.5"/>
+      <text x="100" y="380" font-family="Playfair Display" font-style="italic" font-size="14" fill="#336b6b">p(x)</text>
+      <!-- Sigma points input -->
+      <circle cx="120" cy="270" r="6" fill="#b08d3c"/>
+      <circle cx="160" cy="270" r="4" fill="#b08d3c"/>
+      <circle cx="80" cy="270" r="4" fill="#b08d3c"/>
+      <circle cx="120" cy="200" r="4" fill="#b08d3c"/>
+      <circle cx="120" cy="340" r="4" fill="#b08d3c"/>
+      <!-- Nonlinear function arrow -->
+      <path d="M 200 270 Q 280 270 290 230 T 340 250" stroke="#1f4646" stroke-width="2" fill="none" marker-end="url(#hArr)"/>
+      <text x="240" y="220" font-family="Cormorant Garamond" font-style="italic" font-size="14" fill="#1f4646">f(x)</text>
+      <!-- Output (skewed) gaussian -->
+      <path d="M 380 230 Q 420 200 460 240 Q 480 280 460 330 Q 420 360 390 320 Q 360 280 380 230 Z" fill="none" stroke="#b91c1c" stroke-width="2" opacity="0.5"/>
+      <text x="450" y="400" font-family="Playfair Display" font-style="italic" font-size="14" fill="#b91c1c">p(y)</text>
+      <!-- Sigma points output -->
+      <circle cx="430" cy="280" r="6" fill="#b08d3c"/>
+      <circle cx="455" cy="265" r="4" fill="#b08d3c"/>
+      <circle cx="395" cy="295" r="4" fill="#b08d3c"/>
+      <circle cx="445" cy="225" r="4" fill="#b08d3c"/>
+      <circle cx="420" cy="340" r="4" fill="#b08d3c"/>
+      <text x="270" y="450" text-anchor="middle" font-family="Playfair Display" font-style="italic" font-size="14" fill="#14243d">propagate sigma points through nonlinear f, reconstruct mean &amp; covariance</text>
+    </svg>
+  </div>
+</section>
+
+<section class="toc" id="toc">
+  <div class="toc-header">
+    <div class="toc-eyebrow">Contents · 目次</div>
+    <div class="toc-title">非線形フィルタ 3 種比較 5 章</div>
+  </div>
+  <div class="toc-list-grid">
+    <a href="#part-limit"><span class="toc-num">1</span><span>EKF の限界</span></a>
+    <a href="#part-ukf"><span class="toc-num">2</span><span>UKF ── Unscented Transform</span></a>
+    <a href="#part-pf"><span class="toc-num">3</span><span>Particle Filter</span></a>
+    <a href="#part-ckf"><span class="toc-num">4</span><span>Cubature Kalman Filter</span></a>
+    <a href="#part-sim"><span class="toc-num">5</span><span>ライブ 1D 推定比較</span></a>
+    <a href="#part-refs"><span class="toc-num">6</span><span>参考文献</span></a>
+  </div>
+</section>
+
+<!-- ============== PART 1: EKF の限界 ============== -->
+<section class="part" id="part-limit">
+  <div class="part-header">
+    <div class="part-num">1<span class="pp">Limit</span></div>
+    <div class="part-title">
+      <h2>EKF の限界</h2>
+      <div class="en">Why Linearization Breaks</div>
+    </div>
+  </div>
+  <p class="part-intro">
+    EKF は <strong>名目軌道周りの 1 次線形化</strong>で非線形系に KF を適用する。
+    この近似が破綻する典型ケースを整理し、それぞれを乗り越えるために UKF / PF / CKF が登場する文脈を作る。
+  </p>
+  <div class="content">
+    <h3>1.1 線形化が壊す 3 つのもの<span class="en">Three Issues</span></h3>
+    <ol>
+      <li><strong>事後共分散の過小評価</strong>：強非線形では Jacobian で予測した $\mathbf{P}$ が真の事後共分散より小さくなる ── フィルタが <strong>過信</strong>になり、観測との innovation を疑わなくなる。最悪 $\mathbf{P}\to 0$ で停止 (filter collapse)。</li>
+      <li><strong>Jacobian 計算コスト</strong>：$\mathbf{f}, \mathbf{h}$ が複雑（接触ダイナミクス、サブシステム連成）だと $\mathbf{F}, \mathbf{H}$ の解析的導出が困難。 AD / 数値微分で逃げるが、それでも手間。</li>
+      <li><strong>初期推定が悪いと発散</strong>：名目軌道が真値から大きく外れていると、線形化点での Jacobian が <strong>真の Jacobian と異なる方向</strong>を指す。フィードバックが間違った方向に効いて推定が壊れる。</li>
+    </ol>
+
+    <h3>1.2 「サンプル戦略」が共通解<span class="en">Common Strategy: Sampling</span></h3>
+    <p>EKF を超える 3 手法は、共通して「<strong>サンプル点を非線形 $\mathbf{f}, \mathbf{h}$ に通して事後分布を近似する</strong>」発想に立つ。 違いは <strong>どうサンプルを選ぶか</strong>：</p>
+    <table>
+      <thead><tr><th>手法</th><th>サンプル選び</th><th>計算量</th><th>形状仮定</th></tr></thead>
+      <tbody>
+        <tr><td><strong>EKF</strong> (比較)</td><td>1 点 (平均) + Jacobian</td><td class="num">$O(n^3)$</td><td>ガウシアン強</td></tr>
+        <tr><td><strong>UKF</strong></td><td>$2n+1$ 個の <strong>シグマ点</strong> (決定論的)</td><td class="num">$O(n^3)$</td><td>ガウシアン (3 次精度)</td></tr>
+        <tr><td><strong>PF</strong></td><td>$M\sim 10^3$ 個の <strong>粒子</strong> (確率論的)</td><td class="num">$O(Mn)$</td><td><strong>任意分布 OK</strong></td></tr>
+        <tr><td><strong>CKF</strong></td><td>$2n$ 個の <strong>キュバ点</strong> (球面構造)</td><td class="num">$O(n^3)$</td><td>ガウシアン (3 次精度)</td></tr>
+      </tbody>
+    </table>
+    <p>各々が異なるサンプル戦略で「Jacobian を回避」する。 PF は <strong>多峰分布</strong>も扱えて格段に強力だが計算量が桁違い。</p>
+  </div>
+</section>
+
+<!-- ============== PART 2: UKF ============== -->
+<section class="part" id="part-ukf">
+  <div class="part-header">
+    <div class="part-num">2<span class="pp">UKF</span></div>
+    <div class="part-title">
+      <h2>UKF ── Unscented Transform</h2>
+      <div class="en">Julier &amp; Uhlmann, 1997</div>
+    </div>
+  </div>
+  <p class="part-intro">
+    UKF の発想は単純で美しい：「<strong>線形化するくらいなら、平均周りに代表点を $2n+1$ 個並べて、それぞれを非線形 $\mathbf{f}$ に通せばいい</strong>」。
+    この $2n+1$ 個を <strong>シグマ点 (sigma points)</strong> と呼び、 Unscented Transform でガウシアンを近似する。
+  </p>
+  <div class="content">
+
+    <h3>2.1 Unscented Transform<span class="en">Sigma Points</span></h3>
+    <p>状態 $\mathbf{x}\sim\mathcal{N}(\hat{\mathbf{x}}, \mathbf{P})$ を $2n+1$ 個のサンプルで表現する：</p>
+    <div class="eq">
+      $$\begin{aligned}
+        \mathcal{X}^{(0)} &= \hat{\mathbf{x}} \\
+        \mathcal{X}^{(i)} &= \hat{\mathbf{x}} + \bigl(\sqrt{(n+\lambda)\mathbf{P}}\bigr)_i,        \qquad i = 1, \dots, n \\
+        \mathcal{X}^{(i+n)} &= \hat{\mathbf{x}} - \bigl(\sqrt{(n+\lambda)\mathbf{P}}\bigr)_i,      \qquad i = 1, \dots, n
+      \end{aligned}$$
+      <span class="eqlabel">(2.1)</span>
+    </div>
+    <p>$\bigl(\sqrt{\mathbf{P}}\bigr)_i$ は Cholesky 分解の $i$ 列。 各シグマ点に重み：</p>
+    <div class="eq">
+      $$W_0^m = \frac{\lambda}{n+\lambda},\quad W_0^c = \frac{\lambda}{n+\lambda} + (1-\alpha^2+\beta),\quad
+        W_i^m = W_i^c = \frac{1}{2(n+\lambda)}$$
+      <span class="eqlabel">(2.2)</span>
+    </div>
+    <p>$\lambda = \alpha^2(n+\kappa) - n$ がスケーリングパラメータ ── $\alpha \in (0,1]$ は分布の広がり、 $\beta = 2$ がガウシアン仮定での最適値、 $\kappa = 0$ または $3-n$ がデフォルト。 これらが <strong>3 次までの矩</strong>（平均・共分散・skewness）を保存するよう設計されている。</p>
+
+    <div class="callout theorem">
+      <div class="callout-label">▶ Theorem · 3 次精度</div>
+      <p>シグマ点を非線形 $\mathbf{f}$ に通して再構成した平均と共分散は、 真の平均と共分散をテイラー展開 <strong>3 次まで一致</strong>する。 EKF は 1 次までしか保証しないので、 強非線形ほど UKF が有利。</p>
+    </div>
+
+    <h3>2.2 UKF アルゴリズム<span class="en">UKF Algorithm</span></h3>
+    <div class="algo">
+      <div class="algo-head"><span><span class="algo-no">Alg</span>Unscented Kalman Filter</span><span>pseudocode</span></div>
+      <div class="algo-body"><span class="kw">function</span> <span class="fn">ukf_step</span>(x̂, P, u, y):
+    <span class="com">// === Predict ===</span>
+    {𝒳ⁱ} ← sigma_points(x̂, P)              <span class="com">// (2.1)</span>
+    <span class="kw">for</span> each i:  𝒳ⁱ_pred ← f(𝒳ⁱ, u)            <span class="com">// 非線形 f に通す</span>
+    x̂_pred ← Σ Wⁱᵐ · 𝒳ⁱ_pred                  <span class="com">// 加重平均</span>
+    P_pred ← Σ Wⁱᶜ · (𝒳ⁱ_pred - x̂_pred)(𝒳ⁱ_pred - x̂_pred)ᵀ + Q
+
+    <span class="com">// === Update ===</span>
+    {𝒳ⁱ_obs} ← sigma_points(x̂_pred, P_pred)
+    <span class="kw">for</span> each i:  𝒴ⁱ ← h(𝒳ⁱ_obs)                  <span class="com">// 非線形 h に通す</span>
+    ŷ ← Σ Wⁱᵐ · 𝒴ⁱ
+    P_yy ← Σ Wⁱᶜ · (𝒴ⁱ - ŷ)(𝒴ⁱ - ŷ)ᵀ + R     <span class="com">// innovation 共分散</span>
+    P_xy ← Σ Wⁱᶜ · (𝒳ⁱ_obs - x̂_pred)(𝒴ⁱ - ŷ)ᵀ <span class="com">// cross covariance</span>
+    K ← P_xy · P_yy⁻¹                          <span class="com">// Kalman gain</span>
+    x̂ ← x̂_pred + K · (y - ŷ)
+    P ← P_pred - K · P_yy · Kᵀ
+    <span class="kw">return</span> x̂, P</div>
+    </div>
+
+    <h3>2.3 EKF との比較<span class="en">UKF vs EKF</span></h3>
+    <table>
+      <thead><tr><th></th><th>EKF</th><th>UKF</th></tr></thead>
+      <tbody>
+        <tr><td>非線形性の扱い</td><td>1 次線形化 (Jacobian)</td><td>3 次精度 (シグマ点)</td></tr>
+        <tr><td>Jacobian 計算</td><td>必要</td><td><strong>不要</strong></td></tr>
+        <tr><td>$\mathbf{f}, \mathbf{h}$ の評価回数 (predict + update)</td><td class="num">1 + 1</td><td class="num">$(2n+1) \times 2$</td></tr>
+        <tr><td>共分散伝搬の精度</td><td>弱い (過小評価しがち)</td><td>高い (3 次まで)</td></tr>
+        <tr><td>多峰分布</td><td>× (ガウシアン仮定)</td><td>× (まだガウシアン仮定)</td></tr>
+        <tr><td>実装の手間</td><td>Jacobian 必要</td><td>シグマ点ロジックのみ</td></tr>
+      </tbody>
+    </table>
+    <p>「Jacobian を書きたくない／書けない」系で UKF はほぼ無条件の上位互換。 計算量は $n$ 次元で約 $2n$ 倍だが、 状態次元が小さい (≲ 20) 系では問題にならない。 姿勢推定 (n=6 or 7) は典型的に UKF が効くサイズ感。</p>
+
+    <div class="callout tip">
+      <div class="callout-label">▶ Quaternion UKF</div>
+      <p>姿勢推定でシグマ点を生成する場合、 quaternion の単位ノルム制約をどう扱うかが課題。 標準的には <strong>誤差 quaternion</strong> $\mathbf{q}_e$ の 3 次元ベクトル部 $\boldsymbol{\alpha}$ をシグマ点空間にし、 各シグマ点を $\mathbf{q}^{(i)} = \mathbf{q}_e(\boldsymbol{\alpha}^{(i)}) \otimes \hat{\mathbf{q}}$ で quaternion へ戻す。 これは MEKF (§6.3 of <a href="../../spacecraft-control/#part-ekf" style="color:var(--accent);">spacecraft-control</a>) の発想の UKF 版。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============== PART 3: Particle Filter ============== -->
+<section class="part" id="part-pf">
+  <div class="part-header">
+    <div class="part-num">3<span class="pp">PF</span></div>
+    <div class="part-title">
+      <h2>Particle Filter ── Sequential Monte Carlo</h2>
+      <div class="en">Gordon, Salmond &amp; Smith, 1993</div>
+    </div>
+  </div>
+  <p class="part-intro">
+    PF はガウシアン仮定を完全に捨てる：事後分布 $p(\mathbf{x}_k | \mathbf{y}_{1:k})$ を $M\sim 10^3{-}10^5$ 個の <strong>粒子の集合</strong> $\{\mathbf{x}_k^{(i)}, w^{(i)}\}_{i=1}^M$ で近似する。
+    <strong>多峰分布 (multi-modal) も扱える</strong>のが UKF / EKF にない最大の強み。
+  </p>
+  <div class="content">
+
+    <h3>3.1 重点サンプリング (Importance Sampling)<span class="en">Sequential Importance Sampling</span></h3>
+    <p>真の事後 $p(\mathbf{x}_k | \mathbf{y}_{1:k})$ から直接サンプルできないので、 サンプリングしやすい <strong>提案分布</strong> $q$ から粒子を生成し、 重みで補正する：</p>
+    <div class="eq">
+      $$\hat p(\mathbf{x}_k | \mathbf{y}_{1:k}) \;\approx\; \sum_{i=1}^M w_k^{(i)}\,\delta(\mathbf{x}_k - \mathbf{x}_k^{(i)}),\qquad
+        w_k^{(i)} \propto \frac{p(\mathbf{x}_k^{(i)} | \mathbf{y}_{1:k})}{q(\mathbf{x}_k^{(i)} | \mathbf{y}_{1:k})}$$
+      <span class="eqlabel">(3.1)</span>
+    </div>
+    <p>最もシンプルな選び方は <strong>prior を提案分布にする</strong> ── つまり粒子をダイナミクス $\mathbf{f}$ で前進させ、 観測尤度 $p(\mathbf{y}_k | \mathbf{x}_k^{(i)})$ で重みを更新する：</p>
+    <div class="eq">
+      $$\mathbf{x}_k^{(i)} \sim p(\mathbf{x}_k | \mathbf{x}_{k-1}^{(i)}),\qquad
+        w_k^{(i)} \propto w_{k-1}^{(i)}\,p(\mathbf{y}_k | \mathbf{x}_k^{(i)})$$
+      <span class="eqlabel">(3.2)</span>
+    </div>
+
+    <h3>3.2 リサンプリング (Resampling)<span class="en">Resampling Step</span></h3>
+    <p>重点サンプリングだけで走ると、数 step で <strong>重みが 1 個の粒子に集中</strong>してしまい (degeneracy)、有効サンプル数 $N_\text{eff}\to 1$。 これを避けるため、 重みに応じて粒子を <strong>複製・削除</strong>する：</p>
+    <div class="callout theorem">
+      <div class="callout-label">▶ Systematic Resampling</div>
+      <p>累積重み $W_i = \sum_{j\le i} w^{(j)}$ を作り、 $[0, 1/M)$ から 1 つランダムサンプル $u_0$、$u_i = u_0 + i/M$ ($i=0,\dots,M-1$) のグリッドで $W$ の中を引く ── 各 $u_i$ に対応する粒子インデックスをコピー。 重みは一律 $w = 1/M$ にリセット。</p>
+    </div>
+    <p>リサンプリングは毎 step か、 $N_\text{eff} < M/2$ で発動する条件付き実行が標準。</p>
+
+    <h3>3.3 PF アルゴリズム<span class="en">Bootstrap Particle Filter</span></h3>
+    <div class="algo">
+      <div class="algo-head"><span><span class="algo-no">Alg</span>Bootstrap Particle Filter</span><span>pseudocode</span></div>
+      <div class="algo-body"><span class="kw">init</span> {x⁽ⁱ⁾, w⁽ⁱ⁾ = 1/M}_{i=1..M} <span class="kw">from</span> p(x_0)
+
+<span class="kw">function</span> <span class="fn">pf_step</span>(y_k, u_{k-1}):
+    <span class="com">// === Predict (propagate each particle) ===</span>
+    <span class="kw">for</span> i = 1..M:
+        x⁽ⁱ⁾ ← f(x⁽ⁱ⁾, u_{k-1}) + sample_noise(Q)
+    <span class="com">// === Update (likelihood weighting) ===</span>
+    <span class="kw">for</span> i = 1..M:
+        w⁽ⁱ⁾ ← w⁽ⁱ⁾ · p(y_k | x⁽ⁱ⁾)         <span class="com">// 観測尤度 = N(y_k; h(x⁽ⁱ⁾), R)</span>
+    w⁽ⁱ⁾ ← w⁽ⁱ⁾ / Σ w⁽ʲ⁾                     <span class="com">// 正規化</span>
+    <span class="com">// === Resample if degenerate ===</span>
+    N_eff ← 1 / Σ (w⁽ⁱ⁾)²
+    <span class="kw">if</span> N_eff &lt; M/2:
+        {x⁽ⁱ⁾} ← systematic_resample({x⁽ⁱ⁾, w⁽ⁱ⁾})
+        w⁽ⁱ⁾ ← 1/M
+    <span class="com">// === Output ===</span>
+    x̂ ← Σ w⁽ⁱ⁾ · x⁽ⁱ⁾                       <span class="com">// 加重平均 (MAP なら argmax)</span>
+    P ← Σ w⁽ⁱ⁾ · (x⁽ⁱ⁾ - x̂)(x⁽ⁱ⁾ - x̂)ᵀ
+    <span class="kw">return</span> x̂, P, {x⁽ⁱ⁾, w⁽ⁱ⁾}</div>
+    </div>
+
+    <h3>3.4 PF の使いどころと弱点<span class="en">Pros &amp; Cons</span></h3>
+    <ul>
+      <li>○ <strong>多峰分布 OK</strong>：粒子群が複数のモードに分かれる ── ロボットの kidnapped problem や ambiguity の解消に強い</li>
+      <li>○ <strong>任意ノイズ分布 OK</strong>：観測尤度 $p(\mathbf{y}|\mathbf{x})$ さえ評価できれば、 ガウシアンでなくても動く (heavy tail, multi-modal noise)</li>
+      <li>○ <strong>非線形性に上限なし</strong>：UKF の 3 次精度すら超える</li>
+      <li>× <strong>計算量</strong>：$M = 10^4$ なら predict だけで $\mathbf{f}$ を 1 万回呼ぶ。 状態次元 $n$ が大きいと $M = O(\exp(n))$ 必要 ── これが <strong>次元の呪い</strong></li>
+      <li>× <strong>サンプル劣化</strong>：リサンプリングで粒子の多様性が失われ、 全粒子が同じ値になることがある (sample impoverishment)。 process noise を意図的に少し膨らませる、 MCMC ステップを混ぜる等で対策</li>
+    </ul>
+
+    <div class="callout warn">
+      <div class="callout-label">▲ いつ PF を採るか</div>
+      <p>姿勢推定 ($n = 6$) は粒子数 $\sim 1000$ で十分回るので PF も実用可。 しかし、 線形化が破綻しないフェーズでは UKF / EKF の方が桁違いに軽い。
+      PF を採るのは：<strong>(a) 多峰の可能性がある</strong>（複数の rendezvous candidates、地形地図の matching）、<strong>(b) 観測尤度がガウシアンでない</strong>（バイナリ検知、 image likelihood）、<strong>(c) 状態次元が小〜中</strong>（$n \le 10$ 程度）── のいずれか。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============== PART 4: Cubature KF ============== -->
+<section class="part" id="part-ckf">
+  <div class="part-header">
+    <div class="part-num">4<span class="pp">CKF</span></div>
+    <div class="part-title">
+      <h2>Cubature Kalman Filter</h2>
+      <div class="en">Arasaratnam &amp; Haykin, 2009</div>
+    </div>
+  </div>
+  <p class="part-intro">
+    CKF は UKF と同じ「ガウシアンを 3 次精度で伝搬する」目標を、 <strong>球面キュバ点 (spherical cubature points)</strong>でより簡潔に達成する手法。
+    UKF の $\alpha, \beta, \kappa$ 等のパラメータがなく、 サンプル点も $2n$ 個（UKF は $2n+1$ 個）と少しだけ少ない。
+  </p>
+  <div class="content">
+
+    <h3>4.1 球面キュバ法<span class="en">Spherical-Radial Rule</span></h3>
+    <p>$n$ 次元ガウシアン積分 $\int g(\mathbf{x})\mathcal{N}(\mathbf{x};\mathbf{0}, \mathbf{I})\,d\mathbf{x}$ を、 球面上の対称な $2n$ 点で 3 次精度で近似：</p>
+    <div class="eq">
+      $$\int g(\mathbf{x})\mathcal{N}(\mathbf{0},\mathbf{I})\,d\mathbf{x} \;\approx\; \frac{1}{2n}\sum_{i=1}^{2n} g(\boldsymbol{\xi}_i)$$
+      <span class="eqlabel">(4.1)</span>
+    </div>
+    <p>キュバ点は <strong>標準球面上の $\pm$ 軸単位ベクトル</strong>を $\sqrt{n}$ 倍したもの：</p>
+    <div class="eq">
+      $$\boldsymbol{\xi}_i = \sqrt{n}\,\mathbf{e}_i,\quad \boldsymbol{\xi}_{i+n} = -\sqrt{n}\,\mathbf{e}_i,\qquad i = 1,\dots,n$$
+      <span class="eqlabel">(4.2)</span>
+    </div>
+    <p>$\mathbf{e}_i$ は標準基底ベクトル。 一般のガウシアン $\mathcal{N}(\hat{\mathbf{x}},\mathbf{P})$ では Cholesky 分解 $\mathbf{P} = \mathbf{S}\mathbf{S}^\top$ で：</p>
+    <div class="eq">
+      $$\mathcal{X}_i = \hat{\mathbf{x}} + \mathbf{S}\,\boldsymbol{\xi}_i$$
+      <span class="eqlabel">(4.3)</span>
+    </div>
+
+    <h3>4.2 CKF アルゴリズム<span class="en">CKF</span></h3>
+    <div class="algo">
+      <div class="algo-head"><span><span class="algo-no">Alg</span>Cubature Kalman Filter</span><span>pseudocode</span></div>
+      <div class="algo-body"><span class="kw">function</span> <span class="fn">ckf_step</span>(x̂, P, u, y):
+    <span class="com">// === Predict ===</span>
+    S ← chol(P)
+    {𝒳ⁱ} ← {x̂ + S · ξⁱ}_{i=1..2n}            <span class="com">// (4.2)–(4.3)</span>
+    <span class="kw">for</span> each i:  𝒳ⁱ_pred ← f(𝒳ⁱ, u)
+    x̂_pred ← (1/2n) Σ 𝒳ⁱ_pred                <span class="com">// 等重み平均</span>
+    P_pred ← (1/2n) Σ (𝒳ⁱ_pred - x̂_pred)(𝒳ⁱ_pred - x̂_pred)ᵀ + Q
+
+    <span class="com">// === Update ===</span>
+    S_pred ← chol(P_pred)
+    {𝒳ⁱ_obs} ← {x̂_pred + S_pred · ξⁱ}
+    <span class="kw">for</span> each i:  𝒴ⁱ ← h(𝒳ⁱ_obs)
+    ŷ ← (1/2n) Σ 𝒴ⁱ
+    P_yy ← (1/2n) Σ (𝒴ⁱ - ŷ)(𝒴ⁱ - ŷ)ᵀ + R
+    P_xy ← (1/2n) Σ (𝒳ⁱ_obs - x̂_pred)(𝒴ⁱ - ŷ)ᵀ
+    K ← P_xy · P_yy⁻¹
+    x̂ ← x̂_pred + K · (y - ŷ)
+    P ← P_pred - K · P_yy · Kᵀ
+    <span class="kw">return</span> x̂, P</div>
+    </div>
+
+    <h3>4.3 UKF との違い<span class="en">UKF vs CKF</span></h3>
+    <table>
+      <thead><tr><th>項目</th><th>UKF</th><th>CKF</th></tr></thead>
+      <tbody>
+        <tr><td>サンプル点数</td><td class="num">$2n+1$</td><td class="num">$2n$</td></tr>
+        <tr><td>パラメータ</td><td>$\alpha, \beta, \kappa$ (調整が要る)</td><td><strong>無し</strong></td></tr>
+        <tr><td>重み</td><td>$W_0, W_i$ が異なる ($W_0$ が負になることも)</td><td>全て $1/(2n)$ で均等</td></tr>
+        <tr><td>精度</td><td>3 次まで</td><td>3 次まで (同等)</td></tr>
+        <tr><td>$\mathbf{P}$ の正定値性</td><td>$W_0 < 0$ で破綻あり</td><td><strong>保証される</strong> (全重み正)</td></tr>
+        <tr><td>実装</td><td>パラメータ調整必要</td><td>パラメータレス・シンプル</td></tr>
+      </tbody>
+    </table>
+    <p>CKF は「UKF のパラメータレス・正定値保証版」と読める。 精度は同等で、 実装の手間と数値安定性は CKF の方が上。 新規実装なら CKF が推し、 既存 UKF コードがあればそのままで OK。</p>
+
+    <div class="callout tip">
+      <div class="callout-label">▶ Higher-order Cubature</div>
+      <p>3 次精度では足りない場合（強非線形・大共分散）、 5 次精度の <strong>5th-degree Cubature</strong> や、 <strong>Gauss-Hermite Filter</strong> がある。 後者は計算量が $O(p^n)$ ($p$ は 1 次元の点数) で次元の呪いに弱いが、 次元が小さい系では UKF/CKF より高精度。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============== PART 5: Live Demo ============== -->
+<section class="part" id="part-sim">
+  <div class="part-header">
+    <div class="part-num">5<span class="pp">Demo</span></div>
+    <div class="part-title">
+      <h2>ライブ 1D 推定比較</h2>
+      <div class="en">Interactive 1D Comparison</div>
+    </div>
+  </div>
+  <p class="part-intro">
+    強非線形の 1 次元観測モデル $y = x^3 + v$（よくある UKF テストケース）で <strong>EKF / UKF / PF / CKF を同時に走らせる</strong>。
+    各フィルタが推定値と $\pm 2\sigma$ 信頼区間をどう運ぶか、真の状態 (灰色) との誤差で並べて比較できる。
+  </p>
+  <div class="content">
+
+    <div class="sim-panel">
+      <div class="sim-head">
+        <div>
+          <div class="sim-title">EKF / UKF / PF / CKF · 1D 非線形推定</div>
+          <div class="sim-meta">x_{k+1} = 0.5 x_k + 25 x_k/(1+x_k²) + 8 cos(1.2k) + w · y = x³/20 + v</div>
+        </div>
+        <div id="sim-status" style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--ink-soft);">idle</div>
+      </div>
+
+      <div class="sim-controls">
+        <button class="sim-btn" id="run-btn">▸ Run 100 steps</button>
+        <button class="sim-btn alt" id="step-btn">▸ Step</button>
+        <button class="sim-btn alt" id="reset-btn">↺ Reset</button>
+        <label>Process σ_w <input type="range" id="qw" min="0.5" max="10" step="0.5" value="2"><span class="val-readout" id="qw-val">2.0</span></label>
+        <label>Meas σ_v <input type="range" id="rv" min="0.1" max="2" step="0.1" value="0.5"><span class="val-readout" id="rv-val">0.5</span></label>
+        <label>PF 粒子数 M <input type="range" id="mp" min="50" max="2000" step="50" value="500"><span class="val-readout" id="mp-val">500</span></label>
+      </div>
+
+      <div class="chart-row" style="grid-template-columns:1fr;">
+        <div>
+          <div class="chart-title">真値 (灰) + 観測 (点) + 4 フィルタの推定 (色線)</div>
+          <canvas id="state-canvas" class="chart-canvas"></canvas>
+        </div>
+      </div>
+
+      <div class="chart-row">
+        <div>
+          <div class="chart-title">推定誤差 |x̂ − x_true|</div>
+          <canvas id="err-canvas" class="chart-canvas"></canvas>
+        </div>
+        <div>
+          <div class="chart-title">フィルタの 1σ ── 自信の動き</div>
+          <canvas id="sigma-canvas" class="chart-canvas"></canvas>
+        </div>
+      </div>
+
+      <table style="margin-top:18px;">
+        <thead><tr><th>手法</th><th class="num">RMS 誤差</th><th class="num">最大誤差</th><th class="num">最終 σ</th></tr></thead>
+        <tbody id="stat-tbody">
+          <tr><td>EKF</td><td class="num" id="rms-ekf">—</td><td class="num" id="max-ekf">—</td><td class="num" id="sig-ekf">—</td></tr>
+          <tr><td>UKF</td><td class="num" id="rms-ukf">—</td><td class="num" id="max-ukf">—</td><td class="num" id="sig-ukf">—</td></tr>
+          <tr><td>PF</td><td class="num" id="rms-pf">—</td><td class="num" id="max-pf">—</td><td class="num" id="sig-pf">—</td></tr>
+          <tr><td>CKF</td><td class="num" id="rms-ckf">—</td><td class="num" id="max-ckf">—</td><td class="num" id="sig-ckf">—</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>5.1 観察ポイント<span class="en">What to Look For</span></h3>
+    <ul>
+      <li><strong>EKF の暴走</strong>：観測 $y = x^3/20$ は $x$ の符号反転で <strong>同じ観測</strong>を返す（多義性）。 EKF は線形化点の付近にしか目を向けないので、 真値の符号が反転する瞬間に予測が大きく外れて発散する確率がある。</li>
+      <li><strong>UKF / CKF の安定性</strong>：シグマ点が広く分布をカバーするので、 符号反転にも追従しやすい。 ただし状態の事前分布が <strong>ガウシアン</strong>と仮定する縛りは残るので、 真の事後が二峰になっている時には平均だけ表示されて誤解しやすい。</li>
+      <li><strong>PF の真価</strong>：粒子群が <strong>二峰</strong>に分かれて二つの仮説を同時に保持できる。 観測が片方を支持し始めた時点で速やかに収束。 粒子数 $M$ を絞ると性能が劣化するので、 トレードオフが見える。</li>
+      <li><strong>計算量</strong>：4 つのうち PF だけ $M\sim$ 100〜1000 倍の演算が要る ── デモが少し重く感じれば PF が支配的。</li>
+    </ul>
+
+    <div class="callout theorem">
+      <div class="callout-label">▶ 選び方の原則</div>
+      <p>(a) <strong>線形化が破綻しない緩い非線形</strong>なら EKF で十分。<br>
+         (b) <strong>強非線形だが分布は単峰</strong>なら UKF か CKF (パラメータレスな CKF の方が好み)。<br>
+         (c) <strong>多峰の可能性がある or 非ガウシアンノイズ</strong>なら PF 一択。<br>
+         姿勢推定だと (a)〜(b) で済むことが多く UKF/CKF が定番、 ロボット SLAM や地形 matching では (c) で PF が要る。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============== PART 6: References ============== -->
+<section class="references" id="part-refs">
+  <div class="part-header">
+    <div class="part-num">6<span class="pp">References</span></div>
+    <div class="part-title">
+      <h2>参考文献</h2>
+      <div class="en">Bibliography</div>
+    </div>
+  </div>
+  <div class="references-list">
+    <div class="ref-item"><span class="ref-num">[1]</span>
+      <span class="author">Julier, S. J., &amp; Uhlmann, J. K.</span> (1997).
+      &ldquo;A New Extension of the Kalman Filter to Nonlinear Systems,&rdquo;
+      <em>SPIE</em>. UKF / Unscented Transform の原典.
+    </div>
+    <div class="ref-item"><span class="ref-num">[2]</span>
+      <span class="author">Wan, E. A., &amp; van der Merwe, R.</span> (2000).
+      &ldquo;The Unscented Kalman Filter for Nonlinear Estimation,&rdquo;
+      <em>IEEE AS-SPCC</em>. UKF を ML 系で広めた決定版.
+    </div>
+    <div class="ref-item"><span class="ref-num">[3]</span>
+      <span class="author">Gordon, N. J., Salmond, D. J., &amp; Smith, A. F. M.</span> (1993).
+      &ldquo;Novel Approach to Nonlinear/Non-Gaussian Bayesian State Estimation,&rdquo;
+      <em>IEE Proc. F</em>, 140(2). Bootstrap Particle Filter の原典.
+    </div>
+    <div class="ref-item"><span class="ref-num">[4]</span>
+      <span class="author">Doucet, A., de Freitas, N., &amp; Gordon, N. (Eds.)</span> (2001).
+      &ldquo;Sequential Monte Carlo Methods in Practice,&rdquo;
+      <em>Springer</em>. PF の包括教科書.
+    </div>
+    <div class="ref-item"><span class="ref-num">[5]</span>
+      <span class="author">Arasaratnam, I., &amp; Haykin, S.</span> (2009).
+      &ldquo;Cubature Kalman Filters,&rdquo;
+      <em>IEEE Trans. Autom. Control</em>, 54(6). CKF の原典.
+    </div>
+    <div class="ref-item"><span class="ref-num">[6]</span>
+      <span class="author">Crassidis, J. L., &amp; Junkins, J. L.</span> (2011).
+      &ldquo;Optimal Estimation of Dynamic Systems,&rdquo; 2nd ed.,
+      <em>CRC Press</em>. KF/EKF/UKF/PF を統一的に扱う標準教科書.
+    </div>
+    <div class="ref-item"><span class="ref-num">[7]</span>
+      <span class="author">Särkkä, S.</span> (2013).
+      &ldquo;Bayesian Filtering and Smoothing,&rdquo;
+      <em>Cambridge University Press</em>. Bayesian 統合視点での教科書 (オンライン PDF 無料).
+    </div>
+  </div>
+</section>
+
+<script>
+"use strict";
+// =====================================================
+// 1D nonlinear estimation comparison — EKF / UKF / PF / CKF
+// Benchmark model (univariate growth, classic UKF test):
+//   x_{k+1} = 0.5 x_k + 25 x_k / (1 + x_k^2) + 8 cos(1.2 k) + w   w~N(0,Qw)
+//   y_k     = x_k^3 / 20 + v                                      v~N(0,Rv)
+// =====================================================
+
+const SIM = {
+  k: 0,
+  Qw: 4.0,     // var, σ_w = 2
+  Rv: 0.25,    // var, σ_v = 0.5
+  M:  500,
+  history: { t: [], xTrue: [], y: [], ekf: [], ukf: [], pf: [], ckf: [], pEkf: [], pUkf: [], pPf: [], pCkf: [] },
+  xTrue: 0.1,
+  running: false,
+  stop: false,
+};
+const COL = { true: "#5a6a83", ekf: "#b91c1c", ukf: "#336b6b", pf:  "#b08d3c", ckf: "#7c3aed", obs: "#14243d" };
+
+// ----- helpers
+function randn() {
+  // Box-Muller
+  const u = Math.max(1e-12, Math.random()), v = Math.random();
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+}
+function f(x, k) { return 0.5 * x + 25 * x / (1 + x * x) + 8 * Math.cos(1.2 * k); }
+function h(x) { return x * x * x / 20; }
+function df(x) { return 0.5 + 25 * (1 - x * x) / Math.pow(1 + x * x, 2); }
+function dh(x) { return 3 * x * x / 20; }
+
+// ----- per-filter state
+let EKF, UKF, PF, CKF;
+function reset() {
+  SIM.k = 0;
+  SIM.xTrue = 0.1;
+  EKF = { x: 0, P: 5 };
+  UKF = { x: 0, P: 5 };
+  PF  = { particles: Array.from({length: SIM.M}, () => randn() * 2), weights: Array(SIM.M).fill(1 / SIM.M) };
+  CKF = { x: 0, P: 5 };
+  SIM.history = { t: [], xTrue: [], y: [], ekf: [], ukf: [], pf: [], ckf: [], pEkf: [], pUkf: [], pPf: [], pCkf: [] };
+  updateStats();
+  draw();
+}
+
+// ----- EKF step
+function stepEKF(y, k) {
+  const F = df(EKF.x);
+  EKF.x = f(EKF.x, k - 1);
+  EKF.P = F * EKF.P * F + SIM.Qw;
+  const H = dh(EKF.x);
+  const S = H * EKF.P * H + SIM.Rv;
+  const K = EKF.P * H / S;
+  EKF.x += K * (y - h(EKF.x));
+  EKF.P = (1 - K * H) * EKF.P;
+}
+
+// ----- UKF step (1D, 3 sigma points)
+function stepUKF(y, k) {
+  const alpha = 1e-3, beta = 2, kappa = 0;
+  const n = 1, lambda = alpha * alpha * (n + kappa) - n;
+  const Wm0 = lambda / (n + lambda);
+  const Wc0 = Wm0 + (1 - alpha * alpha + beta);
+  const Wi = 1 / (2 * (n + lambda));
+  const sP = Math.sqrt(Math.max(0, (n + lambda) * UKF.P));
+  // sigma points
+  let X = [UKF.x, UKF.x + sP, UKF.x - sP];
+  // predict
+  let Xp = X.map(x => f(x, k - 1));
+  let xp = Wm0 * Xp[0] + Wi * (Xp[1] + Xp[2]);
+  let Pp = Wc0 * (Xp[0] - xp) ** 2 + Wi * ((Xp[1] - xp) ** 2 + (Xp[2] - xp) ** 2) + SIM.Qw;
+  // re-sigma for measurement
+  const sPp = Math.sqrt(Math.max(0, (n + lambda) * Pp));
+  let X2 = [xp, xp + sPp, xp - sPp];
+  let Y2 = X2.map(h);
+  let yp = Wm0 * Y2[0] + Wi * (Y2[1] + Y2[2]);
+  let Pyy = Wc0 * (Y2[0] - yp) ** 2 + Wi * ((Y2[1] - yp) ** 2 + (Y2[2] - yp) ** 2) + SIM.Rv;
+  let Pxy = Wc0 * (X2[0] - xp) * (Y2[0] - yp) + Wi * ((X2[1] - xp) * (Y2[1] - yp) + (X2[2] - xp) * (Y2[2] - yp));
+  const K = Pxy / Pyy;
+  UKF.x = xp + K * (y - yp);
+  UKF.P = Pp - K * Pyy * K;
+}
+
+// ----- CKF step (1D, 2 cubature points)
+function stepCKF(y, k) {
+  const n = 1;
+  const sP = Math.sqrt(Math.max(0, CKF.P));
+  let X = [CKF.x + sP, CKF.x - sP];
+  let Xp = X.map(x => f(x, k - 1));
+  let xp = (Xp[0] + Xp[1]) / 2;
+  let Pp = ((Xp[0] - xp) ** 2 + (Xp[1] - xp) ** 2) / 2 + SIM.Qw;
+  const sPp = Math.sqrt(Math.max(0, Pp));
+  let X2 = [xp + sPp, xp - sPp];
+  let Y2 = X2.map(h);
+  let yp = (Y2[0] + Y2[1]) / 2;
+  let Pyy = ((Y2[0] - yp) ** 2 + (Y2[1] - yp) ** 2) / 2 + SIM.Rv;
+  let Pxy = ((X2[0] - xp) * (Y2[0] - yp) + (X2[1] - xp) * (Y2[1] - yp)) / 2;
+  const K = Pxy / Pyy;
+  CKF.x = xp + K * (y - yp);
+  CKF.P = Pp - K * Pyy * K;
+}
+
+// ----- PF step (bootstrap)
+function stepPF(y, k) {
+  const M = SIM.M;
+  // Predict
+  for (let i = 0; i < M; i++) {
+    PF.particles[i] = f(PF.particles[i], k - 1) + randn() * Math.sqrt(SIM.Qw);
+  }
+  // Update (likelihood weighting)
+  let sumW = 0;
+  for (let i = 0; i < M; i++) {
+    const yp = h(PF.particles[i]);
+    const e = y - yp;
+    PF.weights[i] = PF.weights[i] * Math.exp(-0.5 * e * e / SIM.Rv);
+    sumW += PF.weights[i];
+  }
+  if (sumW < 1e-300) {
+    // total degeneracy → reset
+    for (let i = 0; i < M; i++) PF.weights[i] = 1 / M;
+  } else {
+    for (let i = 0; i < M; i++) PF.weights[i] /= sumW;
+  }
+  // Effective sample size
+  let neff = 0;
+  for (let i = 0; i < M; i++) neff += PF.weights[i] * PF.weights[i];
+  neff = 1 / neff;
+  // Systematic resample
+  if (neff < M / 2) {
+    const cumW = new Array(M);
+    cumW[0] = PF.weights[0];
+    for (let i = 1; i < M; i++) cumW[i] = cumW[i - 1] + PF.weights[i];
+    const newParts = new Array(M);
+    const u0 = Math.random() / M;
+    let j = 0;
+    for (let i = 0; i < M; i++) {
+      const u = u0 + i / M;
+      while (j < M - 1 && cumW[j] < u) j++;
+      newParts[i] = PF.particles[j];
+    }
+    PF.particles = newParts;
+    for (let i = 0; i < M; i++) PF.weights[i] = 1 / M;
+  }
+}
+function pfMean() {
+  let m = 0;
+  for (let i = 0; i < SIM.M; i++) m += PF.weights[i] * PF.particles[i];
+  return m;
+}
+function pfVar(m) {
+  let v = 0;
+  for (let i = 0; i < SIM.M; i++) v += PF.weights[i] * (PF.particles[i] - m) ** 2;
+  return v;
+}
+
+// ----- One time step
+function step1() {
+  SIM.k += 1;
+  const k = SIM.k;
+  SIM.xTrue = f(SIM.xTrue, k - 1) + randn() * Math.sqrt(SIM.Qw);
+  const y = h(SIM.xTrue) + randn() * Math.sqrt(SIM.Rv);
+  stepEKF(y, k);
+  stepUKF(y, k);
+  stepCKF(y, k);
+  stepPF(y, k);
+  const pfM = pfMean(); const pfV = pfVar(pfM);
+  // record
+  SIM.history.t.push(k);
+  SIM.history.xTrue.push(SIM.xTrue);
+  SIM.history.y.push(y);
+  SIM.history.ekf.push(EKF.x); SIM.history.pEkf.push(EKF.P);
+  SIM.history.ukf.push(UKF.x); SIM.history.pUkf.push(UKF.P);
+  SIM.history.pf.push(pfM);    SIM.history.pPf.push(pfV);
+  SIM.history.ckf.push(CKF.x); SIM.history.pCkf.push(CKF.P);
+  // bound history
+  const limit = 200;
+  if (SIM.history.t.length > limit) {
+    for (const key of Object.keys(SIM.history)) {
+      SIM.history[key].shift();
+    }
+  }
+}
+
+// ----- Stats
+function rmsAndMax(arr, truth) {
+  let s = 0, mx = 0;
+  for (let i = 0; i < arr.length; i++) {
+    const e = Math.abs(arr[i] - truth[i]);
+    s += e * e;
+    if (e > mx) mx = e;
+  }
+  return [Math.sqrt(s / arr.length), mx];
+}
+function updateStats() {
+  const h = SIM.history;
+  if (h.t.length === 0) {
+    ["ekf","ukf","pf","ckf"].forEach(k => {
+      document.getElementById("rms-" + k).textContent = "—";
+      document.getElementById("max-" + k).textContent = "—";
+      document.getElementById("sig-" + k).textContent = "—";
+    });
+    return;
+  }
+  for (const m of ["ekf","ukf","pf","ckf"]) {
+    const [rms, mx] = rmsAndMax(h[m], h.xTrue);
+    const sig = Math.sqrt(Math.max(0, h["p" + m[0].toUpperCase() + m.slice(1)][h["p" + m[0].toUpperCase() + m.slice(1)].length - 1]));
+    document.getElementById("rms-" + m).textContent = rms.toFixed(2);
+    document.getElementById("max-" + m).textContent = mx.toFixed(2);
+    document.getElementById("sig-" + m).textContent = sig.toFixed(2);
+  }
+}
+
+// ----- Drawing
+function ensureCanvas(cvs) {
+  const dpr = window.devicePixelRatio || 1;
+  const W = cvs.clientWidth, H = cvs.clientHeight;
+  if (W < 10 || H < 10) return null;
+  cvs.width = W * dpr; cvs.height = H * dpr;
+  const ctx = cvs.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  return { ctx, W, H };
+}
+function drawState() {
+  const cvs = document.getElementById("state-canvas");
+  const info = ensureCanvas(cvs); if (!info) return;
+  const { ctx, W, H } = info;
+  ctx.fillStyle = "#faf6ec"; ctx.fillRect(0, 0, W, H);
+  const pad = { l: 50, r: 12, t: 14, b: 26 };
+  const innerW = W - pad.l - pad.r, innerH = H - pad.t - pad.b;
+  const h = SIM.history;
+  if (h.t.length < 2) { drawFrame(ctx, W, H, pad); return; }
+  let xMin = Math.min(...h.xTrue, ...h.ekf, ...h.ukf, ...h.pf, ...h.ckf);
+  let xMax = Math.max(...h.xTrue, ...h.ekf, ...h.ukf, ...h.pf, ...h.ckf);
+  const pad_y = Math.max(2, (xMax - xMin) * 0.05);
+  xMin -= pad_y; xMax += pad_y;
+  const tMin = h.t[0], tMax = h.t[h.t.length - 1];
+  function X(t) { return pad.l + ((t - tMin) / Math.max(1, tMax - tMin)) * innerW; }
+  function Y(x) { return pad.t + (1 - (x - xMin) / (xMax - xMin)) * innerH; }
+  // grid
+  ctx.strokeStyle = "rgba(184,169,136,0.4)"; ctx.fillStyle = "#2a3a55";
+  ctx.font = "10px 'JetBrains Mono', monospace"; ctx.textAlign = "right";
+  for (let i = 0; i <= 4; i++) {
+    const v = xMin + (i / 4) * (xMax - xMin);
+    const y = Y(v);
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W - pad.r, y); ctx.stroke();
+    ctx.fillText(v.toFixed(1), pad.l - 4, y + 3);
+  }
+  drawFrame(ctx, W, H, pad);
+  // observations as dots
+  ctx.fillStyle = COL.obs;
+  for (let i = 0; i < h.t.length; i++) {
+    // y is in observation space (h(x)) — show on a separate scale? Let's overlay the observation as raw y values mapped back to x via inverse, but simplest: skip plotting obs and just plot truth + estimates.
+  }
+  // truth
+  ctx.strokeStyle = COL.true; ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  for (let i = 0; i < h.t.length; i++) { const px = X(h.t[i]), py = Y(h.xTrue[i]); if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py); }
+  ctx.stroke();
+  // estimates
+  for (const [k, col] of [["ekf", COL.ekf], ["ukf", COL.ukf], ["pf", COL.pf], ["ckf", COL.ckf]]) {
+    ctx.strokeStyle = col; ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    for (let i = 0; i < h.t.length; i++) { const px = X(h.t[i]), py = Y(h[k][i]); if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py); }
+    ctx.stroke();
+  }
+  // legend
+  ctx.font = "10px 'JetBrains Mono', monospace"; ctx.textAlign = "left";
+  let lx = pad.l + 6;
+  for (const [lbl, col] of [["truth", COL.true], ["EKF", COL.ekf], ["UKF", COL.ukf], ["PF", COL.pf], ["CKF", COL.ckf]]) {
+    ctx.fillStyle = col; ctx.fillRect(lx, pad.t + 4, 10, 3);
+    ctx.fillStyle = "#14243d"; ctx.fillText(lbl, lx + 14, pad.t + 8);
+    lx += 14 + ctx.measureText(lbl).width + 14;
+  }
+}
+function drawErr() {
+  const cvs = document.getElementById("err-canvas");
+  const info = ensureCanvas(cvs); if (!info) return;
+  const { ctx, W, H } = info;
+  ctx.fillStyle = "#faf6ec"; ctx.fillRect(0, 0, W, H);
+  const pad = { l: 44, r: 12, t: 14, b: 26 };
+  const innerW = W - pad.l - pad.r, innerH = H - pad.t - pad.b;
+  const h = SIM.history;
+  if (h.t.length < 2) { drawFrame(ctx, W, H, pad); return; }
+  const errs = {};
+  for (const k of ["ekf","ukf","pf","ckf"]) errs[k] = h[k].map((v, i) => Math.abs(v - h.xTrue[i]));
+  let yMax = 0;
+  for (const k of ["ekf","ukf","pf","ckf"]) for (const v of errs[k]) if (v > yMax) yMax = v;
+  yMax = Math.max(yMax * 1.1, 1);
+  const tMin = h.t[0], tMax = h.t[h.t.length - 1];
+  function X(t) { return pad.l + ((t - tMin) / Math.max(1, tMax - tMin)) * innerW; }
+  function Y(v) { return pad.t + (1 - Math.min(v, yMax) / yMax) * innerH; }
+  ctx.strokeStyle = "rgba(184,169,136,0.4)"; ctx.fillStyle = "#2a3a55";
+  ctx.font = "10px 'JetBrains Mono', monospace"; ctx.textAlign = "right";
+  for (let i = 0; i <= 4; i++) {
+    const v = (i / 4) * yMax;
+    const y = Y(v);
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W - pad.r, y); ctx.stroke();
+    ctx.fillText(v.toFixed(1), pad.l - 4, y + 3);
+  }
+  drawFrame(ctx, W, H, pad);
+  for (const [k, col] of [["ekf", COL.ekf], ["ukf", COL.ukf], ["pf", COL.pf], ["ckf", COL.ckf]]) {
+    ctx.strokeStyle = col; ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    for (let i = 0; i < h.t.length; i++) { const px = X(h.t[i]), py = Y(errs[k][i]); if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py); }
+    ctx.stroke();
+  }
+}
+function drawSigma() {
+  const cvs = document.getElementById("sigma-canvas");
+  const info = ensureCanvas(cvs); if (!info) return;
+  const { ctx, W, H } = info;
+  ctx.fillStyle = "#faf6ec"; ctx.fillRect(0, 0, W, H);
+  const pad = { l: 44, r: 12, t: 14, b: 26 };
+  const innerW = W - pad.l - pad.r, innerH = H - pad.t - pad.b;
+  const h = SIM.history;
+  if (h.t.length < 2) { drawFrame(ctx, W, H, pad); return; }
+  const sigs = {
+    ekf: h.pEkf.map(p => Math.sqrt(Math.max(0, p))),
+    ukf: h.pUkf.map(p => Math.sqrt(Math.max(0, p))),
+    pf:  h.pPf.map(p => Math.sqrt(Math.max(0, p))),
+    ckf: h.pCkf.map(p => Math.sqrt(Math.max(0, p))),
+  };
+  let yMax = 0;
+  for (const k of ["ekf","ukf","pf","ckf"]) for (const v of sigs[k]) if (v > yMax) yMax = v;
+  yMax = Math.max(yMax * 1.1, 1);
+  const tMin = h.t[0], tMax = h.t[h.t.length - 1];
+  function X(t) { return pad.l + ((t - tMin) / Math.max(1, tMax - tMin)) * innerW; }
+  function Y(v) { return pad.t + (1 - Math.min(v, yMax) / yMax) * innerH; }
+  ctx.strokeStyle = "rgba(184,169,136,0.4)"; ctx.fillStyle = "#2a3a55";
+  ctx.font = "10px 'JetBrains Mono', monospace"; ctx.textAlign = "right";
+  for (let i = 0; i <= 4; i++) {
+    const v = (i / 4) * yMax;
+    const y = Y(v);
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W - pad.r, y); ctx.stroke();
+    ctx.fillText(v.toFixed(1), pad.l - 4, y + 3);
+  }
+  drawFrame(ctx, W, H, pad);
+  for (const [k, col] of [["ekf", COL.ekf], ["ukf", COL.ukf], ["pf", COL.pf], ["ckf", COL.ckf]]) {
+    ctx.strokeStyle = col; ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    for (let i = 0; i < h.t.length; i++) { const px = X(h.t[i]), py = Y(sigs[k][i]); if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py); }
+    ctx.stroke();
+  }
+}
+function drawFrame(ctx, W, H, pad) {
+  ctx.strokeStyle = "#b8a988"; ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(pad.l, pad.t); ctx.lineTo(pad.l, H - pad.b); ctx.lineTo(W - pad.r, H - pad.b);
+  ctx.stroke();
+}
+function draw() {
+  drawState();
+  drawErr();
+  drawSigma();
+}
+
+// ----- UI
+function readSliders() {
+  const qw = parseFloat(document.getElementById("qw").value);
+  const rv = parseFloat(document.getElementById("rv").value);
+  const mp = parseInt(document.getElementById("mp").value, 10);
+  SIM.Qw = qw * qw;
+  SIM.Rv = rv * rv;
+  SIM.M  = mp;
+  document.getElementById("qw-val").textContent = qw.toFixed(1);
+  document.getElementById("rv-val").textContent = rv.toFixed(1);
+  document.getElementById("mp-val").textContent = mp;
+}
+
+async function runMany() {
+  if (SIM.running) return;
+  SIM.running = true;
+  SIM.stop = false;
+  document.getElementById("run-btn").disabled = true;
+  document.getElementById("step-btn").disabled = true;
+  const status = document.getElementById("sim-status");
+  for (let i = 0; i < 100 && !SIM.stop; i++) {
+    step1();
+    if (i % 4 === 0) {
+      updateStats();
+      draw();
+      status.textContent = `step ${SIM.k}`;
+      await new Promise(r => setTimeout(r, 20));
+    }
+  }
+  updateStats();
+  draw();
+  status.textContent = `done · step ${SIM.k}`;
+  SIM.running = false;
+  document.getElementById("run-btn").disabled = false;
+  document.getElementById("step-btn").disabled = false;
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  document.getElementById("run-btn").addEventListener("click", runMany);
+  document.getElementById("step-btn").addEventListener("click", () => { step1(); updateStats(); draw(); document.getElementById("sim-status").textContent = `step ${SIM.k}`; });
+  document.getElementById("reset-btn").addEventListener("click", () => { SIM.stop = true; readSliders(); reset(); document.getElementById("sim-status").textContent = "idle"; });
+  for (const id of ["qw","rv","mp"]) {
+    document.getElementById(id).addEventListener("input", () => { readSliders(); reset(); });
+  }
+  readSliders();
+  reset();
+  // initial paint
+  requestAnimationFrame(draw);
+  let timer;
+  window.addEventListener("resize", () => { clearTimeout(timer); timer = setTimeout(draw, 150); });
+});
+</script>
+
+</body>
+</html>

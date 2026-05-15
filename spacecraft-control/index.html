@@ -1,0 +1,1083 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>宇宙機制御工学 ── 姿勢表現・剛体動力学・KF/EKF</title>
+<meta name="description" content="人工衛星の姿勢決定と姿勢制御を、DCM/Quaternion、剛体ダイナミクス、環境トルク、姿勢安定化、Kalman Filter、EKF まで一気通貫で扱う講義資料。">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400;500;700&family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=JetBrains+Mono:wght@400;500;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+
+<script>
+MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$','$$'],['\\[','\\]']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+
+<style>
+  :root {
+    --ink: #14243d;
+    --ink-soft: #2a3a55;
+    --paper: #f4ede0;
+    --paper-warm: #ebe2cf;
+    --paper-deep: #ddd0b3;
+    --rule: #b8a988;
+    --accent: #1f4682;
+    --accent-soft: #4a6ea8;
+    --accent-deep: #122e57;
+    --gold: #b08d3c;
+    --warn: #b45309;
+    --risk: #b91c1c;
+    --good: #047857;
+    --shadow: 0 1px 0 rgba(20,36,61,0.06), 0 8px 30px rgba(20,36,61,0.06);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; scroll-padding-top: 70px; }
+  body {
+    font-family: 'Noto Serif JP', 'Cormorant Garamond', serif;
+    color: var(--ink);
+    background: var(--paper);
+    line-height: 1.85;
+    font-feature-settings: "palt";
+    background-image:
+      radial-gradient(circle at 20% 12%, rgba(31,70,130,0.05) 0, transparent 40%),
+      radial-gradient(circle at 80% 70%, rgba(31,58,95,0.05) 0, transparent 40%),
+      repeating-linear-gradient(0deg, transparent 0, transparent 39px, rgba(184,169,136,0.07) 39px, rgba(184,169,136,0.07) 40px);
+  }
+  .topbar {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    background: rgba(244,237,224,0.94);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--rule);
+    padding: 14px 32px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .topbar .brand {
+    font-family: 'Playfair Display', serif;
+    font-style: italic; font-size: 18px;
+    color: var(--ink); letter-spacing: 0.02em;
+  }
+  .topbar .brand strong { font-weight: 900; font-style: normal; }
+  .topbar .brand .dot { color: var(--accent); margin: 0 6px; }
+  .topbar .brand .kind {
+    font-family: 'JetBrains Mono', monospace;
+    font-style: normal; font-size: 10px;
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    padding: 2px 7px; margin-left: 10px;
+    letter-spacing: 0.18em; text-transform: uppercase;
+  }
+  .topbar nav { display: flex; gap: 16px; font-size: 13px; flex-wrap: wrap; }
+  .topbar nav a {
+    color: var(--ink-soft); text-decoration: none;
+    border-bottom: 1px solid transparent;
+    transition: border-color 0.2s, color 0.2s;
+    padding-bottom: 2px;
+    font-family: 'Cormorant Garamond', 'Noto Serif JP', serif;
+    font-weight: 500; letter-spacing: 0.04em;
+  }
+  .topbar nav a:hover { color: var(--accent); border-bottom-color: var(--accent); }
+  .topbar nav a.back-home {
+    border: 1px solid var(--accent); color: var(--accent);
+    padding: 4px 12px; margin-right: 4px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+  }
+  .topbar nav a.back-home:hover { background: var(--accent); color: var(--paper); }
+
+  .hero {
+    padding: 130px 60px 70px;
+    display: grid; grid-template-columns: 1.4fr 1fr; gap: 60px;
+    align-items: center; max-width: 1400px; margin: 0 auto;
+  }
+  .hero-left .meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; color: var(--accent);
+    letter-spacing: 0.22em; text-transform: uppercase;
+    margin-bottom: 22px;
+  }
+  .hero-left h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 72px; color: var(--ink);
+    line-height: 1.0; font-weight: 900;
+    letter-spacing: -0.025em;
+    margin-bottom: 30px;
+  }
+  .hero-left h1 .em { color: var(--accent); font-style: italic; font-weight: 400; }
+  .hero-left h1 .jp {
+    display: block; margin-top: 12px;
+    font-family: 'Noto Serif JP', serif;
+    font-size: 18px; font-weight: 500;
+    color: var(--ink-soft);
+  }
+  .hero-left .lede {
+    font-size: 16px; color: var(--ink-soft);
+    margin-top: 24px;
+  }
+  .hero-left .stats { margin-top: 32px; display: flex; gap: 30px; flex-wrap: wrap; }
+  .hero-left .stat .num {
+    font-family: 'Playfair Display', serif;
+    font-size: 32px; font-weight: 700;
+    color: var(--accent); line-height: 1;
+  }
+  .hero-left .stat .lbl {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; color: var(--ink-soft);
+    letter-spacing: 0.15em; text-transform: uppercase;
+    margin-top: 6px;
+  }
+  .hero-right svg { width: 100%; height: auto; }
+
+  .toc {
+    max-width: 1400px; margin: 0 auto 60px;
+    padding: 24px 60px;
+    border-top: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule);
+  }
+  .toc-header { display: flex; align-items: baseline; gap: 16px; margin-bottom: 18px; }
+  .toc-eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; color: var(--accent);
+    letter-spacing: 0.22em; text-transform: uppercase;
+  }
+  .toc-title { font-family: 'Noto Serif JP', serif; color: var(--ink); font-size: 22px; }
+  .toc-list-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 24px; }
+  .toc-list-grid a {
+    display: flex; gap: 10px; align-items: baseline;
+    color: var(--ink); text-decoration: none;
+    font-family: 'Noto Serif JP', serif; font-size: 14px;
+    border-left: 2px solid transparent;
+    padding: 6px 0 6px 10px;
+  }
+  .toc-list-grid a:hover { border-left-color: var(--accent); color: var(--accent); }
+  .toc-list-grid .toc-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; color: var(--accent); min-width: 22px;
+  }
+
+  .part {
+    max-width: 1080px; margin: 0 auto;
+    padding: 80px 60px;
+    border-top: 1px solid var(--rule);
+  }
+  .part-header { display: flex; gap: 36px; align-items: baseline; margin-bottom: 40px; }
+  .part-num {
+    font-family: 'Playfair Display', serif;
+    font-size: 120px; color: var(--paper-deep);
+    line-height: 1; font-weight: 900;
+    position: relative;
+  }
+  .part-num .pp {
+    position: absolute;
+    top: 100%; left: 4px;
+    margin-top: -10px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; color: var(--accent);
+    letter-spacing: 0.18em; text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .part-title h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 36px; line-height: 1.2;
+    color: var(--ink); font-weight: 700;
+    letter-spacing: -0.015em;
+  }
+  .part-title .en {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic; font-size: 18px;
+    color: var(--accent); margin-top: 6px;
+  }
+  .part-intro { font-size: 16px; color: var(--ink-soft); margin-bottom: 32px; }
+  .content p { margin-bottom: 18px; font-size: 15px; }
+  .content strong { color: var(--accent-deep); font-weight: 600; }
+  .content h3 {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 21px; color: var(--ink);
+    margin: 36px 0 14px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .content h3 .en {
+    margin-left: 12px;
+    font-family: 'Cormorant Garamond', serif; font-style: italic;
+    font-size: 14px; color: var(--accent);
+  }
+  .content h4 {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 17px; color: var(--ink-soft);
+    margin: 22px 0 10px;
+  }
+  .content ul, .content ol { padding-left: 24px; margin-bottom: 22px; }
+  .content li { margin-bottom: 8px; font-size: 15px; }
+
+  .eq {
+    background: var(--paper-warm);
+    border-left: 3px solid var(--accent);
+    padding: 16px 60px 14px 22px;
+    margin: 22px 0;
+    font-size: 15px;
+    position: relative;
+    border-radius: 0 2px 2px 0;
+    overflow-x: auto;
+  }
+  .eq .eqlabel {
+    position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; color: var(--accent);
+    background: var(--paper-warm); padding-left: 4px;
+  }
+
+  .callout {
+    background: var(--paper-warm);
+    border: 1px solid var(--rule);
+    border-left: 3px solid var(--accent);
+    padding: 18px 24px; margin: 22px 0;
+    font-size: 14.5px;
+  }
+  .callout-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; color: var(--accent);
+    letter-spacing: 0.16em; text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .callout.theorem { border-left-color: var(--good); }
+  .callout.theorem .callout-label { color: var(--good); }
+  .callout.tip { border-left-color: var(--gold); }
+  .callout.tip .callout-label { color: var(--gold); }
+  .callout.warn { border-left-color: var(--warn); }
+  .callout.warn .callout-label { color: var(--warn); }
+  .callout.risk { border-left-color: var(--risk); background: rgba(185,28,28,0.04); }
+  .callout.risk .callout-label { color: var(--risk); }
+
+  .algo {
+    background: #1a2438;
+    color: #e5ecf6;
+    border-radius: 4px;
+    margin: 28px 0;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+  }
+  .algo-head {
+    background: rgba(0,0,0,0.30);
+    padding: 12px 22px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    display: flex; justify-content: space-between;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+  .algo-no {
+    background: var(--accent); color: var(--paper);
+    padding: 2px 8px; margin-right: 12px;
+    font-size: 10px; letter-spacing: 0.16em;
+  }
+  .algo-body {
+    padding: 18px 22px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px; line-height: 1.65;
+    white-space: pre; overflow-x: auto;
+  }
+  .algo-body .kw { color: #82aaff; font-weight: 500; }
+  .algo-body .com { color: #8a9aab; font-style: italic; }
+  .algo-body .fn { color: #ffcb6b; }
+  .algo-body .lit { color: #c3e88d; }
+
+  .content table {
+    width: 100%; border-collapse: collapse;
+    margin: 22px 0; font-size: 14px;
+    background: var(--paper);
+  }
+  .content th, .content td {
+    text-align: left; padding: 12px 14px;
+    border-bottom: 1px solid var(--rule);
+    vertical-align: top;
+  }
+  .content th {
+    background: var(--ink); color: var(--paper);
+    font-weight: 500;
+    letter-spacing: 0.02em; border-bottom: none;
+  }
+  .content tbody tr:nth-child(even) td { background: rgba(184,169,136,0.10); }
+  .content td.num, .content th.num { text-align: center; font-family: 'JetBrains Mono', monospace; }
+
+  .references { max-width: 1080px; margin: 0 auto; padding: 80px 60px 120px; border-top: 1px solid var(--rule); }
+  .references-list { font-size: 14px; color: var(--ink-soft); }
+  .references-list .ref-item { margin-bottom: 14px; padding-left: 28px; position: relative; }
+  .references-list .ref-num {
+    position: absolute; left: 0; top: 0;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; color: var(--accent);
+  }
+  .references-list .author { color: var(--ink); font-weight: 500; }
+
+  @media (max-width: 980px) {
+    .hero { grid-template-columns: 1fr; padding: 130px 30px 50px; }
+    .hero-left h1 { font-size: 54px; }
+    .toc, .part, .references { padding-left: 24px; padding-right: 24px; }
+    .toc-list-grid { grid-template-columns: 1fr 1fr; }
+    .part-num { font-size: 90px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <strong>Aerospace</strong> Lectures<span class="dot">·</span><span class="kind">Lecture</span>
+  </div>
+  <nav>
+    <a href="../" class="back-home">← home</a>
+    <a href="#part-setup">setup</a>
+    <a href="#part-attitude">姿勢</a>
+    <a href="#part-dynamics">動力学</a>
+    <a href="#part-torque">トルク</a>
+    <a href="#part-stab">安定化</a>
+    <a href="#part-kf">KF</a>
+    <a href="#part-ekf">EKF</a>
+    <a href="#part-refs">refs</a>
+  </nav>
+</div>
+
+<section class="hero">
+  <div class="hero-left">
+    <div class="meta">Lecture · Spacecraft Control Engineering</div>
+    <h1>
+      Attitude, dynamics,<br>
+      <span class="em">and the filter.</span>
+      <span class="jp">宇宙機制御工学 ── 姿勢表現から Kalman Filter / EKF まで</span>
+    </h1>
+    <p class="lede">
+      人工衛星の <strong>姿勢決定 (Determination)</strong> と <strong>姿勢制御 (Control)</strong> を、
+      姿勢表現 (DCM / Euler / Quaternion) → 剛体ダイナミクス → 環境トルク → 姿勢安定化 → Kalman Filter → Extended Kalman Filter まで一気通貫で扱う。
+      KF/EKF は IRU (gyro) + Star Sensor の組合せによる姿勢推定を主応用として整理し、
+      非線形拡張 (UKF, Particle, Cubature) は別途
+      <a href="../tools/state-estimation/" style="color:var(--accent);">tools/state-estimation/</a>
+      で比較する。
+    </p>
+    <div class="stats">
+      <div class="stat"><div class="num">7</div><div class="lbl">Parts</div></div>
+      <div class="stat"><div class="num">3</div><div class="lbl">姿勢表現</div></div>
+      <div class="stat"><div class="num">KF</div><div class="lbl">+ EKF</div></div>
+    </div>
+  </div>
+  <div class="hero-right">
+    <svg viewBox="0 0 540 540" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="hArr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#1f4682"/>
+        </marker>
+      </defs>
+      <!-- Earth -->
+      <circle cx="270" cy="380" r="100" fill="none" stroke="#b8a988" stroke-width="1.5" opacity="0.6"/>
+      <ellipse cx="270" cy="380" rx="100" ry="30" fill="none" stroke="#b8a988" stroke-width="1" opacity="0.4"/>
+      <text x="270" y="500" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="13" fill="#2a3a55">Earth (inertial frame)</text>
+      <!-- Satellite -->
+      <g transform="translate(380 200)">
+        <rect x="-30" y="-20" width="60" height="40" fill="#14243d" stroke="#1f4682" stroke-width="1.5"/>
+        <rect x="-70" y="-7" width="30" height="14" fill="#1f4646" stroke="#1f4682" stroke-width="1"/>
+        <rect x="40" y="-7" width="30" height="14" fill="#1f4646" stroke="#1f4682" stroke-width="1"/>
+        <!-- Body frame axes -->
+        <line x1="0" y1="0" x2="50" y2="0" stroke="#b08d3c" stroke-width="2.4" marker-end="url(#hArr)"/>
+        <line x1="0" y1="0" x2="0" y2="-50" stroke="#b08d3c" stroke-width="2.4" marker-end="url(#hArr)"/>
+        <text x="54" y="4" font-family="JetBrains Mono" font-size="10" fill="#b08d3c">x_b</text>
+        <text x="4" y="-54" font-family="JetBrains Mono" font-size="10" fill="#b08d3c">z_b</text>
+      </g>
+      <text x="360" y="170" font-family="Playfair Display" font-style="italic" font-size="14" fill="#1f4682">satellite</text>
+      <!-- Star -->
+      <text x="120" y="80" font-size="20" fill="#b08d3c">★</text>
+      <text x="138" y="90" font-family="Cormorant Garamond" font-style="italic" font-size="13" fill="#1f4682">star (inertial r̂)</text>
+      <line x1="135" y1="85" x2="370" y2="195" stroke="#336b6b" stroke-width="1.2" stroke-dasharray="3 3"/>
+      <!-- Sun -->
+      <circle cx="80" cy="200" r="14" fill="#b08d3c" opacity="0.85"/>
+      <text x="68" y="240" font-family="Cormorant Garamond" font-style="italic" font-size="13" fill="#1f4682">sun (r̂_⊙)</text>
+      <line x1="92" y1="208" x2="350" y2="195" stroke="#336b6b" stroke-width="1.2" stroke-dasharray="3 3"/>
+      <!-- Annotation -->
+      <text x="270" y="40" text-anchor="middle" font-family="Playfair Display" font-size="14" font-style="italic" fill="#14243d">find  A ∈ SO(3)  s.t.  b̂_i = A r̂_i</text>
+    </svg>
+  </div>
+</section>
+
+<section class="toc" id="toc">
+  <div class="toc-header">
+    <div class="toc-eyebrow">Contents · 目次</div>
+    <div class="toc-title">姿勢表現から KF/EKF まで 7 章</div>
+  </div>
+  <div class="toc-list-grid">
+    <a href="#part-setup"><span class="toc-num">0</span><span>はじめに ── NGC と要求仕様</span></a>
+    <a href="#part-attitude"><span class="toc-num">1</span><span>姿勢表現 ── DCM / Euler / Quaternion</span></a>
+    <a href="#part-dynamics"><span class="toc-num">2</span><span>剛体ダイナミクス</span></a>
+    <a href="#part-torque"><span class="toc-num">3</span><span>環境トルク</span></a>
+    <a href="#part-stab"><span class="toc-num">4</span><span>姿勢安定化 4 モード</span></a>
+    <a href="#part-kf"><span class="toc-num">5</span><span>Kalman Filter ── 線形カルマン</span></a>
+    <a href="#part-ekf"><span class="toc-num">6</span><span>Extended Kalman Filter ── 姿勢推定</span></a>
+    <a href="#part-refs"><span class="toc-num">7</span><span>参考文献</span></a>
+  </div>
+</section>
+
+<!-- ============== PART 0: SETUP ============== -->
+<section class="part" id="part-setup">
+  <div class="part-header">
+    <div class="part-num">0<span class="pp">Setup</span></div>
+    <div class="part-title">
+      <h2>はじめに ── NGC と要求仕様</h2>
+      <div class="en">Navigation, Guidance, Control</div>
+    </div>
+  </div>
+  <p class="part-intro">
+    宇宙機の制御問題は伝統的に 3 つの段階に分解される。
+    どの段に居るかで使う数学・要求精度・センサ構成が大きく変わる。
+  </p>
+  <div class="content">
+    <table>
+      <thead><tr><th>段</th><th>役目</th><th>典型出力</th><th>本資料で扱う章</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Navigation</strong></td><td>「自分はどこに居て、どの姿勢か」を観測から決める</td><td>位置・速度・姿勢の推定値</td><td>§5 KF, §6 EKF</td></tr>
+        <tr><td><strong>Guidance</strong></td><td>「どう動くべきか」軌道・姿勢の参照値を作る</td><td>$\bar{\mathbf{x}}(t), \bar{\mathbf{q}}(t)$ の系列</td><td>(別資料 <a href="../tools/ilq-control/" style="color:var(--accent);">iLQ Family</a>)</td></tr>
+        <tr><td><strong>Control</strong></td><td>「実際に動かす」 actuator にコマンド</td><td>RW トルク、 thruster 噴射時間</td><td>§4 姿勢安定化</td></tr>
+      </tbody>
+    </table>
+
+    <h3>0.1 要求仕様の項目<span class="en">Requirements</span></h3>
+    <ul>
+      <li><strong>姿勢決定精度 (Determination accuracy)</strong> ── 例：${\sim}10^{-4}~\text{deg}$（高分解能光学衛星）〜${\sim}0.1~\text{deg}$（小型衛星）</li>
+      <li><strong>姿勢制御精度 (Pointing accuracy)</strong> ── 決定値に対し、どこまで実姿勢を維持できるか</li>
+      <li><strong>角速度安定度 (Stability)</strong> ── ${\sim}10^{-4}~\text{deg/s}$ 長時間平均</li>
+      <li><strong>姿勢機動能力 (Maneuverability)</strong> ── 何度を何秒で振れるか</li>
+    </ul>
+    <div class="callout tip">
+      <div class="callout-label">▶ 例 · ALOS-1（陸域観測技術衛星「だいち」）</div>
+      <p>
+        姿勢決定精度 $2\times 10^{-4}~\text{deg}$（ピッチ）, $4\times 10^{-4}~\text{deg}$（ロール／ヨー）。
+        姿勢制御精度 $4\times 10^{-4}~\text{deg}$ ／ 5 秒平均。
+        角速度安定度 $0.1~\text{deg/s}$ 以下。
+        高精度光学観測のため、姿勢決定の <strong>桁が違う</strong> 要求が課せられている ── これを満たすには <strong>Star Sensor + IRU + EKF</strong> の組合せが基本。
+      </p>
+    </div>
+
+    <h3>0.2 姿勢決定／制御の系を構成するもの<span class="en">Components</span></h3>
+    <ul>
+      <li><strong>センサ</strong>：太陽センサ、地磁気センサ、地球センサ、星センサ、IRU（gyroscope）</li>
+      <li><strong>コンピュータ (OBC)</strong>：センサ入力 → 姿勢推定 → 制御則 → アクチュエータ指令</li>
+      <li><strong>アクチュエータ</strong>：磁気トルカ、リアクションホイール、CMG、推進系</li>
+    </ul>
+    <p>地上検証は <strong>SILS (Software-in-the-loop)</strong>、<strong>HILS (Hardware-in-the-loop)</strong>、<strong>3 軸エアベアリングテストベッド</strong>などで段階的に行われる。</p>
+  </div>
+</section>
+
+<!-- ============== PART 1: ATTITUDE REPRESENTATION ============== -->
+<section class="part" id="part-attitude">
+  <div class="part-header">
+    <div class="part-num">1<span class="pp">Attitude</span></div>
+    <div class="part-title">
+      <h2>姿勢表現 ── DCM / Euler / Quaternion</h2>
+      <div class="en">Three Ways to Parametrize SO(3)</div>
+    </div>
+  </div>
+  <p class="part-intro">
+    宇宙機の姿勢 (慣性座標系 $\mathcal{I}$ に対する機体座標系 $\mathcal{B}$ の向き) を数値表現するには 3 つの主要な方法がある。
+    使う数式・特異点・パラメータ数のトレードオフが手法ごとに違い、用途で使い分ける。
+  </p>
+  <div class="content">
+
+    <h3>1.1 Direction Cosine Matrix (DCM)<span class="en">Rotation Matrix</span></h3>
+    <p>$\mathcal{I}$ → $\mathcal{B}$ への <strong>パッシブ回転行列</strong> $\mathbf{C}_{BI} \in SO(3)$ を 9 個の方向余弦で表現：</p>
+    <div class="eq">
+      $$\mathbf{x}^{\mathcal{B}} \;=\; \mathbf{C}_{BI}\,\mathbf{x}^{\mathcal{I}},\qquad
+        \mathbf{C}_{BI} = \begin{bmatrix}\hat{\mathbf{b}}_1\cdot\hat{\mathbf{i}}_1 & \hat{\mathbf{b}}_1\cdot\hat{\mathbf{i}}_2 & \hat{\mathbf{b}}_1\cdot\hat{\mathbf{i}}_3\\
+        \hat{\mathbf{b}}_2\cdot\hat{\mathbf{i}}_1 & \hat{\mathbf{b}}_2\cdot\hat{\mathbf{i}}_2 & \hat{\mathbf{b}}_2\cdot\hat{\mathbf{i}}_3\\
+        \hat{\mathbf{b}}_3\cdot\hat{\mathbf{i}}_1 & \hat{\mathbf{b}}_3\cdot\hat{\mathbf{i}}_2 & \hat{\mathbf{b}}_3\cdot\hat{\mathbf{i}}_3\end{bmatrix}$$
+      <span class="eqlabel">(1.1)</span>
+    </div>
+    <p>各行は機体軸を慣性系で表現した方向余弦ベクトル。直交性 $\mathbf{C}_{BI}^\top\mathbf{C}_{BI} = \mathbf{I}$ と $\det\mathbf{C}_{BI} = 1$ の制約から、独立な自由度は <strong>3</strong>（行列 9 成分 − 直交性条件 6 = 3）。</p>
+
+    <h4>1.1.1 DCM の時間微分</h4>
+    <p>機体に固定された角速度ベクトル $\boldsymbol{\omega}_{BI}^{\mathcal{B}}$ ($\mathcal{B}$ 表現) に対し：</p>
+    <div class="eq">
+      $$\dot{\mathbf{C}}_{BI} \;=\; -[\boldsymbol{\omega}_{BI}^{\mathcal{B}}]_\times\,\mathbf{C}_{BI}$$
+      <span class="eqlabel">(1.2)</span>
+    </div>
+    <p>$[\boldsymbol{\omega}]_\times$ は反対称行列。IRU で $\boldsymbol{\omega}$ を $\Delta t = 10\text{ms}$ 程度で計測し、(1.2) を積分すれば DCM を更新できる ── これが <strong>姿勢伝搬 (propagation)</strong>の基本式。</p>
+
+    <h3>1.2 Euler 角<span class="en">Euler Angles (3-2-1, 3-1-3, etc.)</span></h3>
+    <p>3 つの逐次回転 ── 例えば $\psi$ (yaw, $z$) → $\theta$ (pitch, $y'$) → $\phi$ (roll, $x''$) の <strong>3-2-1 回転</strong>： 全部で $3!\times 2 = 12$ 通りの順序がある。$3-2-1$ の場合：</p>
+    <div class="eq">
+      $$\mathbf{C}_{BI} \;=\; \mathbf{R}_x(\phi)\,\mathbf{R}_y(\theta)\,\mathbf{R}_z(\psi)$$
+      <span class="eqlabel">(1.3)</span>
+    </div>
+    <p>Euler 角の時間微分は $\boldsymbol{\omega}_{BI}^{\mathcal{B}}$ と次の Euler kinematics で繋がる：</p>
+    <div class="eq">
+      $$\begin{bmatrix}\dot\phi\\\dot\theta\\\dot\psi\end{bmatrix}
+        = \begin{bmatrix}
+          1 & \sin\phi\tan\theta & \cos\phi\tan\theta \\
+          0 & \cos\phi            & -\sin\phi          \\
+          0 & \sin\phi/\cos\theta & \cos\phi/\cos\theta
+        \end{bmatrix}\boldsymbol{\omega}_{BI}^{\mathcal{B}}$$
+      <span class="eqlabel">(1.4)</span>
+    </div>
+    <div class="callout warn">
+      <div class="callout-label">▲ Gimbal lock</div>
+      <p>$\theta = \pm 90°$ で $\cos\theta = 0$ となり (1.4) が <strong>特異</strong>。pitch axis と yaw axis の自由度が縮退し、$\dot\phi$ と $\dot\psi$ が区別不能になる ── これが <strong>gimbal lock</strong>。
+      宇宙機の姿勢制御で大姿勢角を扱う場合（捕捉フェーズ、リオリエンテーション）、 Euler 角は採用しない方が安全。</p>
+    </div>
+
+    <h3>1.3 Quaternion (4 元数)<span class="en">Singularity-free Parameterization</span></h3>
+    <p>回転軸 $\hat{\mathbf{n}}$ と回転角 $\theta$ から：</p>
+    <div class="eq">
+      $$\mathbf{q} \;=\; \begin{bmatrix}\hat{\mathbf{n}}\sin(\theta/2)\\[2pt]\cos(\theta/2)\end{bmatrix}
+        \;=\; \begin{bmatrix}q_x\\q_y\\q_z\\q_w\end{bmatrix},\qquad \|\mathbf{q}\| = 1$$
+      <span class="eqlabel">(1.5)</span>
+    </div>
+    <p>パラメータ 4 個、制約 $\|\mathbf{q}\|=1$ 1 個 → 独立自由度 3 ── DCM や Euler と一致。 特異点なし。 DCM との対応 (パッシブ Hamilton 規約)：</p>
+    <div class="eq">
+      $$\mathbf{C}_{BI}(\mathbf{q}) = (q_w^2 - \|\mathbf{q}_v\|^2)\mathbf{I} + 2\mathbf{q}_v\mathbf{q}_v^\top + 2 q_w[\mathbf{q}_v]_\times$$
+      <span class="eqlabel">(1.6)</span>
+    </div>
+    <p>Quaternion の時間微分（角速度 $\boldsymbol{\omega}_{BI}^{\mathcal{B}}$ から）：</p>
+    <div class="eq">
+      $$\dot{\mathbf{q}} \;=\; \tfrac{1}{2}\,\boldsymbol{\Omega}(\boldsymbol{\omega})\,\mathbf{q},\qquad
+        \boldsymbol{\Omega}(\boldsymbol{\omega}) = \begin{bmatrix}-[\boldsymbol{\omega}]_\times & \boldsymbol{\omega}\\ -\boldsymbol{\omega}^\top & 0\end{bmatrix}$$
+      <span class="eqlabel">(1.7)</span>
+    </div>
+    <p>(1.7) は <strong>線形 ODE</strong>なので、IRU 入力で姿勢伝搬する際に Euler 角の (1.4) より数値計算が安定。</p>
+
+    <h3>1.4 三つの表現の比較<span class="en">Comparison</span></h3>
+    <table>
+      <thead><tr><th></th><th>DCM</th><th>Euler 角</th><th>Quaternion</th></tr></thead>
+      <tbody>
+        <tr><td>パラメータ数</td><td class="num">9</td><td class="num">3</td><td class="num">4</td></tr>
+        <tr><td>制約</td><td>直交 (6 式)</td><td>無し</td><td>$\|\mathbf{q}\|=1$ (1 式)</td></tr>
+        <tr><td>独立自由度</td><td class="num">3</td><td class="num">3</td><td class="num">3</td></tr>
+        <tr><td>特異点</td><td>無し</td><td>$\theta=\pm 90°$ で gimbal lock</td><td>無し ($\mathbf{q}$ と $-\mathbf{q}$ が同一姿勢)</td></tr>
+        <tr><td>直感性</td><td>低 (9 成分の意味が見にくい)</td><td>高 (物理イメージ)</td><td>中 (慣れが要る)</td></tr>
+        <tr><td>運動方程式</td><td>(1.2) 線形</td><td>(1.4) 非線形・特異</td><td>(1.7) <strong>線形・特異無し</strong></td></tr>
+        <tr><td>典型用途</td><td>センサ／カメラ向きベクトル変換</td><td>パイロット表示、地上系</td><td>フライトソフト内部表現</td></tr>
+      </tbody>
+    </table>
+    <p>実機フライトソフトでは <strong>内部は Quaternion</strong>、 GUI 表示時に Euler 角に変換、ベクトル変換は DCM へ展開、という <strong>3 つを併用</strong>するのが普通。</p>
+  </div>
+</section>
+
+<!-- ============== PART 2: RIGID BODY DYNAMICS ============== -->
+<section class="part" id="part-dynamics">
+  <div class="part-header">
+    <div class="part-num">2<span class="pp">Dynamics</span></div>
+    <div class="part-title">
+      <h2>剛体ダイナミクス</h2>
+      <div class="en">Rigid Body Dynamics</div>
+    </div>
+  </div>
+  <p class="part-intro">
+    宇宙機を <strong>剛体</strong>とみなし、 並進と回転の運動方程式を導く。
+    柔軟構造（太陽電池パドル、アンテナ）の振動は別途扱う ── 本資料では剛体近似に限定。
+  </p>
+  <div class="content">
+
+    <h3>2.1 並進運動<span class="en">Translational Motion</span></h3>
+    <p>機体質量 $M$、重心位置 $\mathbf{R}_c$、外力合計 $\mathbf{F}$ について：</p>
+    <div class="eq">
+      $$M\ddot{\mathbf{R}}_c \;=\; \mathbf{F}$$
+      <span class="eqlabel">(2.1)</span>
+    </div>
+    <p>宇宙機の場合 $\mathbf{F}$ は重力 + 推力 + 摂動 (空気抵抗・SRP) ── 軌道力学側の話。本資料は回転（姿勢）に絞る。</p>
+
+    <h3>2.2 回転運動 ── Euler の運動方程式<span class="en">Euler's Equation</span></h3>
+    <p>重心まわりの角運動量 $\mathbf{H}_c$、慣性テンソル $\mathbf{J}$ (機体座標系で対角化済とする)、外トルク $\mathbf{T}$：</p>
+    <div class="eq">
+      $$\mathbf{H}_c = \mathbf{J}\,\boldsymbol{\omega},\qquad
+        \dot{\mathbf{H}}_c\big|_{\mathcal{I}} = \mathbf{T}$$
+      <span class="eqlabel">(2.2)</span>
+    </div>
+    <p>機体座標系で書き直すと（$\mathcal{B}$ 系での時間微分には $\boldsymbol{\omega}\times$ が出る）：</p>
+    <div class="eq">
+      $$\mathbf{J}\,\dot{\boldsymbol{\omega}} \;+\; \boldsymbol{\omega}\times\mathbf{J}\boldsymbol{\omega} \;=\; \mathbf{T}$$
+      <span class="eqlabel">(2.3)</span>
+    </div>
+    <p>主慣性軸 $\mathbf{J} = \mathrm{diag}(J_1, J_2, J_3)$ で展開すると <strong>Euler の方程式</strong>：</p>
+    <div class="eq">
+      $$\begin{aligned}
+        J_1 \dot\omega_1 &= (J_2 - J_3)\,\omega_2\omega_3 + T_1 \\
+        J_2 \dot\omega_2 &= (J_3 - J_1)\,\omega_3\omega_1 + T_2 \\
+        J_3 \dot\omega_3 &= (J_1 - J_2)\,\omega_1\omega_2 + T_3
+      \end{aligned}$$
+      <span class="eqlabel">(2.4)</span>
+    </div>
+    <p>非線形連成項 $(J_i - J_j)\,\omega\omega$ が特徴。これがあるから「外トルク 0 でも姿勢は時間変化する」という宇宙機特有の現象 (spin 軸進動など) が起きる。</p>
+
+    <div class="callout theorem">
+      <div class="callout-label">▶ 保存則</div>
+      <p>外トルク $\mathbf{T} = \mathbf{0}$ なら $\mathbf{H}_c\big|_{\mathcal{I}} = \mathrm{const}$ (角運動量保存) かつ運動エネルギー $K = \tfrac{1}{2}\boldsymbol{\omega}^\top\mathbf{J}\boldsymbol{\omega}$ も保存。
+      この 2 つから「自由スピン状態は <strong>慣性楕円体</strong>と <strong>角運動量球</strong>の交線」という有名な幾何構成が出る (Poinsot 1851)。</p>
+    </div>
+
+    <h3>2.3 姿勢キネマティクスと連動<span class="en">Kinematics + Dynamics</span></h3>
+    <p>姿勢 (Quaternion) と角速度の連立系で書くと：</p>
+    <div class="eq">
+      $$\begin{aligned}
+        \dot{\mathbf{q}}        &= \tfrac{1}{2}\boldsymbol{\Omega}(\boldsymbol{\omega})\,\mathbf{q} \quad &(\text{kinematics, 1.7}) \\
+        \mathbf{J}\dot{\boldsymbol{\omega}} &= -\boldsymbol{\omega}\times\mathbf{J}\boldsymbol{\omega} + \mathbf{T} \quad &(\text{dynamics, 2.3})
+      \end{aligned}$$
+      <span class="eqlabel">(2.5)</span>
+    </div>
+    <p>状態 $\mathbf{x} = (\mathbf{q}, \boldsymbol{\omega})$ は 7 次元（quaternion 4 + 角速度 3）。 これが姿勢推定 / 制御のベース状態。 §6 EKF ではこの非線形系をそのまま使う。</p>
+  </div>
+</section>
+
+<!-- ============== PART 3: ENVIRONMENTAL TORQUES ============== -->
+<section class="part" id="part-torque">
+  <div class="part-header">
+    <div class="part-num">3<span class="pp">Torque</span></div>
+    <div class="part-title">
+      <h2>環境トルク</h2>
+      <div class="en">Environmental Torques on a Spacecraft</div>
+    </div>
+  </div>
+  <p class="part-intro">
+    宇宙機にかかる主な外乱トルクは 3 つ：<strong>Gravity Gradient (GG)</strong>、<strong>Solar Radiation Pressure (SRP)</strong>、<strong>Magnetic</strong>。
+    LEO では空気抵抗トルクも効くがここでは省略。これらは <strong>(2.3) の $\mathbf{T}$ の源</strong>であり、姿勢制御設計の前提条件になる。
+  </p>
+  <div class="content">
+
+    <h3>3.1 重力傾斜トルク (Gravity Gradient)<span class="en">GG Torque</span></h3>
+    <p>地球中心からの距離 $r_c$ が機体内で異なるため、地球向きの慣性主軸とそれ以外の軸でアンバランスが生じる：</p>
+    <div class="eq">
+      $$\mathbf{T}_\text{GG} \;=\; \frac{3\mu}{r_c^3}\,\hat{\mathbf{r}}_c \times \mathbf{J}\hat{\mathbf{r}}_c$$
+      <span class="eqlabel">(3.1)</span>
+    </div>
+    <p>$\mu$ は地球の重力定数。 $\hat{\mathbf{r}}_c$ は機体重心から地球中心への単位ベクトル (機体座標)。 LEO ($r_c \sim 7000$ km) で $|\mathbf{T}_\text{GG}| \sim 10^{-5}$ Nm 級。</p>
+    <p>主軸の 1 つが地球向き（nadir 指向）なら $\mathbf{T}_\text{GG} = \mathbf{0}$ ── <strong>GG 安定化</strong> (受動制御) はこれを使う。 慣性比 $J_3 < J_1 < J_2$ なら nadir 指向が安定 (詳細は §4)。</p>
+
+    <h3>3.2 太陽輻射圧トルク (SRP)<span class="en">Solar Radiation Pressure</span></h3>
+    <p>太陽光が機体表面を押す。 1 AU で輻射圧 $P_\odot \approx 4.5 \times 10^{-6}$ Pa。 太陽中心 $\mathbf{r}_\odot$、表面 $i$ の面積 $A_i$、面法線 $\hat{\mathbf{n}}_i$、 反射率 $\rho_i$ について：</p>
+    <div class="eq">
+      $$\mathbf{T}_\text{SRP} \;=\; \sum_i \mathbf{r}_i \times \mathbf{F}_{\text{SRP},i},\qquad
+        \mathbf{F}_{\text{SRP},i} \approx -P_\odot A_i (\hat{\mathbf{n}}_i\cdot\hat{\mathbf{s}})\big[(1-\rho_i)\hat{\mathbf{s}} + 2\rho_i(\hat{\mathbf{n}}_i\cdot\hat{\mathbf{s}})\hat{\mathbf{n}}_i\big]$$
+      <span class="eqlabel">(3.2)</span>
+    </div>
+    <p>$\hat{\mathbf{s}}$ は太陽方向、$\mathbf{r}_i$ は重心から面 $i$ の中心までの距離。 GEO では $|\mathbf{T}_\text{SRP}| \sim 10^{-5}$ Nm 程度で支配的になる。</p>
+
+    <h3>3.3 磁気トルク<span class="en">Magnetic Torque</span></h3>
+    <p>機体に残留磁気 $\mathbf{m}$ (Am²) があり、地磁気 $\mathbf{B}$ (T) の中を運動すると：</p>
+    <div class="eq">
+      $$\mathbf{T}_\text{mag} \;=\; \mathbf{m}\times\mathbf{B}$$
+      <span class="eqlabel">(3.3)</span>
+    </div>
+    <p>LEO で $|\mathbf{B}| \sim 4\times 10^{-5}$ T。 残留磁気 $|\mathbf{m}|\sim 0.1$ Am² ならトルクは $\sim 4\times 10^{-6}$ Nm。 GG とほぼ同オーダー。</p>
+    <p>この (3.3) は外乱としても効くが、 <strong>能動的に $\mathbf{m}$ を磁気トルカで作って制御に使う</strong>のが典型運用 ── B-dot detumbling など。</p>
+
+    <h3>3.4 トルクの大きさ比較<span class="en">Order of Magnitude</span></h3>
+    <table>
+      <thead><tr><th>トルク</th><th>LEO (~500 km)</th><th>GEO (~36000 km)</th><th>支配的条件</th></tr></thead>
+      <tbody>
+        <tr><td>Gravity Gradient</td><td class="num">$10^{-5}$ Nm</td><td class="num">$10^{-9}$ Nm</td><td>低高度で大きい ($1/r_c^3$)</td></tr>
+        <tr><td>SRP</td><td class="num">$10^{-7}$ Nm</td><td class="num">$10^{-5}$ Nm</td><td>高高度・大面積で大きい</td></tr>
+        <tr><td>Magnetic</td><td class="num">$10^{-6}$ Nm</td><td class="num">$10^{-9}$ Nm</td><td>LEO で大きい</td></tr>
+        <tr><td>空気抵抗</td><td class="num">$10^{-6}$ Nm</td><td class="num">≈ 0</td><td>VLEO で支配的</td></tr>
+      </tbody>
+    </table>
+    <p>これらが累積するとリアクションホイールが <strong>飽和 (saturation)</strong>する → 磁気トルカで <strong>unloading (momentum dumping)</strong>するのが標準運用。</p>
+  </div>
+</section>
+
+<!-- ============== PART 4: ATTITUDE STABILIZATION ============== -->
+<section class="part" id="part-stab">
+  <div class="part-header">
+    <div class="part-num">4<span class="pp">Stab</span></div>
+    <div class="part-title">
+      <h2>姿勢安定化 ── 4 つの方式</h2>
+      <div class="en">Attitude Stabilization Modes</div>
+    </div>
+  </div>
+  <p class="part-intro">
+    宇宙機の姿勢を「望ましい方向に向け続ける」方式は伝統的に 4 つに分類される。
+    機体構造（spin 軸の有無）と要求精度（pointing accuracy）で使い分ける。
+  </p>
+  <div class="content">
+
+    <h3>4.1 Single Spin Stabilization<span class="en">Spinning Spacecraft</span></h3>
+    <p>機体全体を主慣性軸まわりに <strong>高速回転 ($\omega_\text{spin} \gg \omega_\text{disturbance}$)</strong> させる。 ジャイロ効果により spin 軸が慣性空間で固定される (Pioneer / Mariner 初期機など)。</p>
+    <p>安定条件は <strong>major-axis spin</strong>：</p>
+    <div class="eq">
+      $$J_\text{spin}\;>\;J_\text{transverse}$$
+      <span class="eqlabel">(4.1)</span>
+    </div>
+    <p>これを <strong>maximum-axis rule</strong> という。 minor axis でスピンすると、 微小な構造減衰でエネルギーが散逸して major axis にフリップする (Explorer 1 で発見された現象)。</p>
+
+    <h3>4.2 Dual Spin Stabilization<span class="en">Dual Spin / Despun Platform</span></h3>
+    <p>「rotor (spin する部分) + platform (despun・地球指向の部分)」の二重構造。 platform にカメラを載せれば <strong>spin 安定の利点を保ちつつ常時 nadir 指向</strong>が両立する (TIROS, GOES など)。</p>
+
+    <h3>4.3 Bias Momentum Stabilization<span class="en">Pitch Wheel</span></h3>
+    <p>機体内に <strong>1 つの大きなモーメンタムホイール (bias wheel)</strong>を pitch 軸まわりに高速回転で常設。 軌道面に垂直な角運動量バイアスにより、 yaw/roll は GG と組合せで受動安定、 pitch は wheel 速度制御で能動制御。 通信衛星初期 (Intelsat IV 系) に多用。</p>
+
+    <h3>4.4 Zero Momentum Stabilization<span class="en">3-axis Active</span></h3>
+    <p>3 軸独立のリアクションホイールで <strong>合計角運動量 ≈ 0</strong>を保ち、 各軸に PID / LQR 等で能動制御。 現代の高精度衛星 (光学観測、 SAR、 通信、 科学観測) はほぼこれ。 機動性が高く、 任意の指向を取れる代償として：</p>
+    <ul>
+      <li>姿勢決定が高精度に必要 (§5 KF, §6 EKF)</li>
+      <li>RW 飽和を磁気トルカや thruster で unloading する戦略が必要</li>
+      <li>センサ・OBC・FDIR が複雑</li>
+    </ul>
+
+    <h3>4.5 制御則の代表例 ── 単軸 PD<span class="en">Single-Axis PD Controller</span></h3>
+    <p>pitch 軸まわりの目標姿勢誤差 $\theta_e = \theta - \theta_\text{ref}$ に対し：</p>
+    <div class="eq">
+      $$T = -K_p\,\theta_e - K_d\,\dot{\theta}_e$$
+      <span class="eqlabel">(4.2)</span>
+    </div>
+    <p>線形化された閉ループは 2 次遅れ系 $J\ddot\theta_e + K_d\dot\theta_e + K_p\theta_e = 0$。 減衰比 $\zeta = K_d/(2\sqrt{J K_p})$、 固有角振動数 $\omega_n = \sqrt{K_p/J}$。 設計では $\zeta = 0.7$ 前後、 $\omega_n$ は要求応答時間から決定。</p>
+    <p>3 軸の場合、各軸独立に設計するのが PD ベースの素朴版。 結合項が無視できない大姿勢機動では LQR / iLQR (別資料 <a href="../tools/ilq-control/" style="color:var(--accent);">iLQ Family</a>) や $H_\infty$ 制御を使う。</p>
+  </div>
+</section>
+
+<!-- ============== PART 5: KALMAN FILTER ============== -->
+<section class="part" id="part-kf">
+  <div class="part-header">
+    <div class="part-num">5<span class="pp">KF</span></div>
+    <div class="part-title">
+      <h2>Kalman Filter ── 線形カルマン</h2>
+      <div class="en">Linear Kalman Filter (Kalman 1960)</div>
+    </div>
+  </div>
+  <p class="part-intro">
+    Rudolf Kalman が 1960 年に定式化した <strong>線形離散系</strong>の最尤推定器。 Apollo 計画の軌道推定で実用され、現代の航法・誘導・制御の基礎となった。
+    本章では「2 つの不正確な観測の最尤推定」という直感から始め、 propagate–update の 2 段ループで運用される標準形まで導く。
+  </p>
+  <div class="content">
+
+    <h3>5.1 直感 ── 2 つの観測の融合<span class="en">Fusing Two Noisy Measurements</span></h3>
+    <p>ある量 $x$ を 2 通りで観測する：</p>
+    <ul>
+      <li>センサ A：$y_A = x + w_A$, $w_A \sim \mathcal{N}(0, \sigma_A^2)$</li>
+      <li>センサ B：$y_B = x + w_B$, $w_B \sim \mathcal{N}(0, \sigma_B^2)$</li>
+    </ul>
+    <p>$w_A, w_B$ は独立。最尤推定 $\hat{x}$ は重み付き平均：</p>
+    <div class="eq">
+      $$\hat{x} \;=\; \frac{\sigma_B^2}{\sigma_A^2 + \sigma_B^2}\,y_A \;+\; \frac{\sigma_A^2}{\sigma_A^2 + \sigma_B^2}\,y_B,\qquad
+        \sigma_{\hat x}^2 \;=\; \frac{\sigma_A^2\sigma_B^2}{\sigma_A^2 + \sigma_B^2}$$
+      <span class="eqlabel">(5.1)</span>
+    </div>
+    <p>分散の小さい (確かな) センサに大きな重み。 結果の分散は <strong>両者より小さい</strong> ── これが Kalman Filter の本質。 Kalman はこれを <strong>「過去の推定値」と「現在の観測値」の融合</strong>として再帰的に走らせる枠組みに拡張した。</p>
+
+    <h3>5.2 Kalman Filter の問題設定<span class="en">State-Space Setup</span></h3>
+    <p>離散時間の線形ガウシアン系：</p>
+    <div class="eq">
+      $$\begin{aligned}
+        \mathbf{x}_{k+1} &= \mathbf{A}\,\mathbf{x}_k + \mathbf{B}\,\mathbf{u}_k + \mathbf{w}_k,\qquad \mathbf{w}_k\sim\mathcal{N}(\mathbf{0},\mathbf{Q})\\
+        \mathbf{y}_k     &= \mathbf{H}\,\mathbf{x}_k + \mathbf{v}_k,                              \qquad\mathbf{v}_k\sim\mathcal{N}(\mathbf{0},\mathbf{R})
+      \end{aligned}$$
+      <span class="eqlabel">(5.2)</span>
+    </div>
+    <p>$\mathbf{x}_k\in\mathbb{R}^n$ が <strong>状態</strong>、 $\mathbf{u}_k$ が既知の制御入力、 $\mathbf{y}_k\in\mathbb{R}^m$ が観測。 $\mathbf{w}_k$ がプロセスノイズ、 $\mathbf{v}_k$ が観測ノイズ、 ともに <strong>白色ガウシアン・互いに無相関</strong>を仮定。</p>
+    <p>求めるのは「観測列 $\mathbf{y}_{1:k}$ が手に入った時点での状態の最尤推定」：</p>
+    <div class="eq">
+      $$\hat{\mathbf{x}}_{k|k} \;=\; \mathbb{E}[\mathbf{x}_k\,|\,\mathbf{y}_{1:k}],\qquad
+        \mathbf{P}_{k|k} \;=\; \mathbb{E}\!\left[(\mathbf{x}_k - \hat{\mathbf{x}}_{k|k})(\mathbf{x}_k - \hat{\mathbf{x}}_{k|k})^\top\,|\,\mathbf{y}_{1:k}\right]$$
+      <span class="eqlabel">(5.3)</span>
+    </div>
+    <p>ガウシアン仮定下では <strong>条件付き分布 $p(\mathbf{x}_k|\mathbf{y}_{1:k})$ もガウシアン</strong>で、平均と共分散 $(\hat{\mathbf{x}}_{k|k}, \mathbf{P}_{k|k})$ だけで完全記述できる。 KF はこの 2 つを再帰的に更新する漸化式に他ならない。</p>
+
+    <h3>5.3 Propagate (時間更新) と Update (観測更新)<span class="en">Predict + Update</span></h3>
+    <p>KF は 2 段で運用する：</p>
+    <div class="callout theorem">
+      <div class="callout-label">▶ Predict (Time Update) ── tick が進む</div>
+      <p style="margin-bottom:6px;">前回の事後 $(\hat{\mathbf{x}}_{k|k}, \mathbf{P}_{k|k})$ から、観測前の事前 $(\hat{\mathbf{x}}_{k+1|k}, \mathbf{P}_{k+1|k})$ を求める：</p>
+      <p>
+      $$ \begin{aligned}
+      \hat{\mathbf{x}}_{k+1|k} &= \mathbf{A}\,\hat{\mathbf{x}}_{k|k} + \mathbf{B}\,\mathbf{u}_k \\
+      \mathbf{P}_{k+1|k}      &= \mathbf{A}\,\mathbf{P}_{k|k}\,\mathbf{A}^\top + \mathbf{Q}
+      \end{aligned} $$
+      <span class="eqlabel">(5.4)</span>
+      </p>
+      <p style="margin-top:6px;font-size:0.95em;color:var(--ink-soft);">
+        $\mathbf{Q}$ がプロセスノイズ ── ダイナミクスモデルの不確かさを表す。 大きいほど「予測を信用しない」。
+      </p>
+    </div>
+
+    <div class="callout theorem">
+      <div class="callout-label">▶ Update (Measurement Update) ── 観測 $\mathbf{y}_{k+1}$ が来る</div>
+      <p style="margin-bottom:6px;">事前 $(\hat{\mathbf{x}}_{k+1|k}, \mathbf{P}_{k+1|k})$ と新観測 $\mathbf{y}_{k+1}$ から、事後 $(\hat{\mathbf{x}}_{k+1|k+1}, \mathbf{P}_{k+1|k+1})$ を作る：</p>
+      <p>
+      $$ \begin{aligned}
+      \mathbf{S}_{k+1}        &= \mathbf{H}\,\mathbf{P}_{k+1|k}\,\mathbf{H}^\top + \mathbf{R} & \text{(innovation 共分散)} \\
+      \mathbf{K}_{k+1}        &= \mathbf{P}_{k+1|k}\,\mathbf{H}^\top\,\mathbf{S}_{k+1}^{-1}  & \text{(Kalman gain)} \\
+      \boldsymbol{\nu}_{k+1}  &= \mathbf{y}_{k+1} - \mathbf{H}\,\hat{\mathbf{x}}_{k+1|k}                 & \text{(innovation)} \\
+      \hat{\mathbf{x}}_{k+1|k+1} &= \hat{\mathbf{x}}_{k+1|k} + \mathbf{K}_{k+1}\,\boldsymbol{\nu}_{k+1} \\
+      \mathbf{P}_{k+1|k+1}    &= (\mathbf{I} - \mathbf{K}_{k+1}\,\mathbf{H})\,\mathbf{P}_{k+1|k}
+      \end{aligned} $$
+      <span class="eqlabel">(5.5)</span>
+      </p>
+    </div>
+
+    <h3>5.4 Kalman gain の意味<span class="en">Geometric Interpretation</span></h3>
+    <p>Kalman gain $\mathbf{K}$ は (5.1) の重み付き平均を <strong>多次元・行列化したもの</strong>。 ロジックは同じ：</p>
+    <ul>
+      <li><strong>$\mathbf{R}$ (観測ノイズ) が大きい</strong> → 観測を信用しない → $\mathbf{K}$ が小さい → $\hat{\mathbf{x}}$ をあまり動かさない</li>
+      <li><strong>$\mathbf{P}_{k+1|k}$ (予測の不確かさ) が大きい</strong> → 予測を信用しない → $\mathbf{K}$ が大きい → $\hat{\mathbf{x}}$ を観測寄りに大きく動かす</li>
+    </ul>
+    <p>$\boldsymbol{\nu}$ = <strong>innovation (新情報)</strong> は「観測が予測とどれくらい違ったか」のベクトル。 KF はこれを Kalman gain でスケールして $\hat{\mathbf{x}}$ に注入する。 $\boldsymbol{\nu}$ が systematic に 0 から外れていたら、モデル ($\mathbf{A}, \mathbf{H}$) が間違っている合図 ── <strong>innovation の白色性検定</strong>は実機 FDIR の標準ツール。</p>
+
+    <h3>5.5 アルゴリズム全体<span class="en">Full KF Loop</span></h3>
+    <div class="algo">
+      <div class="algo-head"><span><span class="algo-no">Alg</span>Discrete Kalman Filter</span><span>pseudocode</span></div>
+      <div class="algo-body"><span class="com">// オフライン : システム行列を準備</span>
+A, B, H, Q, R, x₀, P₀ <span class="kw">given</span>
+x̂ ← x₀ ; P ← P₀
+
+<span class="kw">function</span> <span class="fn">on_tick</span>(<span class="kw">in</span> u_k, y_{k+1}):
+    <span class="com">// === Predict ===</span>
+    x̂_pred ← A · x̂ + B · u_k
+    P_pred ← A · P · Aᵀ + Q
+    <span class="com">// === Update ===</span>
+    S ← H · P_pred · Hᵀ + R                  <span class="com">// innovation covariance</span>
+    K ← P_pred · Hᵀ · S⁻¹                    <span class="com">// Kalman gain</span>
+    ν ← y_{k+1} - H · x̂_pred                 <span class="com">// innovation</span>
+    x̂ ← x̂_pred + K · ν
+    P ← (I - K · H) · P_pred
+    <span class="kw">return</span> x̂, P</div>
+    </div>
+
+    <h3>5.6 Apollo 軌道推定 ── KF の名声の始まり<span class="en">Historical Context</span></h3>
+    <div class="callout tip">
+      <div class="callout-label">▶ Apollo Guidance Computer での実装</div>
+      <p>1960 年代の Apollo 計画では Lunar Module の慣性航法に Schmidt の改良版 KF (sometimes called "Schmidt-Kalman filter") が実装された。
+      測地基準点 + IMU + Star Tracker の融合で、 着陸誘導に必要な数 m〜数十 m 精度を実現。
+      フライトコンピュータ AGC (RAM 2 KB, ROM 36 KB) でリアルタイム実行できたのは、 KF が <strong>「過去の観測を全部覚えなくてよい」</strong>逐次推定であることが鍵だった。</p>
+    </div>
+
+    <h3>5.7 KF の前提条件と破綻パターン<span class="en">When KF Breaks</span></h3>
+    <p>KF が最尤推定として正当化されるには次の 4 つが必要：</p>
+    <ol>
+      <li><strong>線形性</strong>：$\mathbf{f}, \mathbf{h}$ が線形 ── 非線形なら §6 EKF 以降</li>
+      <li><strong>ガウシアン</strong>：$\mathbf{w}, \mathbf{v}$ が正規分布 ── 重い裾を持つノイズだと最尤の意味が崩れる</li>
+      <li><strong>白色性 (時間無相関)</strong>：違う時刻のノイズが独立 ── 色付きノイズなら state augmentation で対応</li>
+      <li><strong>$\mathbf{Q}, \mathbf{R}$ が正しい</strong>：これらは設計者が指定 ── ズレているとフィルタは <strong>過信 or 過小信頼</strong>になる</li>
+    </ol>
+    <p>実機で最も多いトラブルは (4) ── $\mathbf{Q}, \mathbf{R}$ の調整 ("tuning") が職人芸的に必要。</p>
+  </div>
+</section>
+
+<!-- ============== PART 6: EXTENDED KALMAN FILTER ============== -->
+<section class="part" id="part-ekf">
+  <div class="part-header">
+    <div class="part-num">6<span class="pp">EKF</span></div>
+    <div class="part-title">
+      <h2>Extended Kalman Filter ── 姿勢推定への応用</h2>
+      <div class="en">EKF for Attitude Estimation</div>
+    </div>
+  </div>
+  <p class="part-intro">
+    宇宙機の姿勢ダイナミクス (2.5) は非線形 ── KF は直接適用できない。
+    EKF は <strong>名目軌道の周りで線形化</strong>することでこの拡張を行う、最古典の非線形フィルタ。
+    本章では一般 EKF を導いた後、<strong>quaternion による姿勢推定</strong>（IRU + Star Sensor の典型構成）を具体的に組む。
+    UKF / Particle Filter / Cubature KF 等の非線形拡張は別途
+    <a href="../tools/state-estimation/" style="color:var(--accent);">tools/state-estimation/</a> 参照。
+  </p>
+  <div class="content">
+
+    <h3>6.1 非線形系の問題設定<span class="en">Nonlinear State-Space</span></h3>
+    <div class="eq">
+      $$\begin{aligned}
+        \mathbf{x}_{k+1} &= \mathbf{f}(\mathbf{x}_k, \mathbf{u}_k) + \mathbf{w}_k,\qquad \mathbf{w}_k\sim\mathcal{N}(\mathbf{0},\mathbf{Q})\\
+        \mathbf{y}_k     &= \mathbf{h}(\mathbf{x}_k) + \mathbf{v}_k,                    \qquad\mathbf{v}_k\sim\mathcal{N}(\mathbf{0},\mathbf{R})
+      \end{aligned}$$
+      <span class="eqlabel">(6.1)</span>
+    </div>
+
+    <h3>6.2 EKF の発想 ── 局所線形化<span class="en">Local Linearization</span></h3>
+    <p>事後推定 $\hat{\mathbf{x}}_{k|k}$ の周りで $\mathbf{f}$ と $\mathbf{h}$ を 1 次テイラー展開した <strong>Jacobian</strong>：</p>
+    <div class="eq">
+      $$\mathbf{F}_k \;=\; \left.\frac{\partial \mathbf{f}}{\partial \mathbf{x}}\right|_{\hat{\mathbf{x}}_{k|k},\,\mathbf{u}_k},\qquad
+        \mathbf{H}_k \;=\; \left.\frac{\partial \mathbf{h}}{\partial \mathbf{x}}\right|_{\hat{\mathbf{x}}_{k+1|k}}$$
+      <span class="eqlabel">(6.2)</span>
+    </div>
+    <p>これを (5.2) の $\mathbf{A}, \mathbf{H}$ の代わりに使うのが EKF：</p>
+
+    <div class="callout theorem">
+      <div class="callout-label">▶ EKF 漸化式</div>
+      <p style="margin-bottom:6px;"><strong>Predict</strong>（非線形 $\mathbf{f}$ で平均を伝搬、 Jacobian で共分散を伝搬）：</p>
+      <p>
+      $$ \begin{aligned}
+      \hat{\mathbf{x}}_{k+1|k} &= \mathbf{f}(\hat{\mathbf{x}}_{k|k},\,\mathbf{u}_k) \\
+      \mathbf{P}_{k+1|k}      &= \mathbf{F}_k\,\mathbf{P}_{k|k}\,\mathbf{F}_k^\top + \mathbf{Q}
+      \end{aligned} $$
+      </p>
+      <p style="margin-top:8px;margin-bottom:6px;"><strong>Update</strong>（観測 $\mathbf{y}_{k+1}$ が来る）：</p>
+      <p>
+      $$ \begin{aligned}
+      \boldsymbol{\nu}_{k+1}  &= \mathbf{y}_{k+1} - \mathbf{h}(\hat{\mathbf{x}}_{k+1|k}) \\
+      \mathbf{S}_{k+1}        &= \mathbf{H}_{k+1}\,\mathbf{P}_{k+1|k}\,\mathbf{H}_{k+1}^\top + \mathbf{R} \\
+      \mathbf{K}_{k+1}        &= \mathbf{P}_{k+1|k}\,\mathbf{H}_{k+1}^\top\,\mathbf{S}_{k+1}^{-1} \\
+      \hat{\mathbf{x}}_{k+1|k+1} &= \hat{\mathbf{x}}_{k+1|k} + \mathbf{K}_{k+1}\,\boldsymbol{\nu}_{k+1} \\
+      \mathbf{P}_{k+1|k+1}    &= (\mathbf{I} - \mathbf{K}_{k+1}\,\mathbf{H}_{k+1})\,\mathbf{P}_{k+1|k}
+      \end{aligned} $$
+      <span class="eqlabel">(6.3)</span>
+      </p>
+    </div>
+
+    <p><strong>KF と EKF の唯一の本質的な違い</strong>は、 平均 $\hat{\mathbf{x}}$ の伝搬を <strong>非線形 $\mathbf{f}$ で行う</strong>こと。 共分散の伝搬と Kalman gain 計算は線形化 Jacobian で書く。
+    厳密にはこの近似は <strong>事後分布がガウシアン</strong>であることを担保しないが、 名目軌道近傍で十分線形性が保てれば実用的に良い精度を出す。</p>
+
+    <div class="callout warn">
+      <div class="callout-label">▲ EKF の弱点</div>
+      <ul style="margin:6px 0 6px 18px;">
+        <li><strong>線形化誤差</strong>：$\mathbf{f}, \mathbf{h}$ の非線形性が強いと、共分散伝搬が <strong>真の事後共分散を過小評価</strong>しがち。フィルタが過信になる ($\mathbf{P}$ が縮みすぎる)。</li>
+        <li><strong>Jacobian の手計算</strong>：$\mathbf{F}, \mathbf{H}$ を解析的に出すのが大変な系も多い (姿勢推定ではこれが顕著)。 AD or 数値微分で代替するケース増。</li>
+        <li><strong>初期推定が悪いと発散</strong>：名目軌道が大きく真値から外れると、線形化が破綻し $\mathbf{P}$ が爆発。 §7 UKF など Jacobian なしのフィルタが代替候補。</li>
+      </ul>
+    </div>
+
+    <h3>6.3 姿勢推定 EKF ── IRU + Star Sensor<span class="en">Multiplicative EKF for Attitude</span></h3>
+
+    <p>姿勢 quaternion $\mathbf{q}$ は単位ノルム制約 $\|\mathbf{q}\| = 1$ を持つ。 EKF の平均更新 $\hat{\mathbf{x}}\leftarrow \hat{\mathbf{x}} + \mathbf{K}\boldsymbol{\nu}$ をそのまま $\mathbf{q}$ に当てると <strong>単位ノルムから外れる</strong>。 そこで姿勢推定では <strong>Multiplicative EKF (MEKF)</strong>がよく使われる：</p>
+
+    <ol>
+      <li>真の姿勢を $\mathbf{q}_t = \mathbf{q}_e \otimes \hat{\mathbf{q}}$ と <strong>誤差 quaternion</strong> $\mathbf{q}_e$ で分解 (referent: $\hat{\mathbf{q}}$ は EKF の現在の推定値)</li>
+      <li>$\mathbf{q}_e \approx [\tfrac{1}{2}\boldsymbol{\alpha},\,1]^\top$ と小角近似（$\boldsymbol{\alpha}$ は 3 次元の <strong>誤差角度ベクトル</strong>）</li>
+      <li>EKF の状態を $\boldsymbol{\alpha}$ と gyro バイアス $\mathbf{b}$ の 6 次元にとる</li>
+      <li>Update で得た $\hat{\boldsymbol{\alpha}}$ を $\hat{\mathbf{q}} \leftarrow \mathbf{q}_e(\hat{\boldsymbol{\alpha}}) \otimes \hat{\mathbf{q}}$ で <strong>quaternion に注入</strong>し、 リセット ($\hat{\boldsymbol{\alpha}} \leftarrow \mathbf{0}$)</li>
+    </ol>
+
+    <h4>6.3.1 ダイナミクスモデル<span class="en">Dynamics with gyro bias</span></h4>
+    <p>IRU の角速度測定 $\boldsymbol{\omega}_m$ は真値 $\boldsymbol{\omega}$、 バイアス $\mathbf{b}$、 ノイズ $\mathbf{n}_g$ で：</p>
+    <div class="eq">
+      $$\boldsymbol{\omega}_m \;=\; \boldsymbol{\omega} + \mathbf{b} + \mathbf{n}_g,\qquad \dot{\mathbf{b}} = \mathbf{n}_b$$
+      <span class="eqlabel">(6.4)</span>
+    </div>
+    <p>$\mathbf{n}_g, \mathbf{n}_b$ は白色ガウシアン (Markov bias は別途モデル化)。 IRU 出力からバイアスを引いて姿勢を伝搬する：</p>
+    <div class="eq">
+      $$\dot{\hat{\mathbf{q}}} \;=\; \tfrac{1}{2}\boldsymbol{\Omega}(\boldsymbol{\omega}_m - \hat{\mathbf{b}})\,\hat{\mathbf{q}}$$
+      <span class="eqlabel">(6.5)</span>
+    </div>
+
+    <h4>6.3.2 誤差状態の線形化ダイナミクス<span class="en">Error-state propagation</span></h4>
+    <p>$\boldsymbol{\alpha}$ と $\delta\mathbf{b}$ を組合せた 6 次元誤差状態 $\delta\mathbf{x} = [\boldsymbol{\alpha};\,\delta\mathbf{b}]$ の伝搬式：</p>
+    <div class="eq">
+      $$\dot{\delta\mathbf{x}} \;=\; \mathbf{F}\,\delta\mathbf{x} + \mathbf{G}\,\mathbf{n},\qquad
+        \mathbf{F} = \begin{bmatrix}-[\hat{\boldsymbol{\omega}}]_\times & -\mathbf{I}_3 \\ \mathbf{0} & \mathbf{0}\end{bmatrix},\quad
+        \hat{\boldsymbol{\omega}} = \boldsymbol{\omega}_m - \hat{\mathbf{b}}$$
+      <span class="eqlabel">(6.6)</span>
+    </div>
+    <p>これが (6.3) の Predict 段で使う Jacobian $\mathbf{F}_k$。 $\mathbf{Q}$ は $\mathbf{n}_g, \mathbf{n}_b$ の共分散から組む。</p>
+
+    <h4>6.3.3 Star Sensor の観測モデル<span class="en">Star Sensor Update</span></h4>
+    <p>Star Sensor は機体座標系での恒星方向ベクトル $\hat{\mathbf{b}}_i$ を返す。 慣性座標系での既知方向 $\hat{\mathbf{r}}_i$ とは姿勢で繋がる：</p>
+    <div class="eq">
+      $$\hat{\mathbf{b}}_i^\text{meas} \;=\; \mathbf{C}_{BI}(\mathbf{q})\,\hat{\mathbf{r}}_i + \mathbf{v}_i$$
+      <span class="eqlabel">(6.7)</span>
+    </div>
+    <p>誤差状態 $\boldsymbol{\alpha}$ について線形化すると：</p>
+    <div class="eq">
+      $$\delta\mathbf{y}_i \;\approx\; [\,\mathbf{C}_{BI}(\hat{\mathbf{q}})\,\hat{\mathbf{r}}_i\,]_\times\,\boldsymbol{\alpha} + \mathbf{v}_i$$
+      <span class="eqlabel">(6.8)</span>
+    </div>
+    <p>従って観測 Jacobian $\mathbf{H}_i = [[\mathbf{C}_{BI}(\hat{\mathbf{q}})\,\hat{\mathbf{r}}_i]_\times,\;\mathbf{0}]$（$\boldsymbol{\alpha}$ には依存、 $\delta\mathbf{b}$ には依存しない）。</p>
+
+    <h4>6.3.4 MEKF のループ<span class="en">MEKF cycle</span></h4>
+    <div class="algo">
+      <div class="algo-head"><span><span class="algo-no">Alg</span>Multiplicative EKF for attitude</span><span>pseudocode</span></div>
+      <div class="algo-body"><span class="kw">init</span> q̂ ← q_0,  b̂ ← 0,  P ← P_0  <span class="com">// 6×6 共分散 (α, b)</span>
+
+<span class="kw">function</span> <span class="fn">on_imu</span>(<span class="kw">in</span> ω_m, Δt):
+    <span class="com">// === Predict (every gyro tick, ~10ms) ===</span>
+    ω̂ ← ω_m - b̂
+    q̂ ← integrate(q̂, ω̂, Δt)              <span class="com">// (1.7), RK4 / closed form</span>
+    F ← buildF(ω̂)                          <span class="com">// (6.6)</span>
+    Φ ← I + F·Δt                           <span class="com">// 離散化</span>
+    P ← Φ · P · Φᵀ + Q·Δt
+
+<span class="kw">function</span> <span class="fn">on_star</span>(<span class="kw">in</span> measurements {b̂_i^meas, r̂_i}):
+    <span class="com">// === Update (star sensor tick, ~1Hz) ===</span>
+    <span class="kw">for</span> each star i:
+        ν_i ← b̂_i^meas - C(q̂) · r̂_i      <span class="com">// innovation</span>
+        H_i ← [[C(q̂) · r̂_i]_×, 0]
+    stack (ν_i, H_i) → (ν, H)
+    S ← H · P · Hᵀ + R
+    K ← P · Hᵀ · S⁻¹
+    δx ← K · ν                              <span class="com">// δx = [α; δb]</span>
+    <span class="com">// quaternion へ注入</span>
+    q̂ ← q_e(α) ⊗ q̂                         <span class="com">// q_e(α) ≈ [α/2, 1]</span>
+    b̂ ← b̂ + δb
+    P ← (I - K·H) · P
+    <span class="com">// α リセット (q̂ に吸収済み)</span></div>
+    </div>
+
+    <h3>6.4 設計上の勘所<span class="en">Design Tips</span></h3>
+    <ul>
+      <li><strong>2 つのタイムスケール</strong>：IRU は 100 Hz、 Star Sensor は 1 Hz が典型。 Predict は IRU tick で頻繁に、 Update は Star Sensor tick だけで。</li>
+      <li><strong>共分散の対称化</strong>：数値誤差で $\mathbf{P}$ が非対称になりやすい。 $\mathbf{P} \leftarrow (\mathbf{P} + \mathbf{P}^\top)/2$ を毎 tick 強制すると安定。</li>
+      <li><strong>Joseph form</strong>：$\mathbf{P}_{k+1|k+1} = (\mathbf{I}-\mathbf{KH})\mathbf{P}(\mathbf{I}-\mathbf{KH})^\top + \mathbf{KRK}^\top$ の方が数値安定（正定値保証が強い）。</li>
+      <li><strong>食 (eclipse) の扱い</strong>：星センサが見えない区間は Update が走らず、 $\mathbf{P}$ が増大していく。 増大率から「いつ姿勢制御モードを切り替えるか」を決める運用が多い。</li>
+    </ul>
+
+    <div class="callout theorem">
+      <div class="callout-label">▶ つながり ── ここから先</div>
+      <p>EKF は <strong>1 次線形化</strong>に依存するので、 強非線形（大姿勢機動、初期捕捉、衛星接近）では精度が出にくい。
+      これを乗り越える非線形フィルタが <strong>UKF (Unscented)、 Particle Filter、 Cubature KF</strong>。
+      これらは Jacobian を計算せず、 <strong>サンプル点</strong>または <strong>粒子群</strong>を非線形 $\mathbf{f}, \mathbf{h}$ に通して事後分布を近似する。
+      tool ページ <a href="../tools/state-estimation/" style="color:var(--accent);">tools/state-estimation/</a> でライブ 1D 推定デモと共に比較する。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============== PART 7: REFERENCES ============== -->
+<section class="references" id="part-refs">
+  <div class="part-header">
+    <div class="part-num">7<span class="pp">References</span></div>
+    <div class="part-title">
+      <h2>参考文献</h2>
+      <div class="en">Bibliography</div>
+    </div>
+  </div>
+  <div class="references-list">
+    <div class="ref-item"><span class="ref-num">[1]</span>
+      <span class="author">Kalman, R. E.</span> (1960).
+      &ldquo;A New Approach to Linear Filtering and Prediction Problems,&rdquo;
+      <em>Journal of Basic Engineering</em>, 82(1). 線形 KF の原典。
+    </div>
+    <div class="ref-item"><span class="ref-num">[2]</span>
+      <span class="author">Wertz, J. R. (Ed.)</span> (1978).
+      &ldquo;Spacecraft Attitude Determination and Control,&rdquo;
+      <em>Kluwer/Springer</em>. 姿勢決定／制御の標準教科書。
+    </div>
+    <div class="ref-item"><span class="ref-num">[3]</span>
+      <span class="author">Lefferts, E. J., Markley, F. L., &amp; Shuster, M. D.</span> (1982).
+      &ldquo;Kalman Filtering for Spacecraft Attitude Estimation,&rdquo;
+      <em>Journal of Guidance, Control, and Dynamics</em>, 5(5). MEKF の代表的論文。
+    </div>
+    <div class="ref-item"><span class="ref-num">[4]</span>
+      <span class="author">Markley, F. L., &amp; Crassidis, J. L.</span> (2014).
+      &ldquo;Fundamentals of Spacecraft Attitude Determination and Control,&rdquo;
+      <em>Springer</em>. MEKF・QUEST・統合解析の現代版バイブル。
+    </div>
+    <div class="ref-item"><span class="ref-num">[5]</span>
+      <span class="author">Nakasuka, S.</span>
+      &ldquo;Basics of Kalman Filter,&rdquo;
+      <em>University of Tokyo lecture slides</em>. 本資料 §5 はこの講義スライドを参照。
+    </div>
+    <div class="ref-item"><span class="ref-num">[6]</span>
+      <span class="author">Hughes, P. C.</span> (1986).
+      &ldquo;Spacecraft Attitude Dynamics,&rdquo;
+      <em>Wiley</em>. Euler の方程式・剛体ダイナミクスの古典。
+    </div>
+    <div class="ref-item"><span class="ref-num">[7]</span>
+      <span class="author">Bar-Shalom, Y., Li, X.-R., &amp; Kirubarajan, T.</span> (2001).
+      &ldquo;Estimation with Applications to Tracking and Navigation,&rdquo;
+      <em>Wiley</em>. KF / EKF / IMM の包括教科書。
+    </div>
+    <div class="ref-item"><span class="ref-num">[8]</span>
+      <span class="author">McClamroch, N. H.</span>
+      &ldquo;Steady aspects of a Lunar Landing,&rdquo;
+      Apollo 着陸誘導の KF 応用例。
+    </div>
+    <div class="ref-item"><span class="ref-num">[9]</span>
+      Arahata, S., Kondo, H., &amp; Morita, R. (2018).
+      &ldquo;宇宙機制御工学 講義ノート,&rdquo;
+      <em>GitHub: arahatashun/spacecraft_control</em>. 本資料 §1〜§4 はこのノートをベースに圧縮・再構成。
+    </div>
+  </div>
+</section>
+
+</body>
+</html>
