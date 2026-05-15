@@ -701,10 +701,11 @@ footer a { color: var(--accent-deep); text-decoration: none; border-bottom: 1px 
     <a href="#part-1">Setup</a>
     <a href="#part-2">LQR</a>
     <a href="#part-3">iLQR</a>
-    <a href="#part-4">iLQG</a>
-    <a href="#part-5">DDP</a>
-    <a href="#part-6">AL-iLQR</a>
-    <a href="#part-7">Compare</a>
+    <a href="#part-4">LQG</a>
+    <a href="#part-5">iLQG</a>
+    <a href="#part-6">DDP</a>
+    <a href="#part-7">AL-iLQR</a>
+    <a href="#part-8">Compare</a>
     <a href="#refs">Refs</a>
   </nav>
 </div>
@@ -789,7 +790,7 @@ footer a { color: var(--accent-deep); text-decoration: none; border-bottom: 1px 
       </p>
       <p style="font-size:0.95em; color:var(--ink-soft);">
         $\ell$ は <em>running cost</em>（各ステップで払う），$\ell_f$ は <em>terminal cost</em>（最終時刻のみ）．
-        制約 $g(x_k, u_k) \le 0$ は Part VI で扱う．
+        制約 $g(x_k, u_k) \le 0$ は Part VII で扱う．
       </p>
     </div>
 
@@ -1209,10 +1210,158 @@ footer a { color: var(--accent-deep); text-decoration: none; border-bottom: 1px 
   </div>
 </section>
 
-<!-- ====================== PART IV — iLQG ====================== -->
-<section class="part" id="part-4" style="background: var(--paper-warm);">
+<!-- ====================== PART IV — LQG (NEW) ====================== -->
+<section class="part" id="part-4">
   <div class="part-header">
     <div class="part-num"><span class="pp">Part IV</span>04</div>
+    <div class="part-title">
+      <h2>LQG ── 観測ノイズを Kalman で吸収 <span class="tag lqg" style="background:#7c3aed;color:#fff;padding:2px 8px;border-radius:2px;font-family:'JetBrains Mono',monospace;font-size:0.65rem;letter-spacing:0.1em;">LQG</span></h2>
+      <div class="en">Linear-Quadratic-Gaussian — LQR + Kalman filter via Separation Principle</div>
+    </div>
+  </div>
+
+  <p class="part-intro">
+    LQR は <strong>状態 $x_k$ が完全に観測できる</strong>前提で組まれていた．現実のセンサは <strong>ノイズ込みの不完全な観測 $y_k = Cx_k + v_k$</strong> しか返さないし、システム自体にも <strong>プロセスノイズ $w_k$</strong> が乗る．
+    Kalman (1960) はこの構図に対して <strong>分離原理 (Separation Principle)</strong> を示した ── すなわち、<strong>「LQR ゲイン $K_k$ の設計」と「状態推定 $\hat{x}_k$ の設計」は完全に独立に行ってよい</strong>．
+    この組合せが <strong>LQG (Linear-Quadratic-Gaussian)</strong>．iLQG はこの LQG を <strong>非線形系に拡張</strong>したものなので、 LQG をまず通すと iLQG の構造が読みやすくなる．
+  </p>
+
+  <div class="content">
+
+    <h3>4.1 問題設定 ── プロセスノイズ＋観測ノイズ <span class="en">Stochastic LQ Problem</span></h3>
+    <p>線形時不変系に <strong>加法ガウシアン</strong>のノイズを加えた離散系：</p>
+    <div class="callout theorem">
+      <div class="callout-label">▶ LQG dynamics &amp; measurement</div>
+      <p>
+      $$ \begin{aligned}
+      x_{k+1} &= A_d\,x_k + B_d\,u_k + w_k,\qquad &w_k &\sim \mathcal{N}(0, W) \\
+      y_k     &= C\,x_k + v_k,                    &v_k &\sim \mathcal{N}(0, V)
+      \end{aligned} $$
+      </p>
+      <p style="margin-top:6px;">
+      $W \succeq 0$ がプロセスノイズ共分散、$V \succ 0$ が観測ノイズ共分散。$w_k, v_k$ は互いに独立、時刻ごとにも独立な白色ノイズ。
+      </p>
+    </div>
+    <p>コストは <strong>期待値</strong> を取った 2 次形式：</p>
+    <div class="eq">
+      $$J = \mathbb{E}\!\left[\,\tfrac{1}{2}\sum_{k=0}^{N-1}\bigl(x_k^\top Q\,x_k + u_k^\top R\,u_k\bigr) + \tfrac{1}{2}x_N^\top Q_f x_N\,\right]$$
+      <span class="eqlabel">(4.1)</span>
+    </div>
+    <p>
+      問われるのは「最適 <strong>output-feedback 制御則</strong> $u_k = \pi_k(y_0, y_1, \dots, y_k)$」 ── 過去の観測列だけから $u_k$ を作る必要がある（状態 $x_k$ は直接見えない）。
+      これは LQR の「state-feedback $u_k = K_k x_k$」より遥かに難しそうに見えるが、 Kalman の <strong>分離原理</strong>がその難しさを解いてくれる。
+    </p>
+
+    <h3>4.2 分離原理 ── 推定と制御は分けてよい <span class="en">Separation Principle</span></h3>
+    <div class="callout theorem">
+      <div class="callout-label">▶ Theorem (Kalman 1960)</div>
+      <p style="margin-bottom:6px;">
+      LQG 問題の最適 output-feedback 解は、
+      <strong>(a) LQR で設計した state-feedback ゲイン $K_k^\text{LQR}$ に</strong>、
+      <strong>(b) Kalman filter で得られる状態推定 $\hat{x}_{k|k}$ を代入したもの</strong>として書ける：
+      </p>
+      <p>
+      $$ \boxed{\;u_k^* \;=\; K_k^\text{LQR}\,\hat{x}_{k|k}\;} $$
+      </p>
+      <p style="margin-top:6px;">
+      $K_k^\text{LQR}$ の設計は <strong>ノイズ $W, V$ を一切使わず</strong> 元の LQR (§2) と完全に同じ後退 Riccati で求まる。
+      $\hat{x}_{k|k}$ の設計は <strong>コスト重み $Q, R$ を一切使わず</strong> 前向きの Kalman 漸化式で求まる。
+      </p>
+    </div>
+    <p>
+      この「<strong>制御の設計と推定の設計が完全に decouple する</strong>」性質が分離原理の核心。
+      決定論的 LQR の解析がそのまま使えて、Kalman フィルタの解析もそのまま使えるので、両方の理論を別々に磨いた成果を <strong>そのまま結合できる</strong>。
+    </p>
+
+    <h3>4.3 Kalman filter recap <span class="en">Forward Riccati for the estimator</span></h3>
+    <p>状態推定 $\hat{x}_{k|k}$ は前向き 2 ステップで運用する：</p>
+    <div class="callout theorem">
+      <div class="callout-label">▶ Kalman recursion (predict ＋ update)</div>
+      <p style="margin-bottom:6px;">予測 (time update)：</p>
+      <p>
+      $$ \begin{aligned}
+      \hat{x}_{k+1|k} &= A_d\,\hat{x}_{k|k} + B_d\,u_k \\
+      P_{k+1|k}      &= A_d\,P_{k|k}\,A_d^\top + W
+      \end{aligned} $$
+      </p>
+      <p style="margin-top:8px;margin-bottom:6px;">補正 (measurement update with $y_{k+1}$)：</p>
+      <p>
+      $$ \begin{aligned}
+      L_{k+1}        &= P_{k+1|k}\,C^\top\,\bigl(C\,P_{k+1|k}\,C^\top + V\bigr)^{-1}      &\text{(Kalman gain)} \\
+      \hat{x}_{k+1|k+1} &= \hat{x}_{k+1|k} + L_{k+1}\bigl(y_{k+1} - C\,\hat{x}_{k+1|k}\bigr) \\
+      P_{k+1|k+1}    &= (I - L_{k+1}\,C)\,P_{k+1|k}
+      \end{aligned} $$
+      </p>
+    </div>
+    <p>
+      ここで $P_{k|k}$ は <strong>推定誤差共分散</strong> $\mathbb{E}[(x_k - \hat{x}_{k|k})(x_k - \hat{x}_{k|k})^\top]$。$L_{k+1}$ は Kalman gain ── 「観測の信頼度 vs 予測の信頼度」のバランスを決める比例配分。
+      $P$ の漸化式は <strong>前向き Riccati</strong>で、LQR の <strong>後退 Riccati</strong> と <em>双対</em>になっているのが目につく ── 制御は「未来を見据えて後退」、推定は「過去を統合して前進」。
+    </p>
+
+    <h3>4.4 LQG コントローラの全体像 <span class="en">Putting it together</span></h3>
+    <div class="algo">
+      <div class="algo-head"><span><span class="algo-no">Alg</span>LQG controller</span><span>pseudocode</span></div>
+      <div class="algo-body"><span class="com">// オフライン (打ち上げ前): 制御と推定の Riccati を別々に解く</span>
+<span class="kw">solve</span> backward Riccati for {<span class="var">K_k^LQR</span>}<sub>k=0..N-1</sub>     <span class="com">// LQR (§2)、Q, R, A_d, B_d だけを使う</span>
+<span class="kw">solve</span> forward Riccati for {<span class="var">L_k</span>}<sub>k=1..N</sub>          <span class="com">// Kalman、W, V, A_d, C だけを使う</span>
+
+<span class="com">// オンライン (運用中): 1 tick あたり</span>
+<span class="kw">function</span> <span class="var">on_tick</span>(<span class="var">y_k</span>):
+    <span class="var">x̂_{k|k}</span> ← <span class="var">x̂_{k|k-1}</span> + <span class="var">L_k</span>·(<span class="var">y_k</span> - <span class="var">C·x̂_{k|k-1}</span>)        <span class="com">// 観測補正</span>
+    <span class="var">u_k</span>      ← <span class="var">K_k^LQR</span>·<span class="var">x̂_{k|k}</span>                              <span class="com">// 分離原理 (4.2)</span>
+    <span class="var">x̂_{k+1|k}</span> ← <span class="var">A_d</span>·<span class="var">x̂_{k|k}</span> + <span class="var">B_d</span>·<span class="var">u_k</span>                         <span class="com">// 次 tick の予測</span>
+    <span class="kw">return</span> <span class="var">u_k</span></div>
+    </div>
+
+    <p>
+      上の擬似コードに <strong>$Q, R$ と $W, V$ が決して同じ行に同居しない</strong> ことに注目。これが分離原理の力の見え方。
+      ゲイン $K_k^\text{LQR}$ も Kalman gain $L_k$ も <strong>オフラインで事前計算可能</strong>で、オンボードでは行列乗算 + 加算しか走らない ── 60 年代の月着陸用 AGC でも回せた理由。
+    </p>
+
+    <h3>4.5 LQR との違い・iLQG へのブリッジ <span class="en">From LQR to LQG to iLQG</span></h3>
+    <table>
+      <thead><tr><th>項目</th><th>LQR</th><th>LQG</th></tr></thead>
+      <tbody>
+        <tr><td>システム</td><td>線形・<strong>決定論</strong></td><td>線形・<strong>確率</strong>（ガウシアン）</td></tr>
+        <tr><td>観測</td><td>状態 $x_k$ 完全観測</td><td>$y_k = Cx_k + v_k$ ノイズ込み出力</td></tr>
+        <tr><td>制御則</td><td>$u_k = K_k\,x_k$ (state-feedback)</td><td>$u_k = K_k\,\hat{x}_k$ (estimated-state-feedback)</td></tr>
+        <tr><td>$K_k$ の出所</td><td>後退 Riccati</td><td><strong>同じ</strong> 後退 Riccati ── ノイズの影響なし</td></tr>
+        <tr><td>$\hat{x}_k$ の出所</td><td>—</td><td>前向き Kalman 漸化式</td></tr>
+        <tr><td>必要な情報</td><td>$Q, R, A_d, B_d$</td><td>$Q, R, A_d, B_d, C, W, V$</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout tip">
+      <div class="callout-label">⚑ Bridge to iLQG (next part)</div>
+      <p>
+      <strong>iLQG</strong> は LQG の世界をそのまま <strong>非線形系に拡張</strong>したもの ── 名目軌道の周りで <em>$f, g$ を線形化、$\ell$ を 2 次展開</em> して、各反復で「LQG 問題」を解く．
+      iLQR が「LQR の non-linear ＋ iterative 拡張」だったのと完全に対応する関係：
+      </p>
+      <ul style="margin:6px 0 6px 18px;">
+        <li>LQR + nonlinear + iterative = <strong>iLQR</strong> (§3)</li>
+        <li>LQG + nonlinear + iterative = <strong>iLQG</strong> (次章 §5)</li>
+      </ul>
+      <p>
+      従って次章で「Kalman の役割」「分離原理がどう <em>近似的に</em> 保たれるか」「feedback gain $K_k$ の意味がどう変わるか」を読む準備が、ここで整った。
+      </p>
+    </div>
+
+    <div class="callout warn">
+      <div class="callout-label">▲ Caveat · 分離原理は<em>線形ガウシアン</em>だから成立する</div>
+      <p>
+      分離原理は <strong>線形系 + ガウシアンノイズ + 2 次コスト</strong> の三点セットでのみ厳密に成立する定理。
+      非線形系の iLQG では <strong>近似的</strong>にしか成立せず、Todorov &amp; Li (2005) <a href="#refs">[3]</a> ではこの「ほぼ分離原理」を活かす形で iLQG が設計された。
+      従って iLQG は「真の LQG」ではなく <strong>「LQG のスピリットを継いだ近似解」</strong>と捉えるのが正しい。
+      </p>
+    </div>
+
+  </div>
+</section>
+
+<!-- ====================== PART V — iLQG ====================== -->
+<section class="part" id="part-5" style="background: var(--paper-warm);">
+  <div class="part-header">
+    <div class="part-num"><span class="pp">Part V</span>05</div>
     <div class="part-title">
       <h2>iLQG ── ノイズを織り込む <span class="tag ilqg">iLQG</span></h2>
       <div class="en">Iterative LQ <em>Gaussian</em> — feedback robustness</div>
@@ -1309,9 +1458,9 @@ footer a { color: var(--accent-deep); text-decoration: none; border-bottom: 1px 
 </section>
 
 <!-- ====================== PART V — DDP ====================== -->
-<section class="part" id="part-5">
+<section class="part" id="part-6">
   <div class="part-header">
-    <div class="part-num"><span class="pp">Part V</span>05</div>
+    <div class="part-num"><span class="pp">Part VI</span>06</div>
     <div class="part-title">
       <h2>DDP ── 動力学の 2 次まで使う <span class="tag ddp">DDP</span></h2>
       <div class="en">Differential Dynamic Programming (Jacobson &amp; Mayne, 1970)</div>
@@ -1327,7 +1476,7 @@ footer a { color: var(--accent-deep); text-decoration: none; border-bottom: 1px 
   <div class="callout" style="background:var(--paper-2,#ebe2cf);border-left:3px solid var(--teal,#336b6b);">
     <div class="callout-label" style="color:var(--teal,#336b6b);font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.16em;text-transform:uppercase;margin-bottom:6px;">▶ Deep-dive subpage</div>
     <p style="margin:0;">
-      本章 (Part V) では DDP の家系図上の位置づけと iLQR との対比に絞る．
+      本章 (Part VI) では DDP の家系図上の位置づけと iLQR との対比に絞る．
       <strong>DP の Bellman 原理からの導出，一般 DDP 式 (テンソル項 $\mathbf{f}_{\mathbf{xx}}, \mathbf{f}_{\mathbf{uu}}, \mathbf{f}_{\mathbf{ux}}$ を含む完全形)，月面 2D 動力降下の高度依存重力モデル，反復ごとに軌道が更新されるライブソルバ</strong>は、
       別ページに分離した：
       <strong><a href="./ddp/" style="color:var(--teal,#336b6b);">→ DDP で月着陸の動力降下軌道を解く</a></strong>．
@@ -1407,9 +1556,9 @@ footer a { color: var(--accent-deep); text-decoration: none; border-bottom: 1px 
 </section>
 
 <!-- ====================== PART VI — AL-iLQR ====================== -->
-<section class="part" id="part-6" style="background: var(--paper-warm);">
+<section class="part" id="part-7" style="background: var(--paper-warm);">
   <div class="part-header">
-    <div class="part-num"><span class="pp">Part VI</span>06</div>
+    <div class="part-num"><span class="pp">Part VII</span>07</div>
     <div class="part-title">
       <h2>AL-iLQR ── 制約を取り込む <span class="tag al">AL-iLQR</span></h2>
       <div class="en">Augmented-Lagrangian iLQR / ALTRO</div>
@@ -1464,9 +1613,9 @@ footer a { color: var(--accent-deep); text-decoration: none; border-bottom: 1px 
 </section>
 
 <!-- ====================== PART VII — Comparison ====================== -->
-<section class="part" id="part-7">
+<section class="part" id="part-8">
   <div class="part-header">
-    <div class="part-num"><span class="pp">Part VII</span>07</div>
+    <div class="part-num"><span class="pp">Part VIII</span>08</div>
     <div class="part-title">
       <h2>どの手法をいつ使うか</h2>
       <div class="en">Method selection</div>
@@ -1517,7 +1666,7 @@ footer a { color: var(--accent-deep); text-decoration: none; border-bottom: 1px 
 
   <div class="grp">// iLQR / iLQG / control-limited DDP</div>
   <ul>
-    <li><span class="cite">Todorov, E., &amp; Li, W. (2005).</span> "A generalized iterative LQG method for locally-optimal feedback control of constrained nonlinear stochastic systems." <em>Proc. American Control Conference (ACC)</em>. <a href="https://homes.cs.washington.edu/~todorov/papers/LiACC04.pdf" target="_blank" rel="noopener">[PDF]</a> — <strong>iLQG の論文．本ページ Part IV はここに準拠．</strong></li>
+    <li><span class="cite">Todorov, E., &amp; Li, W. (2005).</span> "A generalized iterative LQG method for locally-optimal feedback control of constrained nonlinear stochastic systems." <em>Proc. American Control Conference (ACC)</em>. <a href="https://homes.cs.washington.edu/~todorov/papers/LiACC04.pdf" target="_blank" rel="noopener">[PDF]</a> — <strong>iLQG の論文．本ページ Part V はここに準拠．</strong></li>
     <li><span class="cite">Li, W., &amp; Todorov, E. (2004).</span> "Iterative linear quadratic regulator design for nonlinear biological movement systems." <em>ICINCO</em>. — iLQR を biological motor control 文脈で提示．Tassa らの後続研究の起点．</li>
     <li><span class="cite">Tassa, Y., Erez, T., &amp; Todorov, E. (2012).</span> "Synthesis and stabilization of complex behaviors through online trajectory optimization." <em>IROS</em>. <a href="https://homes.cs.washington.edu/~todorov/papers/TassaIROS12.pdf" target="_blank" rel="noopener">[PDF]</a> — 現代的 iLQR / DDP の実装イディオム（regularization scheduling, line search）の原典．</li>
     <li><span class="cite">Tassa, Y., Mansard, N., &amp; Todorov, E. (2014).</span> "Control-limited differential dynamic programming." <em>IEEE ICRA</em>. <a href="https://homes.cs.washington.edu/~todorov/papers/TassaICRA14.pdf" target="_blank" rel="noopener">[PDF]</a> — 制御制約を box-QP で扱う方式．iLQR/DDP の境界とつないだ仕事．</li>
@@ -1526,7 +1675,7 @@ footer a { color: var(--accent-deep); text-decoration: none; border-bottom: 1px 
 
   <div class="grp">// 制約付き iLQ — ALTRO / AL-iLQR</div>
   <ul>
-    <li><span class="cite">Howell, T. A., Jackson, B. E., &amp; Manchester, Z. (2019).</span> "ALTRO: A fast solver for constrained trajectory optimization." <em>IROS</em>. <a href="https://roboticexplorationlab.org/papers/altro-iros.pdf" target="_blank" rel="noopener">[PDF]</a> — <strong>AL-iLQR の現代的実装．本ページ Part VI はここに準拠．</strong></li>
+    <li><span class="cite">Howell, T. A., Jackson, B. E., &amp; Manchester, Z. (2019).</span> "ALTRO: A fast solver for constrained trajectory optimization." <em>IROS</em>. <a href="https://roboticexplorationlab.org/papers/altro-iros.pdf" target="_blank" rel="noopener">[PDF]</a> — <strong>AL-iLQR の現代的実装．本ページ Part VII はここに準拠．</strong></li>
     <li><span class="cite">Plancher, B., Manchester, Z., &amp; Kuindersma, S. (2017).</span> "Constrained unscented dynamic programming." <em>IROS</em>. — 制約付き DDP の Sigma-point 拡張．</li>
     <li><span class="cite">Bertsekas, D. P. (1996).</span> <em>Constrained Optimization and Lagrange Multiplier Methods</em>. Athena Scientific. — Augmented Lagrangian 法の理論的バックボーン．</li>
   </ul>
