@@ -1157,7 +1157,13 @@ footer a { color: var(--accent-deep); text-decoration: none; border-bottom: 1px 
     <h3>4.2 ノイズ下でのアルゴリズム差 <span class="en">Open-loop vs closed-loop</span></h3>
     <p>下表が iLQR と iLQG の本質的な差．Backward pass の式は一緒，違うのは「フィードバックを使うか／使わないか」だけ．</p>
     <table>
-      <thead><tr><th></th><th class="tag ilqr" style="font-family: 'JetBrains Mono', monospace;">iLQR (open-loop)</th><th class="tag ilqg" style="font-family: 'JetBrains Mono', monospace;">iLQG (closed-loop)</th></tr></thead>
+      <thead>
+        <tr>
+          <th style="width: 28%;"></th>
+          <th><span class="tag ilqr">iLQR</span> open-loop</th>
+          <th><span class="tag ilqg">iLQG</span> closed-loop</th>
+        </tr>
+      </thead>
       <tbody>
         <tr><td>軌道計画後の制御</td><td class="mono">u_k = u*_k</td><td class="mono">u_k = u*_k + K_k·(x_k − x*_k)</td></tr>
         <tr><td>$K_k$ の計算</td><td>計算はするが捨てる</td><td>計算して保持．実機の各 cycle で使う</td></tr>
