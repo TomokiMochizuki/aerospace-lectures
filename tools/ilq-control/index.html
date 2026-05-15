@@ -1,0 +1,2161 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>iLQ Family — 非線形軌道最適化の家系図</title>
+<meta name="description" content="LQR から iLQR・iLQG・DDP・AL-iLQR まで，非線形最適制御の代表的アルゴリズムを，1D ロケット降下のデモと一緒に解説する．">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400;500;700&family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=JetBrains+Mono:wght@400;500;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js" id="MathJax-script" async></script>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+
+<style>
+:root {
+  --ink: #14243d;
+  --ink-soft: #2a3a55;
+  --paper: #f4ede0;
+  --paper-warm: #ebe2cf;
+  --paper-deep: #ddd0b3;
+  --rule: #b8a988;
+  --accent: #336b6b;
+  --accent-soft: #4f8a8a;
+  --accent-deep: #1f4646;
+  --gold: #b08d3c;
+  --warn: #b45309;
+  --risk: #b91c1c;
+  --good: #047857;
+  --bg-mem: #1a2438;
+  --fg-mem: #e5ecf6;
+  --hl-blue: #82aaff;
+  --hl-yellow: #ffcb6b;
+  --hl-green: #c3e88d;
+  --hl-orange: #f78c6c;
+  --hl-pink: #ff6b9d;
+  --hl-purple: #c3a6ff;
+  --shadow: 0 1px 0 rgba(20,36,61,0.06), 0 8px 30px rgba(20,36,61,0.06);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; scroll-padding-top: 70px; }
+body {
+  font-family: 'Noto Serif JP', 'Cormorant Garamond', serif;
+  color: var(--ink);
+  background: var(--paper);
+  font-weight: 400;
+  line-height: 1.85;
+  font-feature-settings: "palt";
+  background-image:
+    radial-gradient(circle at 20% 12%, rgba(51,107,107,0.05) 0, transparent 40%),
+    radial-gradient(circle at 80% 70%, rgba(31,58,95,0.05) 0, transparent 40%),
+    repeating-linear-gradient(0deg, transparent 0, transparent 39px, rgba(184,169,136,0.07) 39px, rgba(184,169,136,0.07) 40px);
+}
+
+/* ===== Top Navigation ===== */
+.topbar {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  background: rgba(244,237,224,0.94);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--rule);
+  padding: 14px 32px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.topbar .brand {
+  font-family: 'Playfair Display', serif;
+  font-style: italic;
+  font-size: 18px;
+  color: var(--ink);
+  letter-spacing: 0.02em;
+}
+.topbar .brand strong { font-weight: 900; font-style: normal; letter-spacing: -0.01em; }
+.topbar .brand .dot { color: var(--accent); margin: 0 6px; }
+.topbar .brand .kind {
+  font-family: 'JetBrains Mono', monospace;
+  font-style: normal;
+  font-size: 10px;
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  padding: 2px 7px;
+  margin-left: 10px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+.topbar nav { display: flex; gap: 18px; font-size: 13px; flex-wrap: wrap; }
+.topbar nav a {
+  color: var(--ink-soft); text-decoration: none;
+  border-bottom: 1px solid transparent;
+  transition: border-color 0.2s, color 0.2s;
+  padding-bottom: 2px;
+  font-family: 'Cormorant Garamond', 'Noto Serif JP', serif;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+.topbar nav a:hover { color: var(--accent); border-bottom-color: var(--accent); }
+.topbar nav a.back-home {
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  padding: 4px 12px;
+  margin-right: 6px;
+  letter-spacing: 0.08em;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  border-bottom: 1px solid var(--accent);
+  transition: background 0.2s, color 0.2s;
+}
+.topbar nav a.back-home:hover { background: var(--accent); color: var(--paper); }
+
+/* ===== Hero ===== */
+.hero {
+  min-height: 88vh;
+  padding: 130px 60px 80px;
+  display: grid;
+  grid-template-columns: 1.05fr 1fr;
+  gap: 60px;
+  align-items: center;
+  position: relative;
+  overflow: hidden;
+}
+.hero::before {
+  content: '';
+  position: absolute;
+  top: 60px; right: -200px;
+  width: 700px; height: 700px;
+  border: 1px solid var(--rule);
+  border-radius: 50%;
+  opacity: 0.5;
+  pointer-events: none;
+}
+.hero::after {
+  content: '';
+  position: absolute;
+  top: 160px; right: -100px;
+  width: 500px; height: 500px;
+  border: 1px solid var(--rule);
+  border-radius: 50%;
+  opacity: 0.5;
+  pointer-events: none;
+}
+.hero-left { position: relative; z-index: 2; }
+.hero .meta {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.3em;
+  color: var(--accent);
+  text-transform: uppercase;
+  margin-bottom: 28px;
+  display: flex; align-items: center; gap: 14px;
+}
+.hero .meta::before { content: ''; width: 50px; height: 1px; background: var(--accent); }
+.hero h1 {
+  font-family: 'Playfair Display', 'Noto Serif JP', serif;
+  font-size: clamp(38px, 5vw, 72px);
+  line-height: 1.0;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  margin-bottom: 24px;
+}
+.hero h1 .em {
+  font-style: italic; font-weight: 400;
+  color: var(--accent);
+  display: block;
+  font-size: 0.60em;
+  margin-top: 8px;
+  letter-spacing: 0.01em;
+}
+.hero h1 .jp {
+  display: block;
+  font-family: 'Noto Serif JP', serif;
+  font-size: 0.28em;
+  font-weight: 500;
+  color: var(--ink-soft);
+  margin-top: 22px;
+  letter-spacing: 0.05em;
+}
+.hero .lede {
+  font-size: 16px;
+  line-height: 1.95;
+  color: var(--ink-soft);
+  max-width: 540px;
+  margin-top: 24px;
+}
+.hero .stats {
+  display: flex; gap: 34px;
+  margin-top: 44px;
+  padding-top: 28px;
+  border-top: 1px solid var(--rule);
+  max-width: 540px;
+}
+.hero .stat .num {
+  font-family: 'Playfair Display', serif;
+  font-size: 30px;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1;
+}
+.hero .stat .lbl {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  color: var(--ink-soft);
+  text-transform: uppercase;
+  margin-top: 8px;
+}
+.hero-right { position: relative; z-index: 1; display: flex; justify-content: flex-end; }
+
+/* Hero schematic — family tree */
+.hero-tree {
+  width: 100%;
+  max-width: 520px;
+  background: var(--bg-mem);
+  color: var(--fg-mem);
+  border-radius: 6px;
+  padding: 24px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  line-height: 1.7;
+  box-shadow: 0 14px 40px rgba(20,36,61,0.22);
+}
+.hero-tree h4 {
+  font-size: 11px;
+  letter-spacing: 0.25em;
+  color: var(--hl-yellow);
+  margin-bottom: 14px;
+  text-transform: uppercase;
+}
+.tree-node {
+  padding: 8px 12px;
+  margin: 4px 0;
+  border-left: 3px solid var(--hl-blue);
+  background: rgba(130,170,255,0.06);
+}
+.tree-node.lqr   { border-color: var(--hl-blue); }
+.tree-node.ilqr  { border-color: var(--hl-green); background: rgba(195,232,141,0.06); margin-left: 18px; }
+.tree-node.ilqg  { border-color: var(--hl-pink); background: rgba(255,107,157,0.06); margin-left: 36px; }
+.tree-node.ddp   { border-color: var(--hl-yellow); background: rgba(255,203,107,0.06); margin-left: 18px; }
+.tree-node.al    { border-color: var(--hl-purple); background: rgba(195,166,255,0.06); margin-left: 36px; }
+.tree-node .nm { font-weight: 700; color: var(--fg-mem); }
+.tree-node.lqr  .nm { color: var(--hl-blue); }
+.tree-node.ilqr .nm { color: var(--hl-green); }
+.tree-node.ilqg .nm { color: var(--hl-pink); }
+.tree-node.ddp  .nm { color: var(--hl-yellow); }
+.tree-node.al   .nm { color: var(--hl-purple); }
+.tree-node .dsc { font-size: 10.5px; color: rgba(229,236,246,0.65); display: block; margin-top: 2px; }
+
+/* ===== Section ===== */
+section.part {
+  padding: 100px 60px;
+  position: relative;
+}
+.part-header {
+  max-width: 1200px; margin: 0 auto 50px;
+  display: grid; grid-template-columns: 1fr 2fr; gap: 60px;
+  align-items: end;
+  border-bottom: 2px solid var(--ink);
+  padding-bottom: 36px;
+}
+.part-num {
+  font-family: 'Playfair Display', serif;
+  font-style: italic;
+  font-weight: 400;
+  font-size: 180px;
+  line-height: 0.8;
+  color: var(--ink);
+  letter-spacing: -0.04em;
+}
+.part-num .pp {
+  font-size: 16px;
+  font-style: normal;
+  letter-spacing: 0.3em;
+  display: block;
+  color: var(--accent);
+  margin-bottom: 16px;
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 500;
+}
+.part-title h2 {
+  font-family: 'Noto Serif JP', serif;
+  font-size: 34px;
+  line-height: 1.25;
+  font-weight: 700;
+  margin-bottom: 14px;
+}
+.part-title .en {
+  font-family: 'Playfair Display', serif;
+  font-style: italic;
+  font-size: 19px;
+  color: var(--ink-soft);
+  font-weight: 400;
+}
+.part-intro {
+  max-width: 880px;
+  margin: 0 auto 50px;
+  font-size: 16px;
+  line-height: 2;
+  color: var(--ink-soft);
+}
+.part-intro::first-letter {
+  font-family: 'Playfair Display', serif;
+  font-size: 54px;
+  font-weight: 900;
+  float: left;
+  line-height: 0.85;
+  margin: 6px 12px 0 0;
+  color: var(--accent);
+}
+
+/* ===== Body content ===== */
+.content { max-width: 1080px; margin: 0 auto; }
+.content p { margin-bottom: 16px; font-size: 16px; }
+.content h3 {
+  font-family: 'Noto Serif JP', serif;
+  font-size: 24px;
+  font-weight: 700;
+  margin: 56px 0 18px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--rule);
+  color: var(--ink);
+}
+.content h3 .en {
+  font-family: 'Playfair Display', serif;
+  font-style: italic;
+  font-weight: 400;
+  color: var(--ink-soft);
+  font-size: 0.7em;
+  margin-left: 12px;
+}
+.content h4 {
+  font-family: 'Noto Serif JP', serif;
+  font-size: 17px;
+  font-weight: 700;
+  margin: 32px 0 14px;
+  color: var(--ink);
+  padding-left: 14px;
+  border-left: 3px solid var(--accent);
+  line-height: 1.5;
+}
+.content ul, .content ol { padding-left: 24px; margin: 12px 0 18px; }
+.content li { margin-bottom: 8px; line-height: 1.85; font-size: 15.5px; }
+.content strong {
+  color: var(--ink);
+  font-weight: 700;
+  background: linear-gradient(to top, rgba(51,107,107,0.18) 0%, rgba(51,107,107,0.18) 35%, transparent 35%);
+  padding: 0 2px;
+}
+code, .mono {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.92em;
+  background: rgba(20,36,61,0.06);
+  padding: 1px 6px;
+  border-radius: 3px;
+  color: var(--ink);
+}
+
+/* ===== Callouts ===== */
+.callout {
+  margin: 24px 0;
+  padding: 22px 26px;
+  background: var(--paper-warm);
+  border-left: 4px solid var(--gold);
+}
+.callout.theorem { border-left-color: var(--accent-deep); }
+.callout.warn { border-left-color: var(--warn); }
+.callout.risk { border-left-color: var(--risk); }
+.callout.tip  { border-left-color: var(--good); }
+.callout-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: var(--gold);
+  font-weight: 500;
+  margin-bottom: 8px;
+}
+.callout.theorem .callout-label { color: var(--accent-deep); }
+.callout.warn .callout-label { color: var(--warn); }
+.callout.risk .callout-label { color: var(--risk); }
+.callout.tip  .callout-label { color: var(--good); }
+.callout p:last-child { margin-bottom: 0; }
+
+/* ===== Algorithm block ===== */
+.algo {
+  background: var(--bg-mem);
+  color: var(--fg-mem);
+  border-radius: 4px;
+  padding: 0;
+  margin: 28px 0;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  line-height: 1.75;
+  box-shadow: 0 8px 24px rgba(20,36,61,0.18);
+  overflow: hidden;
+}
+.algo-head {
+  background: var(--accent-deep);
+  color: var(--paper);
+  padding: 10px 22px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+.algo-head .algo-no {
+  background: var(--gold);
+  color: var(--ink);
+  padding: 2px 9px;
+  border-radius: 3px;
+  margin-right: 12px;
+  letter-spacing: 0.15em;
+  font-weight: 700;
+}
+.algo-body {
+  padding: 18px 26px;
+  overflow-x: auto;
+  white-space: pre;
+}
+.algo-body .kw    { color: #82aaff; font-weight: 500; }
+.algo-body .lit   { color: #ffcb6b; }
+.algo-body .com   { color: #8a9aab; font-style: italic; }
+.algo-body .var   { color: #c3e88d; }
+.algo-body .typ   { color: #c3a6ff; }
+.algo-body .hl    { background: rgba(255,203,107,0.15); padding: 1px 4px; border-radius: 2px; }
+
+/* ===== Tables ===== */
+.content table {
+  width: 100%; border-collapse: collapse;
+  margin: 22px 0;
+  font-size: 14px;
+  background: var(--paper);
+}
+.content th, .content td {
+  text-align: left;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--rule);
+  vertical-align: top;
+}
+.content th {
+  background: var(--ink); color: var(--paper);
+  font-weight: 500;
+  font-family: 'Noto Serif JP', serif;
+  letter-spacing: 0.02em;
+  border-bottom: none;
+}
+.content tbody tr:nth-child(even) td { background: rgba(184,169,136,0.10); }
+.content td.num, .content th.num { text-align: center; font-family: 'JetBrains Mono', monospace; }
+.content td.mono, .content th.mono { font-family: 'JetBrains Mono', monospace; font-size: 13px; }
+
+/* ===== Tags ===== */
+.tag {
+  display: inline-block;
+  padding: 3px 10px;
+  background: var(--ink);
+  color: var(--paper);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  margin: 0 4px 4px 0;
+  text-transform: uppercase;
+}
+.tag.accent { background: var(--accent); }
+.tag.gold   { background: var(--gold); }
+.tag.good   { background: var(--good); }
+.tag.warn   { background: var(--warn); color: var(--paper); }
+.tag.risk   { background: var(--risk); }
+.tag.lqr    { background: var(--hl-blue); color: var(--ink); }
+.tag.ilqr   { background: var(--good); }
+.tag.ilqg   { background: var(--hl-pink); color: var(--ink); }
+.tag.ddp    { background: var(--gold); color: var(--ink); }
+.tag.al     { background: var(--hl-purple); color: var(--ink); }
+
+/* ===== Demos ===== */
+.demo {
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-top: 3px solid var(--accent);
+  border-radius: 4px;
+  margin: 36px 0;
+  padding: 28px 32px 24px;
+  box-shadow: var(--shadow);
+}
+.demo-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 18px;
+  border-bottom: 1px dashed var(--rule);
+  padding-bottom: 14px;
+  gap: 14px;
+}
+.demo-head h5 {
+  font-family: 'Playfair Display', 'Noto Serif JP', serif;
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.demo-head .tag-mini {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.demo-desc {
+  font-size: 14.5px;
+  line-height: 1.85;
+  color: var(--ink-soft);
+  margin-bottom: 18px;
+}
+.demo-canvas {
+  background: var(--bg-mem);
+  color: var(--fg-mem);
+  border-radius: 4px;
+  padding: 20px;
+  min-height: 200px;
+  position: relative;
+  overflow: hidden;
+  font-family: 'JetBrains Mono', monospace;
+}
+.demo-controls {
+  display: flex; flex-wrap: wrap; gap: 10px;
+  margin-top: 16px;
+  align-items: center;
+}
+.demo-controls button {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  padding: 8px 16px;
+  background: var(--accent);
+  color: var(--paper);
+  border: none;
+  border-radius: 3px;
+  cursor: pointer;
+  transition: background 0.18s, transform 0.1s;
+  text-transform: uppercase;
+}
+.demo-controls button:hover { background: var(--accent-deep); }
+.demo-controls button:active { transform: translateY(1px); }
+.demo-controls button.alt { background: var(--gold); }
+.demo-controls button.alt:hover { background: #8b6e2e; }
+.demo-controls button.warn-btn { background: var(--warn); }
+.demo-controls button.warn-btn:hover { background: #8a3f08; }
+.demo-controls button.good-btn { background: var(--good); }
+.demo-controls button.good-btn:hover { background: #035f43; }
+.demo-controls button.ghost {
+  background: transparent;
+  color: var(--ink-soft);
+  border: 1px solid var(--rule);
+}
+.demo-controls button.ghost:hover {
+  background: var(--paper-warm);
+  color: var(--ink);
+}
+.demo-controls button.active {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+.demo-controls .legend {
+  margin-left: auto;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10.5px;
+  color: var(--ink-soft);
+  letter-spacing: 0.06em;
+  display: flex; gap: 14px;
+  flex-wrap: wrap;
+}
+.demo-controls .legend i {
+  display: inline-block; width: 12px; height: 4px;
+  border-radius: 1px; margin-right: 6px;
+  vertical-align: middle;
+}
+.demo-status {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  color: var(--ink-soft);
+  margin-top: 12px;
+  padding: 10px 14px;
+  background: var(--paper-warm);
+  border-left: 3px solid var(--accent);
+  min-height: 36px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+}
+
+/* ===== Solver demo specific ===== */
+.solver-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+.solver-panel {
+  background: rgba(229,236,246,0.04);
+  border: 1px solid rgba(229,236,246,0.14);
+  border-radius: 4px;
+  padding: 12px;
+  min-height: 220px;
+}
+.solver-panel h6 {
+  font-size: 10.5px;
+  letter-spacing: 0.22em;
+  color: var(--hl-yellow);
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.solver-panel.full { grid-column: span 2; }
+.solver-panel canvas { width: 100%; display: block; max-height: 240px; }
+.solver-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 8px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11.5px;
+  margin-top: 10px;
+}
+.solver-meta .cell {
+  background: rgba(229,236,246,0.05);
+  border: 1px solid rgba(229,236,246,0.10);
+  border-radius: 3px;
+  padding: 6px 10px;
+}
+.solver-meta .lbl { display: block; font-size: 9.5px; letter-spacing: 0.18em; color: var(--hl-yellow); text-transform: uppercase; margin-bottom: 2px; }
+.solver-meta .val { color: var(--fg-mem); font-weight: 600; }
+
+/* ===== Refs ===== */
+.refs {
+  background: var(--paper-warm);
+  padding: 80px 60px;
+}
+.refs h3 {
+  border-bottom: 2px solid var(--ink);
+  padding-bottom: 12px;
+  margin-bottom: 30px;
+  max-width: 1080px;
+  margin-left: auto; margin-right: auto;
+}
+.refs ul { max-width: 1080px; margin: 0 auto; padding-left: 22px; }
+.refs ul li { font-size: 14.5px; line-height: 1.85; }
+.refs ul li code { font-size: 0.86em; }
+.refs a { color: var(--accent-deep); text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 3px; }
+.refs a:hover { color: var(--accent); }
+.refs .grp {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: var(--accent-deep);
+  margin: 26px 0 10px;
+  max-width: 1080px;
+  margin-left: auto; margin-right: auto;
+}
+.refs .cite {
+  font-family: 'Cormorant Garamond', 'Noto Serif JP', serif;
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+footer {
+  text-align: center;
+  padding: 40px 0 50px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  color: var(--ink-soft);
+  background: var(--paper-deep);
+}
+footer a { color: var(--accent-deep); text-decoration: none; border-bottom: 1px dotted var(--accent-deep); }
+
+@media (max-width: 880px) {
+  .topbar { padding: 12px 16px; flex-direction: column; gap: 8px; align-items: flex-start; }
+  .topbar nav { gap: 12px; font-size: 11.5px; }
+  .hero { grid-template-columns: 1fr; padding: 160px 24px 60px; gap: 30px; }
+  section.part { padding: 60px 22px; }
+  .part-header { grid-template-columns: 1fr; gap: 14px; }
+  .part-num { font-size: 110px; }
+  .solver-grid { grid-template-columns: 1fr; }
+  .solver-panel.full { grid-column: auto; }
+  .refs { padding: 60px 22px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ====================== Topbar ====================== -->
+<div class="topbar">
+  <div class="brand">
+    <strong>iLQ Family</strong>
+    <span class="dot">·</span> Aerospace Engineering Notes
+    <span class="kind">Tool</span>
+  </div>
+  <nav>
+    <a class="back-home" href="../../">← Home</a>
+    <a href="#part-1">Setup</a>
+    <a href="#part-2">LQR</a>
+    <a href="#part-3">iLQR</a>
+    <a href="#part-4">iLQG</a>
+    <a href="#part-5">DDP</a>
+    <a href="#part-6">AL-iLQR</a>
+    <a href="#part-7">Compare</a>
+    <a href="#refs">Refs</a>
+  </nav>
+</div>
+
+<!-- ====================== Hero ====================== -->
+<header class="hero">
+  <div class="hero-left">
+    <div class="meta">Tools · Optimal Control / Trajectory Optimization</div>
+    <h1>
+      iLQ Family
+      <span class="em">From LQR to AL-iLQR &mdash; trajectory optimization for nonlinear aerospace systems</span>
+      <span class="jp">非線形軌道最適化の家系図 ── LQR・iLQR・iLQG・DDP・AL-iLQR を一気通貫で</span>
+    </h1>
+    <p class="lede">
+      ロケットを軟着陸させたい．衛星をランデブー軌道に乗せたい．多関節宇宙ロボットアームを目標姿勢に持っていきたい ──
+      これらはすべて <strong>「非線形系を，状態と入力に関する 2 次のコスト関数で評価して，
+      最適な制御列を求める」</strong> という同じ枠組みの問題である．
+      LQR は線形・2 次の理想形に対する閉形式解．それを実世界の非線形系に拡張したのが
+      <strong>iLQR / iLQG / DDP</strong> という反復解法の家系で，今日に至るまで軌道最適化のワークホースであり続けている．
+      本ページではこの家系図を，<em>1 D ロケット降下</em> をデモ題材にしながら，
+      アルゴリズムの導出と実装イディオムを一段ずつ積み上げて辿る．
+    </p>
+    <div class="stats">
+      <div class="stat"><div class="num">5</div><div class="lbl">Algorithms</div></div>
+      <div class="stat"><div class="num">3</div><div class="lbl">Live Solvers</div></div>
+      <div class="stat"><div class="num">2D</div><div class="lbl">Rocket State</div></div>
+      <div class="stat"><div class="num">JS</div><div class="lbl">In-browser</div></div>
+    </div>
+  </div>
+  <div class="hero-right">
+    <div class="hero-tree">
+      <h4>// Family Tree</h4>
+      <div class="tree-node lqr">
+        <span class="nm">LQR (1960)</span>
+        <span class="dsc">線形系 · 2 次コスト · Riccati 閉形式</span>
+      </div>
+      <div class="tree-node ilqr">
+        <span class="nm">iLQR</span>
+        <span class="dsc">↳ 非線形系をノミナル周りで線形化反復</span>
+      </div>
+      <div class="tree-node ilqg">
+        <span class="nm">iLQG (2005)</span>
+        <span class="dsc">↳ + 加法ノイズ → フィードバック gain $K_t$</span>
+      </div>
+      <div class="tree-node ddp">
+        <span class="nm">DDP (1970)</span>
+        <span class="dsc">↳ 動力学の 2 次展開も使う（厳密 Newton）</span>
+      </div>
+      <div class="tree-node al">
+        <span class="nm">AL-iLQR / ALTRO (2019)</span>
+        <span class="dsc">↳ + 不等号制約 → 拡張ラグランジアン</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ====================== PART I — Setup ====================== -->
+<section class="part" id="part-1">
+  <div class="part-header">
+    <div class="part-num"><span class="pp">Part I</span>01</div>
+    <div class="part-title">
+      <h2>問題設定 ── 軌道最適化の標準形</h2>
+      <div class="en">The Trajectory Optimization Problem</div>
+    </div>
+  </div>
+  <p class="part-intro">
+    iLQ ファミリの議論はすべて，「離散時間で書かれた非線形系を，2 次のコスト関数で評価する」標準形の上で行われる．
+    まずこの定式化を据え，本ページ全体で使うデモ問題 ── 1 D ロケット降下 ── を導入する．
+  </p>
+
+  <div class="content">
+
+    <h3>1.1 離散時間最適制御問題 <span class="en">Discrete-time OCP</span></h3>
+    <p>
+      離散時刻 $k = 0, 1, \dots, N$ に対し，状態 $x_k \in \mathbb{R}^n$，入力 $u_k \in \mathbb{R}^m$．
+      動力学・コストは次の形．
+    </p>
+    <div class="callout theorem">
+      <div class="callout-label">▶ Problem</div>
+      <p style="margin-bottom: 6px;">
+      $$ \min_{u_0, \dots, u_{N-1}} \;\; J = \ell_f(x_N) + \sum_{k=0}^{N-1} \ell(x_k, u_k) \quad \text{s.t.}\quad x_{k+1} = f(x_k, u_k), \;\; x_0 = \bar{x}_0 $$
+      </p>
+      <p style="font-size:0.95em; color:var(--ink-soft);">
+        $\ell$ は <em>running cost</em>（各ステップで払う），$\ell_f$ は <em>terminal cost</em>（最終時刻のみ）．
+        制約 $g(x_k, u_k) \le 0$ は Part VI で扱う．
+      </p>
+    </div>
+
+    <h3>1.2 デモ問題：1D ロケット降下 <span class="en">1D rocket descent</span></h3>
+    <p>
+      本ページのデモはすべて，垂直 1 軸のロケット降下に統一する．状態は高度 $h$ と上向き速度 $v$ の 2 次元．
+      入力は推力加速度 $u \ge 0$．重力 $g = 9.81$，2 次空気抵抗の係数 $c$ を含む．
+    </p>
+    <div class="algo">
+      <div class="algo-head"><span><span class="algo-no">Sys</span>連続時間 → Euler 離散化</span><span>Demo problem</span></div>
+      <div class="algo-body"><span class="com">// 連続時間</span>
+<span class="var">ḣ</span> = <span class="var">v</span>
+<span class="var">v̇</span> = -<span class="lit">g</span> + <span class="var">u</span> - <span class="lit">c</span>·<span class="var">v</span>·|<span class="var">v</span>|     <span class="com">// 2 次抵抗</span>
+
+<span class="com">// Euler (dt = 0.1 s, N = 60 step → 6 秒)</span>
+<span class="var">h</span>[k+1] = <span class="var">h</span>[k] + <span class="var">v</span>[k]·<span class="lit">dt</span>
+<span class="var">v</span>[k+1] = <span class="var">v</span>[k] + (-<span class="lit">g</span> + <span class="var">u</span>[k] - <span class="lit">c</span>·<span class="var">v</span>[k]·|<span class="var">v</span>[k]|)·<span class="lit">dt</span>
+
+<span class="com">// 初期条件: h0 = 100 m, v0 = 0 m/s (静止から自由落下開始)</span>
+<span class="com">// 目標    : h_N = 0,    v_N = 0     (ソフトランディング)</span></div>
+    </div>
+
+    <h3>1.3 コスト関数 <span class="en">Quadratic cost</span></h3>
+    <p>
+      $u_\text{hover} = g$（ホバリングに必要な推力）からの偏差を入力コストとし，
+      終端で原点に張り付くよう terminal を重く取る．
+    </p>
+    <div class="algo">
+      <div class="algo-head"><span><span class="algo-no">Cost</span>2 次形式</span><span>Demo problem</span></div>
+      <div class="algo-body"><span class="var">ℓ</span>(<span class="var">x</span>,<span class="var">u</span>)    = <span class="lit">q_h</span>·<span class="var">h</span>² + <span class="lit">q_v</span>·<span class="var">v</span>² + <span class="lit">r</span>·(<span class="var">u</span> - <span class="lit">g</span>)²
+<span class="var">ℓ_f</span>(<span class="var">x_N</span>) = <span class="lit">Q_h</span>·<span class="var">h_N</span>² + <span class="lit">Q_v</span>·<span class="var">v_N</span>²
+
+<span class="com">// デモ値: q_h = q_v = 0.05, r = 0.01, Q_h = Q_v = 200</span></div>
+    </div>
+
+    <h3>1.4 全アルゴリズムが共通して必要とするもの <span class="en">Common building blocks</span></h3>
+    <p>
+      LQR を除く全アルゴリズムが反復で解く．1 反復は <strong>forward pass</strong>（軌道生成）と
+      <strong>backward pass</strong>（Riccati-like 後退漸化式）の 2 つで構成される．
+      iLQ ファミリの違いは <em>「backward pass で動力学のどの次数まで使うか」</em>
+      「<em>ノイズや制約をどう扱うか</em>」だけと言ってよい．
+    </p>
+    <ul>
+      <li><strong>Forward pass</strong>：現在の $\{u^*_k\}$ で $x_0$ から先に転がす．コスト $J$ を計算する．</li>
+      <li><strong>Backward pass</strong>：終端から $k=N-1$ へ向かって，値関数の 2 次近似 $V(x_k) \approx \frac{1}{2}\delta x^\top V_{xx}\, \delta x + V_x^\top \delta x$ を伝播し，各 $k$ における <em>open-loop 修正項 $\mathbf{k}_k$</em> と <em>feedback gain $K_k$</em> を得る．</li>
+      <li><strong>Line search</strong>：$\alpha \in (0, 1]$ を縮小しながら $u_k \leftarrow u_k^* + \alpha \mathbf{k}_k + K_k (x_k - x_k^*)$ で新軌道．コスト改善が得られた $\alpha$ を採用．</li>
+      <li><strong>Convergence test</strong>：コスト改善が閾値以下になったら停止．</li>
+    </ul>
+
+  </div>
+</section>
+
+<!-- ====================== PART II — LQR ====================== -->
+<section class="part" id="part-2" style="background: var(--paper-warm);">
+  <div class="part-header">
+    <div class="part-num"><span class="pp">Part II</span>02</div>
+    <div class="part-title">
+      <h2>LQR ── 家系図の根 <span class="tag lqr">LQR</span></h2>
+      <div class="en">The Linear-Quadratic Regulator (1960)</div>
+    </div>
+  </div>
+  <p class="part-intro">
+    線形系 $x_{k+1} = A x_k + B u_k$ と 2 次コストに対しては，動的計画法の <em>backward pass</em> だけで最適解が閉じる ──
+    これが Kalman の <strong>LQR</strong>．iLQ ファミリ全体の論理構造はこの根っこをほぼ完全に踏襲しているので，
+    まず LQR の式を頭に入れておくと以降の議論が「同じ式の繰り返し」に見えてくる．
+  </p>
+
+  <div class="content">
+
+    <h3>2.1 有限時間 LQR の Riccati 漸化式 <span class="en">Finite-horizon Riccati recursion</span></h3>
+    <p>
+      コスト
+      $$ J = \tfrac{1}{2} x_N^\top Q_f x_N + \tfrac{1}{2}\sum_{k=0}^{N-1} \big( x_k^\top Q x_k + u_k^\top R u_k \big) $$
+      を最小化する制御則は，<strong>線形フィードバック</strong> $u_k = -K_k x_k$ で与えられる．
+      $K_k$ は次の Riccati 漸化式から得る．
+    </p>
+    <div class="callout theorem">
+      <div class="callout-label">▶ Riccati</div>
+      <p>
+      $$ \begin{aligned}
+      P_N &= Q_f \\
+      K_k &= (R + B^\top P_{k+1} B)^{-1} B^\top P_{k+1} A \\
+      P_k &= Q + A^\top P_{k+1} A - A^\top P_{k+1} B\, K_k
+      \end{aligned} $$
+      </p>
+    </div>
+    <p>
+      ここで $P_k$ は <em>cost-to-go</em>（残りコストを最適に積む時の 2 次形式の係数行列）であり，
+      <strong>値関数の Hessian そのもの</strong> である．
+      iLQR ではこれを $V_{xx,\,k}$ と呼ぶ ── 名前が違うだけで実体は同じ．
+    </p>
+
+    <h3>2.2 LQR の何が嬉しいか <span class="en">Why LQR matters</span></h3>
+    <ul>
+      <li><strong>閉形式</strong>：反復不要．$N$ 回の代数演算で終わる．</li>
+      <li><strong>フィードバック制御則</strong>：$K_k$ は <em>状態に依存しない</em> ── オフラインで計算しておけばオンボードでは行列乗算だけ．</li>
+      <li><strong>安定性保証</strong>：$Q \succeq 0$，$R \succ 0$ で $P_k$ は正定．無限時間極限の代数 Riccati 解は閉ループの最適性に直結する．</li>
+    </ul>
+
+    <h3>2.3 LQR の限界 ── 非線形系で何が壊れるか <span class="en">When LQR breaks</span></h3>
+    <p>
+      ロケット降下は <strong>線形ではない</strong>．具体的には：
+    </p>
+    <ul>
+      <li>2 次抵抗 $c v |v|$ が非線形．</li>
+      <li>$u \ge 0$ の制約．LQR は無制約 ($u \in \mathbb{R}$) を前提とする．</li>
+      <li>動作点が大きく動く．LQR は<strong>動作点周りの 1 次線形化</strong>を使うので，状態が初期から離れたところで止めたいなら線形化誤差が支配的になる．</li>
+    </ul>
+    <p>
+      LQR を使うにせよ，<em>「最終姿勢の近傍で局所安定化したい」</em> という用途には依然として最適．
+      問題は <em>「大きな状態変動を伴う遷移軌道そのもの」</em> を作りたいときで，これが iLQR 以降の出番．
+    </p>
+
+    <div class="callout tip">
+      <div class="callout-label">⚑ Mnemonic</div>
+      <p>LQR は <strong>「動作点の近くだけ」</strong> 効く．iLQR はそれを <strong>「軌道に沿って動作点を更新し続ける」</strong> ことで，非線形系の遷移軌道計算まで持ち込んだもの ── と覚える．</p>
+    </div>
+
+  </div>
+</section>
+
+<!-- ====================== PART III — iLQR ====================== -->
+<section class="part" id="part-3">
+  <div class="part-header">
+    <div class="part-num"><span class="pp">Part III</span>03</div>
+    <div class="part-title">
+      <h2>iLQR ── 軌道を反復で磨く <span class="tag ilqr">iLQR</span></h2>
+      <div class="en">Iterative LQR — local LQR around a moving nominal</div>
+    </div>
+  </div>
+  <p class="part-intro">
+    iLQR の発想は単純である．<em>非線形系に LQR をそのまま使えない</em> なら，
+    <strong>「現状の軌道 $\{x^*_k, u^*_k\}$ の周りで動力学とコストを 1 〜 2 次までテイラー展開し，
+    その線形・2 次のサロゲート問題を LQR で解く」</strong>．
+    そこから得た $u_k$ で次の軌道を作り，テイラー展開し直して再度解く．これを軌道が安定するまで繰り返す．
+  </p>
+
+  <div class="content">
+
+    <h3>3.1 値関数の 2 次近似 <span class="en">Quadratic value approximation</span></h3>
+    <p>
+      ノミナル軌道 $\{x^*_k, u^*_k\}$ からのずれを $\delta x_k = x_k - x^*_k$，$\delta u_k = u_k - u^*_k$．
+      動力学とコストを 1〜2 次で展開：
+    </p>
+    <div class="callout theorem">
+      <div class="callout-label">▶ Taylor</div>
+      <p style="margin-bottom:6px;">
+      $$ x_{k+1} \approx f^*_{k+1} + f_x \delta x_k + f_u \delta u_k $$
+      $$ \ell(x_k, u_k) \approx \ell^*_k + \ell_x^\top \delta x_k + \ell_u^\top \delta u_k
+         + \tfrac{1}{2} \begin{pmatrix}\delta x_k\\ \delta u_k\end{pmatrix}^\top
+                       \begin{pmatrix}\ell_{xx} & \ell_{xu}\\ \ell_{ux} & \ell_{uu}\end{pmatrix}
+                       \begin{pmatrix}\delta x_k\\ \delta u_k\end{pmatrix} $$
+      </p>
+    </div>
+    <p>
+      値関数 $V_k(x_k)$ を 2 次まで近似：$V_k(x^*_k + \delta x) \approx V^*_k + V_x^\top \delta x + \tfrac{1}{2} \delta x^\top V_{xx} \delta x$．
+      Bellman の式 $V_k(x_k) = \min_{u_k} [\ell(x_k, u_k) + V_{k+1}(f(x_k, u_k))]$ にこれらを代入して整理すると，
+      $Q$-関数の 2 次係数が次のように出る．
+    </p>
+    <div class="callout theorem">
+      <div class="callout-label">▶ Q-function expansion (iLQR)</div>
+      <p>
+      $$ \begin{aligned}
+      Q_x &= \ell_x + f_x^\top V_x \\
+      Q_u &= \ell_u + f_u^\top V_x \\
+      Q_{xx} &= \ell_{xx} + f_x^\top V_{xx}\, f_x \\
+      Q_{uu} &= \ell_{uu} + f_u^\top V_{xx}\, f_u \\
+      Q_{ux} &= \ell_{ux} + f_u^\top V_{xx}\, f_x
+      \end{aligned} $$
+      </p>
+    </div>
+    <p>
+      これらから， $\delta u_k$ について最小化することで <strong>「フィードフォワード補正 $\mathbf{k}_k$」</strong> と <strong>「フィードバック gain $K_k$」</strong> が出る．
+    </p>
+    <div class="callout theorem">
+      <div class="callout-label">▶ Control law</div>
+      <p>
+      $$ \delta u_k = \mathbf{k}_k + K_k\, \delta x_k, \qquad
+         \mathbf{k}_k = -Q_{uu}^{-1} Q_u, \qquad
+         K_k = -Q_{uu}^{-1} Q_{ux} $$
+      </p>
+    </div>
+    <p>そして値関数の係数が更新される：</p>
+    <div class="callout theorem">
+      <div class="callout-label">▶ Value update</div>
+      <p>
+      $$ \begin{aligned}
+      V_x   &\leftarrow Q_x + K_k^\top Q_{uu}\, \mathbf{k}_k + K_k^\top Q_u + Q_{ux}^\top \mathbf{k}_k \\
+      V_{xx} &\leftarrow Q_{xx} + K_k^\top Q_{uu}\, K_k + K_k^\top Q_{ux} + Q_{ux}^\top K_k
+      \end{aligned} $$
+      </p>
+    </div>
+    <p>
+      これを $k = N-1$ から 0 へ後退で回せば，1 反復分の backward pass 完了．
+      <strong>LQR の Riccati 式と式の形が同じ</strong> ── 違うのは「展開の中心が動く」点だけだ．
+    </p>
+
+    <h3>3.2 アルゴリズム全体 <span class="en">The full iLQR loop</span></h3>
+    <div class="algo">
+      <div class="algo-head"><span><span class="algo-no">Alg</span>iLQR</span><span>pseudocode</span></div>
+      <div class="algo-body"><span class="kw">function</span> <span class="var">iLQR</span>(<span class="var">x₀</span>, <span class="var">u⁰</span>, <span class="lit">N</span>, <span class="lit">tol</span>):
+    <span class="var">u*</span> ← <span class="var">u⁰</span>                                     <span class="com">// 初期推定 (例: ホバー u_hover の列)</span>
+    <span class="var">x*</span>, <span class="var">J*</span> ← rollout(<span class="var">x₀</span>, <span class="var">u*</span>)                  <span class="com">// 軌道生成 (forward)</span>
+    <span class="kw">repeat</span>:
+        <span class="com">// === Backward pass ===</span>
+        <span class="var">Vₓ</span>, <span class="var">Vₓₓ</span> ← <span class="var">ℓ_{f,x}</span>(<span class="var">x*_N</span>), <span class="var">ℓ_{f,xx}</span>(<span class="var">x*_N</span>)
+        <span class="kw">for</span> <span class="var">k</span> = N-1 <span class="kw">downto</span> 0:
+            <span class="var">f_x</span>, <span class="var">f_u</span> ← linearize(<span class="var">f</span>, <span class="var">x*_k</span>, <span class="var">u*_k</span>)
+            compute <span class="var">Q_x</span>, <span class="var">Q_u</span>, <span class="var">Q_{xx}</span>, <span class="var">Q_{uu}</span>, <span class="var">Q_{ux}</span>      <span class="com">// 上式</span>
+            <span class="hl"><span class="var">Q_{uu}</span> += <span class="var">μ</span>·I</span>                              <span class="com">// regularization</span>
+            <span class="kw">k_k</span> ← -<span class="var">Q_{uu}⁻¹</span>·<span class="var">Q_u</span>;   <span class="var">K_k</span> ← -<span class="var">Q_{uu}⁻¹</span>·<span class="var">Q_{ux}</span>
+            update <span class="var">Vₓ</span>, <span class="var">Vₓₓ</span>
+        <span class="com">// === Forward pass with line search ===</span>
+        <span class="kw">for</span> <span class="var">α</span> ∈ {1, 0.5, 0.25, …}:
+            <span class="var">x</span>, <span class="var">J</span> ← rollout_with_feedback(<span class="var">x*</span>, <span class="var">u*</span>, <span class="var">k</span>, <span class="var">K</span>, <span class="var">α</span>)
+            <span class="kw">if</span> <span class="var">J</span> &lt; <span class="var">J*</span>: <span class="var">x*, u*, J*</span> ← <span class="var">x, u, J</span>; <span class="kw">break</span>
+        <span class="kw">until</span> |Δ<span class="var">J*</span>| &lt; <span class="lit">tol</span>
+    <span class="kw">return</span> <span class="var">x*</span>, <span class="var">u*</span>, {<span class="var">K_k</span>}</div>
+    </div>
+
+    <h3>3.3 ハイライト ── regularization と line search <span class="en">Stabilization tricks</span></h3>
+    <p>
+      実装上、ナイーブに書くと <strong>$Q_{uu}$ が非正定になって発散する</strong> のが iLQR の最大の壁である．対策は 2 つ重ね打ち：
+    </p>
+    <ol>
+      <li><strong>Tikhonov regularization</strong>：$Q_{uu} \leftarrow Q_{uu} + \mu I$．
+      $\mu$ が大きいほど勾配降下的になり安全だが収束が遅い．逆だと Newton 的だが暴れる．
+      失敗時は $\mu$ を増やし，成功時は減らす ── Levenberg–Marquardt と同じ要領．</li>
+      <li><strong>Line search</strong>：forward pass で $\alpha$ を徐々に縮小して，前回より改善した最小の $\alpha$ を採用．
+      $\alpha$ が極端に小さくなるなら $\mu$ を上げて backward pass からやり直し．</li>
+    </ol>
+
+    <!-- ============= DEMO 1 ============= -->
+    <div class="demo" id="demo-ilqr">
+      <div class="demo-head">
+        <h5>Demo 1 · iLQR で 1D ロケット軟着陸を解く</h5>
+        <span class="tag-mini">Interactive · live solver</span>
+      </div>
+      <p class="demo-desc">
+        $h_0 = 100\,\text{m}, v_0 = 0$ から $6\,\text{s}$ で $h=v=0$ に着地する制御列を，
+        ブラウザ内 JS の iLQR で解く．<code>▶ Step iter</code> で 1 反復ずつ進み，軌道とコストが収束していく様子が見える．
+        ノミナルを「ホバー入力 $u \equiv g$」から始めると最初は自由落下で大きく沈むが，2〜3 反復で形が出る．
+        $\alpha$ と $\mu$ の動きにも注目．
+      </p>
+      <div class="demo-canvas">
+        <div class="solver-grid">
+          <div class="solver-panel"><h6>State · h(t) [m]</h6><canvas id="ilqrH" width="560" height="220"></canvas></div>
+          <div class="solver-panel"><h6>State · v(t) [m/s]</h6><canvas id="ilqrV" width="560" height="220"></canvas></div>
+          <div class="solver-panel"><h6>Control · u(t) [m/s²]</h6><canvas id="ilqrU" width="560" height="220"></canvas></div>
+          <div class="solver-panel"><h6>Cost J (log scale, per iter)</h6><canvas id="ilqrJ" width="560" height="220"></canvas></div>
+        </div>
+        <div class="solver-meta">
+          <div class="cell"><span class="lbl">Iteration</span><span class="val" id="ilqrIter">0</span></div>
+          <div class="cell"><span class="lbl">Cost J</span><span class="val" id="ilqrCost">—</span></div>
+          <div class="cell"><span class="lbl">ΔJ</span><span class="val" id="ilqrDJ">—</span></div>
+          <div class="cell"><span class="lbl">Step size α</span><span class="val" id="ilqrAlpha">—</span></div>
+          <div class="cell"><span class="lbl">Reg μ</span><span class="val" id="ilqrMu">—</span></div>
+          <div class="cell"><span class="lbl">h_N · v_N</span><span class="val" id="ilqrTerm">—</span></div>
+        </div>
+      </div>
+      <div class="demo-controls">
+        <button id="ilqrStep" class="good-btn">▶ Step iter</button>
+        <button id="ilqrPlay" class="good-btn">▶▶ Solve</button>
+        <button id="ilqrReset" class="ghost">↺ Reset</button>
+        <div class="legend">
+          <span><i style="background:var(--hl-yellow);"></i>current iter</span>
+          <span><i style="background:rgba(195,232,141,0.45);"></i>past iters (fading)</span>
+          <span><i style="background:var(--hl-pink); width:6px; height:6px; border-radius:50%;"></i>target</span>
+        </div>
+      </div>
+      <div class="demo-status" id="ilqrStatus">▶ Solve を押すと収束まで一気に流します．Step なら 1 反復ずつ．毎反復で線形化中心が動き，軌道が滑らかに磨かれます．</div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ====================== PART IV — iLQG ====================== -->
+<section class="part" id="part-4" style="background: var(--paper-warm);">
+  <div class="part-header">
+    <div class="part-num"><span class="pp">Part IV</span>04</div>
+    <div class="part-title">
+      <h2>iLQG ── ノイズを織り込む <span class="tag ilqg">iLQG</span></h2>
+      <div class="en">Iterative LQ <em>Gaussian</em> — feedback robustness</div>
+    </div>
+  </div>
+  <p class="part-intro">
+    iLQR で得るのは「ノミナル入力列 $\{u^*_k\}$」と「フィードバック gain $\{K_k\}$」の組．
+    iLQR を <strong>open-loop で適用</strong>すると外乱に弱いが，<strong>$K_k$ を併用した closed-loop で適用</strong>するとロバスト性が劇的に上がる．
+    Todorov &amp; Li (2005) はこの観点を <em>ノイズを陽に入れた</em> 形で定式化し直した ── これが <strong>iLQG</strong>．
+  </p>
+
+  <div class="content">
+
+    <h3>4.1 加法ノイズ系の問題 <span class="en">Stochastic dynamics</span></h3>
+    <p>
+      動力学を $x_{k+1} = f(x_k, u_k) + w_k, \;\; w_k \sim \mathcal{N}(0, \Sigma_w)$ に拡張．
+      Bellman の <strong>期待値</strong> 形：
+      $$ V_k(x_k) = \min_{u_k} \big[ \ell(x_k, u_k) + \mathbb{E}_{w_k}\, V_{k+1}(f(x_k, u_k) + w_k) \big] $$
+    </p>
+    <p>
+      $V$ を 2 次近似すると $\mathbb{E}[V] = V^*_{k+1} + \tfrac{1}{2}\operatorname{tr}(V_{xx}\Sigma_w)$
+      で 0 階の項が増えるだけで，<strong>$Q_x, Q_u, Q_{xx}, Q_{uu}, Q_{ux}$ の式はすべて iLQR とまったく同じ</strong>．
+      つまり加法 Gaussian ノイズの下では，最適 <em>線形フィードバック</em> 則も $\mathbf{k}_k$, $K_k$ も iLQR と一致する
+      （正確には Todorov–Li 流に <em>control-multiplicative noise</em> まで含めると $Q_{uu}$ にノイズ項が加わるが，
+      ここでは加法ノイズのみを扱う）．
+    </p>
+    <div class="callout theorem">
+      <div class="callout-label">▶ Key Insight</div>
+      <p>
+        iLQG の数式的核心は <strong>「ノイズが加法 Gaussian なら，2 次近似の枠で iLQR の式に追加項なしで吸収される」</strong> こと．
+        違うのは <strong>使い方</strong>．iLQR では $u^*_k$ を流すだけだが iLQG では $u_k = u^*_k + K_k(x_k - x^*_k)$ を流す．
+        $K_k$ が「分散の Riccati」から自然に出てくる線形フィードバック行列なのが iLQG．
+      </p>
+    </div>
+
+    <h3>4.2 ノイズ下でのアルゴリズム差 <span class="en">Open-loop vs closed-loop</span></h3>
+    <p>下表が iLQR と iLQG の本質的な差．Backward pass の式は一緒，違うのは「フィードバックを使うか／使わないか」だけ．</p>
+    <table>
+      <thead><tr><th></th><th class="tag ilqr" style="font-family: 'JetBrains Mono', monospace;">iLQR (open-loop)</th><th class="tag ilqg" style="font-family: 'JetBrains Mono', monospace;">iLQG (closed-loop)</th></tr></thead>
+      <tbody>
+        <tr><td>軌道計画後の制御</td><td class="mono">u_k = u*_k</td><td class="mono">u_k = u*_k + K_k·(x_k − x*_k)</td></tr>
+        <tr><td>$K_k$ の計算</td><td>計算はするが捨てる</td><td>計算して保持．実機の各 cycle で使う</td></tr>
+        <tr><td>外乱に対する性能</td><td>軌道が大きくずれ得る</td><td>$K_k$ が引き戻す方向に作用</td></tr>
+        <tr><td>計算量</td><td colspan="2" style="text-align:center;">同じ（backward は一回しか回さない）</td></tr>
+      </tbody>
+    </table>
+
+    <!-- ============= DEMO 2 ============= -->
+    <div class="demo" id="demo-ilqg">
+      <div class="demo-head">
+        <h5>Demo 2 · iLQG ─ Monte Carlo で open-loop と closed-loop を比べる</h5>
+        <span class="tag-mini">Interactive · Monte Carlo</span>
+      </div>
+      <p class="demo-desc">
+        iLQR の収束解 $\{u^*_k, K_k\}$ を使い，動力学に加法ノイズ $w \sim \mathcal{N}(0, \sigma^2)$ を入れた状態で
+        <strong>30 本の Monte Carlo rollout</strong> を表示する．<code>Open-loop</code> モードでは $u_k = u^*_k$ だけ，
+        <code>Closed-loop</code> モードでは $u_k = u^*_k + K_k(x_k - x^*_k)$．後者の方が終端の散らばりが圧倒的に小さい
+        ことが見て取れる ── これが「同じ最適化結果でも，feedback を使うかで実機性能が桁違いに変わる」ということ．
+      </p>
+      <div class="demo-canvas">
+        <div class="solver-grid">
+          <div class="solver-panel"><h6>h(t) [m] · 30 MC paths</h6><canvas id="ilqgH" width="560" height="220"></canvas></div>
+          <div class="solver-panel"><h6>v(t) [m/s] · 30 MC paths</h6><canvas id="ilqgV" width="560" height="220"></canvas></div>
+          <div class="solver-panel full"><h6>Feedback gain K(t) — closed-loop 時のみ使用</h6><canvas id="ilqgK" width="1080" height="180"></canvas></div>
+        </div>
+        <div class="solver-meta">
+          <div class="cell"><span class="lbl">Mode</span><span class="val" id="ilqgMode">closed-loop</span></div>
+          <div class="cell"><span class="lbl">σ (process noise)</span><span class="val" id="ilqgSig">0.40</span></div>
+          <div class="cell"><span class="lbl">Mean |h_N|</span><span class="val" id="ilqgMH">—</span></div>
+          <div class="cell"><span class="lbl">Mean |v_N|</span><span class="val" id="ilqgMV">—</span></div>
+          <div class="cell"><span class="lbl">Std |h_N|</span><span class="val" id="ilqgSH">—</span></div>
+          <div class="cell"><span class="lbl">Std |v_N|</span><span class="val" id="ilqgSV">—</span></div>
+        </div>
+      </div>
+      <div class="demo-controls">
+        <button data-mode="closed" class="good-btn active">Closed-loop (iLQG)</button>
+        <button data-mode="open" class="warn-btn">Open-loop (no K)</button>
+        <button id="ilqgResample" class="ghost">↺ Resample noise</button>
+        <label style="font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--ink-soft);">
+          σ:
+          <input type="range" id="ilqgSigma" min="0" max="1.2" value="0.4" step="0.05" style="width:120px; vertical-align:middle;">
+        </label>
+      </div>
+      <div class="demo-status" id="ilqgStatus">Open-loop / Closed-loop を切り替えて，終端の散らばり（Std |h_N|, |v_N|）を比べてみてください．</div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ====================== PART V — DDP ====================== -->
+<section class="part" id="part-5">
+  <div class="part-header">
+    <div class="part-num"><span class="pp">Part V</span>05</div>
+    <div class="part-title">
+      <h2>DDP ── 動力学の 2 次まで使う <span class="tag ddp">DDP</span></h2>
+      <div class="en">Differential Dynamic Programming (Jacobson &amp; Mayne, 1970)</div>
+    </div>
+  </div>
+  <p class="part-intro">
+    iLQR は動力学を 1 次で，コストを 2 次で展開する．DDP はもう 1 段欲張って，<strong>動力学も 2 次まで使う</strong>．
+    これにより各反復が <em>厳密 Newton 法</em> に近づき，二次収束が得られる ── ただし $f_{xx}$ や $f_{uu}$ のテンソル評価が必要で，
+    実装と計算量の負担が大きく，実用上は iLQR の Gauss–Newton 風で十分なことが多い．Tassa らの 2012 年の論文以降，
+    両者は同じソルバの「2 次項を入れるオプション」として併存している．
+  </p>
+
+  <div class="content">
+
+    <h3>5.1 動力学 2 次展開項 <span class="en">Adding the dynamics Hessian</span></h3>
+    <p>
+      DDP では $Q$-関数の Hessian にもう一段，動力学の 2 次微分が混入する：
+    </p>
+    <div class="callout theorem">
+      <div class="callout-label">▶ DDP correction</div>
+      <p>
+      $$ \begin{aligned}
+      Q_{xx} &= \ell_{xx} + f_x^\top V_{xx}\, f_x \;\;\hl{+\; V_x \cdot f_{xx}} \\
+      Q_{uu} &= \ell_{uu} + f_u^\top V_{xx}\, f_u \;\;\hl{+\; V_x \cdot f_{uu}} \\
+      Q_{ux} &= \ell_{ux} + f_u^\top V_{xx}\, f_x \;\;\hl{+\; V_x \cdot f_{ux}}
+      \end{aligned} $$
+      </p>
+      <p style="font-size:0.95em; color:var(--ink-soft); margin-top:6px;">
+      ハイライト部が DDP 固有．$V_x \cdot f_{xx}$ などはテンソル–ベクトル積で，
+      $n$ 次元状態に対し 3 次元テンソル $f_{xx} \in \mathbb{R}^{n\times n\times n}$ の各スライスを $V_x$ で縮約する．
+      </p>
+    </div>
+
+    <h3>5.2 何が嬉しいか／何が痛いか <span class="en">Pros &amp; cons</span></h3>
+    <ul>
+      <li><strong>○ 二次収束</strong>：解の近くで反復回数が劇的に減る．高精度を求めるロボティクス用途で活きる．</li>
+      <li><strong>○ 動力学の曲率を捉える</strong>：1 次線形化では損失する情報を拾うので，
+      非線形が強い領域（接触ダイナミクスや空力非線形が大きい飛行）でロバスト．</li>
+      <li><strong>× テンソル計算が必要</strong>：解析的 $f_{xx}$，あるいは <em>finite difference</em> で評価．状態次元 $n$ が大きくなると $O(n^3)$．</li>
+      <li><strong>× $V_x \cdot f_{xx}$ の符号で $Q_{uu}$ が壊れやすい</strong>：iLQR より regularization を強めに当てる必要がある．</li>
+    </ul>
+    <p>
+      実用上は <strong>iLQR をデフォルトに使い，収束が遅い／精度が要る場合に DDP に切り替える</strong> 設計が多い．
+      Tassa らの <em>control-limited DDP</em>（2014）はこの両者を統一的に扱う実装である．
+    </p>
+
+    <!-- ============= DEMO 3 ============= -->
+    <div class="demo" id="demo-ddp">
+      <div class="demo-head">
+        <h5>Demo 3 · iLQR vs DDP の収束カーブを並べる</h5>
+        <span class="tag-mini">Interactive · convergence</span>
+      </div>
+      <p class="demo-desc">
+        同じ問題（1D 降下＋ 2 次空気抵抗）に iLQR と DDP を投入し，反復ごとのコストを log スケールで重ねる．
+        $f_{xx}$ がゼロでない（$v|v|$ 由来）ため，DDP が 2 次収束に近い rapid なドロップを見せることが多い．
+        ただし $V_x \cdot f_{xx}$ が暴れる序盤では DDP の方が大きな regularization を要求する ── そのコストとのトレードオフを観察してほしい．
+      </p>
+      <div class="demo-canvas">
+        <div class="solver-grid">
+          <div class="solver-panel full"><h6>Cost J vs iteration (log scale)</h6><canvas id="ddpJ" width="1080" height="280"></canvas></div>
+          <div class="solver-panel"><h6>iLQR h(t) at convergence</h6><canvas id="ddpHa" width="540" height="200"></canvas></div>
+          <div class="solver-panel"><h6>DDP h(t) at convergence</h6><canvas id="ddpHb" width="540" height="200"></canvas></div>
+        </div>
+        <div class="solver-meta">
+          <div class="cell"><span class="lbl">iLQR iters</span><span class="val" id="ddpIterA">—</span></div>
+          <div class="cell"><span class="lbl">iLQR final J</span><span class="val" id="ddpJA">—</span></div>
+          <div class="cell"><span class="lbl">DDP iters</span><span class="val" id="ddpIterB">—</span></div>
+          <div class="cell"><span class="lbl">DDP final J</span><span class="val" id="ddpJB">—</span></div>
+        </div>
+      </div>
+      <div class="demo-controls">
+        <button id="ddpRun" class="good-btn">▶ Run both</button>
+        <button id="ddpReset" class="ghost">↺ Reset</button>
+        <div class="legend">
+          <span><i style="background:var(--hl-green);"></i>iLQR</span>
+          <span><i style="background:var(--hl-yellow);"></i>DDP</span>
+        </div>
+      </div>
+      <div class="demo-status" id="ddpStatus">▶ Run both を押すと両ソルバを並列で走らせ，コストを log スケールで描画します．</div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ====================== PART VI — AL-iLQR ====================== -->
+<section class="part" id="part-6" style="background: var(--paper-warm);">
+  <div class="part-header">
+    <div class="part-num"><span class="pp">Part VI</span>06</div>
+    <div class="part-title">
+      <h2>AL-iLQR ── 制約を取り込む <span class="tag al">AL-iLQR</span></h2>
+      <div class="en">Augmented-Lagrangian iLQR / ALTRO</div>
+    </div>
+  </div>
+  <p class="part-intro">
+    実機では $u \in [0, u_\text{max}]$，$h \ge 0$（地面に潜らない），姿勢角の制約，スラスタ ON/OFF など，
+    無数の不等号制約を満たさねばならない．これを iLQ ファミリーに組み込む現代的な定番が <strong>拡張ラグランジアン</strong>．
+    Howell et al. (2019) の ALTRO ソルバが代表で，宇宙ロボットや姿勢制御の現場でよく使われる．
+  </p>
+
+  <div class="content">
+
+    <h3>6.1 制約付き OCP <span class="en">Constrained OCP</span></h3>
+    <p>
+      制約 $g(x_k, u_k) \le 0$ を加えた問題：
+      $$ \min J \quad\text{s.t.}\quad x_{k+1} = f(x_k, u_k),\;\; g(x_k, u_k) \le 0 $$
+      これに対し，<strong>拡張ラグランジアン</strong>
+      $$ \mathcal{L}_\rho = J + \sum_k \big( \lambda_k^\top \max(0, g_k) + \tfrac{\rho}{2}\|\max(0, g_k)\|^2\big) $$
+      を作り， $\rho$ を逐次上げながら内側で iLQR を回す．
+      $\lambda_k$ は <em>双対変数</em>．
+    </p>
+
+    <h3>6.2 アルゴリズム <span class="en">Outer-inner loop</span></h3>
+    <div class="algo">
+      <div class="algo-head"><span><span class="algo-no">Alg</span>AL-iLQR</span><span>pseudocode</span></div>
+      <div class="algo-body"><span class="kw">function</span> <span class="var">AL_iLQR</span>(<span class="var">x₀</span>, <span class="var">u⁰</span>):
+    <span class="var">λ</span> ← 0;  <span class="var">ρ</span> ← <span class="lit">1.0</span>
+    <span class="kw">repeat</span>:
+        <span class="com">// === Inner: iLQR on augmented cost ===</span>
+        <span class="var">u*</span> ← <span class="var">iLQR</span>(<span class="var">x₀</span>, <span class="var">u*</span>, cost = <span class="var">J</span> + <span class="var">λᵀ·max(0,g)</span> + <span class="var">ρ/2·‖max(0,g)‖²</span>)
+        <span class="com">// === Outer: dual update ===</span>
+        <span class="hl"><span class="var">λ</span> ← max(0, <span class="var">λ</span> + <span class="var">ρ·g</span>(<span class="var">x*, u*</span>))</span>      <span class="com">// 違反量の累積</span>
+        <span class="hl"><span class="var">ρ</span> ← <span class="lit">φ</span>·<span class="var">ρ</span></span>                              <span class="com">// φ ≈ 10 倍ずつ強化</span>
+    <span class="kw">until</span> max <span class="var">g</span>(<span class="var">x*, u*</span>) &lt; <span class="lit">ε</span>
+    <span class="kw">return</span> <span class="var">x*, u*</span></div>
+    </div>
+
+    <h3>6.3 なぜ「素朴な penalty + iLQR」より優れるか <span class="en">Why AL beats pure penalty</span></h3>
+    <p>
+      純粋なペナルティ法は，制約を厳密に満たすには $\rho \to \infty$ が必要で，$Q_{uu}$ の条件数が爆発する．
+      拡張ラグランジアンは <strong>双対変数 $\lambda$ が「永続的なバイアス」として残る</strong> ため，
+      $\rho$ をそこそこ大きくするだけで制約境界に張り付く ── 数値安定性が桁違いに良い．
+    </p>
+
+    <div class="callout tip">
+      <div class="callout-label">⚑ 用途別の使い分け</div>
+      <p>制約が <em>境界に当たる</em> ことが本質（例：着陸ロケットの最大推力，姿勢飽和）なら AL-iLQR．制約が <em>めったに当たらない</em>（例：構造的に安全マージンが大きい）ならソフト制約で十分．</p>
+    </div>
+
+  </div>
+</section>
+
+<!-- ====================== PART VII — Comparison ====================== -->
+<section class="part" id="part-7">
+  <div class="part-header">
+    <div class="part-num"><span class="pp">Part VII</span>07</div>
+    <div class="part-title">
+      <h2>どの手法をいつ使うか</h2>
+      <div class="en">Method selection</div>
+    </div>
+  </div>
+  <p class="part-intro">
+    本ページで扱った 5 手法を，状況別の使い分け表に落とす．「現代的なロボティクス文脈で iLQR を choose しない理由は，
+    閉ループのフィードバック gain も欲しい (iLQG) か，制約があり境界が支配的 (AL-iLQR) かのどちらか」と
+    考えるとシンプルである．
+  </p>
+
+  <div class="content">
+    <table>
+      <thead><tr><th>状況</th><th>第一選択</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>線形系または動作点近傍の安定化</td><td><span class="tag lqr">LQR</span></td><td>閉形式・オフライン計算・オンボード負荷ゼロ</td></tr>
+        <tr><td>非線形系の遷移軌道計算 (open-loop で OK)</td><td><span class="tag ilqr">iLQR</span></td><td>実装が軽い・収束安定・MPC 内側に埋め込みやすい</td></tr>
+        <tr><td>非線形系で external disturbance がある</td><td><span class="tag ilqg">iLQG</span></td><td>$K_k$ も使うだけ．iLQR と同じソルバで実装可能</td></tr>
+        <tr><td>強い非線形性 (接触・大角度姿勢)</td><td><span class="tag ddp">DDP</span></td><td>2 次収束で iter 数が大幅に減る．曲率を捉える</td></tr>
+        <tr><td>不等号制約が境界で律速</td><td><span class="tag al">AL-iLQR</span></td><td>ALTRO 系．双対変数で数値安定</td></tr>
+        <tr><td>状態次元が大 ($n &gt; 50$)・確率制約</td><td>SQP / IPM (本ページ範囲外)</td><td>iLQ 系は密行列演算なので大次元は CasADi/IPOPT が有利</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout tip">
+      <div class="callout-label">⚑ Real-world stack</div>
+      <p>
+        実用システムでは <strong>「外側 MPC × 内側 iLQR」</strong> がスタンダード．Receding-horizon で 0.5〜2 秒先を最適化し，
+        各サイクルで iLQR を <em>warm-start</em> しながら回す．
+        SpaceX Falcon 9 の着陸 (gradient projection iLQR 系) や，
+        Boston Dynamics Atlas の歩行 (DDP 系) はこの構図に乗っている．
+      </p>
+    </div>
+
+  </div>
+</section>
+
+<!-- ====================== REFS ====================== -->
+<section class="refs" id="refs">
+  <h3>参考資料 <span class="en" style="font-family:'Playfair Display',serif; font-style:italic; font-weight:400; font-size:0.65em; color:var(--ink-soft); margin-left:12px;">References</span></h3>
+
+  <div class="grp">// 原典論文・古典</div>
+  <ul>
+    <li><span class="cite">Kalman, R. E. (1960).</span> "Contributions to the theory of optimal control." <em>Boletín de la Sociedad Matemática Mexicana</em>, 5(2), 102–119. — LQR の原典．Riccati 漸化式の最初の系統的提示．</li>
+    <li><span class="cite">Jacobson, D. H., &amp; Mayne, D. Q. (1970).</span> <em>Differential Dynamic Programming</em>. American Elsevier. — DDP の教科書．動力学 2 次展開と二次収束の議論．</li>
+    <li><span class="cite">Bertsekas, D. P. (2017).</span> <em>Dynamic Programming and Optimal Control, Vol. I &amp; II</em> (4th ed.). Athena Scientific. — DP・最適制御の標準教科書．LQR の章は必読．</li>
+  </ul>
+
+  <div class="grp">// iLQR / iLQG / control-limited DDP</div>
+  <ul>
+    <li><span class="cite">Todorov, E., &amp; Li, W. (2005).</span> "A generalized iterative LQG method for locally-optimal feedback control of constrained nonlinear stochastic systems." <em>Proc. American Control Conference (ACC)</em>. <a href="https://homes.cs.washington.edu/~todorov/papers/LiACC04.pdf" target="_blank" rel="noopener">[PDF]</a> — <strong>iLQG の論文．本ページ Part IV はここに準拠．</strong></li>
+    <li><span class="cite">Li, W., &amp; Todorov, E. (2004).</span> "Iterative linear quadratic regulator design for nonlinear biological movement systems." <em>ICINCO</em>. — iLQR を biological motor control 文脈で提示．Tassa らの後続研究の起点．</li>
+    <li><span class="cite">Tassa, Y., Erez, T., &amp; Todorov, E. (2012).</span> "Synthesis and stabilization of complex behaviors through online trajectory optimization." <em>IROS</em>. <a href="https://homes.cs.washington.edu/~todorov/papers/TassaIROS12.pdf" target="_blank" rel="noopener">[PDF]</a> — 現代的 iLQR / DDP の実装イディオム（regularization scheduling, line search）の原典．</li>
+    <li><span class="cite">Tassa, Y., Mansard, N., &amp; Todorov, E. (2014).</span> "Control-limited differential dynamic programming." <em>IEEE ICRA</em>. <a href="https://homes.cs.washington.edu/~todorov/papers/TassaICRA14.pdf" target="_blank" rel="noopener">[PDF]</a> — 制御制約を box-QP で扱う方式．iLQR/DDP の境界とつないだ仕事．</li>
+    <li><span class="cite">Liao, L. Z., &amp; Shoemaker, C. A. (1991).</span> "Convergence in unconstrained discrete-time differential dynamic programming." <em>IEEE Trans. Autom. Control</em>, 36(6), 692–706. — DDP の収束証明．Newton 法との関係．</li>
+  </ul>
+
+  <div class="grp">// 制約付き iLQ — ALTRO / AL-iLQR</div>
+  <ul>
+    <li><span class="cite">Howell, T. A., Jackson, B. E., &amp; Manchester, Z. (2019).</span> "ALTRO: A fast solver for constrained trajectory optimization." <em>IROS</em>. <a href="https://roboticexplorationlab.org/papers/altro-iros.pdf" target="_blank" rel="noopener">[PDF]</a> — <strong>AL-iLQR の現代的実装．本ページ Part VI はここに準拠．</strong></li>
+    <li><span class="cite">Plancher, B., Manchester, Z., &amp; Kuindersma, S. (2017).</span> "Constrained unscented dynamic programming." <em>IROS</em>. — 制約付き DDP の Sigma-point 拡張．</li>
+    <li><span class="cite">Bertsekas, D. P. (1996).</span> <em>Constrained Optimization and Lagrange Multiplier Methods</em>. Athena Scientific. — Augmented Lagrangian 法の理論的バックボーン．</li>
+  </ul>
+
+  <div class="grp">// 関連ソフトウェア・実装</div>
+  <ul>
+    <li><a href="https://github.com/RoboticExplorationLab/Altro.jl" target="_blank" rel="noopener">RoboticExplorationLab/Altro.jl</a> — ALTRO 公式 Julia 実装．論文の参照実装．</li>
+    <li><a href="https://github.com/anassinator/ilqr" target="_blank" rel="noopener">anassinator/ilqr</a> — Python 実装．アルゴリズム理解用に読みやすい．</li>
+    <li><a href="https://github.com/google-deepmind/mujoco_mpc" target="_blank" rel="noopener">google-deepmind/mujoco_mpc</a> — DeepMind の MPC スイート．iLQG / Predictive Sampling などを統一インターフェースで．</li>
+    <li><a href="https://github.com/loco-3d/crocoddyl" target="_blank" rel="noopener">loco-3d/crocoddyl</a> — ロボティクス向け DDP / iLQR フレームワーク．歩行ロボット文脈での使用例多数．</li>
+  </ul>
+
+  <div class="grp">// 航空宇宙応用</div>
+  <ul>
+    <li><span class="cite">Açıkmeşe, B., &amp; Ploen, S. R. (2007).</span> "Convex programming approach to powered descent guidance for Mars landing." <em>Journal of Guidance, Control, and Dynamics</em>, 30(5), 1353–1366. — 火星着陸の凸化定式化．iLQR が候補解の seed として使われることが多い．</li>
+    <li><span class="cite">Manchester, Z., et al. (2017).</span> "Stable direct trajectory optimization with line-search filter methods." <em>RSS Workshop</em>. — iLQR ベースのロボット・宇宙応用．</li>
+    <li><span class="cite">Lew, T., &amp; Pavone, M. (2020).</span> "Sampling-based reachability analysis: a random set theory approach with adversarial sampling." <em>CoRL</em>. — iLQG とロバスト軌道計画の現代的接続．</li>
+  </ul>
+
+  <div class="grp">// チュートリアル・ノート</div>
+  <ul>
+    <li><a href="https://underactuated.mit.edu/dp.html" target="_blank" rel="noopener">Tedrake, R. — Underactuated Robotics</a>, ch. "Dynamic Programming". — DP / LQR / iLQR の現代的チュートリアル．MIT 6.832 講義ノート．</li>
+    <li><a href="https://web.stanford.edu/class/aa203/" target="_blank" rel="noopener">Stanford AA203 — Optimal and Learning-Based Control</a>, Pavone group. — iLQR / DDP / MPC のスタンフォード講義．スライドが秀逸．</li>
+    <li><a href="https://www.argmin.net/2018/02/01/control-tour/" target="_blank" rel="noopener">Recht, B. — An Outsider's Tour of Reinforcement Learning</a>. — LQR を RL 文脈と対比する視点．</li>
+  </ul>
+
+  <div class="grp">// 本ページについて</div>
+  <ul>
+    <li>本ページ Demo 1〜3 のソルバはブラウザ内 JS で実装した教育用のスケッチであり，Tassa et al. (2012) の <em>iLQG-Hessian-aware</em> 流レシピを 2 次元状態に簡略化したもの．Production 用途では上掲の ALTRO / Crocoddyl / MuJoCo MPC のいずれかを使う．</li>
+    <li>記号は基本的に Todorov &amp; Li (2005) と Tassa et al. (2012) の表記に合わせている．LQR 節の $P_k$ と iLQR 節の $V_{xx}$ は同じものを指す．</li>
+  </ul>
+</section>
+
+<footer>
+  © Tomoki Mochizuki ·
+  <a href="../../">Aerospace Engineering Notes</a> ·
+  Built with iLQR/DDP solvers in JS
+</footer>
+
+<script>
+/* ============================================================
+ * Common — small 2x2 linear algebra and rocket dynamics
+ * ============================================================ */
+const G = 9.81;
+const C_DRAG = 0.01;
+const DT = 0.1;
+const N_STEP = 60;
+const U_HOVER = G;
+const U_MAX = 25.0;
+const U_MIN = 0.0;
+
+// Cost weights (per-step / terminal)
+const Q_H = 0.05, Q_V = 0.05, R_U = 0.01;
+const QF_H = 200.0, QF_V = 200.0;
+
+// helpers
+function m22(a,b,c,d) { return [[a,b],[c,d]]; }
+function v2(a,b) { return [a,b]; }
+function v2add(a,b){ return [a[0]+b[0], a[1]+b[1]]; }
+function v2sub(a,b){ return [a[0]-b[0], a[1]-b[1]]; }
+function v2scl(a,s){ return [a[0]*s, a[1]*s]; }
+function v2dot(a,b){ return a[0]*b[0]+a[1]*b[1]; }
+function m22mulV(M,v){ return [M[0][0]*v[0]+M[0][1]*v[1], M[1][0]*v[0]+M[1][1]*v[1]]; }
+function m22T(M){ return [[M[0][0],M[1][0]],[M[0][1],M[1][1]]]; }
+function m22add(A,B){ return [[A[0][0]+B[0][0],A[0][1]+B[0][1]],[A[1][0]+B[1][0],A[1][1]+B[1][1]]]; }
+function m22mul(A,B){
+  return [
+    [A[0][0]*B[0][0]+A[0][1]*B[1][0], A[0][0]*B[0][1]+A[0][1]*B[1][1]],
+    [A[1][0]*B[0][0]+A[1][1]*B[1][0], A[1][0]*B[0][1]+A[1][1]*B[1][1]]
+  ];
+}
+function v2outer(a,b){ // a (col 2) * b^T (row 2) -> 2x2
+  return [[a[0]*b[0], a[0]*b[1]], [a[1]*b[0], a[1]*b[1]]];
+}
+
+// dynamics step (signed quadratic drag)
+function dyn(x, u){
+  const h = x[0], v = x[1];
+  const drag = C_DRAG * v * Math.abs(v);
+  const a = -G + u - drag;
+  return [h + v*DT, v + a*DT];
+}
+
+// Jacobians of dynamics at (x,u). For DDP: also Hessians (we only need 2nd derivative of f_2 w.r.t. v).
+function dynJac(x){
+  const v = x[1];
+  // df/dx
+  const fx = [[1, DT], [0, 1 - 2*C_DRAG*Math.abs(v)*DT]];
+  // df/du
+  const fu = [[0], [DT]];
+  return { fx: fx, fu: fu };
+}
+// d^2 f / dx dx — only nonzero entry is d^2(f_2)/dv^2 = -2*c*sign(v)*DT
+function dynHess(x){
+  const v = x[1];
+  const sgn = v >= 0 ? 1 : -1;
+  // tensor: [out_dim][in_dim_a][in_dim_b]
+  // out_dim=2, in_dim=2. only [1][1][1] nonzero.
+  const fxx = [
+    [[0,0],[0,0]],          // d^2 f_1 / dx dx = 0
+    [[0,0],[0, -2*C_DRAG*sgn*DT]] // d^2 f_2 / dx dx
+  ];
+  return { fxx: fxx, fuu: 0, fux: [[0,0]] };
+}
+
+function runningCost(x, u){
+  const h=x[0], v=x[1];
+  const du = u - U_HOVER;
+  return Q_H*h*h + Q_V*v*v + R_U*du*du;
+}
+function terminalCost(x){
+  return QF_H*x[0]*x[0] + QF_V*x[1]*x[1];
+}
+function runningCostGrad(x, u){
+  const lx = [2*Q_H*x[0], 2*Q_V*x[1]];
+  const lu = 2*R_U*(u - U_HOVER);
+  const lxx = [[2*Q_H, 0], [0, 2*Q_V]];
+  const luu = 2*R_U;
+  const lux = [0,0];
+  return { lx, lu, lxx, luu, lux };
+}
+function terminalCostGrad(x){
+  return {
+    lx: [2*QF_H*x[0], 2*QF_V*x[1]],
+    lxx: [[2*QF_H,0],[0,2*QF_V]]
+  };
+}
+
+function clamp(u){ return Math.max(U_MIN, Math.min(U_MAX, u)); }
+function rollout(x0, uArr){
+  const xs = [x0.slice()];
+  let J = 0;
+  for (let k=0; k<uArr.length; k++){
+    const u = clamp(uArr[k]);
+    J += runningCost(xs[k], u);
+    xs.push(dyn(xs[k], u));
+  }
+  J += terminalCost(xs[xs.length-1]);
+  return { xs, J };
+}
+function rolloutFb(xRef, uRef, kff, K, alpha){
+  const N = uRef.length;
+  const xs = [xRef[0].slice()];
+  const us = new Array(N);
+  let J = 0;
+  for (let k=0; k<N; k++){
+    const dx = v2sub(xs[k], xRef[k]);
+    let du = alpha*kff[k] + K[k][0]*dx[0] + K[k][1]*dx[1];
+    const u = clamp(uRef[k] + du);
+    us[k] = u;
+    J += runningCost(xs[k], u);
+    xs.push(dyn(xs[k], u));
+  }
+  J += terminalCost(xs[N]);
+  return { xs, us, J };
+}
+
+/* ============================================================
+ * iLQR / DDP solver (returns full state including K)
+ * ============================================================ */
+function solveStep(state, useDDP){
+  // perform one backward + forward (line search) pass; mutate state
+  const { xs, us } = state;
+  const N = us.length;
+
+  const fxs = new Array(N), fus = new Array(N);
+  const lxs = new Array(N), lus = new Array(N), lxxs = new Array(N), luus = new Array(N), luxs = new Array(N);
+  for (let k=0; k<N; k++){
+    const J = dynJac(xs[k]);
+    fxs[k] = J.fx; fus[k] = J.fu;
+    const C = runningCostGrad(xs[k], us[k]);
+    lxs[k]=C.lx; lus[k]=C.lu; lxxs[k]=C.lxx; luus[k]=C.luu; luxs[k]=C.lux;
+  }
+  const Tc = terminalCostGrad(xs[N]);
+
+  // Backward pass
+  let Vx = Tc.lx.slice();
+  let Vxx = [[Tc.lxx[0][0], Tc.lxx[0][1]],[Tc.lxx[1][0], Tc.lxx[1][1]]];
+
+  const kff = new Array(N), Kfb = new Array(N);
+  let mu = state.mu;
+  let backwardOK = false;
+
+  for (let attempt=0; attempt<8; attempt++){
+    let failed = false;
+    let VxLocal = Vx.slice();
+    let VxxLocal = [Vxx[0].slice(), Vxx[1].slice()];
+
+    for (let k=N-1; k>=0; k--){
+      const fx = fxs[k], fu = fus[k]; // fu is 2x1 (as [[0],[DT]])
+      const fu_vec = [fu[0][0], fu[1][0]];
+
+      // Q_x = lx + fx^T Vx
+      const Qx = v2add(lxs[k], m22mulV(m22T(fx), VxLocal));
+      // Q_u = lu + fu^T Vx  (scalar)
+      const Qu = lus[k] + v2dot(fu_vec, VxLocal);
+      // f_x^T V_xx f_x
+      const fxT = m22T(fx);
+      let Qxx = m22add(lxxs[k], m22mul(fxT, m22mul(VxxLocal, fx)));
+      // f_u^T V_xx f_u  (scalar)
+      const Vxx_fu = m22mulV(VxxLocal, fu_vec);
+      let Quu = luus[k] + v2dot(fu_vec, Vxx_fu);
+      // f_u^T V_xx f_x (1x2 row vector)
+      const Qux_row = m22mulV(m22T(fx), Vxx_fu);
+      let Qux = [luxs[k][0] + Qux_row[0], luxs[k][1] + Qux_row[1]];
+
+      if (useDDP){
+        const H = dynHess(xs[k]);
+        // V_x · f_xx → 2x2 matrix
+        const Vx_fxx = [
+          [VxLocal[0]*H.fxx[0][0][0] + VxLocal[1]*H.fxx[1][0][0],
+           VxLocal[0]*H.fxx[0][0][1] + VxLocal[1]*H.fxx[1][0][1]],
+          [VxLocal[0]*H.fxx[0][1][0] + VxLocal[1]*H.fxx[1][1][0],
+           VxLocal[0]*H.fxx[0][1][1] + VxLocal[1]*H.fxx[1][1][1]]
+        ];
+        Qxx = m22add(Qxx, Vx_fxx);
+        // fuu, fux are zero for this dynamics
+      }
+
+      // Regularization
+      const QuuReg = Quu + mu;
+      if (QuuReg <= 1e-8){ failed = true; break; }
+
+      const kk = -Qu / QuuReg;
+      const Kk = [-Qux[0]/QuuReg, -Qux[1]/QuuReg];
+      kff[k] = kk;
+      Kfb[k] = Kk;
+
+      // Update V
+      // Vx = Qx + Kk^T * (Quu*kk + Qu) + Qux^T * kk
+      const QuuTimesKk = QuuReg * kk; // (scalar)
+      VxLocal = [
+        Qx[0] + Kk[0]*(QuuTimesKk + Qu) + Qux[0]*kk,
+        Qx[1] + Kk[1]*(QuuTimesKk + Qu) + Qux[1]*kk
+      ];
+      // Vxx = Qxx + Kk^T Quu Kk + Kk^T Qux + Qux^T Kk
+      const KKQ = [[Kk[0]*QuuReg*Kk[0], Kk[0]*QuuReg*Kk[1]],
+                   [Kk[1]*QuuReg*Kk[0], Kk[1]*QuuReg*Kk[1]]];
+      const KQux = [[Kk[0]*Qux[0], Kk[0]*Qux[1]],
+                    [Kk[1]*Qux[0], Kk[1]*Qux[1]]];
+      const QuxK = [[Qux[0]*Kk[0], Qux[0]*Kk[1]],
+                    [Qux[1]*Kk[0], Qux[1]*Kk[1]]];
+      VxxLocal = m22add(m22add(Qxx, KKQ), m22add(KQux, QuxK));
+      // symmetrize
+      const sym01 = 0.5*(VxxLocal[0][1] + VxxLocal[1][0]);
+      VxxLocal[0][1] = sym01; VxxLocal[1][0] = sym01;
+    }
+    if (!failed){ backwardOK = true; Vx = VxLocal; Vxx = VxxLocal; break; }
+    mu *= 4.0;
+  }
+  if (!backwardOK){
+    state.mu = mu;
+    state.lastAlpha = 0;
+    return { converged: false, fail: true };
+  }
+  state.mu = mu;
+
+  // Forward pass with line search
+  let bestJ = state.J, bestX = xs, bestU = us, bestAlpha = 0;
+  let accepted = false;
+  const alphas = [1.0, 0.5, 0.25, 0.125, 0.0625, 0.03125];
+  for (const alpha of alphas){
+    const out = rolloutFb(xs, us, kff, Kfb, alpha);
+    if (out.J < state.J - 1e-7){
+      bestJ = out.J; bestX = out.xs; bestU = out.us; bestAlpha = alpha;
+      accepted = true; break;
+    }
+  }
+
+  if (accepted){
+    state.xs = bestX; state.us = bestU;
+    state.dJ = state.J - bestJ;
+    state.J = bestJ;
+    state.lastAlpha = bestAlpha;
+    state.mu = Math.max(1e-6, state.mu * 0.7);
+    state.K = Kfb;
+    state.k = kff;
+    return { converged: state.dJ < 1e-3, fail: false };
+  } else {
+    state.mu *= 4.0;
+    state.lastAlpha = 0;
+    state.dJ = 0;
+    state.K = Kfb;
+    state.k = kff;
+    return { converged: false, fail: true };
+  }
+}
+
+function newSolverState(){
+  const x0 = [100.0, 0.0];
+  const us0 = new Array(N_STEP).fill(U_HOVER);
+  const ro = rollout(x0, us0);
+  return {
+    xs: ro.xs, us: us0, J: ro.J, dJ: Infinity, mu: 1e-2,
+    iter: 0, history: [ro.J],
+    lastAlpha: 0, K: null, k: null
+  };
+}
+
+/* ============================================================
+ * Canvas plotting helpers
+ * ============================================================ */
+function clearCanvas(ctx, w, h){
+  ctx.fillStyle = '#1a2438';
+  ctx.fillRect(0,0,w,h);
+  ctx.strokeStyle = 'rgba(229,236,246,0.10)';
+  ctx.lineWidth = 1;
+  // gridlines
+  for (let i=1; i<5; i++){
+    const y = (h * i)/5;
+    ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(w,y); ctx.stroke();
+  }
+}
+function plotSeries(ctx, w, h, data, opts){
+  const xs = data.x, ys = data.y;
+  if (xs.length < 2) return;
+  const xMin = Math.min(...xs), xMax = Math.max(...xs);
+  const yMin = (opts.yMin !== undefined) ? opts.yMin : Math.min(...ys);
+  const yMax = (opts.yMax !== undefined) ? opts.yMax : Math.max(...ys);
+  const yPad = (yMax - yMin) * 0.10 + 1e-6;
+  const yLo = yMin - yPad, yHi = yMax + yPad;
+  const pad = 30;
+  const X = x => pad + (x - xMin) / (xMax - xMin + 1e-9) * (w - 2*pad);
+  const Y = y => h - pad - (y - yLo) / (yHi - yLo) * (h - 2*pad);
+
+  ctx.strokeStyle = opts.color || '#c3e88d';
+  ctx.lineWidth = opts.lw || 2;
+  ctx.globalAlpha = opts.alpha || 1;
+  ctx.beginPath();
+  ctx.moveTo(X(xs[0]), Y(ys[0]));
+  for (let i=1; i<xs.length; i++) ctx.lineTo(X(xs[i]), Y(ys[i]));
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+
+  // y axis labels
+  ctx.fillStyle = 'rgba(229,236,246,0.55)';
+  ctx.font = '10px JetBrains Mono';
+  ctx.fillText(yHi.toFixed(2), 4, 12);
+  ctx.fillText(yLo.toFixed(2), 4, h-6);
+  if (opts.label) {
+    ctx.fillStyle = 'rgba(229,236,246,0.55)';
+    ctx.fillText(opts.label, w - 90, 14);
+  }
+  // zero line if zero in range
+  if (yLo < 0 && yHi > 0){
+    const yz = Y(0);
+    ctx.strokeStyle = 'rgba(229,236,246,0.20)';
+    ctx.setLineDash([4,4]);
+    ctx.beginPath(); ctx.moveTo(pad, yz); ctx.lineTo(w-pad, yz); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+}
+function plotTarget(ctx, w, h, xs, ys, yTarget){
+  const pad = 30;
+  const xMin = Math.min(...xs), xMax = Math.max(...xs);
+  const yMin = Math.min(...ys, yTarget), yMax = Math.max(...ys, yTarget);
+  const yPad = (yMax - yMin) * 0.10 + 1e-6;
+  const yLo = yMin - yPad, yHi = yMax + yPad;
+  const yTargetY = h - pad - (yTarget - yLo)/(yHi - yLo) * (h - 2*pad);
+  ctx.strokeStyle = 'rgba(255,107,157,0.6)';
+  ctx.setLineDash([3,3]);
+  ctx.beginPath(); ctx.moveTo(pad, yTargetY); ctx.lineTo(w-pad, yTargetY); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = 'var(--hl-pink)';
+  ctx.fillStyle = '#ff6b9d';
+  ctx.beginPath(); ctx.arc(w-pad-4, yTargetY, 4, 0, Math.PI*2); ctx.fill();
+}
+
+/* ============================================================
+ * Demo 1 — iLQR live solver
+ * ============================================================ */
+(function(){
+  const cv = {
+    h: document.getElementById('ilqrH'),
+    v: document.getElementById('ilqrV'),
+    u: document.getElementById('ilqrU'),
+    j: document.getElementById('ilqrJ')
+  };
+  const meta = {
+    iter: document.getElementById('ilqrIter'),
+    cost: document.getElementById('ilqrCost'),
+    dj:   document.getElementById('ilqrDJ'),
+    alpha: document.getElementById('ilqrAlpha'),
+    mu: document.getElementById('ilqrMu'),
+    term: document.getElementById('ilqrTerm'),
+  };
+  const statusEl = document.getElementById('ilqrStatus');
+  const stepBtn  = document.getElementById('ilqrStep');
+  const playBtn  = document.getElementById('ilqrPlay');
+  const resetBtn = document.getElementById('ilqrReset');
+  let st = newSolverState();
+  let history = []; // store xs/us per iter
+  let playing = null;
+
+  function render(){
+    // x-axis: time index 0..N
+    const tH = Array.from({length: N_STEP+1}, (_,i)=>i*DT);
+    const tU = Array.from({length: N_STEP}, (_,i)=>i*DT);
+    const colors = ['#c3e88d', '#ffcb6b'];
+
+    // h
+    let ctx = cv.h.getContext('2d');
+    clearCanvas(ctx, cv.h.width, cv.h.height);
+    // past iters (faded)
+    history.slice(-6, -1).forEach((it, idx) => {
+      plotSeries(ctx, cv.h.width, cv.h.height, { x: tH, y: it.xs.map(x=>x[0]) }, { color: 'rgba(195,232,141,0.25)', lw: 1.2, alpha: 0.5+0.08*idx });
+    });
+    plotSeries(ctx, cv.h.width, cv.h.height, { x: tH, y: st.xs.map(x=>x[0]) }, { color: '#ffcb6b', lw: 2.5, label: 'h [m]' });
+    plotTarget(ctx, cv.h.width, cv.h.height, tH, st.xs.map(x=>x[0]), 0);
+
+    // v
+    ctx = cv.v.getContext('2d');
+    clearCanvas(ctx, cv.v.width, cv.v.height);
+    history.slice(-6, -1).forEach((it, idx) => {
+      plotSeries(ctx, cv.v.width, cv.v.height, { x: tH, y: it.xs.map(x=>x[1]) }, { color: 'rgba(195,232,141,0.25)', lw: 1.2 });
+    });
+    plotSeries(ctx, cv.v.width, cv.v.height, { x: tH, y: st.xs.map(x=>x[1]) }, { color: '#ffcb6b', lw: 2.5, label: 'v [m/s]' });
+    plotTarget(ctx, cv.v.width, cv.v.height, tH, st.xs.map(x=>x[1]), 0);
+
+    // u
+    ctx = cv.u.getContext('2d');
+    clearCanvas(ctx, cv.u.width, cv.u.height);
+    history.slice(-6, -1).forEach((it, idx) => {
+      plotSeries(ctx, cv.u.width, cv.u.height, { x: tU, y: it.us }, { color: 'rgba(195,232,141,0.25)', lw: 1.2 });
+    });
+    plotSeries(ctx, cv.u.width, cv.u.height, { x: tU, y: st.us }, { color: '#ffcb6b', lw: 2.5, label: 'u [m/s²]' });
+    // u_hover guide
+    const pad = 30;
+    const tUmax = (N_STEP-1)*DT, tUmin = 0;
+    const uvals = st.us;
+    const uMin = Math.min(...uvals, U_HOVER, 0), uMax = Math.max(...uvals, U_HOVER, U_MAX);
+    const uPad = (uMax-uMin)*0.10+1e-6;
+    const uLo = uMin - uPad, uHi = uMax + uPad;
+    const uHoverY = cv.u.height - pad - (U_HOVER - uLo)/(uHi - uLo) * (cv.u.height - 2*pad);
+    ctx.strokeStyle = 'rgba(130,170,255,0.5)';
+    ctx.setLineDash([2,3]);
+    ctx.beginPath(); ctx.moveTo(pad, uHoverY); ctx.lineTo(cv.u.width-pad, uHoverY); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(130,170,255,0.75)';
+    ctx.font = '9px JetBrains Mono';
+    ctx.fillText('u_hover = g', pad+4, uHoverY-3);
+
+    // J history (log scale)
+    ctx = cv.j.getContext('2d');
+    clearCanvas(ctx, cv.j.width, cv.j.height);
+    const jH = st.history;
+    if (jH.length > 1){
+      const logs = jH.map(j => Math.log10(Math.max(j, 1e-6)));
+      const its = jH.map((_,i)=>i);
+      plotSeries(ctx, cv.j.width, cv.j.height, { x: its, y: logs }, { color: '#c3e88d', lw: 2.5, label: 'log₁₀ J' });
+    }
+
+    meta.iter.textContent = st.iter;
+    meta.cost.textContent = st.J.toFixed(2);
+    meta.dj.textContent = st.dJ === Infinity ? '—' : st.dJ.toFixed(3);
+    meta.alpha.textContent = st.lastAlpha.toFixed(3);
+    meta.mu.textContent = st.mu.toExponential(2);
+    const xN = st.xs[N_STEP];
+    meta.term.textContent = xN[0].toFixed(2) + ' / ' + xN[1].toFixed(2);
+  }
+
+  function step(){
+    history.push({ xs: st.xs.map(x=>x.slice()), us: st.us.slice() });
+    if (history.length > 8) history.shift();
+    const r = solveStep(st, false);
+    st.iter++;
+    st.history.push(st.J);
+    render();
+    if (r.converged){
+      statusEl.textContent = '収束: iter=' + st.iter + ', J=' + st.J.toFixed(3) + ', 終端 (' + st.xs[N_STEP][0].toFixed(2) + ', ' + st.xs[N_STEP][1].toFixed(2) + ')．K(t) は内部に保持 (Demo 2 で使用)．';
+      if (playing){ clearInterval(playing); playing=null; playBtn.textContent='▶▶ Solve'; }
+    } else if (r.fail){
+      statusEl.textContent = 'forward 失敗: μ を増やして再 backward．μ = ' + st.mu.toExponential(2);
+    } else {
+      statusEl.textContent = 'iter ' + st.iter + ': ΔJ=' + st.dJ.toFixed(3) + ', α=' + st.lastAlpha.toFixed(3) + ', μ=' + st.mu.toExponential(2);
+    }
+  }
+  function reset(){
+    if (playing){ clearInterval(playing); playing=null; playBtn.textContent='▶▶ Solve'; }
+    st = newSolverState();
+    history = [];
+    render();
+    statusEl.textContent = '初期化: u ≡ u_hover (= g) からスタート．自由落下軌道なので h は単調減少．Step / Solve で iLQR が形を直す．';
+  }
+
+  stepBtn.addEventListener('click', step);
+  resetBtn.addEventListener('click', reset);
+  playBtn.addEventListener('click', () => {
+    if (playing){ clearInterval(playing); playing=null; playBtn.textContent='▶▶ Solve'; return; }
+    playBtn.textContent = '■ Stop';
+    playing = setInterval(() => {
+      step();
+      if (st.iter >= 30) { clearInterval(playing); playing=null; playBtn.textContent='▶▶ Solve'; }
+    }, 350);
+  });
+
+  // expose converged state for Demo 2
+  window._ilqrConverged = function(){
+    // run to convergence quickly
+    let s = newSolverState();
+    for (let i=0; i<40; i++){
+      const r = solveStep(s, false);
+      s.iter++;
+      s.history.push(s.J);
+      if (r.converged) break;
+    }
+    return s;
+  };
+
+  reset();
+})();
+
+/* ============================================================
+ * Demo 2 — iLQG Monte Carlo
+ * ============================================================ */
+(function(){
+  const cv = {
+    h: document.getElementById('ilqgH'),
+    v: document.getElementById('ilqgV'),
+    k: document.getElementById('ilqgK')
+  };
+  const meta = {
+    mode: document.getElementById('ilqgMode'),
+    sig: document.getElementById('ilqgSig'),
+    mh: document.getElementById('ilqgMH'),
+    mv: document.getElementById('ilqgMV'),
+    sh: document.getElementById('ilqgSH'),
+    sv: document.getElementById('ilqgSV')
+  };
+  const statusEl = document.getElementById('ilqgStatus');
+  const sigmaSlider = document.getElementById('ilqgSigma');
+  const resampleBtn = document.getElementById('ilqgResample');
+  const modeBtns = document.querySelectorAll('#demo-ilqg [data-mode]');
+
+  let mode = 'closed';
+  let sigma = 0.4;
+  let conv = null;
+  let noiseSamples = null;
+
+  function gen() {
+    conv = window._ilqrConverged();
+    resample();
+  }
+  function resample(){
+    const M = 30;
+    noiseSamples = [];
+    for (let m=0; m<M; m++){
+      const ws = [];
+      for (let k=0; k<N_STEP; k++){
+        // Box-Muller
+        const u1 = Math.max(Math.random(), 1e-9), u2 = Math.random();
+        const z = Math.sqrt(-2*Math.log(u1))*Math.cos(2*Math.PI*u2);
+        ws.push(z);
+      }
+      noiseSamples.push(ws);
+    }
+  }
+
+  function rolloutNoisy(useFb){
+    const N = N_STEP;
+    const xs = [conv.xs[0].slice()];
+    for (let k=0; k<N; k++){
+      const dx = v2sub(xs[k], conv.xs[k]);
+      let u = conv.us[k];
+      if (useFb && conv.K) u += conv.K[k][0]*dx[0] + conv.K[k][1]*dx[1];
+      u = clamp(u);
+      let xn = dyn(xs[k], u);
+      // add process noise to v
+      xn[1] += sigma * (arguments[1] !== undefined ? arguments[1][k] : 0);
+      xs.push(xn);
+    }
+    return xs;
+  }
+
+  function render(){
+    if (!conv) return;
+    const tH = Array.from({length: N_STEP+1}, (_,i)=>i*DT);
+    const tU = Array.from({length: N_STEP}, (_,i)=>i*DT);
+    const useFb = (mode === 'closed');
+
+    // run MC
+    const paths = noiseSamples.map(ws => {
+      const xs = [conv.xs[0].slice()];
+      for (let k=0; k<N_STEP; k++){
+        const dx = v2sub(xs[k], conv.xs[k]);
+        let u = conv.us[k];
+        if (useFb && conv.K) u += conv.K[k][0]*dx[0] + conv.K[k][1]*dx[1];
+        u = clamp(u);
+        let xn = dyn(xs[k], u);
+        xn[1] += sigma * ws[k];
+        xs.push(xn);
+      }
+      return xs;
+    });
+
+    // plot h
+    let ctx = cv.h.getContext('2d');
+    clearCanvas(ctx, cv.h.width, cv.h.height);
+    // determine y range
+    const allH = paths.flatMap(p=>p.map(x=>x[0]));
+    const allHmin = Math.min(...allH, 0), allHmax = Math.max(...allH, 100);
+    paths.forEach((p, i) => {
+      plotSeries(ctx, cv.h.width, cv.h.height, { x: tH, y: p.map(x=>x[0]) },
+        { color: useFb ? 'rgba(195,232,141,0.50)' : 'rgba(247,140,108,0.50)', lw: 1.2, yMin: allHmin, yMax: allHmax });
+    });
+    // nominal
+    plotSeries(ctx, cv.h.width, cv.h.height, { x: tH, y: conv.xs.map(x=>x[0]) },
+      { color: '#ffcb6b', lw: 2.5, label: 'h(t) · '+(useFb?'closed':'open')+'-loop', yMin: allHmin, yMax: allHmax });
+    plotTarget(ctx, cv.h.width, cv.h.height, tH, conv.xs.map(x=>x[0]), 0);
+
+    // plot v
+    ctx = cv.v.getContext('2d');
+    clearCanvas(ctx, cv.v.width, cv.v.height);
+    const allV = paths.flatMap(p=>p.map(x=>x[1]));
+    const allVmin = Math.min(...allV), allVmax = Math.max(...allV);
+    paths.forEach((p, i) => {
+      plotSeries(ctx, cv.v.width, cv.v.height, { x: tH, y: p.map(x=>x[1]) },
+        { color: useFb ? 'rgba(195,232,141,0.50)' : 'rgba(247,140,108,0.50)', lw: 1.2, yMin: allVmin, yMax: allVmax });
+    });
+    plotSeries(ctx, cv.v.width, cv.v.height, { x: tH, y: conv.xs.map(x=>x[1]) },
+      { color: '#ffcb6b', lw: 2.5, label: 'v(t) · '+(useFb?'closed':'open')+'-loop', yMin: allVmin, yMax: allVmax });
+    plotTarget(ctx, cv.v.width, cv.v.height, tH, conv.xs.map(x=>x[1]), 0);
+
+    // plot K
+    ctx = cv.k.getContext('2d');
+    clearCanvas(ctx, cv.k.width, cv.k.height);
+    if (conv.K) {
+      const Kh = conv.K.map(K=>K[0]);
+      const Kv = conv.K.map(K=>K[1]);
+      const yMin = Math.min(...Kh, ...Kv), yMax = Math.max(...Kh, ...Kv);
+      plotSeries(ctx, cv.k.width, cv.k.height, { x: tU, y: Kh }, { color: '#82aaff', lw: 2, label: 'K_h(t)', yMin, yMax });
+      plotSeries(ctx, cv.k.width, cv.k.height, { x: tU, y: Kv }, { color: '#ff6b9d', lw: 2, label: 'K_v(t)', yMin, yMax });
+    }
+
+    // stats
+    const hTerm = paths.map(p => Math.abs(p[N_STEP][0]));
+    const vTerm = paths.map(p => Math.abs(p[N_STEP][1]));
+    const mean = a => a.reduce((s,x)=>s+x, 0)/a.length;
+    const std = a => { const m = mean(a); return Math.sqrt(a.reduce((s,x)=>s+(x-m)*(x-m), 0)/a.length); };
+    meta.mode.textContent = useFb ? 'closed-loop' : 'open-loop';
+    meta.sig.textContent = sigma.toFixed(2);
+    meta.mh.textContent = mean(hTerm).toFixed(2);
+    meta.mv.textContent = mean(vTerm).toFixed(2);
+    meta.sh.textContent = std(hTerm).toFixed(2);
+    meta.sv.textContent = std(vTerm).toFixed(2);
+
+    if (useFb){
+      statusEl.textContent = 'closed-loop: feedback gain K(t) を併用．終端ばらつき (Std) は σ にほぼ比例しつつも小さく抑え込まれる．';
+    } else {
+      statusEl.textContent = 'open-loop: u(t) のみ流す．ノイズが時間方向に蓄積し，終端は大きくばらつく．';
+    }
+  }
+
+  sigmaSlider.addEventListener('input', () => {
+    sigma = parseFloat(sigmaSlider.value);
+    render();
+  });
+  resampleBtn.addEventListener('click', () => { resample(); render(); });
+  modeBtns.forEach(b => b.addEventListener('click', () => {
+    modeBtns.forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    mode = b.dataset.mode;
+    render();
+  }));
+
+  gen(); render();
+})();
+
+/* ============================================================
+ * Demo 3 — iLQR vs DDP convergence comparison
+ * ============================================================ */
+(function(){
+  const cv = {
+    j:  document.getElementById('ddpJ'),
+    ha: document.getElementById('ddpHa'),
+    hb: document.getElementById('ddpHb')
+  };
+  const meta = {
+    iterA: document.getElementById('ddpIterA'),
+    jA: document.getElementById('ddpJA'),
+    iterB: document.getElementById('ddpIterB'),
+    jB: document.getElementById('ddpJB')
+  };
+  const statusEl = document.getElementById('ddpStatus');
+  const runBtn   = document.getElementById('ddpRun');
+  const resetBtn = document.getElementById('ddpReset');
+
+  let resA = null, resB = null;
+
+  function solve(useDDP, maxIter=40){
+    const s = newSolverState();
+    const hist = [s.J];
+    for (let i=0; i<maxIter; i++){
+      const r = solveStep(s, useDDP);
+      s.iter++;
+      s.history.push(s.J);
+      hist.push(s.J);
+      if (r.converged) break;
+    }
+    return { state: s, history: hist };
+  }
+
+  function render(){
+    let ctx;
+    // log-scale J vs iter
+    ctx = cv.j.getContext('2d');
+    clearCanvas(ctx, cv.j.width, cv.j.height);
+    const all = [];
+    if (resA) all.push(...resA.history);
+    if (resB) all.push(...resB.history);
+    if (all.length === 0) return;
+    const logVals = all.map(j => Math.log10(Math.max(j, 1e-4)));
+    const yMin = Math.min(...logVals), yMax = Math.max(...logVals);
+    const xMax = Math.max((resA?resA.history.length:0), (resB?resB.history.length:0));
+    if (resA){
+      const xs = resA.history.map((_,i)=>i);
+      const ys = resA.history.map(j => Math.log10(Math.max(j, 1e-4)));
+      plotSeries(ctx, cv.j.width, cv.j.height, { x: xs, y: ys }, { color: '#c3e88d', lw: 2.5, label: 'iLQR', yMin, yMax });
+      // markers
+      ctx.fillStyle = '#c3e88d';
+      const pad = 30;
+      for (let i=0;i<xs.length;i++){
+        const X = pad + xs[i] / (xMax - 1 + 1e-9) * (cv.j.width - 2*pad);
+        const yPad = (yMax - yMin)*0.10+1e-6;
+        const yLo = yMin - yPad, yHi = yMax + yPad;
+        const Y = cv.j.height - pad - (ys[i] - yLo)/(yHi - yLo)*(cv.j.height - 2*pad);
+        ctx.beginPath(); ctx.arc(X, Y, 3, 0, Math.PI*2); ctx.fill();
+      }
+    }
+    if (resB){
+      const xs = resB.history.map((_,i)=>i);
+      const ys = resB.history.map(j => Math.log10(Math.max(j, 1e-4)));
+      plotSeries(ctx, cv.j.width, cv.j.height, { x: xs, y: ys }, { color: '#ffcb6b', lw: 2.5, label: 'DDP', yMin, yMax });
+      ctx.fillStyle = '#ffcb6b';
+      const pad = 30;
+      for (let i=0;i<xs.length;i++){
+        const X = pad + xs[i] / (xMax - 1 + 1e-9) * (cv.j.width - 2*pad);
+        const yPad = (yMax - yMin)*0.10+1e-6;
+        const yLo = yMin - yPad, yHi = yMax + yPad;
+        const Y = cv.j.height - pad - (ys[i] - yLo)/(yHi - yLo)*(cv.j.height - 2*pad);
+        ctx.beginPath(); ctx.arc(X, Y, 3, 0, Math.PI*2); ctx.fill();
+      }
+    }
+
+    // trajectories
+    const tH = Array.from({length: N_STEP+1}, (_,i)=>i*DT);
+    if (resA){
+      const c = cv.ha.getContext('2d');
+      clearCanvas(c, cv.ha.width, cv.ha.height);
+      plotSeries(c, cv.ha.width, cv.ha.height, { x: tH, y: resA.state.xs.map(x=>x[0]) }, { color: '#c3e88d', lw: 2.5, label: 'iLQR h(t)' });
+      plotTarget(c, cv.ha.width, cv.ha.height, tH, resA.state.xs.map(x=>x[0]), 0);
+    }
+    if (resB){
+      const c = cv.hb.getContext('2d');
+      clearCanvas(c, cv.hb.width, cv.hb.height);
+      plotSeries(c, cv.hb.width, cv.hb.height, { x: tH, y: resB.state.xs.map(x=>x[0]) }, { color: '#ffcb6b', lw: 2.5, label: 'DDP h(t)' });
+      plotTarget(c, cv.hb.width, cv.hb.height, tH, resB.state.xs.map(x=>x[0]), 0);
+    }
+
+    meta.iterA.textContent = resA ? resA.state.iter : '—';
+    meta.jA.textContent = resA ? resA.state.J.toFixed(2) : '—';
+    meta.iterB.textContent = resB ? resB.state.iter : '—';
+    meta.jB.textContent = resB ? resB.state.J.toFixed(2) : '—';
+  }
+
+  runBtn.addEventListener('click', () => {
+    statusEl.textContent = '実行中: iLQR を 40 iter まで．';
+    setTimeout(() => {
+      resA = solve(false, 40);
+      statusEl.textContent = 'iLQR 完了: ' + resA.state.iter + ' iter, J=' + resA.state.J.toFixed(2) + '．次に DDP．';
+      render();
+      setTimeout(() => {
+        resB = solve(true, 40);
+        statusEl.textContent = 'DDP 完了: ' + resB.state.iter + ' iter, J=' + resB.state.J.toFixed(2) + '．iLQR と log スケールで重ねた様子を上のチャートで．';
+        render();
+      }, 30);
+    }, 30);
+  });
+  resetBtn.addEventListener('click', () => {
+    resA = resB = null;
+    render();
+    statusEl.textContent = 'リセット．▶ Run both で比較走行．';
+  });
+
+  // initial blank
+  ['j','ha','hb'].forEach(k => { const c = cv[k].getContext('2d'); clearCanvas(c, cv[k].width, cv[k].height); });
+})();
+</script>
+
+</body>
+</html>
