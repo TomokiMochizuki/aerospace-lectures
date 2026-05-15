@@ -11,6 +11,11 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700&family=JetBrains+Mono:wght@400;500&family=Noto+Serif+JP:wght@400;500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
 
+<script>
+MathJax = { tex: { inlineMath: [['$','$']] } };
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js" async></script>
+
 <style>
 :root {
   --navy: #0a1628;
@@ -499,7 +504,7 @@ footer a {
     <div class="lecture-tag">State Estimation · 非線形フィルタ</div>
     <h2 class="lecture-title">UKF / Particle / Cubature ── 非線形状態推定の家系図</h2>
     <div class="lecture-title-en">Sigma points, particles, cubatures &mdash; beyond EKF</div>
-    <p class="lecture-desc">EKF の限界 (線形化誤差・Jacobian 計算コスト・初期推定への弱さ) から始まる非線形フィルタの家系図。Unscented Transform で 3 次精度を達成する UKF、 多峰分布を扱える Particle Filter、 パラメータレスで正定値保証の Cubature KF を数式・サンプリング戦略・ブラウザ内 1D 推定デモで横並びに。 講義 <a href="./spacecraft-control/" style="color:var(--teal);">宇宙機制御工学</a> §6 EKF の続編として位置づけ。</p>
+    <p class="lecture-desc">EKF の限界 (線形化誤差・Jacobian 計算コスト・初期推定への弱さ) から始まる非線形フィルタの家系図。Unscented Transform で 3 次精度を達成する UKF、 多峰分布を扱える Particle Filter、 パラメータレスで正定値保証の Cubature KF を数式・サンプリング戦略・ブラウザ内 1D 推定デモで横並びに。 講義「宇宙機制御工学」§6 EKF の続編として位置づけ。</p>
     <div class="lecture-meta">
       <span>5 parts · live 1D demo</span>
       <span class="arrow">→</span>
@@ -510,7 +515,7 @@ footer a {
     <div class="lecture-tag">Robust Control · ロバスト制御</div>
     <h2 class="lecture-title">Sliding Mode と H∞ ── モデル誤差と外乱に強い 2 つの古典</h2>
     <div class="lecture-title-en">Sliding surfaces and worst-case gains</div>
-    <p class="lecture-desc"><a href="./tools/ilq-control/" style="color:var(--teal);">iLQ Family</a> の最適制御がモデル正確性を前提にするのに対し、 モデル不確かさ・持続外乱に <strong>構造的に強い</strong> 2 つの古典 ── Sliding Mode (Utkin 1977, Lyapunov + 不連続スイッチング + boundary layer) と H∞ (Doyle/Glover/Khargonekar/Francis 1989, worst-case $\mathcal{H}_\infty$ ノルム最小化) ── を数式・設計流儀・ライブ 1D 姿勢制御デモで横並びに比較。 LQR と並べて慣性誤差 +30% + 持続外乱下の挙動を観察できる。</p>
+    <p class="lecture-desc">iLQ Family の最適制御がモデル正確性を前提にするのに対し、 モデル不確かさ・持続外乱に <strong>構造的に強い</strong> 2 つの古典 ── Sliding Mode (Utkin 1977, Lyapunov + 不連続スイッチング + boundary layer) と H∞ (Doyle/Glover/Khargonekar/Francis 1989, worst-case $\mathcal{H}_\infty$ ノルム最小化) ── を数式・設計流儀・ライブ 1D 姿勢制御デモで横並びに比較。 LQR と並べて慣性誤差 +30% + 持続外乱下の挙動を観察できる。</p>
     <div class="lecture-meta">
       <span>4 parts · live attitude demo</span>
       <span class="arrow">→</span>
