@@ -1149,11 +1149,12 @@ footer a { color: var(--accent-deep); text-decoration: none; border-bottom: 1px 
       <p>
       $$ \begin{aligned}
       \mathbf{u}^{\text{new}}_k &= \mathbf{u}^*_k \;+\; \alpha\,\mathbf{k}_k \;+\; \mathbf{K}_k\,(\mathbf{x}^{\text{new}}_k - \mathbf{x}^*_k) \\[4pt]
-      \mathbf{x}^{\text{new}}_{k+1} &= \mathbf{f}\bigl(\mathbf{x}^{\text{new}}_k,\,\mathbf{u}^{\text{new}}_k\bigr) \quad \text{← <strong>真の非線形 } \mathbf{f}</strong>}
+      \mathbf{x}^{\text{new}}_{k+1} &= \mathbf{f}\bigl(\mathbf{x}^{\text{new}}_k,\,\mathbf{u}^{\text{new}}_k\bigr) \qquad \leftarrow \boxed{\text{真の非線形 } \mathbf{f}}
       \end{aligned} $$
       </p>
       <p style="margin-top:6px;font-size:0.95em;color:var(--ink-soft);">
       $\alpha \in (0, 1]$ は line search の縮小係数、初期試行は $\alpha = 1$．
+      下の式の $\mathbf{f}$ は backward で使った <strong>線形化 $\mathbf{f}_\mathbf{x}, \mathbf{f}_\mathbf{u}$ ではなく</strong>、元々の <strong>非線形 dynamics そのもの</strong>を積分する。
       </p>
     </div>
 
