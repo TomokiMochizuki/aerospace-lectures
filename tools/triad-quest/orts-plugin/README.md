@@ -86,6 +86,28 @@ CSV / RRD への記録は ORTS 本体の機能で取れるので、`orts convert
 
 ## ブラウザツールへの NDJSON リプレイ
 
+### 一番手早く試す方法：同梱サンプル
+
+ORTS / Rust toolchain を一切セットアップせずに動作確認したい場合は、
+`tools/triad-quest/orts-plugin/sample.ndjson`（同梱）をそのまま使える。
+ブラウザツールを開いて **「ORTS リプレイ：▸ Try sample」** ボタンを押すと
+即時ロードされる（fetch が file:// で塞がれていれば JS 側で同じシナリオを
+再生成してフォールバックするので、ローカルサーバ不要）。
+
+サンプルは `generate-sample.ps1` から決定的に再生成できる :
+
+```powershell
+pwsh -NoProfile -ExecutionPolicy Bypass -File generate-sample.ps1
+```
+
+シナリオは LEO 500 km/51.6° 軌道相当の幾何で、固定軸まわりに 0.5°/s で
+緩やかに回転する真姿勢を 180 サンプル (3 分・1 Hz) 出力する。
+
+リプレイ行の **「再生速度」** スライダで ×0.1 〜 ×20 まで早送り / スロー再生
+できる（合成モードの角速度 ω スライダとは独立）。
+
+### 実機 ORTS 出力からの NDJSON
+
 `record: true` で走らせたあと、ORTS のログから `REPLAY ` 行だけを抽出して
 `recording.ndjson` を作る :
 
@@ -118,6 +140,8 @@ grep '^REPLAY ' orts.log | sed 's/^REPLAY //' > recording.ndjson
 orts-plugin/
 ├── Cargo.toml            # cargo-component 設定とプラグインパッケージング
 ├── README.md
+├── generate-sample.ps1   # 同梱 sample.ndjson の再生成スクリプト
+├── sample.ndjson         # ブラウザツールの「▸ Try sample」が読む既定 NDJSON
 └── src/
     └── lib.rs            # Guest 実装 (metadata / current_mode / run)
                           # + q-method + Meeus sun + Wahba helpers
