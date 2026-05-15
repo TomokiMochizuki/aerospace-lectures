@@ -778,8 +778,34 @@ MathJax = {
     </div>
     <p>ガウシアン仮定下では <strong>条件付き分布 $p(\mathbf{x}_k|\mathbf{y}_{1:k})$ もガウシアン</strong>で、平均と共分散 $(\hat{\mathbf{x}}_{k|k}, \mathbf{P}_{k|k})$ だけで完全記述できる。 KF はこの 2 つを再帰的に更新する漸化式に他ならない。</p>
 
-    <h3>5.3 Propagate (時間更新) と Update (観測更新)<span class="en">Predict + Update</span></h3>
-    <p>KF は 2 段で運用する：</p>
+    <h3>5.3 Bayes 規則からの導出<span class="en">Derivation via Bayes' Rule</span></h3>
+    <p>(5.1) の直感を多次元に拡張する。 現在の事前推定 $\mathbf{x} \sim \mathcal{N}(\hat{\mathbf{x}}^-,\,\mathbf{P}^-)$ を持っている状態で、 新観測 $\mathbf{y} = \mathbf{H}\mathbf{x} + \mathbf{v}$, $\mathbf{v}\sim\mathcal{N}(\mathbf{0},\mathbf{R})$ が来たとする。 Bayes 則：</p>
+    <div class="eq">
+      $$p(\mathbf{x}|\mathbf{y}) \;\propto\; \underbrace{p(\mathbf{y}|\mathbf{x})}_{\mathcal{N}(\mathbf{y};\,\mathbf{H}\mathbf{x},\,\mathbf{R})} \;\cdot\; \underbrace{p(\mathbf{x})}_{\mathcal{N}(\mathbf{x};\,\hat{\mathbf{x}}^-,\,\mathbf{P}^-)}$$
+      <span class="eqlabel">(5.4)</span>
+    </div>
+    <p>ガウシアン同士の積も <strong>ガウシアン</strong>になる ── これが KF が「事前 + 観測 → 事後」を <strong>有限次元 (平均と共分散) で閉じて</strong> 記述できる根拠。 指数の二次形式を展開して $\mathbf{x}$ について整理すると：</p>
+    <div class="eq">
+      $$-2\log p(\mathbf{x}|\mathbf{y}) \;=\; (\mathbf{y}-\mathbf{H}\mathbf{x})^\top \mathbf{R}^{-1}(\mathbf{y}-\mathbf{H}\mathbf{x}) + (\mathbf{x}-\hat{\mathbf{x}}^-)^\top (\mathbf{P}^-)^{-1}(\mathbf{x}-\hat{\mathbf{x}}^-) + \text{const}$$
+      <span class="eqlabel">(5.5)</span>
+    </div>
+    <p>これは $\mathbf{x}$ について <strong>2 次形式</strong>なので、 $\mathbf{x}$ で微分して 0 とおけば最大事後確率 (MAP) 解が出る。 共分散は係数行列の逆：</p>
+    <div class="eq">
+      $$\begin{aligned}
+        (\mathbf{P}^+)^{-1} &= (\mathbf{P}^-)^{-1} + \mathbf{H}^\top \mathbf{R}^{-1} \mathbf{H}  \\
+        (\mathbf{P}^+)^{-1}\,\hat{\mathbf{x}}^+ &= (\mathbf{P}^-)^{-1}\,\hat{\mathbf{x}}^- + \mathbf{H}^\top \mathbf{R}^{-1}\,\mathbf{y}
+      \end{aligned}$$
+      <span class="eqlabel">(5.6)</span>
+    </div>
+    <p>これが <strong>情報フィルタ形式 (information form)</strong>。 「情報行列 $(\mathbf{P}^-)^{-1}$ と $\mathbf{H}^\top\mathbf{R}^{-1}\mathbf{H}$ を <strong>足し算</strong>する」という単純な構造で、 (5.1) の 1D 重み平均がそのまま多次元化されたものに他ならない。 Woodbury 恒等式で書き直せば、これが Kalman gain 形式 (次節 5.4) と一致する。</p>
+
+    <div class="callout tip">
+      <div class="callout-label">▶ Note · 最尤 vs MAP vs 条件付き期待値</div>
+      <p>ガウシアン仮定下では <strong>3 つが一致</strong>する：(i) 観測列の尤度を最大化する MLE、 (ii) Bayes 事後を最大化する MAP、 (iii) 事後分布の平均 $\mathbb{E}[\mathbf{x}|\mathbf{y}]$。 非ガウシアンになると 3 つは別物になる ── PF や non-Gaussian filter ではどれを取るか明示的に選ぶ必要がある。</p>
+    </div>
+
+    <h3>5.4 Propagate (時間更新) と Update (観測更新)<span class="en">Predict + Update</span></h3>
+    <p>KF は 2 段で運用する。 (5.6) の情報フィルタ形を Kalman gain 形に書き直したものが次：</p>
     <div class="callout theorem">
       <div class="callout-label">▶ Predict (Time Update) ── tick が進む</div>
       <p style="margin-bottom:6px;">前回の事後 $(\hat{\mathbf{x}}_{k|k}, \mathbf{P}_{k|k})$ から、観測前の事前 $(\hat{\mathbf{x}}_{k+1|k}, \mathbf{P}_{k+1|k})$ を求める：</p>
@@ -788,10 +814,10 @@ MathJax = {
       \hat{\mathbf{x}}_{k+1|k} &= \mathbf{A}\,\hat{\mathbf{x}}_{k|k} + \mathbf{B}\,\mathbf{u}_k \\
       \mathbf{P}_{k+1|k}      &= \mathbf{A}\,\mathbf{P}_{k|k}\,\mathbf{A}^\top + \mathbf{Q}
       \end{aligned} $$
-      <span class="eqlabel">(5.4)</span>
+      <span class="eqlabel">(5.7)</span>
       </p>
       <p style="margin-top:6px;font-size:0.95em;color:var(--ink-soft);">
-        $\mathbf{Q}$ がプロセスノイズ ── ダイナミクスモデルの不確かさを表す。 大きいほど「予測を信用しない」。
+        $\mathbf{Q}$ がプロセスノイズ ── ダイナミクスモデルの不確かさを表す。 大きいほど「予測を信用しない」。 $\mathbf{P}$ が時間と共に <strong>必ず増大する</strong>のがこの段の特徴。
       </p>
     </div>
 
@@ -806,11 +832,48 @@ MathJax = {
       \hat{\mathbf{x}}_{k+1|k+1} &= \hat{\mathbf{x}}_{k+1|k} + \mathbf{K}_{k+1}\,\boldsymbol{\nu}_{k+1} \\
       \mathbf{P}_{k+1|k+1}    &= (\mathbf{I} - \mathbf{K}_{k+1}\,\mathbf{H})\,\mathbf{P}_{k+1|k}
       \end{aligned} $$
-      <span class="eqlabel">(5.5)</span>
+      <span class="eqlabel">(5.8)</span>
+      </p>
+      <p style="margin-top:6px;font-size:0.95em;color:var(--ink-soft);">
+        $\mathbf{P}$ は観測のたびに <strong>必ず減少</strong>する (情報が増えるから)。
+        Predict で増えて Update で減る ── この 2 つの相反する効果のつり合いが steady-state $\mathbf{P}$ を作る。
       </p>
     </div>
 
-    <h3>5.4 Kalman gain の意味<span class="en">Geometric Interpretation</span></h3>
+    <h3>5.5 Kalman gain の最小分散導出<span class="en">Why $K = PH^\top S^{-1}$</span></h3>
+    <p>$\mathbf{K}$ がなぜこの形になるかを <strong>Bayes 経由ではなく、線形推定の最小分散</strong>から導く。 線形更新を仮定：</p>
+    <div class="eq">
+      $$\hat{\mathbf{x}}^+ = \hat{\mathbf{x}}^- + \mathbf{K}\,(\mathbf{y} - \mathbf{H}\hat{\mathbf{x}}^-)$$
+      <span class="eqlabel">(5.9)</span>
+    </div>
+    <p>$\mathbf{K}$ は任意のゲイン。 推定誤差 $\tilde{\mathbf{x}} = \mathbf{x} - \hat{\mathbf{x}}^+$ の共分散を計算すると：</p>
+    <div class="eq">
+      $$\mathbf{P}^+(\mathbf{K}) \;=\; (\mathbf{I} - \mathbf{K}\mathbf{H})\,\mathbf{P}^-\,(\mathbf{I} - \mathbf{K}\mathbf{H})^\top + \mathbf{K}\,\mathbf{R}\,\mathbf{K}^\top$$
+      <span class="eqlabel">(5.10)</span>
+    </div>
+    <p>これは <strong>後で出てくる Joseph form</strong> (5.7 で使う) と同じ式。 $\mathbf{K}$ について最小化したい。 $\mathrm{tr}\mathbf{P}^+$ を $\mathbf{K}$ で微分して 0 とおくと：</p>
+    <div class="eq">
+      $$\frac{\partial\,\mathrm{tr}\mathbf{P}^+}{\partial \mathbf{K}} \;=\; -2(\mathbf{I}-\mathbf{K}\mathbf{H})\,\mathbf{P}^-\,\mathbf{H}^\top + 2\,\mathbf{K}\,\mathbf{R} \;=\; \mathbf{0}$$
+      <span class="eqlabel">(5.11)</span>
+    </div>
+    <p>整理して：</p>
+    <div class="eq">
+      $$\boxed{\;\mathbf{K}^* \;=\; \mathbf{P}^-\,\mathbf{H}^\top\,(\mathbf{H}\,\mathbf{P}^-\,\mathbf{H}^\top + \mathbf{R})^{-1}\;}$$
+      <span class="eqlabel">(5.12)</span>
+    </div>
+
+    <div class="callout theorem">
+      <div class="callout-label">▶ Theorem · 3 つの最適性が一致</div>
+      <p>線形ガウシアン仮定下で、(5.12) の Kalman gain は次の 3 つの基準すべてで同時に最適：</p>
+      <ol style="margin:6px 0 6px 18px;">
+        <li><strong>最小分散 (MMSE)</strong>：$\mathrm{tr}\mathbf{P}^+$ を最小化 (本節の導出)</li>
+        <li><strong>最大事後 (MAP)</strong>：$p(\mathbf{x}|\mathbf{y})$ を最大化 (§5.3 Bayes 経由)</li>
+        <li><strong>最尤 (MLE)</strong>：観測列 $\mathbf{y}_{1:k}$ の尤度 $p(\mathbf{y}_{1:k}|\mathbf{x})$ を最大化</li>
+      </ol>
+      <p>これがガウシアン仮定が <strong>「強力すぎる」</strong>理由 ── 1 つの推定器が複数の正当化を同時に持つので、非ガウシアン化したらどの基準で最適化したいかを決めねばならない。</p>
+    </div>
+
+    <h3>5.6 Kalman gain の意味<span class="en">Geometric Interpretation</span></h3>
     <p>Kalman gain $\mathbf{K}$ は (5.1) の重み付き平均を <strong>多次元・行列化したもの</strong>。 ロジックは同じ：</p>
     <ul>
       <li><strong>$\mathbf{R}$ (観測ノイズ) が大きい</strong> → 観測を信用しない → $\mathbf{K}$ が小さい → $\hat{\mathbf{x}}$ をあまり動かさない</li>
@@ -818,9 +881,37 @@ MathJax = {
     </ul>
     <p>$\boldsymbol{\nu}$ = <strong>innovation (新情報)</strong> は「観測が予測とどれくらい違ったか」のベクトル。 KF はこれを Kalman gain でスケールして $\hat{\mathbf{x}}$ に注入する。 $\boldsymbol{\nu}$ が systematic に 0 から外れていたら、モデル ($\mathbf{A}, \mathbf{H}$) が間違っている合図 ── <strong>innovation の白色性検定</strong>は実機 FDIR の標準ツール。</p>
 
-    <h3>5.5 アルゴリズム全体<span class="en">Full KF Loop</span></h3>
+    <div class="callout tip">
+      <div class="callout-label">▶ 極限挙動</div>
+      <ul style="margin:6px 0 6px 18px;">
+        <li>$\mathbf{R}\to\mathbf{0}$ (観測完璧)：$\mathbf{K}\to\mathbf{H}^+$ (擬似逆行列)、 $\hat{\mathbf{x}}^+ \to \mathbf{H}^+\mathbf{y}$ ── 観測だけ信じる</li>
+        <li>$\mathbf{R}\to\infty$ (観測無駄)：$\mathbf{K}\to\mathbf{0}$、 $\hat{\mathbf{x}}^+ \to \hat{\mathbf{x}}^-$ ── 予測だけ信じる</li>
+        <li>$\mathbf{P}^- \to\mathbf{0}$ (予測完璧)：$\mathbf{K}\to\mathbf{0}$ ── 観測を無視</li>
+      </ul>
+    </div>
+
+    <h3>5.7 数値安定性 ── Joseph form と Square-Root Filter<span class="en">Numerical Stability</span></h3>
+    <p>(5.8) の標準形 $\mathbf{P}^+ = (\mathbf{I} - \mathbf{K}\mathbf{H})\mathbf{P}^-$ は <strong>対称性が壊れやすい</strong>。 浮動小数点で $\mathbf{K}$ にわずかな丸め誤差が乗ると、 $\mathbf{P}^+$ が <strong>非対称</strong>になり、 反復で <strong>非正定値</strong>に陥ることがある。 これを防ぐ標準的書き換えが Joseph form：</p>
+    <div class="eq">
+      $$\mathbf{P}^+ \;=\; (\mathbf{I} - \mathbf{K}\mathbf{H})\,\mathbf{P}^-\,(\mathbf{I} - \mathbf{K}\mathbf{H})^\top + \mathbf{K}\,\mathbf{R}\,\mathbf{K}^\top$$
+      <span class="eqlabel">(5.13)</span>
+    </div>
+    <p>同じ値を異なる演算順序で計算しているだけだが：</p>
+    <ul>
+      <li><strong>対称性</strong>：式の構造上 $\mathbf{P}^+$ が必ず対称 (両側からの $(\cdot)(\cdot)^\top$ 形)</li>
+      <li><strong>正定値性</strong>：$\mathbf{P}^-, \mathbf{R}$ が正定値なら和も正定値</li>
+      <li><strong>誤差の伝播</strong>：$\mathbf{K}$ が最適値からズレていても (5.13) は正しい共分散を返す (これは標準形にはない性質)</li>
+    </ul>
+    <p>計算量が標準形より 2 倍程度になるが、 実機フライトソフトでは Joseph form がデフォルト。</p>
+
+    <div class="callout tip">
+      <div class="callout-label">▶ さらに堅牢に ── Square-Root / UDU' filter</div>
+      <p>本格的なミッションクリティカルな実装では、 $\mathbf{P}$ そのものではなく <strong>Cholesky factor $\mathbf{S}$ ($\mathbf{P} = \mathbf{S}\mathbf{S}^\top$)</strong> や <strong>UDU' 分解</strong> ($\mathbf{P} = \mathbf{U}\mathbf{D}\mathbf{U}^\top$) を伝搬する Square-Root Filter (Potter 1963; Bierman 1977) を使う。 共分散の正定値性が <strong>構造的に保証</strong>され、 数値桁数も半分で済むので組込環境に向く。 Apollo の Schmidt-Kalman も改良版で実装されたとされる。</p>
+    </div>
+
+    <h3>5.8 アルゴリズム全体<span class="en">Full KF Loop</span></h3>
     <div class="algo">
-      <div class="algo-head"><span><span class="algo-no">Alg</span>Discrete Kalman Filter</span><span>pseudocode</span></div>
+      <div class="algo-head"><span><span class="algo-no">Alg</span>Discrete Kalman Filter (Joseph form)</span><span>pseudocode</span></div>
       <div class="algo-body"><span class="com">// オフライン : システム行列を準備</span>
 A, B, H, Q, R, x₀, P₀ <span class="kw">given</span>
 x̂ ← x₀ ; P ← P₀
@@ -834,19 +925,97 @@ x̂ ← x₀ ; P ← P₀
     K ← P_pred · Hᵀ · S⁻¹                    <span class="com">// Kalman gain</span>
     ν ← y_{k+1} - H · x̂_pred                 <span class="com">// innovation</span>
     x̂ ← x̂_pred + K · ν
-    P ← (I - K · H) · P_pred
+    IKH ← I - K · H
+    P ← IKH · P_pred · IKHᵀ + K · R · Kᵀ     <span class="com">// Joseph form (5.13)</span>
     <span class="kw">return</span> x̂, P</div>
     </div>
 
-    <h3>5.6 Apollo 軌道推定 ── KF の名声の始まり<span class="en">Historical Context</span></h3>
+    <h3>5.9 連続時間 KF と離散化<span class="en">Kalman-Bucy Filter and Discretization</span></h3>
+    <p>連続時間の線形ガウシアン系：</p>
+    <div class="eq">
+      $$\dot{\mathbf{x}}(t) = \mathbf{A}\mathbf{x}(t) + \mathbf{B}\mathbf{u}(t) + \mathbf{w}(t),\qquad
+        \mathbf{y}(t) = \mathbf{C}\mathbf{x}(t) + \mathbf{v}(t)$$
+      <span class="eqlabel">(5.14)</span>
+    </div>
+    <p>$\mathbf{w}(t)$ は <strong>白色ガウス過程</strong> でスペクトル密度 $\mathbf{Q}_c$、 $\mathbf{v}(t)$ も同じく $\mathbf{R}_c$。 Kalman & Bucy (1961) はこの連続版を導いた：</p>
+    <div class="eq">
+      $$\begin{aligned}
+        \dot{\hat{\mathbf{x}}} &= \mathbf{A}\hat{\mathbf{x}} + \mathbf{B}\mathbf{u} + \mathbf{K}(t)\bigl(\mathbf{y} - \mathbf{C}\hat{\mathbf{x}}\bigr) \\
+        \mathbf{K}(t)          &= \mathbf{P}(t)\,\mathbf{C}^\top\,\mathbf{R}_c^{-1} \\
+        \dot{\mathbf{P}}       &= \mathbf{A}\mathbf{P} + \mathbf{P}\mathbf{A}^\top + \mathbf{Q}_c - \mathbf{P}\mathbf{C}^\top\mathbf{R}_c^{-1}\mathbf{C}\mathbf{P}
+      \end{aligned}$$
+      <span class="eqlabel">(5.15)</span>
+    </div>
+    <p>$\mathbf{P}(t)$ の式は <strong>Riccati 常微分方程式</strong>。 LQR の制御 Riccati と <strong>双対関係</strong>にある（一方は前向き、もう一方は後ろ向きで $\mathbf{Q}, \mathbf{R}$ の役割が反対）。</p>
+
+    <h4>5.9.1 離散化 ── 連続モデルから $\mathbf{A}_d, \mathbf{Q}_d$ を作る</h4>
+    <p>実機計算機は離散時間なので、 連続モデル (5.14) を $\Delta t$ で離散化する：</p>
+    <div class="eq">
+      $$\mathbf{A}_d \;=\; e^{\mathbf{A}\Delta t},\qquad
+        \mathbf{B}_d \;=\; \int_0^{\Delta t} e^{\mathbf{A}\tau}\,\mathbf{B}\,d\tau,\qquad
+        \mathbf{Q}_d \;=\; \int_0^{\Delta t} e^{\mathbf{A}\tau}\,\mathbf{Q}_c\,e^{\mathbf{A}^\top\tau}\,d\tau$$
+      <span class="eqlabel">(5.16)</span>
+    </div>
+    <p>$\Delta t$ が小さければ <strong>Van Loan の公式</strong>で 1 個の行列指数で全部出る：</p>
+    <div class="eq">
+      $$\exp\!\left(\begin{bmatrix}-\mathbf{A}^\top & \mathbf{Q}_c \\ \mathbf{0} & \mathbf{A}\end{bmatrix}\Delta t\right)
+        \;=\; \begin{bmatrix}\mathbf{A}_d^{-\top}\mathbf{Q}_d & \mathbf{A}_d^{-\top}\mathbf{Q}_d \\ \mathbf{0} & \mathbf{A}_d\end{bmatrix}$$
+      <span class="eqlabel">(5.17)</span>
+    </div>
+    <p>$\mathbf{R}_d = \mathbf{R}_c / \Delta t$（観測がサンプリングされるので密度から分散へ変換）。 これで連続モデルに対する 1σ ノイズ仕様（センサシート上の値）から離散化版を機械的に作れる。</p>
+
+    <h3>5.10 1D 数値例 ── 1 step 手計算<span class="en">Worked Example</span></h3>
+    <p>記号だけ追っていると掴みにくいので、 簡単な 1 次元のランダムウォーク + 観測モデルで 2 step だけ手で回す：</p>
+    <div class="eq">
+      $$x_{k+1} = x_k + w_k,\quad w_k\sim\mathcal{N}(0, Q=1),\qquad
+        y_k = x_k + v_k,\quad v_k\sim\mathcal{N}(0, R=4)$$
+    </div>
+    <p>初期：$\hat{x}_0 = 0$、$P_0 = 10$。 真の状態を $x_\text{true,0} = 0.5$, $x_\text{true,1} = -0.3$, $x_\text{true,2} = 1.2$ とし、 観測 $y_1 = 1.8, y_2 = -0.5$ とする。</p>
+
+    <table>
+      <thead><tr><th>step</th><th>段階</th><th class="num">$\hat{x}$</th><th class="num">$P$</th><th>計算</th></tr></thead>
+      <tbody>
+        <tr><td>0</td><td>初期</td><td class="num">0</td><td class="num">10</td><td>given</td></tr>
+        <tr><td>1</td><td>Predict</td><td class="num">0</td><td class="num">11</td><td>$\hat{x}_{1|0} = \hat{x}_{0|0} = 0$, $P_{1|0} = P_{0|0} + Q = 11$</td></tr>
+        <tr><td>1</td><td>Update</td><td class="num">$\frac{11}{15}\cdot 1.8 \approx 1.32$</td><td class="num">$\frac{11\cdot 4}{15}\approx 2.93$</td><td>$S = 11+4=15$, $K = 11/15 \approx 0.733$, $\nu = 1.8 - 0 = 1.8$, $\hat{x}_{1|1} = 0 + 0.733\times 1.8$, $P_{1|1} = (1-0.733)\times 11$</td></tr>
+        <tr><td>2</td><td>Predict</td><td class="num">1.32</td><td class="num">3.93</td><td>$P_{2|1} = 2.93 + 1 = 3.93$</td></tr>
+        <tr><td>2</td><td>Update</td><td class="num">$1.32 + 0.495\cdot(-1.82) \approx 0.42$</td><td class="num">$0.505\cdot 3.93\approx 1.98$</td><td>$S=7.93$, $K\approx 0.495$, $\nu = -0.5-1.32 = -1.82$</td></tr>
+      </tbody>
+    </table>
+
+    <p>観察できること：</p>
+    <ul>
+      <li>$P$ は Predict で増えて Update で減る ── 10 → 11 → 2.93 → 3.93 → 1.98 ── 観測ごとに不確かさが約半分に</li>
+      <li>$\hat{x}$ は初期 0 から、1 step 目で観測 $y_1 = 1.8$ に約 73% 寄せて 1.32 へ、2 step 目で $y_2 = -0.5$ に約 50% 寄せて 0.42 へ</li>
+      <li>真値 $x_\text{true,2} = 1.2$ にはまだ届かないが、 $P = 1.98$ なので推定値 $0.42 \pm \sqrt{1.98}=0.42\pm 1.41$ の範囲には含まれている</li>
+      <li>$R$ がもっと小さければ ($\nearrow$ 観測精度高ければ) $K$ がより 1 に近く、 $\hat{x}$ が観測へ早く追従する</li>
+    </ul>
+
+    <h3>5.11 Apollo 軌道推定 ── KF の名声の始まり<span class="en">Historical Context</span></h3>
     <div class="callout tip">
       <div class="callout-label">▶ Apollo Guidance Computer での実装</div>
       <p>1960 年代の Apollo 計画では Lunar Module の慣性航法に Schmidt の改良版 KF (sometimes called "Schmidt-Kalman filter") が実装された。
       測地基準点 + IMU + Star Tracker の融合で、 着陸誘導に必要な数 m〜数十 m 精度を実現。
-      フライトコンピュータ AGC (RAM 2 KB, ROM 36 KB) でリアルタイム実行できたのは、 KF が <strong>「過去の観測を全部覚えなくてよい」</strong>逐次推定であることが鍵だった。</p>
+      フライトコンピュータ AGC (RAM 2 KB, ROM 36 KB) でリアルタイム実行できたのは、 KF が <strong>「過去の観測を全部覚えなくてよい」</strong>逐次推定であることと、 Square-Root Filter で <strong>$\mathbf{P}$ の精度を半分で済ます</strong>工夫が鍵だった。</p>
     </div>
 
-    <h3>5.7 KF の前提条件と破綻パターン<span class="en">When KF Breaks</span></h3>
+    <h3>5.12 $\mathbf{Q}, \mathbf{R}$ のチューニング<span class="en">Tuning Q and R</span></h3>
+    <p>$\mathbf{Q}, \mathbf{R}$ は設計者が指定する。 これらが <strong>真のノイズと食い違っていると</strong>フィルタは過信または過小信頼になる。 実機では次の手順で詰める：</p>
+    <ol>
+      <li><strong>$\mathbf{R}$ はセンサシートから</strong>：IRU メーカが提供する角速度ノイズ（angle random walk, ARW）、 Star Sensor のピクセル誤差等を 1σ で読み取って $\mathbf{R}$ の対角に入れる。 これが初期値。</li>
+      <li><strong>$\mathbf{Q}$ は実機より大きめに</strong>：モデル化されていない動力学・トルク・摂動を吸収する余白として、 物理的に想定される値より <strong>意図的に大きく取る</strong>のが定石。 過信を避ける保守設計。</li>
+      <li><strong>シミュレーションで $\mathbf{Q}$ 調整</strong>：真値と推定値の RMS 誤差が最小になるよう $\mathbf{Q}$ をスケーリング。</li>
+      <li><strong>フライト後にデータ突合</strong>：軌道上で取得した innovation 列の白色性 / NIS 統計から $\mathbf{Q}, \mathbf{R}$ を再調整。</li>
+    </ol>
+
+    <div class="callout warn">
+      <div class="callout-label">▶ 健全性チェック ── NIS テスト</div>
+      <p>正しくチューンされた KF では <strong>innovation $\boldsymbol{\nu}_k$ が白色ガウシアン</strong>でスペクトル密度 $\mathbf{S}_k$ となるはず。 健全性指標 <strong>Normalized Innovation Squared (NIS)</strong>：</p>
+      <p>$$ \epsilon_k \;=\; \boldsymbol{\nu}_k^\top\,\mathbf{S}_k^{-1}\,\boldsymbol{\nu}_k $$</p>
+      <p>これが観測次元 $m$ の <strong>$\chi^2$ 分布</strong>に従うはずなので、 時系列で平均と分散を取って統計的に検定できる。 多くの場合 $\bar{\epsilon} > m$ なら <strong>$\mathbf{Q}$ または $\mathbf{R}$ が過小</strong>、$\bar{\epsilon} < m$ なら <strong>過大</strong>を疑う。</p>
+    </div>
+
+    <h3>5.13 KF の前提条件と破綻パターン<span class="en">When KF Breaks</span></h3>
     <p>KF が最尤推定として正当化されるには次の 4 つが必要：</p>
     <ol>
       <li><strong>線形性</strong>：$\mathbf{f}, \mathbf{h}$ が線形 ── 非線形なら §6 EKF 以降</li>
@@ -854,7 +1023,7 @@ x̂ ← x₀ ; P ← P₀
       <li><strong>白色性 (時間無相関)</strong>：違う時刻のノイズが独立 ── 色付きノイズなら state augmentation で対応</li>
       <li><strong>$\mathbf{Q}, \mathbf{R}$ が正しい</strong>：これらは設計者が指定 ── ズレているとフィルタは <strong>過信 or 過小信頼</strong>になる</li>
     </ol>
-    <p>実機で最も多いトラブルは (4) ── $\mathbf{Q}, \mathbf{R}$ の調整 ("tuning") が職人芸的に必要。</p>
+    <p>実機で最も多いトラブルは (4) ── $\mathbf{Q}, \mathbf{R}$ の調整 ("tuning") が職人芸的に必要。 §5.12 で見たフライト後の再調整サイクルが実機運用のリアル。</p>
   </div>
 </section>
 
