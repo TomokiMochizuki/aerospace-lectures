@@ -910,24 +910,53 @@ footer a { color: var(--accent-deep); text-decoration: none; border-bottom: 1px 
       iLQR が回す backward pass は離散時間で動く．連続系 $\dot{x} = Ax + Bu$ を Euler 等で離散化したものを
       $x_{k+1} = A_d x_k + B_d u_k$ と書き，コスト
       $$ J = \tfrac{1}{2} x_N^\top Q_f x_N + \tfrac{1}{2}\sum_{k=0}^{N-1} \big( x_k^\top Q x_k + u_k^\top R u_k \big) $$
-      に対する DP を回すと，最適制御は $u_k = -K_k x_k$ で，<strong>離散 Riccati 漸化式</strong> が得られる：
+      に対する DP を回すと，最適制御は $u_k = -K_k x_k$ で，<strong>離散 Riccati 漸化式</strong> が得られる．
+      <strong>終端条件 $P_N = Q_f$ から時間を遡って $k = N-1, N-2, \dots, 0$ と進める backward 漸化式</strong>
+      で，各 step は単純に <em>右辺を代入するだけ</em>．方程式を解く必要はない：
     </p>
     <div class="callout theorem">
-      <div class="callout-label">▶ Discrete-time Riccati recursion</div>
+      <div class="callout-label">▶ Discrete-time Riccati recursion (backward)</div>
       <p>
+      $$ \boxed{\;P_N = Q_f\;} $$
+      $$ \text{for } k = N-1, N-2, \dots, 0: $$
       $$ \begin{aligned}
-      P_N &= Q_f \\
-      K_k &= \big(R + B_d^\top P_{k+1} B_d\big)^{-1} B_d^\top P_{k+1} A_d \\
-      P_k &= Q + A_d^\top P_{k+1} A_d \;-\; A_d^\top P_{k+1} B_d\, K_k
+      K_k &= \big(R + B_d^\top P_{k+1} B_d\big)^{-1} B_d^\top P_{k+1} A_d & \text{(① まず gain)} \\
+      P_k &= Q + A_d^\top P_{k+1} A_d \;-\; A_d^\top P_{k+1} B_d\, K_k & \text{(② 次に cost-to-go)}
       \end{aligned} $$
       </p>
     </div>
     <p>
-      見た目は連続時間より <em>ごちゃごちゃして見える</em> が，本質は同じ．
-      $A_d^\top P_{k+1} A_d$ は連続時間の $A^\top P + P A$，
-      $A_d^\top P_{k+1} B_d (R + B_d^\top P_{k+1} B_d)^{-1} B_d^\top P_{k+1} A_d$ は連続時間の $P B R^{-1} B^\top P$，
-      $+ Q$ はそのまま $+ Q$ ── という対応がある（離散化のとき逆行列の前後が入れ替わるだけ）．
-      $P_k$ は <em>cost-to-go</em> の Hessian であり，<strong>iLQR の backward pass で計算する $V_{xx,\,k}$ はまさにこの $P_k$</strong>．
+      $P_{k+1}$ は前のループで <em>すでに計算済み</em> なので，①で $K_k$ を作り，②で $P_k$ を作って，
+      $k$ を 1 つ減らす．ループは $N$ 回だけ．
+      $K_k$ を消去して $P_k$ を $P_{k+1}$ だけで書くと「離散 Riccati」の典型形になる：
+    </p>
+    <div class="callout">
+      <div class="callout-label">▶ Substituted form</div>
+      <p>
+      $$ P_k \;=\; Q + A_d^\top P_{k+1} A_d \;-\; A_d^\top P_{k+1} B_d \big(R + B_d^\top P_{k+1} B_d\big)^{-1} B_d^\top P_{k+1} A_d $$
+      </p>
+    </div>
+    <p>
+      これでも連続時間 CTDRE の「線形項 + 二次項 + 定数項」が見える：
+      $A_d^\top P A_d$ が $A^\top P + P A$ に対応，
+      $A_d^\top P B_d (R + B_d^\top P B_d)^{-1} B_d^\top P A_d$ が $P B R^{-1} B^\top P$ に対応，$+ Q$ はそのまま．
+    </p>
+
+    <div class="callout warn">
+      <div class="callout-label">▲ Note</div>
+      <p>
+        漸化式として <strong>backward に評価</strong> する分には何も難しくない．
+        厄介になるのは「定常解」を取って <strong>離散代数 Riccati 方程式 (DARE)</strong>
+        $$ P = Q + A_d^\top P A_d - A_d^\top P B_d (R + B_d^\top P B_d)^{-1} B_d^\top P A_d $$
+        を $P$ について解こうとするとき．連続版 CARE では $P$ が <em>二箇所にしか</em> 現れないが，
+        DARE では <strong>$P$ が逆行列 $(R + B_d^\top P B_d)^{-1}$ の内部</strong> に入るため，
+        反復解法（doubling / Newton 法）か Schur 分解（<code>scipy.linalg.solve_discrete_are</code>）が必要になる ── これが
+        「連続時間の方が Riccati の構造が見える」と言われる所以．
+      </p>
+    </div>
+
+    <p>
+      なお，<strong>iLQR の backward pass で計算する $V_{xx,\,k}$ はまさにこの $P_k$</strong> である．
       名前が違うだけで実体は同じ．
     </p>
 
