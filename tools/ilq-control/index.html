@@ -1074,6 +1074,22 @@ footer a { color: var(--accent-deep); text-decoration: none; border-bottom: 1px 
     </div>
 
     <h3>3.1 Backward pass — 値関数の 2 次近似と局所制御則 <span class="en">Backward Pass</span></h3>
+
+    <div class="callout tip">
+      <div class="callout-label">▶ Notation — 勾配は列ベクトル (denominator layout)</div>
+      <p style="margin-bottom:6px;">本資料を通して、勾配・偏微分は <strong>列ベクトル / 列優先の行列</strong> として扱う：</p>
+      <ul style="margin:0 0 6px 18px;">
+        <li>$V_x = \dfrac{\partial V}{\partial \mathbf{x}} \in \mathbb{R}^{n_x}$ は <strong>列ベクトル</strong>（行列ではない、対称性は適用外）</li>
+        <li>$V_{xx} = \dfrac{\partial^2 V}{\partial \mathbf{x}\,\partial \mathbf{x}^\top} \in \mathbb{R}^{n_x \times n_x}$ は <strong>対称行列</strong>（$V$ がスカラなので混合偏微分が交換）</li>
+        <li>$\mathbf{f}_\mathbf{x} = \dfrac{\partial \mathbf{f}}{\partial \mathbf{x}^\top}$ で $\delta\mathbf{x}_{k+1} = \mathbf{f}_\mathbf{x}\,\delta\mathbf{x}_k + \mathbf{f}_\mathbf{u}\,\delta\mathbf{u}_k$（列に左から掛ける）</li>
+      </ul>
+      <p style="margin:6px 0 0 0;font-size:0.93em;">
+        このため本ページの式は $Q_x = \ell_x + \mathbf{f}_\mathbf{x}^\top V_x$ のように <strong>転置 $\mathbf{f}_\mathbf{x}^\top$</strong> が前から掛かる形になる。
+        zenn の <a href="https://zenn.dev/takuya_fukatsu/articles/3c7ef8a68275c7" target="_blank" rel="noopener">takuya_fukatsu</a> 等の記事では行ベクトル (numerator layout) を採用しており、$Q_x = \ell_x + V_x\,\mathbf{f}_\mathbf{x}$ のように転置なしで右から掛ける形になる。
+        両者は <strong>完全に等価</strong>（全部転置すれば一致）で、本資料は数値計算ライブラリ（NumPy・Eigen 等）で列ベクトル表現が自然なので前者を採用。
+      </p>
+    </div>
+
     <p>
       ノミナル軌道 $\{x^*_k, u^*_k\}$ からのずれを $\delta x_k = x_k - x^*_k$，$\delta u_k = u_k - u^*_k$．
       動力学とコストを 1〜2 次で展開：
