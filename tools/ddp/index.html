@@ -454,6 +454,7 @@ MathJax = {
   <nav>
     <a href="../../" class="back-home">← home</a>
     <a href="#part-setup">setup</a>
+    <a href="#part-dp">DP</a>
     <a href="#part-ddp">DDP</a>
     <a href="#part-backward">backward</a>
     <a href="#part-forward">forward</a>
@@ -524,15 +525,16 @@ MathJax = {
 <section class="toc" id="toc">
   <div class="toc-header">
     <div class="toc-eyebrow">Contents · 目次</div>
-    <div class="toc-title">DDP で月着陸を解く 6 章</div>
+    <div class="toc-title">DP から DDP・月着陸まで 7 章</div>
   </div>
   <div class="toc-list-grid">
     <a href="#part-setup"><span class="toc-num">1</span><span>問題設定 — 月面動力降下</span></a>
-    <a href="#part-ddp"><span class="toc-num">2</span><span>DDP の Bellman 原理</span></a>
-    <a href="#part-backward"><span class="toc-num">3</span><span>Backward sweep — Q の二次展開</span></a>
-    <a href="#part-forward"><span class="toc-num">4</span><span>Forward rollout と line search</span></a>
-    <a href="#part-sim"><span class="toc-num">5</span><span>ライブ軌道最適化</span></a>
-    <a href="#part-refs"><span class="toc-num">6</span><span>参考文献</span></a>
+    <a href="#part-dp"><span class="toc-num">2</span><span>Dynamic Programming 概論</span></a>
+    <a href="#part-ddp"><span class="toc-num">3</span><span>DDP の局所二次近似</span></a>
+    <a href="#part-backward"><span class="toc-num">4</span><span>Backward sweep — Q の二次展開</span></a>
+    <a href="#part-forward"><span class="toc-num">5</span><span>Forward rollout と line search</span></a>
+    <a href="#part-sim"><span class="toc-num">6</span><span>ライブ軌道最適化</span></a>
+    <a href="#part-refs"><span class="toc-num">7</span><span>参考文献</span></a>
   </div>
 </section>
 
@@ -565,30 +567,47 @@ MathJax = {
     </div>
     <p>$p_x$ は水平位置、$p_y$ は高度（$p_y = 0$ が月面）。$\mathbf{u}$ は <strong>推力加速度</strong> [m/s²] で、機体座標系を介さずに月固定座標で直接指定する（姿勢決定は別問題として切り分け）。</p>
 
-    <h3>1.2 連続時間ダイナミクス<span class="en">Continuous Dynamics</span></h3>
+    <h3>1.2 連続時間ダイナミクス<span class="en">Continuous Dynamics with Altitude-Dependent Gravity</span></h3>
+    <p>月固定座標で重力は中心引力なので、高度 $p_y$ の関数：</p>
     <div class="eq">
-      $$\dot{\mathbf{x}} \;=\; \begin{bmatrix} v_x \\ v_y \\ u_x \\ u_y - g_\mathrm{moon} \end{bmatrix},
-        \qquad g_\mathrm{moon} \approx 1.62~\text{m/s}^2$$
+      $$g(p_y) \;=\; g_0\,\left(\frac{R_\mathrm{moon}}{R_\mathrm{moon} + p_y}\right)^{\!2},
+        \qquad g_0 \approx 1.622~\text{m/s}^2,\quad R_\mathrm{moon} \approx 1{,}737.4~\text{km}$$
       <span class="eqlabel">(1.2)</span>
     </div>
-    <p>月の重力定数 $g_\mathrm{moon}$ は地球の約 1/6。これを 1 次オイラー離散化する（ステップ幅 $\Delta t$）：</p>
+    <p>地表 ($p_y = 0$) では $g_0$、Apollo PDI 高度 $\sim 15$ km で約 1.7% 減、$50$ km で約 5.5% 減。低高度の動力降下では効果は数 % だが、入れておく方が物理的に正しく、しかも <strong>$\mathbf{f}$ が非線形になる</strong>ので DDP の本領を見せられる。連続時間ダイナミクスは：</p>
     <div class="eq">
-      $$\mathbf{x}_{k+1} = \mathbf{f}(\mathbf{x}_k, \mathbf{u}_k)
-        = \mathbf{x}_k + \Delta t \begin{bmatrix} v_{x,k} \\ v_{y,k} \\ u_{x,k} \\ u_{y,k} - g_\mathrm{moon} \end{bmatrix}$$
+      $$\dot{\mathbf{x}} \;=\; \begin{bmatrix} v_x \\ v_y \\ u_x \\ u_y - g(p_y) \end{bmatrix}$$
       <span class="eqlabel">(1.3)</span>
     </div>
-    <p>$\mathbf{f}$ は $\mathbf{x}, \mathbf{u}$ について <strong>アフィン</strong>（線形 + 定数）なので、ヤコビアンは定数行列になる：</p>
+    <p>これを 1 次オイラー離散化する（ステップ幅 $\Delta t$）：</p>
     <div class="eq">
-      $$\mathbf{f}_\mathbf{x} = \mathbf{I}_4 + \Delta t\,\mathbf{A},\qquad
-        \mathbf{f}_\mathbf{u} = \Delta t\,\mathbf{B},$$
+      $$\mathbf{x}_{k+1} = \mathbf{f}(\mathbf{x}_k, \mathbf{u}_k)
+        = \mathbf{x}_k + \Delta t \begin{bmatrix} v_{x,k} \\ v_{y,k} \\ u_{x,k} \\ u_{y,k} - g(p_{y,k}) \end{bmatrix}$$
       <span class="eqlabel">(1.4)</span>
     </div>
-    <p>ここで $\mathbf{A} = \begin{bmatrix}\mathbf{0}&\mathbf{I}\\\mathbf{0}&\mathbf{0}\end{bmatrix}$, $\mathbf{B} = \begin{bmatrix}\mathbf{0}\\\mathbf{I}\end{bmatrix}$ (各ブロック $2\times 2$)。
-    重力定数項は微分すれば消えるので $\mathbf{f}_\mathbf{x}, \mathbf{f}_\mathbf{u}$ には現れない。</p>
+    <p>ヤコビアンは <strong>状態 ($p_y$) に依存</strong>する：重力勾配項 $\partial g/\partial p_y = -2 g_0 R_\mathrm{moon}^2 / (R_\mathrm{moon}+p_y)^3$ が $\mathbf{f}_\mathbf{x}$ の $v_y$ 行に入る。</p>
+    <div class="eq">
+      $$\mathbf{f}_\mathbf{x}(p_y) = \begin{bmatrix}
+          1 & 0                                & \Delta t & 0       \\
+          0 & 1                                & 0        & \Delta t\\
+          0 & 0                                & 1        & 0       \\
+          0 & -\Delta t\,\dfrac{\partial g}{\partial p_y} & 0        & 1
+        \end{bmatrix},\qquad
+        \mathbf{f}_\mathbf{u} = \Delta t \begin{bmatrix}0&0\\0&0\\1&0\\0&1\end{bmatrix}$$
+      <span class="eqlabel">(1.5)</span>
+    </div>
+    <p>$\mathbf{f}_\mathbf{u}$ は依然 <strong>定数</strong>（推力加速度の入り方は重力に依らない）。第二階微分は重力項からのみ来て：</p>
+    <div class="eq">
+      $$\bigl[\mathbf{f}_{\mathbf{xx}}\bigr]_{4,2,2} = -\Delta t\,\frac{\partial^2 g}{\partial p_y^2}
+        = -\Delta t \cdot \frac{6\,g_0\,R_\mathrm{moon}^2}{(R_\mathrm{moon}+p_y)^4},
+        \qquad \mathbf{f}_{\mathbf{uu}} = \mathbf{0},\quad \mathbf{f}_{\mathbf{ux}} = \mathbf{0}$$
+      <span class="eqlabel">(1.6)</span>
+    </div>
+    <p>$\mathbf{f}_{\mathbf{xx}}$ は <strong>非零</strong>だが規模 $O(1/R_\mathrm{moon}^2) \sim 10^{-13}$ なので、本ツールでは無視して iLQR モードで走らせる。後で §3〜§4 では <strong>一般 DDP の式</strong>として $\mathbf{f}_{\mathbf{xx}}, \mathbf{f}_{\mathbf{uu}}, \mathbf{f}_{\mathbf{ux}}$ を含む形でも書き下す。</p>
 
     <div class="callout tip">
       <div class="callout-label">Tip · なぜオイラーで済ますか</div>
-      <p>動力降下のタイムスケールでは $\Delta t \sim 0.5\text{s}$ で十分精度が出る。実装は最も単純で、後の backward sweep で $\mathbf{f}_\mathbf{x}, \mathbf{f}_\mathbf{u}$ を <strong>解析定数</strong>として再利用できるのが大きい。
+      <p>動力降下のタイムスケールでは $\Delta t \sim 0.5\text{s}$ で十分精度が出る。実装は最も単純で、ヤコビアン (1.5) も解析的に書ける。
       もちろん厳密性を上げたければ RK4 でもいいが、その場合ヤコビアン計算が AD/finite-diff になり計算量が増える。</p>
     </div>
 
@@ -596,16 +615,16 @@ MathJax = {
     <p>$N$ ステップで降下する離散最適制御問題は次の総合コストの最小化として書ける：</p>
     <div class="eq">
       $$J(\mathbf{u}_{0:N-1}) \;=\; \sum_{k=0}^{N-1} \ell(\mathbf{x}_k, \mathbf{u}_k) \;+\; \ell_f(\mathbf{x}_N)$$
-      <span class="eqlabel">(1.5)</span>
+      <span class="eqlabel">(1.7)</span>
     </div>
     <p>本資料では LQR 風の <strong>2 次形式コスト</strong>を採る：</p>
     <div class="eq">
       $$\ell(\mathbf{x}, \mathbf{u}) = \tfrac{1}{2}(\mathbf{x}-\mathbf{x}_f)^\top \mathbf{Q}\,(\mathbf{x}-\mathbf{x}_f) + \tfrac{1}{2}\mathbf{u}^\top \mathbf{R}\,\mathbf{u}$$
-      <span class="eqlabel">(1.6)</span>
+      <span class="eqlabel">(1.8)</span>
     </div>
     <div class="eq">
       $$\ell_f(\mathbf{x}_N) = \tfrac{1}{2}(\mathbf{x}_N - \mathbf{x}_f)^\top \mathbf{Q}_f\,(\mathbf{x}_N - \mathbf{x}_f)$$
-      <span class="eqlabel">(1.7)</span>
+      <span class="eqlabel">(1.9)</span>
     </div>
     <p>典型値（本ツールのデフォルト）：</p>
     <ul>
@@ -617,7 +636,7 @@ MathJax = {
 
     <p>$\mathbf{Q}_f$ を大きく取ることで <strong>「ハード端点制約のソフト近似」</strong>を作る。本格的には等式制約 $\mathbf{x}_N = \mathbf{x}_f$ を Lagrange 乗数で扱うが、教材としては可微分なソフト罰則の方が DDP の挙動が分かりやすい。</p>
 
-    <h3>1.4 ヤコビアンとヘッシアン<span class="en">Derivatives in Closed Form</span></h3>
+    <h3>1.4 コスト関数の微分<span class="en">Cost Derivatives in Closed Form</span></h3>
     <p>2 次形式コストなので、勾配・ヘッシアンは閉じた形で出る：</p>
     <div class="eq">
       $$\ell_\mathbf{x} = \mathbf{Q}(\mathbf{x}-\mathbf{x}_f),\quad
@@ -625,7 +644,7 @@ MathJax = {
         \ell_{\mathbf{xx}} = \mathbf{Q},\quad
         \ell_{\mathbf{uu}} = \mathbf{R},\quad
         \ell_{\mathbf{ux}} = \mathbf{0}$$
-      <span class="eqlabel">(1.8)</span>
+      <span class="eqlabel">(1.10)</span>
     </div>
     <p>終端は $\ell_{f,\mathbf{x}} = \mathbf{Q}_f(\mathbf{x}_N - \mathbf{x}_f)$, $\ell_{f,\mathbf{xx}} = \mathbf{Q}_f$。
     これらが <strong>backward sweep の境界条件</strong>になる。</p>
@@ -633,45 +652,146 @@ MathJax = {
   </div>
 </section>
 
-<!-- ============== PART 2 ============== -->
-<section class="part" id="part-ddp">
+<!-- ============== PART 2 — DP overview ============== -->
+<section class="part" id="part-dp">
   <div class="part-header">
-    <div class="part-num">2<span class="pp">DDP</span></div>
+    <div class="part-num">2<span class="pp">DP</span></div>
     <div class="part-title">
-      <h2>DDP の Bellman 原理</h2>
-      <div class="en">Bellman's Principle and Local Quadratic Models</div>
+      <h2>Dynamic Programming 概論</h2>
+      <div class="en">Bellman's Principle and the Recursion of Value</div>
     </div>
   </div>
 
   <p class="part-intro">
-    Bellman の動的計画法は「最適性原理」、つまり <strong>「最適軌道上の任意の点から先も最適である」</strong>という性質に立脚する。
-    全離散時刻 $k$ で <strong>cost-to-go</strong> $V_k(\mathbf{x})$ を定義し、後退方向に再帰すれば原理上は最適解が出る。
-    しかし非線形・連続状態空間では $V_k$ そのものを覚えるのが非現実的 ── そこで「<strong>軌道周りで $V_k$ を 2 次近似する</strong>」のが DDP/iLQR の発想。
+    DDP は名前の通り「Dynamic Programming (DP) の <strong>Differential</strong> 版」── 軌道に沿った局所的な摂動展開で DP を近似する手法。
+    その前段として、まず <strong>DP そのもの</strong>が何をやっているか、何故それで最適制御が解けるのか、どこで現実的困難が出てくるかを整理する。
   </p>
 
   <div class="content">
 
-    <h3>2.1 Cost-to-go と Bellman 再帰<span class="en">Value Function</span></h3>
-    <p>時刻 $k$ で状態 $\mathbf{x}$ にいるときの「これから先（$k$ から $N$ まで）の最小コスト」を $V_k(\mathbf{x})$ と定義する：</p>
+    <h3>2.1 最適性原理<span class="en">Principle of Optimality</span></h3>
+    <div class="callout theorem">
+      <div class="callout-label">Bellman 1957 · 最適性原理</div>
+      <p>最適制御則 <strong>$\pi^*$ に従って得られた最適軌道</strong>を任意の中間時刻 $k$ で切ったとき、その時点以降の部分軌道は <strong>「時刻 $k$ の状態から始まる残り部分問題の最適解」</strong>になっている。</p>
+    </div>
+    <p>この一見当たり前の主張が、巨大な離散最適化を <strong>段階分解</strong>できる根拠になる。連結された $N$ 段の決定問題を、後ろから 1 段ずつ最適化していけば全体の最適が得られる。</p>
+
+    <h3>2.2 段階分解と Bellman 方程式<span class="en">Stage Decomposition</span></h3>
+    <p>離散時間最適制御問題：</p>
     <div class="eq">
-      $$V_k(\mathbf{x}) = \min_{\mathbf{u}_{k:N-1}} \left[\,\sum_{j=k}^{N-1} \ell(\mathbf{x}_j, \mathbf{u}_j) + \ell_f(\mathbf{x}_N)\,\right]\bigg|_{\mathbf{x}_k = \mathbf{x}}$$
+      $$\min_{\mathbf{u}_{0:N-1}} \;\sum_{k=0}^{N-1} \ell(\mathbf{x}_k, \mathbf{u}_k) + \ell_f(\mathbf{x}_N)
+        \quad\text{s.t.}\quad \mathbf{x}_{k+1} = \mathbf{f}(\mathbf{x}_k, \mathbf{u}_k),\;\mathbf{x}_0 \text{ given}$$
       <span class="eqlabel">(2.1)</span>
     </div>
-    <p>$V_N(\mathbf{x}) = \ell_f(\mathbf{x})$ が境界条件。動的計画原理から：</p>
+    <p>各時刻の <strong>cost-to-go</strong>（残余コスト最小値）を：</p>
     <div class="eq">
-      $$V_k(\mathbf{x}) = \min_{\mathbf{u}}\bigl[\,\underbrace{\ell(\mathbf{x},\mathbf{u}) + V_{k+1}(\mathbf{f}(\mathbf{x},\mathbf{u}))}_{\displaystyle Q_k(\mathbf{x},\mathbf{u})}\,\bigr]$$
+      $$V_k(\mathbf{x}) \;\triangleq\; \min_{\mathbf{u}_{k:N-1}}\!\left[\,\sum_{j=k}^{N-1}\ell(\mathbf{x}_j,\mathbf{u}_j) + \ell_f(\mathbf{x}_N)\,\right]\Bigg|_{\mathbf{x}_k = \mathbf{x}}$$
       <span class="eqlabel">(2.2)</span>
     </div>
-    <p>ここで導入した $Q_k(\mathbf{x}, \mathbf{u})$ が <strong>Q-function (action-value)</strong>。
-    現在の制御 $\mathbf{u}$ で 1 ステップだけ進み、その先は最適に進む、という意味の量。
-    最適制御 $\mathbf{u}_k^*(\mathbf{x})$ は $\arg\min_\mathbf{u} Q_k(\mathbf{x},\mathbf{u})$ で、置き換えれば $V_k(\mathbf{x}) = Q_k(\mathbf{x}, \mathbf{u}_k^*(\mathbf{x}))$ である。</p>
+    <p>と定義すると、最適性原理から <strong>Bellman 方程式</strong>：</p>
+    <div class="eq">
+      $$\boxed{\;V_k(\mathbf{x}) \;=\; \min_{\mathbf{u}}\Bigl[\,\ell(\mathbf{x},\mathbf{u}) \;+\; V_{k+1}\bigl(\mathbf{f}(\mathbf{x},\mathbf{u})\bigr)\,\Bigr]\;}$$
+      <span class="eqlabel">(2.3)</span>
+    </div>
+    <p>境界条件 $V_N(\mathbf{x}) = \ell_f(\mathbf{x})$。
+    これを $k = N{-}1, N{-}2, \dots, 0$ と <strong>後ろ向きに</strong> 解いていけば、各時刻の最適制御則 $\mathbf{u}_k^*(\mathbf{x})$ と最適 cost-to-go $V_k(\mathbf{x})$ が全て手に入る。
+    最後に $\mathbf{x}_0$ から前向きに $\mathbf{u}_k^*(\mathbf{x}_k)$ を適用すれば最適軌道が再構成できる ── これが <strong>DP の基本ループ</strong>。</p>
 
-    <h3>2.2 軌道周りの 2 次展開<span class="en">Quadratic Expansion Around a Nominal Trajectory</span></h3>
-    <p>現在の <strong>名目軌道</strong> $(\bar{\mathbf{x}}_{0:N}, \bar{\mathbf{u}}_{0:N-1})$ の周りで、状態・制御の摂動 $\delta\mathbf{x} = \mathbf{x} - \bar{\mathbf{x}}$, $\delta\mathbf{u} = \mathbf{u} - \bar{\mathbf{u}}$ を導入する。
-    $V_k, Q_k$ を $\delta\mathbf{x}, \delta\mathbf{u}$ について 2 次まで展開すれば：</p>
+    <p>(2.3) で「現在の決定 $\mathbf{u}$ にかかる即時コスト $\ell$」と「以後の最適コスト $V_{k+1}$」の和を最小化しているのが要点。<strong>「未来の最適解はもう $V_{k+1}$ という関数に圧縮されている」</strong>のがミソで、$N$ ステップ問題が $N$ 回の <strong>1 ステップ最小化</strong>に分解される。</p>
+
+    <h3>2.3 離散表 DP の例<span class="en">Tabular DP — A Trivial Example</span></h3>
+    <p>状態が有限離散（例：格子点 $\mathbf{x}\in\{x^{(1)}, \dots, x^{(M)}\}$）で制御も離散なら、(2.3) は <strong>表ルックアップ</strong>になる：</p>
+    <div class="algo">
+      <div class="algo-head">
+        <span><span class="algo-no">A0</span>Tabular DP &mdash; minimal pseudocode</span>
+        <span style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.06em;">Pseudocode</span>
+      </div>
+      <div class="algo-body"><span class="kw">for</span> each terminal state x:  V[N, x] = ℓ_f(x)
+<span class="kw">for</span> k = N-<span class="lit">1</span> <span class="kw">downto</span> <span class="lit">0</span>:
+    <span class="kw">for</span> each state x:
+        V[k, x]    = +∞
+        π[k, x]    = none
+        <span class="kw">for</span> each control u:
+            cost = ℓ(x, u) + V[k+<span class="lit">1</span>, <span class="fn">f</span>(x, u)]
+            <span class="kw">if</span> cost &lt; V[k, x]:
+                V[k, x] = cost
+                π[k, x] = u
+<span class="ret"><span class="kw">return</span> V, π</span></div>
+    </div>
+    <p>これだけ。<strong>有限状態</strong>の問題（最短経路・在庫管理・離散ゲーム）には DP がそのまま効く。</p>
+
+    <h3>2.4 連続状態の困難 — 次元の呪い<span class="en">The Curse of Dimensionality</span></h3>
+    <p>本問題のように $\mathbf{x}\in\mathbb{R}^4$、$\mathbf{u}\in\mathbb{R}^2$ の <strong>連続変数</strong>になると、表 DP は破綻する：</p>
+    <ul>
+      <li><strong>状態空間</strong>を各次元 $M$ 分割で離散化すると、保持すべき $V_k$ テーブルは $M^{n_x}$ サイズ。$M=100, n_x=4$ で既に $10^8$ エントリ、$n_x=6$ で $10^{12}$。月着陸問題でも実用不能。</li>
+      <li><strong>制御空間</strong>も同様。各 (x) で全 u 候補を試すので $M^{n_x+n_u}$ オーダーの計算量。</li>
+      <li>$\mathbf{f}(\mathbf{x},\mathbf{u})$ の結果が <strong>格子点上に乗らない</strong>ので補間が要る → 数値誤差と離散化バイアス。</li>
+    </ul>
+    <p>Bellman 自身がこの現象を <strong>"curse of dimensionality"</strong> (1961) と呼び、DP の最大の弱点と認めていた。
+    現代の最適制御アルゴリズムは「DP 原理は使うが、$V_k$ 関数を全状態空間で保持しない」工夫の系列：</p>
+
+    <div class="eq" style="background:transparent;border:none;padding:0;">
+      $$\boxed{\text{戦略}} \quad \begin{cases}
+        \text{(A)}~ V_k \text{ を粗く離散化 + 関数近似 (NN / 多項式)} & \Rightarrow~\text{Approximate DP, RL} \\[4pt]
+        \text{(B)}~ V_k \text{ を名目軌道周りで 2 次近似する} & \Rightarrow~\text{DDP / iLQR} \\[4pt]
+        \text{(C)}~ \text{Pontryagin 最大値原理に書き換える} & \Rightarrow~\text{Indirect / shooting}
+      \end{cases}$$
+    </div>
+
+    <p>このページが扱う <strong>DDP / iLQR は (B) の戦略</strong>。名目軌道の周りでだけ $V_k$ をテイラー展開 2 次まで保持するので、メモリは $O(N\,n_x^2)$ ── 次元の呪いを <strong>「局所性で回避」</strong>している。代わりに「名目軌道から大きく外れた領域の最適性は捨てる」というトレードオフを呑む。</p>
+
+    <h3>2.5 連続時間版 — HJB 偏微分方程式<span class="en">Continuous Time — HJB</span></h3>
+    <p>$\Delta t \to 0$ の極限で (2.3) は <strong>Hamilton-Jacobi-Bellman 方程式</strong>になる：</p>
+    <div class="eq">
+      $$-\frac{\partial V}{\partial t} \;=\; \min_{\mathbf{u}}\Bigl[\,\ell(\mathbf{x},\mathbf{u}) + V_\mathbf{x}^\top \mathbf{f}(\mathbf{x},\mathbf{u})\,\Bigr]$$
+      <span class="eqlabel">(2.4)</span>
+    </div>
+    <p>これは状態空間上の <strong>非線形偏微分方程式</strong>で、一般には解析解を持たない（LQR や少数の特殊例を除く）。実機計算では (2.3) の離散時間版を使い、DDP/iLQR で局所的に解くか、グリッド離散化 + 関数近似で大域的に解くかのどちらか。</p>
+
+    <div class="callout tip">
+      <div class="callout-label">Tip · DP と最適制御理論の地図</div>
+      <p>DP (Bellman) は最適性を <strong>状態空間上の関数 $V_k(\mathbf{x})$</strong> という形で扱う。
+      対する <strong>Pontryagin の最大値原理 (PMP)</strong> は最適軌道に沿った <strong>随伴変数 $\lambda_k$</strong>で扱う。
+      実は両者は <strong>同値</strong>（$\lambda_k = \partial V_k/\partial \mathbf{x}$）で、PMP は DP の「局所版」と読み替えられる。
+      DDP/iLQR が後退掃引で $V_{k,\mathbf{x}}, V_{k,\mathbf{xx}}$ を運ぶのは、まさに $\lambda$ とその感度を運んでいることに等しい。</p>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============== PART 3 — DDP local quadratic ============== -->
+<section class="part" id="part-ddp">
+  <div class="part-header">
+    <div class="part-num">3<span class="pp">DDP</span></div>
+    <div class="part-title">
+      <h2>DDP の局所二次近似</h2>
+      <div class="en">Local Quadratic Models Around a Nominal Trajectory</div>
+    </div>
+  </div>
+
+  <p class="part-intro">
+    §2 で見た DP の (2.3) は最適解を <strong>状態空間上の関数 $V_k(\mathbf{x})$</strong> として保持するが、これが連続状態では実装不可能だった。
+    DDP の発想は単純：<strong>現在の名目軌道 $(\bar{\mathbf{x}}_{0:N}, \bar{\mathbf{u}}_{0:N-1})$ の周りに限って $V_k$ を 2 次テイラー展開で表現する</strong>。
+    展開係数 $(V_k^{(0)}, V_{k,\mathbf{x}}, V_{k,\mathbf{xx}})$ の合計たかだか $1 + n_x + n_x^2$ 個の数を時刻ごとに持てばよく、次元の呪いを回避できる。
+  </p>
+
+  <div class="content">
+
+    <h3>3.1 Q-function による書き換え<span class="en">Q-function (Action-Value)</span></h3>
+    <p>Bellman 方程式 (2.3) の min 内の量を $Q_k$ と呼ぶ：</p>
+    <div class="eq">
+      $$Q_k(\mathbf{x}, \mathbf{u}) \;\triangleq\; \ell(\mathbf{x},\mathbf{u}) \;+\; V_{k+1}\bigl(\mathbf{f}(\mathbf{x},\mathbf{u})\bigr)$$
+      <span class="eqlabel">(3.1)</span>
+    </div>
+    <p><strong>Q-function (action-value)</strong> ── 現在の制御 $\mathbf{u}$ で 1 ステップだけ進み、その先は最適に進む、という意味の量。
+    最適制御 $\mathbf{u}_k^*(\mathbf{x}) = \arg\min_\mathbf{u} Q_k(\mathbf{x},\mathbf{u})$ で、置き換えれば $V_k(\mathbf{x}) = Q_k(\mathbf{x}, \mathbf{u}_k^*(\mathbf{x}))$。
+    Q-function は強化学習でも同じ役者で、DP・DDP・RL を貫く共通概念。</p>
+
+    <h3>3.2 軌道周りの 2 次展開<span class="en">Quadratic Expansion Around a Nominal Trajectory</span></h3>
+    <p>名目軌道 $(\bar{\mathbf{x}}_{0:N}, \bar{\mathbf{u}}_{0:N-1})$ からの摂動 $\delta\mathbf{x} = \mathbf{x} - \bar{\mathbf{x}}$, $\delta\mathbf{u} = \mathbf{u} - \bar{\mathbf{u}}$ について、$V_k, Q_k$ を 2 次まで展開する：</p>
     <div class="eq">
       $$V_k(\bar{\mathbf{x}}_k + \delta\mathbf{x}) \approx V_k^{(0)} + V_{k,\mathbf{x}}^\top \delta\mathbf{x} + \tfrac{1}{2}\delta\mathbf{x}^\top V_{k,\mathbf{xx}}\,\delta\mathbf{x}$$
-      <span class="eqlabel">(2.3)</span>
+      <span class="eqlabel">(3.2)</span>
     </div>
     <div class="eq">
       $$Q_k(\bar{\mathbf{x}}_k + \delta\mathbf{x},\,\bar{\mathbf{u}}_k + \delta\mathbf{u}) \approx
@@ -679,18 +799,20 @@ MathJax = {
         + \tfrac{1}{2}\begin{bmatrix}\delta\mathbf{x}\\\delta\mathbf{u}\end{bmatrix}^\top
           \begin{bmatrix}Q_{k,\mathbf{xx}} & Q_{k,\mathbf{xu}} \\ Q_{k,\mathbf{ux}} & Q_{k,\mathbf{uu}}\end{bmatrix}
           \begin{bmatrix}\delta\mathbf{x}\\\delta\mathbf{u}\end{bmatrix}$$
-      <span class="eqlabel">(2.4)</span>
+      <span class="eqlabel">(3.3)</span>
     </div>
-    <p>$Q_k$ が $\delta\mathbf{u}$ について <strong>2 次形式</strong>なら、$\delta\mathbf{u}$ について <strong>解析的に</strong> 最小化できる ── これが DDP の核心。</p>
+    <p>$Q_k$ が $\delta\mathbf{u}$ について <strong>2 次形式</strong>になっていれば、$\delta\mathbf{u}$ について <strong>解析的に</strong> 最小化できる ── ここが DDP/iLQR の核心。
+    具体的な係数 $Q_{k,\mathbf{x}}, Q_{k,\mathbf{u}}, Q_{k,\mathbf{xx}}, Q_{k,\mathbf{uu}}, Q_{k,\mathbf{ux}}$ の計算は §4 (Backward sweep) で扱う。</p>
 
-    <h3>2.3 DDP vs iLQR ── 何が違うか<span class="en">DDP vs iLQR</span></h3>
-    <p>名称が混用されがちなので整理する：</p>
+    <h3>3.3 DDP vs iLQR — テンソル項の扱い<span class="en">DDP vs iLQR</span></h3>
+    <p>$Q_k = \ell + V_{k+1}\!\circ\!\mathbf{f}$ を二度微分すると <strong>$\mathbf{f}$ の 2 階微分テンソル</strong>が現れる。これを残すか残さないかで命名が分かれる：</p>
     <ul>
-      <li><strong>iLQR</strong> (iterative LQR) ── ダイナミクス $\mathbf{f}$ を 1 次展開のみ、コスト $\ell$ を 2 次展開。$Q_{k,\mathbf{xx}}$ は $\mathbf{f}_\mathbf{x}^\top V_{k+1,\mathbf{xx}} \mathbf{f}_\mathbf{x}$ で済む。</li>
-      <li><strong>DDP</strong> (Differential Dynamic Programming) ── ダイナミクスを 2 次まで展開。$Q_{k,\mathbf{xx}}$ に $V_{k+1,\mathbf{x}}^\top \mathbf{f}_{\mathbf{xx}}$ 等のテンソル積項が現れる。</li>
+      <li><strong>iLQR</strong> (iterative LQR) — ダイナミクスを 1 次展開のみ。$Q_{k,\mathbf{xx}}$ に $\mathbf{f}_\mathbf{x}^\top V_{k+1,\mathbf{xx}} \mathbf{f}_\mathbf{x}$ までで打ち切る。実装はシンプル、線形〜超線形収束。</li>
+      <li><strong>DDP</strong> (Differential Dynamic Programming) — ダイナミクスも 2 次まで展開。$Q_{k,\mathbf{xx}}$ に $V_{k+1,\mathbf{x}}^\top \mathbf{f}_{\mathbf{xx}}$ などのテンソル積項が加わる。2 次収束だが、$\mathbf{f}_{\mathbf{xx}}$ を計算・保持するコストが増える。</li>
     </ul>
-    <p>本資料の月着陸モデルは $\mathbf{f}$ が <strong>アフィン</strong>なので $\mathbf{f}_{\mathbf{xx}} = \mathbf{0}$、テンソル項が消える。よって DDP と iLQR は <strong>数学的に一致</strong>する。
-    一般の非線形問題（推力ベクトル制御で姿勢も変化する系など）では DDP の方が収束が速いが、その分テンソル展開が必要。</p>
+    <p>本資料の月着陸モデルでは、重力勾配項から $[\mathbf{f}_{\mathbf{xx}}]_{4,2,2}$ が <strong>非零</strong>だが、規模 $O(g_0/R_\mathrm{moon}^2)\sim 10^{-13}$ で実用上は無視可能。よって <strong>iLQR 実装</strong>で十分。
+    一般の系（姿勢ダイナミクス込みの月着陸、ロボットアーム、生物力学など）では $\mathbf{f}_{\mathbf{xx}}$ が大きく、DDP の 2 次収束の差が効く。
+    本資料 §4 では <strong>$\mathbf{f}_{\mathbf{xx}}, \mathbf{f}_{\mathbf{uu}}, \mathbf{f}_{\mathbf{ux}}$ を一般項として残した DDP 式</strong>を書き、$\mathbf{f}$ がアフィンであれば自動的に iLQR に縮退する形で提示する。</p>
 
     <div class="callout theorem">
       <div class="callout-label">Theorem · 局所最適性の 2 次収束</div>
@@ -705,7 +827,7 @@ MathJax = {
 <!-- ============== PART 3 ============== -->
 <section class="part" id="part-backward">
   <div class="part-header">
-    <div class="part-num">3<span class="pp">Backward</span></div>
+    <div class="part-num">4<span class="pp">Backward</span></div>
     <div class="part-title">
       <h2>Backward sweep — Q の二次展開</h2>
       <div class="en">Backward Sweep Through Time</div>
@@ -715,67 +837,81 @@ MathJax = {
   <p class="part-intro">
     $V_{k+1}$ が分かれば $Q_k$ が組み立てられ、その $Q_k$ から $V_k$ が抽出できる ── これを $k = N-1, N-2, \dots, 0$ と順番に走らせる。
     境界条件は終端コストから $V_{N,\mathbf{x}} = \ell_{f,\mathbf{x}}$, $V_{N,\mathbf{xx}} = \ell_{f,\mathbf{xx}}$ で出発する。
+    本章では一般 DDP の式（$\mathbf{f}_{\mathbf{xx}}, \mathbf{f}_{\mathbf{uu}}, \mathbf{f}_{\mathbf{ux}}, \ell_{\mathbf{ux}}$ を残す）を書き、その上で本ツールの設定（これらがほぼ 0）で何が消えるかを示す。
   </p>
 
   <div class="content">
 
-    <h3>3.1 Q-function の勾配・ヘッシアン<span class="en">Q-function Derivatives</span></h3>
-    <p>$Q_k(\mathbf{x}, \mathbf{u}) = \ell(\mathbf{x}, \mathbf{u}) + V_{k+1}(\mathbf{f}(\mathbf{x}, \mathbf{u}))$ を $(\mathbf{x}, \mathbf{u})$ で微分する。
-    連鎖律と Hessian 計算から（DDP の場合、$\mathbf{f}_{\mathbf{xx}}, \mathbf{f}_{\mathbf{uu}}, \mathbf{f}_{\mathbf{ux}}$ も含めるが本資料では 0 なので省く）：</p>
+    <h3>4.1 Q-function の勾配・ヘッシアン<span class="en">Q-function Derivatives — General DDP Form</span></h3>
+    <p>$Q_k(\mathbf{x}, \mathbf{u}) = \ell(\mathbf{x}, \mathbf{u}) + V_{k+1}(\mathbf{f}(\mathbf{x}, \mathbf{u}))$ を連鎖律で 2 階まで微分する。
+    すべての微分は <strong>名目軌道上</strong> $(\bar{\mathbf{x}}_k, \bar{\mathbf{u}}_k)$ で評価する：</p>
     <div class="eq">
       $$\begin{aligned}
         Q_{k,\mathbf{x}}  &= \ell_\mathbf{x} + \mathbf{f}_\mathbf{x}^\top V_{k+1,\mathbf{x}} \\
         Q_{k,\mathbf{u}}  &= \ell_\mathbf{u} + \mathbf{f}_\mathbf{u}^\top V_{k+1,\mathbf{x}} \\
-        Q_{k,\mathbf{xx}} &= \ell_{\mathbf{xx}} + \mathbf{f}_\mathbf{x}^\top V_{k+1,\mathbf{xx}}\,\mathbf{f}_\mathbf{x} \\
-        Q_{k,\mathbf{uu}} &= \ell_{\mathbf{uu}} + \mathbf{f}_\mathbf{u}^\top V_{k+1,\mathbf{xx}}\,\mathbf{f}_\mathbf{u} \\
-        Q_{k,\mathbf{ux}} &= \ell_{\mathbf{ux}} + \mathbf{f}_\mathbf{u}^\top V_{k+1,\mathbf{xx}}\,\mathbf{f}_\mathbf{x}
+        Q_{k,\mathbf{xx}} &= \ell_{\mathbf{xx}} + \mathbf{f}_\mathbf{x}^\top V_{k+1,\mathbf{xx}}\,\mathbf{f}_\mathbf{x} + V_{k+1,\mathbf{x}}\cdot \mathbf{f}_{\mathbf{xx}} \\
+        Q_{k,\mathbf{uu}} &= \ell_{\mathbf{uu}} + \mathbf{f}_\mathbf{u}^\top V_{k+1,\mathbf{xx}}\,\mathbf{f}_\mathbf{u} + V_{k+1,\mathbf{x}}\cdot \mathbf{f}_{\mathbf{uu}} \\
+        Q_{k,\mathbf{ux}} &= \ell_{\mathbf{ux}} + \mathbf{f}_\mathbf{u}^\top V_{k+1,\mathbf{xx}}\,\mathbf{f}_\mathbf{x} + V_{k+1,\mathbf{x}}\cdot \mathbf{f}_{\mathbf{ux}}
       \end{aligned}$$
-      <span class="eqlabel">(3.1)</span>
+      <span class="eqlabel">(4.1)</span>
     </div>
-    <p>すべての微分は <strong>名目軌道上</strong> $(\bar{\mathbf{x}}_k, \bar{\mathbf{u}}_k)$ で評価する。</p>
+    <p>記号 $V_{k+1,\mathbf{x}}\cdot \mathbf{f}_{\mathbf{xx}}$ は <strong>テンソル縮約</strong> $\sum_i [V_{k+1,\mathbf{x}}]_i\,[\mathbf{f}_{\mathbf{xx}}]_{i,:,:}$ を意味し、3 階テンソル $\mathbf{f}_{\mathbf{xx}} \in \mathbb{R}^{n_x \times n_x \times n_x}$ から 1 階を縮約して $n_x \times n_x$ 行列を作る操作。<strong>これらのテンソル項を落としたものが iLQR、残したものが本来の DDP</strong>。</p>
 
-    <h3>3.2 最適 $\delta\mathbf{u}$ の閉じた解<span class="en">Solving for Optimal Control Perturbation</span></h3>
-    <p>(2.4) を $\delta\mathbf{u}$ について偏微分して 0 とおくと：</p>
+    <div class="callout tip">
+      <div class="callout-label">Note · 本問題での項の消え方</div>
+      <p>本資料の月着陸モデル (1.5)–(1.6) では：</p>
+      <ul style="margin:6px 0 6px 18px;">
+        <li>$\ell_{\mathbf{ux}} = \mathbf{0}$ ── コストが $\mathbf{x}, \mathbf{u}$ について <strong>分離した</strong> 2 次形式だから (1.10)</li>
+        <li>$\mathbf{f}_{\mathbf{uu}} = \mathbf{0}$, $\mathbf{f}_{\mathbf{ux}} = \mathbf{0}$ ── 制御 $\mathbf{u}$ が dynamics に <strong>線形</strong>に入るから (1.4)</li>
+        <li>$[\mathbf{f}_{\mathbf{xx}}]_{4,2,2}$ のみ非零 ── 重力 $g(p_y)$ の 2 階微分由来、規模 $\sim 10^{-13}$ で実用上 0</li>
+      </ul>
+      <p>従って実装は (4.1) の <strong>第 1 項 + 第 2 項のみ</strong>で十分（iLQR 形式）。本ツールのコードもそうしている。
+      しかし式は一般項を残しておく ── 別の問題（姿勢ダイナミクス込み、衛星ランデブー、ロボット系）で同じ式を再利用するときに、ここを 0 と書いてしまうと再構築が要るため。</p>
+    </div>
+
+    <h3>4.2 最適 $\delta\mathbf{u}$ の閉じた解<span class="en">Solving for Optimal Control Perturbation</span></h3>
+    <p>(3.3) を $\delta\mathbf{u}$ について偏微分して 0 とおくと：</p>
     <div class="eq">
       $$Q_{k,\mathbf{u}} + Q_{k,\mathbf{uu}}\,\delta\mathbf{u} + Q_{k,\mathbf{ux}}\,\delta\mathbf{x} = \mathbf{0}$$
-      <span class="eqlabel">(3.2)</span>
+      <span class="eqlabel">(4.2)</span>
     </div>
     <p>$Q_{k,\mathbf{uu}}$ が正定値であれば（regularization で保証する）解は</p>
     <div class="eq">
       $$\delta\mathbf{u}^*(\delta\mathbf{x}) \;=\; -Q_{k,\mathbf{uu}}^{-1}\bigl(Q_{k,\mathbf{u}} + Q_{k,\mathbf{ux}}\,\delta\mathbf{x}\bigr)
         \;=\; \mathbf{k}_k + \mathbf{K}_k\,\delta\mathbf{x}$$
-      <span class="eqlabel">(3.3)</span>
+      <span class="eqlabel">(4.3)</span>
     </div>
     <p>と <strong>「フィードフォワード項 $\mathbf{k}_k$ + フィードバックゲイン $\mathbf{K}_k$」</strong>に分離される：</p>
     <div class="eq">
       $$\mathbf{k}_k = -Q_{k,\mathbf{uu}}^{-1}\,Q_{k,\mathbf{u}},\qquad
         \mathbf{K}_k = -Q_{k,\mathbf{uu}}^{-1}\,Q_{k,\mathbf{ux}}$$
-      <span class="eqlabel">(3.4)</span>
+      <span class="eqlabel">(4.4)</span>
     </div>
     <p>$\mathbf{k}_k$ は <strong>名目軌道を改善する方向</strong>、$\mathbf{K}_k$ は <strong>状態誤差を線形フィードバックで補正する局所制御則</strong>。
-    これら 2 つを後で <strong>前進ロールアウト</strong>に使う。</p>
+    これら 2 つを後で <strong>前進ロールアウト</strong>に使う。
+    本問題は $\ell_{\mathbf{ux}} = \mathbf{0}$ なので $Q_{k,\mathbf{ux}}$ は $\mathbf{f}_\mathbf{u}^\top V_{k+1,\mathbf{xx}}\mathbf{f}_\mathbf{x}$ だけが残るが、$\mathbf{K}_k$ 自体は一般に <strong>非零</strong> ── これが「状態誤差を制御で補正する」フィードバック構造を生む。</p>
 
-    <h3>3.3 $V_k$ の更新<span class="en">Value Function Update</span></h3>
-    <p>(3.3) を (2.4) に代入して整理すると、$V_k$ の勾配とヘッシアンが手に入る：</p>
+    <h3>4.3 $V_k$ の更新<span class="en">Value Function Update</span></h3>
+    <p>(4.3) を (3.3) に代入して整理すると、$V_k$ の勾配とヘッシアンが手に入る：</p>
     <div class="eq">
       $$\begin{aligned}
         V_{k,\mathbf{x}}  &= Q_{k,\mathbf{x}}  + \mathbf{K}_k^\top Q_{k,\mathbf{uu}} \mathbf{k}_k + \mathbf{K}_k^\top Q_{k,\mathbf{u}} + Q_{k,\mathbf{ux}}^\top \mathbf{k}_k \\
         V_{k,\mathbf{xx}} &= Q_{k,\mathbf{xx}} + \mathbf{K}_k^\top Q_{k,\mathbf{uu}} \mathbf{K}_k + \mathbf{K}_k^\top Q_{k,\mathbf{ux}} + Q_{k,\mathbf{ux}}^\top \mathbf{K}_k
       \end{aligned}$$
-      <span class="eqlabel">(3.5)</span>
+      <span class="eqlabel">(4.5)</span>
     </div>
-    <p>(3.4) を使えば $\mathbf{K}_k^\top Q_{k,\mathbf{uu}} \mathbf{k}_k = -\mathbf{K}_k^\top Q_{k,\mathbf{u}}$, $\mathbf{K}_k^\top Q_{k,\mathbf{uu}} \mathbf{K}_k = -\mathbf{K}_k^\top Q_{k,\mathbf{ux}}$ なので、対称な簡略形：</p>
+    <p>(4.4) を使えば $\mathbf{K}_k^\top Q_{k,\mathbf{uu}} \mathbf{k}_k = -\mathbf{K}_k^\top Q_{k,\mathbf{u}}$, $\mathbf{K}_k^\top Q_{k,\mathbf{uu}} \mathbf{K}_k = -\mathbf{K}_k^\top Q_{k,\mathbf{ux}}$ なので、対称な簡略形：</p>
     <div class="eq">
       $$V_{k,\mathbf{x}}  = Q_{k,\mathbf{x}}  - \mathbf{K}_k^\top Q_{k,\mathbf{uu}}\,\mathbf{k}_k,\qquad
         V_{k,\mathbf{xx}} = Q_{k,\mathbf{xx}} - \mathbf{K}_k^\top Q_{k,\mathbf{uu}}\,\mathbf{K}_k$$
-      <span class="eqlabel">(3.6)</span>
+      <span class="eqlabel">(4.6)</span>
     </div>
 
-    <h3>3.4 正則化<span class="en">Regularization</span></h3>
+    <h3>4.4 正則化<span class="en">Regularization</span></h3>
     <p>$Q_{k,\mathbf{uu}}$ が（数値誤差や雑な名目軌道のせいで）正定値でなくなると逆行列が暴走する。実装上は対角に $\mu \mathbf{I}$ を加える Tikhonov 正則化が一般的：</p>
     <div class="eq">
       $$Q_{k,\mathbf{uu}}^{(\text{reg})} = Q_{k,\mathbf{uu}} + \mu\,\mathbf{I}$$
-      <span class="eqlabel">(3.7)</span>
+      <span class="eqlabel">(4.7)</span>
     </div>
     <p>$\mu$ は外側ループで動的に増減させる ── 反復で改善があれば $\mu \leftarrow \mu/\rho$、改善できなければ $\mu \leftarrow \mu\cdot\rho$（典型的に $\rho = 2$）。これは Levenberg-Marquardt 的なアダプティブ戦略。
     本ツールでは初期値 $\mu = 10^{-6}$ で開始する。</p>
@@ -789,10 +925,10 @@ MathJax = {
   </div>
 </section>
 
-<!-- ============== PART 4 ============== -->
+<!-- ============== PART 5 ============== -->
 <section class="part" id="part-forward">
   <div class="part-header">
-    <div class="part-num">4<span class="pp">Forward</span></div>
+    <div class="part-num">5<span class="pp">Forward</span></div>
     <div class="part-title">
       <h2>Forward rollout と line search</h2>
       <div class="en">Forward Rollout with Line Search</div>
@@ -806,12 +942,12 @@ MathJax = {
 
   <div class="content">
 
-    <h3>4.1 ロールアウトの式<span class="en">Closed-Loop Rollout</span></h3>
+    <h3>5.1 ロールアウトの式<span class="en">Closed-Loop Rollout</span></h3>
     <p>$\alpha \in (0, 1]$ をフィードフォワード項の縮小係数とする。新軌道 $\mathbf{x}^{\text{new}}_k, \mathbf{u}^{\text{new}}_k$ は：</p>
     <div class="eq">
       $$\mathbf{u}^{\text{new}}_k = \bar{\mathbf{u}}_k + \alpha\,\mathbf{k}_k + \mathbf{K}_k\,(\mathbf{x}^{\text{new}}_k - \bar{\mathbf{x}}_k),\qquad
         \mathbf{x}^{\text{new}}_{k+1} = \mathbf{f}(\mathbf{x}^{\text{new}}_k, \mathbf{u}^{\text{new}}_k)$$
-      <span class="eqlabel">(4.1)</span>
+      <span class="eqlabel">(5.1)</span>
     </div>
     <p><strong>フィードフォワード項にだけ $\alpha$ がかかる</strong>のが要点。これにより：</p>
     <ul>
@@ -820,12 +956,12 @@ MathJax = {
       <li>$\alpha$ を 1 から段階的に小さくする ($1, 0.5, 0.25, \dots$) ことで <strong>backtracking line search</strong>。</li>
     </ul>
 
-    <h3>4.2 改善量の事前予測<span class="en">Expected Cost Reduction</span></h3>
+    <h3>5.2 改善量の事前予測<span class="en">Expected Cost Reduction</span></h3>
     <p>2 次モデル上で計算される改善量（$\alpha$ について 1 次・2 次の項）は：</p>
     <div class="eq">
       $$\Delta J^{\text{exp}}(\alpha) = \alpha\,\sum_{k=0}^{N-1} \mathbf{k}_k^\top Q_{k,\mathbf{u}}
         + \tfrac{\alpha^2}{2}\,\sum_{k=0}^{N-1} \mathbf{k}_k^\top Q_{k,\mathbf{uu}} \mathbf{k}_k$$
-      <span class="eqlabel">(4.2)</span>
+      <span class="eqlabel">(5.2)</span>
     </div>
     <p>これと実際の改善量 $\Delta J^{\text{actual}}(\alpha) = J^{\text{new}} - J^{\text{nominal}}$ の比 $z = \Delta J^{\text{actual}} / \Delta J^{\text{exp}}$ が改善方向の質を測る：</p>
     <ul>
@@ -834,7 +970,7 @@ MathJax = {
       <li>全ての $\alpha$ で失敗 → $\mu$ を増やして backward sweep からやり直し。</li>
     </ul>
 
-    <h3>4.3 アルゴリズム全体像<span class="en">Full Algorithm</span></h3>
+    <h3>5.3 アルゴリズム全体像<span class="en">Full Algorithm</span></h3>
 
     <div class="algo">
       <div class="algo-head">
@@ -890,10 +1026,10 @@ MathJax = {
   </div>
 </section>
 
-<!-- ============== PART 5 ============== -->
+<!-- ============== PART 6 ============== -->
 <section class="part" id="part-sim">
   <div class="part-header">
-    <div class="part-num">5<span class="pp">Sim</span></div>
+    <div class="part-num">6<span class="pp">Sim</span></div>
     <div class="part-title">
       <h2>ライブ軌道最適化</h2>
       <div class="en">Interactive DDP Solver</div>
@@ -922,7 +1058,7 @@ MathJax = {
         <button class="sim-btn alt" id="ddp-reset">↺ Reset</button>
         <button class="sim-btn alt" id="ddp-play" disabled>▶ Play trajectory</button>
         <label>初期 x [m] <input type="range" id="x0-px" min="-300" max="0" step="10" value="-200"><span class="val-readout" id="x0-px-val">-200</span></label>
-        <label>初期 y [m] <input type="range" id="x0-py" min="80" max="500" step="10" value="300"><span class="val-readout" id="x0-py-val">300</span></label>
+        <label>初期 y [m] <input type="range" id="x0-py" min="80" max="5000" step="20" value="300"><span class="val-readout" id="x0-py-val">300</span></label>
         <label>初期 vx [m/s] <input type="range" id="x0-vx" min="-30" max="50" step="2" value="20"><span class="val-readout" id="x0-vx-val">20</span></label>
         <label>初期 vy [m/s] <input type="range" id="x0-vy" min="-20" max="20" step="1" value="0"><span class="val-readout" id="x0-vy-val">0</span></label>
         <label>制御重み R <input type="range" id="ddp-r" min="0.05" max="2.0" step="0.05" value="0.5"><span class="val-readout" id="ddp-r-val">0.50</span></label>
@@ -960,7 +1096,7 @@ MathJax = {
       </div>
     </div>
 
-    <h3>5.1 表示の読み方<span class="en">How to Read</span></h3>
+    <h3>6.1 表示の読み方<span class="en">How to Read</span></h3>
     <ul>
       <li><strong>軌道ビュー</strong>：左→右が水平方向、上→下が降下方向。地表 (y=0) は黄色のライン。<strong>白い実線</strong>が現在の最適軌道、<strong>薄い線</strong>が過去の反復、<strong>赤い◎</strong>が目標着陸点 (原点)。</li>
       <li><strong>コスト収束</strong>：縦軸は log スケール。健全な DDP は最初の 2〜3 反復で 1〜2 桁、その後は機械精度まで指数的に下がる。</li>
@@ -968,7 +1104,7 @@ MathJax = {
       <li><strong>状態</strong>：橙が高度 $p_y$、緑が鉛直速度 $v_y$。終端で両方 0 に収束するのが望ましい。</li>
     </ul>
 
-    <h3>5.2 試してみると面白い設定<span class="en">Try These Configurations</span></h3>
+    <h3>6.2 試してみると面白い設定<span class="en">Try These Configurations</span></h3>
     <ul>
       <li><strong>制御重み $R$ を小さく</strong>（例えば 0.05）すると bang-bang 制御に近づき、軌道が最短時間風になる。</li>
       <li><strong>終端重み $Q_f$ を 500 まで上げる</strong>と着陸精度が µm レベルに ── ただし軌道は急激なマヌーバを要求するように。</li>
@@ -986,10 +1122,10 @@ MathJax = {
   </div>
 </section>
 
-<!-- ============== PART 6 ============== -->
+<!-- ============== PART 7 ============== -->
 <section class="references" id="part-refs">
   <div class="part-header">
-    <div class="part-num">6<span class="pp">References</span></div>
+    <div class="part-num">7<span class="pp">References</span></div>
     <div class="part-title">
       <h2>参考文献</h2>
       <div class="en">Bibliography</div>
@@ -1039,14 +1175,34 @@ MathJax = {
 
 // ============================================================
 // DDP — Lunar 2D Powered Descent
-// State x = [px, py, vx, vy], control u = [ux, uy], dynamics linear+gravity.
+// State x = [px, py, vx, vy], control u = [ux, uy].
+// Gravity is altitude-dependent: g(py) = g0 * (R / (R + py))^2.
+// This makes the dynamics genuinely non-linear (f_x state-dependent).
 // ============================================================
-const G_MOON = 1.62;       // m/s^2
-const DT     = 0.5;        // s
-let   N      = 60;         // horizon steps
-const NX     = 4;
-const NU     = 2;
+const G0_MOON = 1.622;     // surface lunar gravity [m/s^2]
+const R_MOON  = 1.7374e6;  // mean lunar radius [m]
+const DT      = 0.5;       // s
+let   N       = 60;        // horizon steps
+const NX      = 4;
+const NU      = 2;
 const X_TARGET = [0, 0, 0, 0];
+
+function lunarG(py) {
+  // Clamp at surface so a momentary numerical undershoot (py<0) doesn't blow up.
+  const r = R_MOON + Math.max(0, py);
+  const k = R_MOON / r;
+  return G0_MOON * k * k;
+}
+// d g / d p_y  =  -2 g0 R^2 / (R + p_y)^3
+function dGdPy(py) {
+  const r = R_MOON + Math.max(0, py);
+  return -2 * G0_MOON * R_MOON * R_MOON / (r * r * r);
+}
+// d^2 g / d p_y^2 = 6 g0 R^2 / (R + p_y)^4 — needed for full DDP's f_xx term.
+function d2GdPy2(py) {
+  const r = R_MOON + Math.max(0, py);
+  return 6 * G0_MOON * R_MOON * R_MOON / (r * r * r * r);
+}
 
 // Weighting matrices (diagonal). Updated from sliders.
 const PARAMS = {
@@ -1149,21 +1305,24 @@ function isPosDef2(M) {
 // Problem-specific: dynamics, cost, derivatives
 // ============================================================
 function step(x, u) {
+  const g = lunarG(x[1]);
   return [
     x[0] + DT * x[2],
     x[1] + DT * x[3],
     x[2] + DT * u[0],
-    x[3] + DT * (u[1] - G_MOON),
+    x[3] + DT * (u[1] - g),
   ];
 }
 
-// Constant Jacobians for this linear-affine system.
-function f_x() {
+// State-dependent Jacobian: only the v_y row carries the gravity gradient.
+// f4 = vy + dt*(uy - g(py))  ⇒  ∂f4/∂py = -dt · dg/dpy.
+function f_x(x) {
+  const dgdy = dGdPy(x[1]);
   return [
-    [1, 0, DT, 0],
-    [0, 1, 0, DT],
-    [0, 0, 1, 0],
-    [0, 0, 0, 1],
+    [1, 0,           DT, 0 ],
+    [0, 1,           0,  DT],
+    [0, 0,           1,  0 ],
+    [0, -DT * dgdy,  0,  1 ],
   ];
 }
 function f_u() {
@@ -1245,13 +1404,11 @@ function rolloutClosed(x0, x_nom, u_nom, k_ff, K_fb, alpha) {
 // Backward sweep (returns null on non-PD Quu so caller can raise μ)
 // ============================================================
 function backwardSweep(x_seq, u_seq, mu) {
-  const Fx = f_x();
-  const Fu = f_u();
-  const FxT = matTranspose(Fx);
+  const Fu = f_u();             // f_u is still constant
   const FuT = matTranspose(Fu);
   const Lxx = l_xx();
   const Luu = l_uu();
-  const Lux = l_ux();   // 2×4 zeros
+  const Lux = l_ux();           // 2×4 zeros
 
   let Vx  = lf_x(x_seq[N]);
   let Vxx = lf_xx();
@@ -1261,6 +1418,10 @@ function backwardSweep(x_seq, u_seq, mu) {
   let dJ1 = 0, dJ2 = 0;
 
   for (let k = N - 1; k >= 0; k--) {
+    // State-dependent Fx because g(py) is non-linear in py.
+    const Fx  = f_x(x_seq[k]);
+    const FxT = matTranspose(Fx);
+
     const Lx = l_x(x_seq[k]);
     const Lu = l_u(u_seq[k]);
     // Qx = Lx + Fx^T Vx
@@ -1269,7 +1430,8 @@ function backwardSweep(x_seq, u_seq, mu) {
     // Qu = Lu + Fu^T Vx
     const FuT_Vx = matVec(FuT, Vx);
     const Qu = vadd(Lu, FuT_Vx);
-    // Qxx = Lxx + Fx^T Vxx Fx
+    // Qxx = Lxx + Fx^T Vxx Fx  (full DDP would also add Vx · f_xx; here only
+    // f_4,yy ≠ 0 with magnitude O(1/R_moon²) → numerically negligible, skipped.)
     const Vxx_Fx = matMul(Vxx, Fx);
     const Qxx = matAdd(Lxx, matMul(FxT, Vxx_Fx));
     // Quu = Luu + Fu^T Vxx Fu
@@ -1468,17 +1630,24 @@ function drawTraj() {
   ctx.textAlign = "right";
   ctx.fillText("lunar surface (y=0)", s1 - 4, s1y + 16);
 
-  // Grid (light)
+  // Grid (light) — adaptive step so high-altitude (~km) plots stay readable.
+  function niceStep(range) {
+    const targets = [10, 25, 50, 100, 250, 500, 1000, 2500, 5000];
+    for (const s of targets) if (range / s <= 10) return s;
+    return 10000;
+  }
+  const gyStep = niceStep(yMax - yMin);
+  const gxStep = niceStep(xMax - xMin);
   ctx.strokeStyle = "rgba(255,255,255,0.05)";
   ctx.lineWidth = 1;
-  for (let gy = 0; gy <= yMax; gy += 50) {
+  for (let gy = 0; gy <= yMax; gy += gyStep) {
     const [_, sy] = W2S(xMin, gy);
     ctx.beginPath(); ctx.moveTo(pad.l, sy); ctx.lineTo(W - pad.r, sy); ctx.stroke();
     ctx.fillStyle = "rgba(255,255,255,0.30)";
     ctx.textAlign = "right";
     ctx.fillText(gy + "m", pad.l - 4, sy + 3);
   }
-  for (let gx = Math.ceil(xMin / 50) * 50; gx <= xMax; gx += 50) {
+  for (let gx = Math.ceil(xMin / gxStep) * gxStep; gx <= xMax; gx += gxStep) {
     const [sx, _] = W2S(gx, 0);
     ctx.beginPath(); ctx.moveTo(sx, pad.t); ctx.lineTo(sx, H - pad.b); ctx.stroke();
     ctx.fillStyle = "rgba(255,255,255,0.30)";
@@ -1664,7 +1833,7 @@ function drawCtrl() {
 
   let yMax = 0;
   for (const u of DDP.u_seq) yMax = Math.max(yMax, Math.abs(u[0]), Math.abs(u[1]));
-  yMax = Math.max(yMax * 1.1, G_MOON * 1.5);
+  yMax = Math.max(yMax * 1.1, G0_MOON * 1.5);
 
   function tToX(k) { return pad.l + (k / (N - 1)) * innerW; }
   function vToY(v) { return pad.t + (1 - (v + yMax) / (2 * yMax)) * innerH; }
