@@ -1073,7 +1073,7 @@ footer a { color: var(--accent-deep); text-decoration: none; border-bottom: 1px 
       </p>
     </div>
 
-    <h3>3.1 値関数の 2 次近似 <span class="en">Quadratic value approximation</span></h3>
+    <h3>3.1 Backward pass — 値関数の 2 次近似と局所制御則 <span class="en">Backward Pass</span></h3>
     <p>
       ノミナル軌道 $\{x^*_k, u^*_k\}$ からのずれを $\delta x_k = x_k - x^*_k$，$\delta u_k = u_k - u^*_k$．
       動力学とコストを 1〜2 次で展開：
@@ -1129,9 +1129,121 @@ footer a { color: var(--accent-deep); text-decoration: none; border-bottom: 1px 
     <p>
       これを $k = N-1$ から 0 へ後退で回せば，1 反復分の backward pass 完了．
       <strong>LQR の Riccati 式と式の形が同じ</strong> ── 違うのは「展開の中心が動く」点だけだ．
+      ここで得たペア $(\mathbf{k}_k,\,\mathbf{K}_k)_{k=0}^{N-1}$ が次の forward pass の入力になる．
     </p>
 
-    <h3>3.2 アルゴリズム全体 <span class="en">The full iLQR loop</span></h3>
+    <h3>3.2 Forward pass — 非線形系で軌道を更新する <span class="en">Forward Pass — Rollout with True Nonlinear Dynamics</span></h3>
+
+    <p>
+      Backward pass は名目軌道周りの <strong>線形化サロゲート問題</strong>を解いていた．
+      その出力 $(\mathbf{k}_k, \mathbf{K}_k)$ をそのまま元の <strong>非線形系</strong>に当てて新しい軌道を作るのが forward pass．
+      ここが iLQR の "iterative" を実体化させる段で、 backward pass と並んで毎反復走る．
+    </p>
+
+    <h4 style="font-family:'Noto Serif JP',serif;font-size:1.05em;margin:18px 0 8px;color:var(--navy);">3.2.1 閉ループ更新則 <span class="en" style="color:var(--accent);font-family:'Cormorant Garamond',serif;font-style:italic;font-size:0.85em;">Closed-loop rollout</span></h4>
+
+    <p>新軌道 $\mathbf{x}^{\text{new}}_k, \mathbf{u}^{\text{new}}_k$ は $\mathbf{x}^{\text{new}}_0 = \mathbf{x}_0$ から開始して次のように <strong>前向きに</strong>生成する：</p>
+
+    <div class="callout theorem">
+      <div class="callout-label">▶ Forward pass formula</div>
+      <p>
+      $$ \begin{aligned}
+      \mathbf{u}^{\text{new}}_k &= \mathbf{u}^*_k \;+\; \alpha\,\mathbf{k}_k \;+\; \mathbf{K}_k\,(\mathbf{x}^{\text{new}}_k - \mathbf{x}^*_k) \\[4pt]
+      \mathbf{x}^{\text{new}}_{k+1} &= \mathbf{f}\bigl(\mathbf{x}^{\text{new}}_k,\,\mathbf{u}^{\text{new}}_k\bigr) \quad \text{← <strong>真の非線形 } \mathbf{f}</strong>}
+      \end{aligned} $$
+      </p>
+      <p style="margin-top:6px;font-size:0.95em;color:var(--ink-soft);">
+      $\alpha \in (0, 1]$ は line search の縮小係数、初期試行は $\alpha = 1$．
+      </p>
+    </div>
+
+    <p>
+      この 2 行に iLQR のすべてが詰まっている．以下、3 つの仕掛けを順に見る．
+    </p>
+
+    <h4 style="font-family:'Noto Serif JP',serif;font-size:1.05em;margin:18px 0 8px;color:var(--navy);">3.2.2 仕掛け 1 ── $\alpha$ は <strong>$\mathbf{k}$ だけ</strong>にかかる <span class="en" style="color:var(--accent);font-family:'Cormorant Garamond',serif;font-style:italic;font-size:0.85em;">α scales only feedforward, not feedback</span></h4>
+
+    <p>
+      上式の <strong>$\alpha$ がフィードバック $\mathbf{K}_k$ にはかからない</strong>のがミソ．これは見落としやすいが、意味的に大事な区別：
+    </p>
+
+    <ul>
+      <li><strong>フィードフォワード $\mathbf{k}_k$</strong> = 「名目軌道を <em>改善する方向</em>」．これは 2 次モデル上の予測で、信頼できる範囲は限られる．→ <strong>$\alpha$ で縮小</strong>して trust region 内に留める．</li>
+      <li><strong>フィードバック gain $\mathbf{K}_k$</strong> = 「<em>状態誤差 $\delta\mathbf{x}$ を補正する</em>局所最適制御則」．これは状態が名目から逸れた時に自動補正する役割で、線形化が正確な限り <em>常に正しい</em>．→ <strong>そのまま使う</strong>．</li>
+    </ul>
+
+    <p>
+      もし $\mathbf{K}_k$ にも $\alpha$ をかけてしまうと、forward 進行中に蓄積する状態誤差を <em>過小に</em>しか補正できず、 trajectory が暴れる．逆に $\mathbf{k}_k$ に $\alpha$ をかけずに使うと、 backward が信じた線形化の外に <strong>一気に飛び出してしまい</strong>、cost が改善しないどころか発散することがある．
+      この <strong>「方向修正は控えめに、誤差補正は全力で」</strong>という非対称が、 iLQR の forward を robust にする．
+    </p>
+
+    <h4 style="font-family:'Noto Serif JP',serif;font-size:1.05em;margin:18px 0 8px;color:var(--navy);">3.2.3 仕掛け 2 ── 積分は <strong>真の $\mathbf{f}$</strong> <span class="en" style="color:var(--accent);font-family:'Cormorant Garamond',serif;font-style:italic;font-size:0.85em;">Integrate the actual nonlinear dynamics</span></h4>
+
+    <p>
+      forward pass で軌道を進めるとき、 <strong>backward で使った線形化 $\mathbf{f}_\mathbf{x}, \mathbf{f}_\mathbf{u}$ は登場しない</strong>．代わりに元々の非線形 $\mathbf{f}(\mathbf{x}, \mathbf{u})$ を直接呼ぶ．
+      これが <strong>iLQR の "iterative" を支える本質</strong> ── もし forward でも線形系を使っていたら、結局 LQR を 1 回解いただけと変わらない．
+    </p>
+
+    <div class="callout tip">
+      <div class="callout-label">▶ 「線形 backward / 非線形 forward」の非対称</div>
+      <p>
+        iLQR の各反復は <strong>異なる operator で前後する</strong>のがポイント：
+      </p>
+      <ul style="margin:6px 0 6px 18px;">
+        <li><strong>Backward</strong> ── 線形化 $\mathbf{f}_\mathbf{x}, \mathbf{f}_\mathbf{u}$ と 2 次コストで <em>サロゲート問題</em>を解く（高速、解析的）</li>
+        <li><strong>Forward</strong> ── 真の非線形 $\mathbf{f}$ で <em>実際の軌道</em>を運ぶ（線形化誤差を吸収する側）</li>
+      </ul>
+      <p>
+        この「線形で予測 → 非線形で検証」ループを回し続けることで、名目軌道が <strong>真の最適軌道</strong>へ収束する．
+        サロゲート問題は最適でも、実際の系では誤差があるので、 forward で得た新しい $\mathbf{x}^{\text{new}}, \mathbf{u}^{\text{new}}$ を <strong>次の反復の名目軌道</strong>として食わせ直すのが iterative の本質．
+      </p>
+    </div>
+
+    <h4 style="font-family:'Noto Serif JP',serif;font-size:1.05em;margin:18px 0 8px;color:var(--navy);">3.2.4 仕掛け 3 ── Line search で過大ステップを縮める <span class="en" style="color:var(--accent);font-family:'Cormorant Garamond',serif;font-style:italic;font-size:0.85em;">Backtracking line search</span></h4>
+
+    <p>
+      $\alpha = 1$ で forward を回した結果、 cost $J^{\text{new}}$ が <strong>悪化する</strong>ことがある．
+      backward が信じた線形化は名目軌道 <em>近傍</em>で正確で、 $\mathbf{k}_k$ で大きく飛び出すと 2 次モデルの予測と非線形 forward が食い違うからだ．
+      対策は <strong>backtracking line search</strong>：
+    </p>
+
+    <div class="callout theorem">
+      <div class="callout-label">▶ Line search loop</div>
+      <p style="margin-bottom:6px;">
+      $\alpha$ を $1, \tfrac{1}{2}, \tfrac{1}{4}, \dots$ と幾何級数的に縮めながら、 forward を走らせて受理条件を満たした最小の $\alpha$ で確定：
+      </p>
+      <p>
+      $$ z(\alpha) \;=\; \frac{J^{\text{new}}(\alpha) - J^{\text{old}}}{\Delta J^{\text{exp}}(\alpha)} \;\in\; [10^{-4},\;10] $$
+      $$ \Delta J^{\text{exp}}(\alpha) \;=\; \alpha\sum_k \mathbf{k}_k^\top Q_{k,\mathbf{u}} \;+\; \tfrac{\alpha^2}{2}\sum_k \mathbf{k}_k^\top Q_{k,\mathbf{uu}}\,\mathbf{k}_k $$
+      </p>
+      <p style="margin-top:6px;font-size:0.95em;color:var(--ink-soft);">
+      $z$ は <strong>「予測した改善量に対し、実際にどれだけ改善したか」の比</strong>．$z \in [10^{-4}, 10]$ は Tassa 2014 で広く使われる受理範囲．
+      </p>
+    </div>
+
+    <p>
+      $z$ の解釈：
+    </p>
+    <ul>
+      <li><strong>$z \approx 1$</strong> → 2 次モデルが完璧に当たっている．フル Newton 領域、収束間近．</li>
+      <li><strong>$10^{-4} &lt; z &lt; 1$</strong> → ある程度モデルが効いている．通常の進行．</li>
+      <li><strong>$z &lt; 10^{-4}$（ほぼ改善なし）or $z &lt; 0$（悪化）</strong> → サロゲートが信用ならない．$\alpha$ を半分にして再試行．</li>
+      <li><strong>$z &gt; 10$（過剰改善）</strong> → 2 次モデルが <em>過小評価</em>している．ステップ自体は良いが、本来の意味ではこのケースは稀．</li>
+    </ul>
+
+    <p>
+      $\alpha$ を $2^{-10} \approx 10^{-3}$ まで下げても受理されないなら、 forward の問題ではなく <strong>backward が信頼できない方向を出している</strong>可能性が高い．その場合は $\mu$ を増やして backward からやり直す（§3.4 参照）．
+    </p>
+
+    <div class="callout warn">
+      <div class="callout-label">▲ Note · 何故 $\alpha$ で開ループ項だけ縮めるか</div>
+      <p>
+        $\mathbf{K}_k$ にも $\alpha$ をかける流派もある（"full-step" line search） ── が、それだと <strong>$\mathbf{K}_k$ の安定化効果まで縮まってしまい</strong>、forward が非線形誤差を吸収できなくなって発散しやすい．
+        Tassa らの推奨 (2012, 2014) は本資料と同じく <strong>$\mathbf{k}$ だけ縮める版</strong>．zenn 記事 <a href="https://zenn.dev/takuya_fukatsu/articles/3c7ef8a68275c7" target="_blank" rel="noopener">[takuya_fukatsu, 2023]</a> でも同じ流派が採用されている．
+      </p>
+    </div>
+
+    <h3>3.3 アルゴリズム全体 <span class="en">The full iLQR loop</span></h3>
     <div class="algo">
       <div class="algo-head"><span><span class="algo-no">Alg</span>iLQR</span><span>pseudocode</span></div>
       <div class="algo-body"><span class="kw">function</span> <span class="var">iLQR</span>(<span class="var">x₀</span>, <span class="var">u⁰</span>, <span class="lit">N</span>, <span class="lit">tol</span>):
@@ -1154,17 +1266,40 @@ footer a { color: var(--accent-deep); text-decoration: none; border-bottom: 1px 
     <span class="kw">return</span> <span class="var">x*</span>, <span class="var">u*</span>, {<span class="var">K_k</span>}</div>
     </div>
 
-    <h3>3.3 ハイライト ── regularization と line search <span class="en">Stabilization tricks</span></h3>
+    <h3>3.4 安定化 ── 二つの旋盤 $\mu$ と $\alpha$ <span class="en">Stabilization: μ and α working together</span></h3>
     <p>
-      実装上、ナイーブに書くと <strong>$Q_{uu}$ が非正定になって発散する</strong> のが iLQR の最大の壁である．対策は 2 つ重ね打ち：
+      iLQR がナイーブに書くと壊れる典型 2 パターン：
     </p>
     <ol>
-      <li><strong>Tikhonov regularization</strong>：$Q_{uu} \leftarrow Q_{uu} + \mu I$．
-      $\mu$ が大きいほど勾配降下的になり安全だが収束が遅い．逆だと Newton 的だが暴れる．
-      失敗時は $\mu$ を増やし，成功時は減らす ── Levenberg–Marquardt と同じ要領．</li>
-      <li><strong>Line search</strong>：forward pass で $\alpha$ を徐々に縮小して，前回より改善した最小の $\alpha$ を採用．
-      $\alpha$ が極端に小さくなるなら $\mu$ を上げて backward pass からやり直し．</li>
+      <li><strong>backward で $Q_{uu}$ が非正定値</strong> → 逆行列が暴走 → ゲイン $(\mathbf{k}, \mathbf{K})$ が意味を成さない</li>
+      <li><strong>forward で線形化外へ飛び出す</strong> → 2 次モデルの予測と非線形 $\mathbf{f}$ の実体が乖離 → cost が悪化、発散</li>
     </ol>
+    <p>
+      それぞれに対応する旋盤が <strong>$\mu$（regularization, backward 側）</strong>と <strong>$\alpha$（line search, forward 側）</strong>． Levenberg–Marquardt 的に協調動作させる：
+    </p>
+    <table>
+      <thead><tr><th>旋盤</th><th>働く段</th><th>意味</th><th>増やすタイミング</th><th>減らすタイミング</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><strong>$\mu$</strong></td>
+          <td>Backward</td>
+          <td>$Q_{uu} \leftarrow Q_{uu} + \mu I$ で正定値性を保証．大きいほど勾配降下に寄る．</td>
+          <td>$\alpha$ を限界まで縮めても受理されない、または $Q_{uu}$ が非正定値で固有値分解が落ちる</td>
+          <td>$\alpha = 1$ で受理が続く（モデル信用度が高い）</td>
+        </tr>
+        <tr>
+          <td><strong>$\alpha$</strong></td>
+          <td>Forward</td>
+          <td>$\mathbf{u}^{\text{new}} = \mathbf{u}^* + \alpha\,\mathbf{k} + \mathbf{K}\,\delta\mathbf{x}$ の trust region 縮小</td>
+          <td>このイテレーションで cost 改善が条件 (3.2.4) を満たさない</td>
+          <td>毎反復 $\alpha = 1$ から再スタート（縮めるのは反復内）</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      <strong>関係</strong>：$\alpha$ は反復ごとにリセットされて $1$ から始まり、 line search で縮む．$\mu$ は反復をまたいで持続し、 line search が完全失敗すると <strong>増えて backward の信頼方向を保守化</strong>させる．逆に毎回 $\alpha = 1$ で改善が続けば、 $\mu$ をじわじわ下げて Newton 法に寄せていく．
+      この 2 段ループが Levenberg-Marquardt と同じ trust-region 適応戦略．
+    </p>
 
     <!-- ============= DEMO 1 ============= -->
     <div class="demo" id="demo-ilqr">
