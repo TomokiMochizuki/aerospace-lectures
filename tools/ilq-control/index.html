@@ -1007,6 +1007,71 @@ footer a { color: var(--accent-deep); text-decoration: none; border-bottom: 1px 
 
   <div class="content">
 
+    <h3>3.0 そもそも "i" は何を意味するのか <span class="en">What does the "i" stand for?</span></h3>
+
+    <p>
+      LQR は <strong>1 回の backward sweep</strong> で済む ── 線形系では線形化が厳密だから、後退掃引の結果がそのまま大域解。
+      これに対し iLQR の <strong>"i" = iterative</strong> は文字通り <strong>「外側ループを回す」</strong>こと。
+      非線形系では線形化の中心が真の最適から離れている限り、 1 回 LQR を解いただけでは <strong>「局所サロゲート問題の解」</strong>しか得られない。だから：
+    </p>
+
+    <div class="callout theorem">
+      <div class="callout-label">▶ The outer loop — iLQR の本質</div>
+      <p style="margin-bottom:8px;"><strong>非線形軌道最適化を「LQR を何度も解く問題」に翻訳するのが iLQR</strong>。1 反復ごとに線形化の中心 (= 名目軌道) を動かす：</p>
+<pre style="font-family:'JetBrains Mono',monospace;font-size:12.5px;line-height:1.75;background:rgba(20,36,61,0.04);padding:14px 18px;border-radius:3px;margin:8px 0;color:var(--ink);">  名目軌道 {x*₀, u*₀}  ──┐
+                       │ 反復 1
+       ↓ 線形化 + 2 次展開 (Taylor at {x*₀, u*₀})
+       ↓ 局所 LQR を backward sweep → ゲイン (k, K)
+       ↓ forward rollout(x_0, ゲイン)  → 新軌道 {x*₁, u*₁}
+       │
+       │ 反復 2
+       ↓ Taylor at <strong>{x*₁, u*₁}</strong>   ← <strong>中心が動く</strong>
+       ↓ 局所 LQR → (k, K)
+       ↓ rollout → {x*₂, u*₂}
+       │
+       │ 反復 3, 4, ... 軌道が変わらなくなるまで
+       ↓
+  収束した最適軌道 {x*∞, u*∞}</pre>
+      <p style="margin-top:8px;">
+      各反復は <strong>独立した LQR 問題</strong>を解いているが、解いた相手は <em>毎回違うサロゲート問題</em>（線形化中心が違うから動力学行列 $f_x, f_u$ もコスト Hessian $\ell_{xx}, \ldots$ も値が変わる）。
+      LQR の Riccati 漸化式が 1 反復ぶんの「内側」、それを包む「外側ループ」が iterative.
+      </p>
+    </div>
+
+    <p>
+      よく対比される 3 つの構図：
+    </p>
+    <table>
+      <thead><tr><th>手法</th><th>線形化</th><th>解の構造</th><th>反復</th></tr></thead>
+      <tbody>
+        <tr><td><strong>LQR</strong></td>
+          <td>不要 (線形系前提)</td>
+          <td>大域最適 (閉形式)</td>
+          <td><strong>無し</strong>。backward 1 パスで終わり</td></tr>
+        <tr><td><strong>Newton 法 (一括)</strong></td>
+          <td>現在解の周りで 2 次展開</td>
+          <td>勾配を 0 にする方向で 1 ステップ</td>
+          <td><strong>有り</strong>。状態を $x \leftarrow x + \Delta x$ で更新</td></tr>
+        <tr><td><strong>iLQR</strong></td>
+          <td>名目軌道の周りで 1〜2 次展開</td>
+          <td>軌道全体を LQR で同時改善</td>
+          <td><strong>有り</strong>。名目軌道を $\{x^*, u^*\} \leftarrow \{x^*_\text{new}, u^*_\text{new}\}$ で更新</td></tr>
+      </tbody>
+    </table>
+    <p>
+      <strong>iLQR は「軌道空間上の Newton 法」</strong>と読める ── 通常の Newton 法が「点 $x$ を更新する」のに対し、iLQR は「軌道 $\{x^*_k, u^*_k\}_{k=0}^N$ を丸ごと更新する」。
+      この更新方向を計算する装置が backward LQR sweep、更新を適用するのが forward rollout。
+    </p>
+
+    <div class="callout tip">
+      <div class="callout-label">⚑ Mnemonic</div>
+      <p>
+        <strong>LQR</strong> = 線形系の Riccati 1 発勝負．<br>
+        <strong>iLQR</strong> = それを <em>軌道の周りで何度も解き直す</em> 外側ループ込みのソルバ．<br>
+        収束判定は通常 $|\Delta J| &lt; \text{tol}$（コスト変化が十分小さい）か、フィードフォワード項のノルム $\|\mathbf{k}\| &lt; \text{tol}$。 1 反復で 5〜10 桁コストが下がるのが「効いている」サイン．
+      </p>
+    </div>
+
     <h3>3.1 値関数の 2 次近似 <span class="en">Quadratic value approximation</span></h3>
     <p>
       ノミナル軌道 $\{x^*_k, u^*_k\}$ からのずれを $\delta x_k = x_k - x^*_k$，$\delta u_k = u_k - u^*_k$．
