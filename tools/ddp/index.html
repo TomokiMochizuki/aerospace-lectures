@@ -1,0 +1,1890 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>DDP — 月着陸の動力降下軌道設計</title>
+<meta name="description" content="Differential Dynamic Programming で月着陸の動力降下軌道を解く。Bellman 原理から backward sweep / forward rollout / line search までの数式とブラウザ内インタラクティブ最適化。">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400;500;700&family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=JetBrains+Mono:wght@400;500;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+
+<script>
+MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$','$$'],['\\[','\\]']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+
+<style>
+  :root {
+    --ink: #14243d;
+    --ink-soft: #2a3a55;
+    --paper: #f4ede0;
+    --paper-warm: #ebe2cf;
+    --paper-deep: #ddd0b3;
+    --rule: #b8a988;
+    --accent: #336b6b;
+    --accent-soft: #4f8a8a;
+    --accent-deep: #1f4646;
+    --gold: #b08d3c;
+    --warn: #b45309;
+    --risk: #b91c1c;
+    --good: #047857;
+    --algo-bg: #1a2438;
+    --algo-fg: #e5ecf6;
+    --shadow: 0 1px 0 rgba(20,36,61,0.06), 0 8px 30px rgba(20,36,61,0.06);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; scroll-padding-top: 70px; }
+  body {
+    font-family: 'Noto Serif JP', 'Cormorant Garamond', serif;
+    color: var(--ink);
+    background: var(--paper);
+    line-height: 1.85;
+    font-feature-settings: "palt";
+    background-image:
+      radial-gradient(circle at 20% 12%, rgba(51,107,107,0.05) 0, transparent 40%),
+      radial-gradient(circle at 80% 70%, rgba(31,58,95,0.05) 0, transparent 40%),
+      repeating-linear-gradient(0deg, transparent 0, transparent 39px, rgba(184,169,136,0.07) 39px, rgba(184,169,136,0.07) 40px);
+  }
+
+  .topbar {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    background: rgba(244,237,224,0.94);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--rule);
+    padding: 14px 32px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .topbar .brand {
+    font-family: 'Playfair Display', serif;
+    font-style: italic; font-size: 18px;
+    color: var(--ink); letter-spacing: 0.02em;
+  }
+  .topbar .brand strong { font-weight: 900; font-style: normal; letter-spacing: -0.01em; }
+  .topbar .brand .dot { color: var(--accent); margin: 0 6px; }
+  .topbar .brand .kind {
+    font-family: 'JetBrains Mono', monospace;
+    font-style: normal; font-size: 10px;
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    padding: 2px 7px; margin-left: 10px;
+    letter-spacing: 0.18em; text-transform: uppercase;
+  }
+  .topbar nav { display: flex; gap: 22px; font-size: 13px; }
+  .topbar nav a {
+    color: var(--ink-soft); text-decoration: none;
+    border-bottom: 1px solid transparent;
+    transition: border-color 0.2s, color 0.2s;
+    padding-bottom: 2px;
+    font-family: 'Cormorant Garamond', 'Noto Serif JP', serif;
+    font-weight: 500; letter-spacing: 0.04em;
+  }
+  .topbar nav a:hover { color: var(--accent); border-bottom-color: var(--accent); }
+  .topbar nav a.back-home {
+    border: 1px solid var(--accent); color: var(--accent);
+    padding: 4px 12px; margin-right: 6px;
+    letter-spacing: 0.08em;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px; border-bottom: 1px solid var(--accent);
+  }
+  .topbar nav a.back-home:hover { background: var(--accent); color: var(--paper); }
+
+  .hero {
+    padding: 130px 60px 70px;
+    display: grid; grid-template-columns: 1.4fr 1fr; gap: 60px;
+    align-items: center; max-width: 1400px; margin: 0 auto;
+  }
+  .hero-left .meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; color: var(--accent);
+    letter-spacing: 0.22em; text-transform: uppercase;
+    margin-bottom: 22px;
+  }
+  .hero-left h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 78px; color: var(--ink);
+    line-height: 1.0; font-weight: 900;
+    letter-spacing: -0.025em;
+    margin-bottom: 30px;
+  }
+  .hero-left h1 .em {
+    color: var(--accent);
+    font-style: italic; font-weight: 400;
+  }
+  .hero-left h1 .jp {
+    display: block; margin-top: 12px;
+    font-family: 'Noto Serif JP', serif;
+    font-size: 18px; font-weight: 500;
+    letter-spacing: 0.02em; color: var(--ink-soft);
+  }
+  .hero-left .lede {
+    font-size: 16px; color: var(--ink-soft);
+    margin-top: 24px; font-weight: 400;
+  }
+  .hero-left .stats { margin-top: 32px; display: flex; gap: 30px; }
+  .hero-left .stat .num {
+    font-family: 'Playfair Display', serif;
+    font-size: 32px; font-weight: 700;
+    color: var(--accent); line-height: 1;
+  }
+  .hero-left .stat .lbl {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; color: var(--ink-soft);
+    letter-spacing: 0.15em; text-transform: uppercase;
+    margin-top: 6px;
+  }
+
+  .hero-right svg { width: 100%; height: auto; }
+
+  .toc {
+    max-width: 1400px; margin: 0 auto 60px;
+    padding: 24px 60px;
+    border-top: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule);
+  }
+  .toc-header { display: flex; align-items: baseline; gap: 16px; margin-bottom: 18px; }
+  .toc-eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; color: var(--accent);
+    letter-spacing: 0.22em; text-transform: uppercase;
+  }
+  .toc-title {
+    font-family: 'Noto Serif JP', serif;
+    color: var(--ink); font-size: 22px; font-weight: 500;
+  }
+  .toc-list-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 24px;
+  }
+  .toc-list-grid a {
+    display: flex; gap: 10px; align-items: baseline;
+    color: var(--ink); text-decoration: none;
+    font-family: 'Noto Serif JP', serif; font-size: 14px;
+    border-left: 2px solid transparent;
+    padding: 6px 0 6px 10px;
+    transition: border-color 0.2s, color 0.2s;
+  }
+  .toc-list-grid a:hover { border-left-color: var(--accent); color: var(--accent); }
+  .toc-list-grid .toc-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; color: var(--accent); min-width: 22px;
+  }
+
+  .part {
+    max-width: 1080px; margin: 0 auto;
+    padding: 80px 60px;
+    border-top: 1px solid var(--rule);
+  }
+  .part-header {
+    display: flex; gap: 36px; align-items: baseline;
+    margin-bottom: 40px;
+  }
+  .part-num {
+    font-family: 'Playfair Display', serif;
+    font-size: 120px; color: var(--paper-deep);
+    line-height: 1; font-weight: 900;
+    position: relative;
+  }
+  .part-num .pp {
+    position: absolute;
+    bottom: 12px; left: 100%;
+    margin-left: -10px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .part-title h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 36px; line-height: 1.2;
+    color: var(--ink); font-weight: 700;
+    letter-spacing: -0.015em;
+  }
+  .part-title .en {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic; font-size: 18px;
+    color: var(--accent); margin-top: 6px;
+  }
+  .part-intro {
+    font-size: 16px; color: var(--ink-soft);
+    margin-bottom: 32px;
+  }
+  .content p { margin-bottom: 18px; font-size: 15px; }
+  .content strong { color: var(--accent-deep); font-weight: 600; }
+  .content h3 {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 21px; color: var(--ink);
+    margin: 36px 0 14px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .content h3 .en {
+    margin-left: 12px;
+    font-family: 'Cormorant Garamond', serif; font-style: italic;
+    font-size: 14px; color: var(--accent);
+  }
+  .content ul { padding-left: 24px; margin-bottom: 22px; }
+  .content li { margin-bottom: 8px; font-size: 15px; }
+
+  .eq {
+    background: var(--paper-warm);
+    border-left: 3px solid var(--accent);
+    padding: 16px 22px 14px 22px;
+    margin: 22px 0;
+    font-size: 15px;
+    position: relative;
+    border-radius: 0 2px 2px 0;
+  }
+  .eq .eqlabel {
+    position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; color: var(--accent);
+  }
+
+  .callout {
+    background: var(--paper-warm);
+    border: 1px solid var(--rule);
+    border-left: 3px solid var(--accent);
+    border-radius: 0 3px 3px 0;
+    padding: 18px 24px;
+    margin: 22px 0;
+    font-size: 14.5px;
+  }
+  .callout-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; color: var(--accent);
+    letter-spacing: 0.16em; text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .callout.theorem { border-left-color: var(--good); }
+  .callout.theorem .callout-label { color: var(--good); }
+  .callout.tip { border-left-color: var(--gold); }
+  .callout.tip .callout-label { color: var(--gold); }
+  .callout.warn { border-left-color: var(--warn); }
+  .callout.warn .callout-label { color: var(--warn); }
+  .callout.risk { border-left-color: var(--risk); background: rgba(185,28,28,0.04); }
+  .callout.risk .callout-label { color: var(--risk); }
+
+  .algo {
+    background: var(--algo-bg);
+    color: var(--algo-fg);
+    border-radius: 4px;
+    margin: 28px 0;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+  }
+  .algo-head {
+    background: rgba(0,0,0,0.30);
+    padding: 12px 22px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--algo-fg);
+    letter-spacing: 0.06em;
+    display: flex; justify-content: space-between; align-items: center;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+  .algo-no {
+    background: var(--accent); color: var(--paper);
+    padding: 2px 8px; margin-right: 12px;
+    font-size: 10px; letter-spacing: 0.16em;
+  }
+  .algo-body {
+    padding: 18px 22px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    line-height: 1.65;
+    white-space: pre;
+    overflow-x: auto;
+  }
+  .algo-body .kw { color: #82aaff; font-weight: 500; }
+  .algo-body .com { color: #8a9aab; font-style: italic; }
+  .algo-body .fn { color: #ffcb6b; }
+  .algo-body .lit { color: #c3e88d; }
+  .algo-body .ret { color: #c3e88d; }
+
+  .sim-panel {
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    padding: 28px;
+    margin: 28px 0;
+    box-shadow: var(--shadow);
+  }
+  .sim-head {
+    display: flex; justify-content: space-between; align-items: baseline;
+    margin-bottom: 14px;
+  }
+  .sim-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px; font-weight: 700;
+    color: var(--ink);
+  }
+  .sim-meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; color: var(--ink-soft);
+    letter-spacing: 0.12em; text-transform: uppercase;
+  }
+  .sim-controls {
+    display: flex; gap: 14px; flex-wrap: wrap;
+    align-items: center; margin: 14px 0 22px;
+    padding: 14px 18px;
+    background: rgba(20,36,61,0.025);
+    border: 1px solid var(--rule);
+    border-radius: 3px;
+  }
+  .sim-controls label {
+    display: flex; align-items: center; gap: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px; color: var(--ink-soft);
+  }
+  .sim-controls input[type="range"] { width: 120px; accent-color: var(--accent); }
+  .sim-btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    padding: 7px 14px;
+    background: var(--accent); color: var(--paper);
+    border: 1px solid var(--accent);
+    cursor: pointer;
+    letter-spacing: 0.08em;
+    transition: background 0.15s, color 0.15s;
+  }
+  .sim-btn:hover { background: var(--accent-deep); }
+  .sim-btn.alt {
+    background: transparent; color: var(--accent);
+  }
+  .sim-btn.alt:hover { background: var(--accent); color: var(--paper); }
+  .sim-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .val-readout {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px; color: var(--ink);
+    background: rgba(51,107,107,0.08);
+    padding: 2px 7px; border-radius: 2px;
+    min-width: 48px; text-align: right;
+    border: 1px solid rgba(51,107,107,0.18);
+  }
+
+  .sim-grid {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: 22px;
+  }
+  .sim-stats {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    padding: 14px;
+    background: var(--paper-warm);
+    border: 1px solid var(--rule);
+    border-radius: 3px;
+    margin-bottom: 14px;
+  }
+  .sim-stats .stat-row {
+    display: flex; justify-content: space-between;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+  }
+  .sim-stats .stat-row .lbl { color: var(--ink-soft); }
+  .sim-stats .stat-row .val {
+    color: var(--ink); font-weight: 700;
+    background: var(--paper); padding: 1px 7px;
+    border: 1px solid var(--rule); border-radius: 2px;
+  }
+
+  canvas {
+    width: 100%; display: block; background: #1a2438;
+    border-radius: 3px;
+    image-rendering: -webkit-optimize-contrast;
+  }
+  .chart-canvas { background: #faf6ec; }
+
+  .chart-row {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 20px;
+    margin-top: 22px;
+  }
+  .chart-wrap { display: flex; flex-direction: column; gap: 8px; }
+  .chart-title {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; color: var(--ink-soft);
+    letter-spacing: 0.10em; text-transform: uppercase;
+  }
+
+  .references {
+    max-width: 1080px; margin: 0 auto;
+    padding: 80px 60px 120px;
+    border-top: 1px solid var(--rule);
+  }
+  .references-list { font-size: 14px; color: var(--ink-soft); }
+  .references-list .ref-item {
+    margin-bottom: 14px;
+    padding-left: 28px; position: relative;
+  }
+  .references-list .ref-num {
+    position: absolute; left: 0; top: 0;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; color: var(--accent);
+  }
+  .references-list .author { color: var(--ink); font-weight: 500; }
+
+  @media (max-width: 980px) {
+    .hero { grid-template-columns: 1fr; padding: 130px 30px 50px; }
+    .hero-left h1 { font-size: 54px; }
+    .toc, .part, .references { padding-left: 24px; padding-right: 24px; }
+    .toc-list-grid { grid-template-columns: 1fr 1fr; }
+    .sim-grid { grid-template-columns: 1fr; }
+    .chart-row { grid-template-columns: 1fr; }
+    .part-num { font-size: 90px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <strong>Aerospace</strong> Lectures<span class="dot">·</span><span class="kind">Tool</span>
+  </div>
+  <nav>
+    <a href="../../" class="back-home">← home</a>
+    <a href="#part-setup">setup</a>
+    <a href="#part-ddp">DDP</a>
+    <a href="#part-backward">backward</a>
+    <a href="#part-forward">forward</a>
+    <a href="#part-sim">simulation</a>
+    <a href="#part-refs">refs</a>
+  </nav>
+</div>
+
+<section class="hero">
+  <div class="hero-left">
+    <div class="meta">Tool · Optimal Trajectory Design</div>
+    <h1>
+      Quadratic models,<br>
+      <span class="em">global motion.</span>
+      <span class="jp">Differential Dynamic Programming で月着陸の動力降下軌道を解く</span>
+    </h1>
+    <p class="lede">
+      非線形最適制御問題を、Bellman の動的計画原理に沿って <strong>軌道周りでローカルに二次近似</strong> しながら反復改善する手法 ── <strong>DDP</strong>。
+      連続時間の最適制御は一般には Hamilton-Jacobi-Bellman 偏微分方程式に帰着して扱えないが、離散時間 + 軌道周りの 2 次展開なら<strong>解析的に閉じる</strong>。
+      本ツールでは 月面動力降下 (2D, 4 状態 / 2 制御) を題材に、後退掃引 (backward sweep)・前進ロールアウト・line search の流れをそのまま走らせ、反復ごとに軌道がどう更新されるかを可視化する。
+    </p>
+    <div class="stats">
+      <div class="stat"><div class="num">2D</div><div class="lbl">Powered descent</div></div>
+      <div class="stat"><div class="num">4×2</div><div class="lbl">State × Control</div></div>
+      <div class="stat"><div class="num">~10</div><div class="lbl">DDP iterations</div></div>
+    </div>
+  </div>
+  <div class="hero-right">
+    <svg viewBox="0 0 540 540" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="hArr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#336b6b"/>
+        </marker>
+      </defs>
+      <!-- Lunar surface line -->
+      <line x1="20" y1="440" x2="520" y2="440" stroke="#b8a988" stroke-width="2"/>
+      <line x1="20" y1="448" x2="520" y2="448" stroke="#b8a988" stroke-width="1" opacity="0.5"/>
+      <!-- Trajectory (curve from upper-left toward landing point) -->
+      <path d="M 60 80 Q 200 180 280 320 T 380 440" stroke="#336b6b" stroke-width="2" fill="none" stroke-dasharray="4 3"/>
+      <!-- Spacecraft icon at start -->
+      <g transform="translate(60 80) rotate(-30)">
+        <rect x="-10" y="-14" width="20" height="28" fill="#14243d" stroke="#336b6b" stroke-width="1.5"/>
+        <path d="M -10 14 L 0 22 L 10 14 z" fill="#b08d3c"/>
+        <line x1="0" y1="22" x2="0" y2="36" stroke="#ff8a3c" stroke-width="3" opacity="0.85"/>
+      </g>
+      <!-- Spacecraft icon at landing -->
+      <g transform="translate(380 425) rotate(0)">
+        <rect x="-10" y="-14" width="20" height="28" fill="#14243d" stroke="#336b6b" stroke-width="1.5"/>
+        <path d="M -10 14 L 0 22 L 10 14 z" fill="#b08d3c"/>
+      </g>
+      <!-- Target marker -->
+      <circle cx="380" cy="440" r="8" fill="none" stroke="#b91c1c" stroke-width="2"/>
+      <line x1="372" y1="440" x2="388" y2="440" stroke="#b91c1c" stroke-width="1.5"/>
+      <line x1="380" y1="432" x2="380" y2="448" stroke="#b91c1c" stroke-width="1.5"/>
+      <!-- Gravity arrow -->
+      <line x1="80" y1="120" x2="80" y2="180" stroke="#14243d" stroke-width="1.5" marker-end="url(#hArr)"/>
+      <text x="86" y="160" font-family="Cormorant Garamond" font-style="italic" font-size="14" fill="#14243d">g_moon</text>
+      <!-- Labels -->
+      <text x="74" y="70" font-family="Playfair Display" font-style="italic" font-size="14" fill="#336b6b">x_0</text>
+      <text x="396" y="430" font-family="Playfair Display" font-style="italic" font-size="14" fill="#b91c1c">x_f</text>
+      <text x="270" y="510" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="14" fill="#2a3a55">
+        minimize  ½ Σ (xᵀQx + uᵀRu)  s.t.  x_{k+1} = f(x_k, u_k)
+      </text>
+    </svg>
+  </div>
+</section>
+
+<section class="toc" id="toc">
+  <div class="toc-header">
+    <div class="toc-eyebrow">Contents · 目次</div>
+    <div class="toc-title">DDP で月着陸を解く 6 章</div>
+  </div>
+  <div class="toc-list-grid">
+    <a href="#part-setup"><span class="toc-num">1</span><span>問題設定 — 月面動力降下</span></a>
+    <a href="#part-ddp"><span class="toc-num">2</span><span>DDP の Bellman 原理</span></a>
+    <a href="#part-backward"><span class="toc-num">3</span><span>Backward sweep — Q の二次展開</span></a>
+    <a href="#part-forward"><span class="toc-num">4</span><span>Forward rollout と line search</span></a>
+    <a href="#part-sim"><span class="toc-num">5</span><span>ライブ軌道最適化</span></a>
+    <a href="#part-refs"><span class="toc-num">6</span><span>参考文献</span></a>
+  </div>
+</section>
+
+<!-- ============== PART 1 ============== -->
+<section class="part" id="part-setup">
+  <div class="part-header">
+    <div class="part-num">1<span class="pp">Setup</span></div>
+    <div class="part-title">
+      <h2>問題設定 — 月面動力降下</h2>
+      <div class="en">Lunar Powered Descent</div>
+    </div>
+  </div>
+
+  <p class="part-intro">
+    着陸船は降下開始点 $\mathbf{x}_0$ から月面の目標点（例えばクレーター内の指定座標）$\mathbf{x}_f$ まで、推力ベクトルだけで姿勢・速度を制御して降りる。
+    Apollo Guidance Computer 以来の古典問題で、現代の自律着陸でも軌道生成の核に DDP / iLQR / Convex MPC が据えられている。
+    本資料は <strong>2 次元・質量一定</strong>の最小モデル ── すなわち $\dot{m}$ を無視し、推力加速度 $\mathbf{u}$ を直接制御変数にする ── で議論を進める。
+    現実の月着陸はこれに <strong>変動質量 + 推力上下限 + 着陸円錐拘束</strong>を足したものになる（後述）。
+  </p>
+
+  <div class="content">
+
+    <h3>1.1 状態と制御<span class="en">State and Control</span></h3>
+    <p>状態は機体の位置と速度を月固定座標で取る：</p>
+    <div class="eq">
+      $$\mathbf{x} = \begin{bmatrix} p_x \\ p_y \\ v_x \\ v_y \end{bmatrix} \in \mathbb{R}^4,
+        \qquad
+        \mathbf{u} = \begin{bmatrix} u_x \\ u_y \end{bmatrix} \in \mathbb{R}^2$$
+      <span class="eqlabel">(1.1)</span>
+    </div>
+    <p>$p_x$ は水平位置、$p_y$ は高度（$p_y = 0$ が月面）。$\mathbf{u}$ は <strong>推力加速度</strong> [m/s²] で、機体座標系を介さずに月固定座標で直接指定する（姿勢決定は別問題として切り分け）。</p>
+
+    <h3>1.2 連続時間ダイナミクス<span class="en">Continuous Dynamics</span></h3>
+    <div class="eq">
+      $$\dot{\mathbf{x}} \;=\; \begin{bmatrix} v_x \\ v_y \\ u_x \\ u_y - g_\mathrm{moon} \end{bmatrix},
+        \qquad g_\mathrm{moon} \approx 1.62~\text{m/s}^2$$
+      <span class="eqlabel">(1.2)</span>
+    </div>
+    <p>月の重力定数 $g_\mathrm{moon}$ は地球の約 1/6。これを 1 次オイラー離散化する（ステップ幅 $\Delta t$）：</p>
+    <div class="eq">
+      $$\mathbf{x}_{k+1} = \mathbf{f}(\mathbf{x}_k, \mathbf{u}_k)
+        = \mathbf{x}_k + \Delta t \begin{bmatrix} v_{x,k} \\ v_{y,k} \\ u_{x,k} \\ u_{y,k} - g_\mathrm{moon} \end{bmatrix}$$
+      <span class="eqlabel">(1.3)</span>
+    </div>
+    <p>$\mathbf{f}$ は $\mathbf{x}, \mathbf{u}$ について <strong>アフィン</strong>（線形 + 定数）なので、ヤコビアンは定数行列になる：</p>
+    <div class="eq">
+      $$\mathbf{f}_\mathbf{x} = \mathbf{I}_4 + \Delta t\,\mathbf{A},\qquad
+        \mathbf{f}_\mathbf{u} = \Delta t\,\mathbf{B},$$
+      <span class="eqlabel">(1.4)</span>
+    </div>
+    <p>ここで $\mathbf{A} = \begin{bmatrix}\mathbf{0}&\mathbf{I}\\\mathbf{0}&\mathbf{0}\end{bmatrix}$, $\mathbf{B} = \begin{bmatrix}\mathbf{0}\\\mathbf{I}\end{bmatrix}$ (各ブロック $2\times 2$)。
+    重力定数項は微分すれば消えるので $\mathbf{f}_\mathbf{x}, \mathbf{f}_\mathbf{u}$ には現れない。</p>
+
+    <div class="callout tip">
+      <div class="callout-label">Tip · なぜオイラーで済ますか</div>
+      <p>動力降下のタイムスケールでは $\Delta t \sim 0.5\text{s}$ で十分精度が出る。実装は最も単純で、後の backward sweep で $\mathbf{f}_\mathbf{x}, \mathbf{f}_\mathbf{u}$ を <strong>解析定数</strong>として再利用できるのが大きい。
+      もちろん厳密性を上げたければ RK4 でもいいが、その場合ヤコビアン計算が AD/finite-diff になり計算量が増える。</p>
+    </div>
+
+    <h3>1.3 コスト関数<span class="en">Cost Function</span></h3>
+    <p>$N$ ステップで降下する離散最適制御問題は次の総合コストの最小化として書ける：</p>
+    <div class="eq">
+      $$J(\mathbf{u}_{0:N-1}) \;=\; \sum_{k=0}^{N-1} \ell(\mathbf{x}_k, \mathbf{u}_k) \;+\; \ell_f(\mathbf{x}_N)$$
+      <span class="eqlabel">(1.5)</span>
+    </div>
+    <p>本資料では LQR 風の <strong>2 次形式コスト</strong>を採る：</p>
+    <div class="eq">
+      $$\ell(\mathbf{x}, \mathbf{u}) = \tfrac{1}{2}(\mathbf{x}-\mathbf{x}_f)^\top \mathbf{Q}\,(\mathbf{x}-\mathbf{x}_f) + \tfrac{1}{2}\mathbf{u}^\top \mathbf{R}\,\mathbf{u}$$
+      <span class="eqlabel">(1.6)</span>
+    </div>
+    <div class="eq">
+      $$\ell_f(\mathbf{x}_N) = \tfrac{1}{2}(\mathbf{x}_N - \mathbf{x}_f)^\top \mathbf{Q}_f\,(\mathbf{x}_N - \mathbf{x}_f)$$
+      <span class="eqlabel">(1.7)</span>
+    </div>
+    <p>典型値（本ツールのデフォルト）：</p>
+    <ul>
+      <li>$\mathbf{Q} = \mathrm{diag}(0.1, 0.1, 0.5, 0.5)$ ── 経路途中での位置・速度ペナルティ（弱）</li>
+      <li>$\mathbf{R} = \mathrm{diag}(0.5, 0.5)$ ── 推力使用量ペナルティ</li>
+      <li>$\mathbf{Q}_f = \mathrm{diag}(200, 200, 100, 100)$ ── <strong>終端で確実に着陸させる</strong>強いペナルティ</li>
+      <li>$\Delta t = 0.5\,\text{s}$, $N = 60$ ステップ（30 秒の降下フェーズ）</li>
+    </ul>
+
+    <p>$\mathbf{Q}_f$ を大きく取ることで <strong>「ハード端点制約のソフト近似」</strong>を作る。本格的には等式制約 $\mathbf{x}_N = \mathbf{x}_f$ を Lagrange 乗数で扱うが、教材としては可微分なソフト罰則の方が DDP の挙動が分かりやすい。</p>
+
+    <h3>1.4 ヤコビアンとヘッシアン<span class="en">Derivatives in Closed Form</span></h3>
+    <p>2 次形式コストなので、勾配・ヘッシアンは閉じた形で出る：</p>
+    <div class="eq">
+      $$\ell_\mathbf{x} = \mathbf{Q}(\mathbf{x}-\mathbf{x}_f),\quad
+        \ell_\mathbf{u} = \mathbf{R}\mathbf{u},\quad
+        \ell_{\mathbf{xx}} = \mathbf{Q},\quad
+        \ell_{\mathbf{uu}} = \mathbf{R},\quad
+        \ell_{\mathbf{ux}} = \mathbf{0}$$
+      <span class="eqlabel">(1.8)</span>
+    </div>
+    <p>終端は $\ell_{f,\mathbf{x}} = \mathbf{Q}_f(\mathbf{x}_N - \mathbf{x}_f)$, $\ell_{f,\mathbf{xx}} = \mathbf{Q}_f$。
+    これらが <strong>backward sweep の境界条件</strong>になる。</p>
+
+  </div>
+</section>
+
+<!-- ============== PART 2 ============== -->
+<section class="part" id="part-ddp">
+  <div class="part-header">
+    <div class="part-num">2<span class="pp">DDP</span></div>
+    <div class="part-title">
+      <h2>DDP の Bellman 原理</h2>
+      <div class="en">Bellman's Principle and Local Quadratic Models</div>
+    </div>
+  </div>
+
+  <p class="part-intro">
+    Bellman の動的計画法は「最適性原理」、つまり <strong>「最適軌道上の任意の点から先も最適である」</strong>という性質に立脚する。
+    全離散時刻 $k$ で <strong>cost-to-go</strong> $V_k(\mathbf{x})$ を定義し、後退方向に再帰すれば原理上は最適解が出る。
+    しかし非線形・連続状態空間では $V_k$ そのものを覚えるのが非現実的 ── そこで「<strong>軌道周りで $V_k$ を 2 次近似する</strong>」のが DDP/iLQR の発想。
+  </p>
+
+  <div class="content">
+
+    <h3>2.1 Cost-to-go と Bellman 再帰<span class="en">Value Function</span></h3>
+    <p>時刻 $k$ で状態 $\mathbf{x}$ にいるときの「これから先（$k$ から $N$ まで）の最小コスト」を $V_k(\mathbf{x})$ と定義する：</p>
+    <div class="eq">
+      $$V_k(\mathbf{x}) = \min_{\mathbf{u}_{k:N-1}} \left[\,\sum_{j=k}^{N-1} \ell(\mathbf{x}_j, \mathbf{u}_j) + \ell_f(\mathbf{x}_N)\,\right]\bigg|_{\mathbf{x}_k = \mathbf{x}}$$
+      <span class="eqlabel">(2.1)</span>
+    </div>
+    <p>$V_N(\mathbf{x}) = \ell_f(\mathbf{x})$ が境界条件。動的計画原理から：</p>
+    <div class="eq">
+      $$V_k(\mathbf{x}) = \min_{\mathbf{u}}\bigl[\,\underbrace{\ell(\mathbf{x},\mathbf{u}) + V_{k+1}(\mathbf{f}(\mathbf{x},\mathbf{u}))}_{\displaystyle Q_k(\mathbf{x},\mathbf{u})}\,\bigr]$$
+      <span class="eqlabel">(2.2)</span>
+    </div>
+    <p>ここで導入した $Q_k(\mathbf{x}, \mathbf{u})$ が <strong>Q-function (action-value)</strong>。
+    現在の制御 $\mathbf{u}$ で 1 ステップだけ進み、その先は最適に進む、という意味の量。
+    最適制御 $\mathbf{u}_k^*(\mathbf{x})$ は $\arg\min_\mathbf{u} Q_k(\mathbf{x},\mathbf{u})$ で、置き換えれば $V_k(\mathbf{x}) = Q_k(\mathbf{x}, \mathbf{u}_k^*(\mathbf{x}))$ である。</p>
+
+    <h3>2.2 軌道周りの 2 次展開<span class="en">Quadratic Expansion Around a Nominal Trajectory</span></h3>
+    <p>現在の <strong>名目軌道</strong> $(\bar{\mathbf{x}}_{0:N}, \bar{\mathbf{u}}_{0:N-1})$ の周りで、状態・制御の摂動 $\delta\mathbf{x} = \mathbf{x} - \bar{\mathbf{x}}$, $\delta\mathbf{u} = \mathbf{u} - \bar{\mathbf{u}}$ を導入する。
+    $V_k, Q_k$ を $\delta\mathbf{x}, \delta\mathbf{u}$ について 2 次まで展開すれば：</p>
+    <div class="eq">
+      $$V_k(\bar{\mathbf{x}}_k + \delta\mathbf{x}) \approx V_k^{(0)} + V_{k,\mathbf{x}}^\top \delta\mathbf{x} + \tfrac{1}{2}\delta\mathbf{x}^\top V_{k,\mathbf{xx}}\,\delta\mathbf{x}$$
+      <span class="eqlabel">(2.3)</span>
+    </div>
+    <div class="eq">
+      $$Q_k(\bar{\mathbf{x}}_k + \delta\mathbf{x},\,\bar{\mathbf{u}}_k + \delta\mathbf{u}) \approx
+        Q_k^{(0)} + Q_{k,\mathbf{x}}^\top \delta\mathbf{x} + Q_{k,\mathbf{u}}^\top \delta\mathbf{u}
+        + \tfrac{1}{2}\begin{bmatrix}\delta\mathbf{x}\\\delta\mathbf{u}\end{bmatrix}^\top
+          \begin{bmatrix}Q_{k,\mathbf{xx}} & Q_{k,\mathbf{xu}} \\ Q_{k,\mathbf{ux}} & Q_{k,\mathbf{uu}}\end{bmatrix}
+          \begin{bmatrix}\delta\mathbf{x}\\\delta\mathbf{u}\end{bmatrix}$$
+      <span class="eqlabel">(2.4)</span>
+    </div>
+    <p>$Q_k$ が $\delta\mathbf{u}$ について <strong>2 次形式</strong>なら、$\delta\mathbf{u}$ について <strong>解析的に</strong> 最小化できる ── これが DDP の核心。</p>
+
+    <h3>2.3 DDP vs iLQR ── 何が違うか<span class="en">DDP vs iLQR</span></h3>
+    <p>名称が混用されがちなので整理する：</p>
+    <ul>
+      <li><strong>iLQR</strong> (iterative LQR) ── ダイナミクス $\mathbf{f}$ を 1 次展開のみ、コスト $\ell$ を 2 次展開。$Q_{k,\mathbf{xx}}$ は $\mathbf{f}_\mathbf{x}^\top V_{k+1,\mathbf{xx}} \mathbf{f}_\mathbf{x}$ で済む。</li>
+      <li><strong>DDP</strong> (Differential Dynamic Programming) ── ダイナミクスを 2 次まで展開。$Q_{k,\mathbf{xx}}$ に $V_{k+1,\mathbf{x}}^\top \mathbf{f}_{\mathbf{xx}}$ 等のテンソル積項が現れる。</li>
+    </ul>
+    <p>本資料の月着陸モデルは $\mathbf{f}$ が <strong>アフィン</strong>なので $\mathbf{f}_{\mathbf{xx}} = \mathbf{0}$、テンソル項が消える。よって DDP と iLQR は <strong>数学的に一致</strong>する。
+    一般の非線形問題（推力ベクトル制御で姿勢も変化する系など）では DDP の方が収束が速いが、その分テンソル展開が必要。</p>
+
+    <div class="callout theorem">
+      <div class="callout-label">Theorem · 局所最適性の 2 次収束</div>
+      <p>適切なステップサイズと正定値性条件下で、DDP は <strong>2 次収束 (quadratic convergence)</strong> する。
+      iLQR は名目軌道が最適解に十分近い領域で <strong>線形〜超線形収束</strong>。
+      実用上、現代の SOTA 軌道最適化（SpaceX 着陸ロケット、月着陸船 SLIM 等）の地上計算は iLQR / Convex MPC が主流で、DDP は研究・離線設計でよく使われる。</p>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============== PART 3 ============== -->
+<section class="part" id="part-backward">
+  <div class="part-header">
+    <div class="part-num">3<span class="pp">Backward</span></div>
+    <div class="part-title">
+      <h2>Backward sweep — Q の二次展開</h2>
+      <div class="en">Backward Sweep Through Time</div>
+    </div>
+  </div>
+
+  <p class="part-intro">
+    $V_{k+1}$ が分かれば $Q_k$ が組み立てられ、その $Q_k$ から $V_k$ が抽出できる ── これを $k = N-1, N-2, \dots, 0$ と順番に走らせる。
+    境界条件は終端コストから $V_{N,\mathbf{x}} = \ell_{f,\mathbf{x}}$, $V_{N,\mathbf{xx}} = \ell_{f,\mathbf{xx}}$ で出発する。
+  </p>
+
+  <div class="content">
+
+    <h3>3.1 Q-function の勾配・ヘッシアン<span class="en">Q-function Derivatives</span></h3>
+    <p>$Q_k(\mathbf{x}, \mathbf{u}) = \ell(\mathbf{x}, \mathbf{u}) + V_{k+1}(\mathbf{f}(\mathbf{x}, \mathbf{u}))$ を $(\mathbf{x}, \mathbf{u})$ で微分する。
+    連鎖律と Hessian 計算から（DDP の場合、$\mathbf{f}_{\mathbf{xx}}, \mathbf{f}_{\mathbf{uu}}, \mathbf{f}_{\mathbf{ux}}$ も含めるが本資料では 0 なので省く）：</p>
+    <div class="eq">
+      $$\begin{aligned}
+        Q_{k,\mathbf{x}}  &= \ell_\mathbf{x} + \mathbf{f}_\mathbf{x}^\top V_{k+1,\mathbf{x}} \\
+        Q_{k,\mathbf{u}}  &= \ell_\mathbf{u} + \mathbf{f}_\mathbf{u}^\top V_{k+1,\mathbf{x}} \\
+        Q_{k,\mathbf{xx}} &= \ell_{\mathbf{xx}} + \mathbf{f}_\mathbf{x}^\top V_{k+1,\mathbf{xx}}\,\mathbf{f}_\mathbf{x} \\
+        Q_{k,\mathbf{uu}} &= \ell_{\mathbf{uu}} + \mathbf{f}_\mathbf{u}^\top V_{k+1,\mathbf{xx}}\,\mathbf{f}_\mathbf{u} \\
+        Q_{k,\mathbf{ux}} &= \ell_{\mathbf{ux}} + \mathbf{f}_\mathbf{u}^\top V_{k+1,\mathbf{xx}}\,\mathbf{f}_\mathbf{x}
+      \end{aligned}$$
+      <span class="eqlabel">(3.1)</span>
+    </div>
+    <p>すべての微分は <strong>名目軌道上</strong> $(\bar{\mathbf{x}}_k, \bar{\mathbf{u}}_k)$ で評価する。</p>
+
+    <h3>3.2 最適 $\delta\mathbf{u}$ の閉じた解<span class="en">Solving for Optimal Control Perturbation</span></h3>
+    <p>(2.4) を $\delta\mathbf{u}$ について偏微分して 0 とおくと：</p>
+    <div class="eq">
+      $$Q_{k,\mathbf{u}} + Q_{k,\mathbf{uu}}\,\delta\mathbf{u} + Q_{k,\mathbf{ux}}\,\delta\mathbf{x} = \mathbf{0}$$
+      <span class="eqlabel">(3.2)</span>
+    </div>
+    <p>$Q_{k,\mathbf{uu}}$ が正定値であれば（regularization で保証する）解は</p>
+    <div class="eq">
+      $$\delta\mathbf{u}^*(\delta\mathbf{x}) \;=\; -Q_{k,\mathbf{uu}}^{-1}\bigl(Q_{k,\mathbf{u}} + Q_{k,\mathbf{ux}}\,\delta\mathbf{x}\bigr)
+        \;=\; \mathbf{k}_k + \mathbf{K}_k\,\delta\mathbf{x}$$
+      <span class="eqlabel">(3.3)</span>
+    </div>
+    <p>と <strong>「フィードフォワード項 $\mathbf{k}_k$ + フィードバックゲイン $\mathbf{K}_k$」</strong>に分離される：</p>
+    <div class="eq">
+      $$\mathbf{k}_k = -Q_{k,\mathbf{uu}}^{-1}\,Q_{k,\mathbf{u}},\qquad
+        \mathbf{K}_k = -Q_{k,\mathbf{uu}}^{-1}\,Q_{k,\mathbf{ux}}$$
+      <span class="eqlabel">(3.4)</span>
+    </div>
+    <p>$\mathbf{k}_k$ は <strong>名目軌道を改善する方向</strong>、$\mathbf{K}_k$ は <strong>状態誤差を線形フィードバックで補正する局所制御則</strong>。
+    これら 2 つを後で <strong>前進ロールアウト</strong>に使う。</p>
+
+    <h3>3.3 $V_k$ の更新<span class="en">Value Function Update</span></h3>
+    <p>(3.3) を (2.4) に代入して整理すると、$V_k$ の勾配とヘッシアンが手に入る：</p>
+    <div class="eq">
+      $$\begin{aligned}
+        V_{k,\mathbf{x}}  &= Q_{k,\mathbf{x}}  + \mathbf{K}_k^\top Q_{k,\mathbf{uu}} \mathbf{k}_k + \mathbf{K}_k^\top Q_{k,\mathbf{u}} + Q_{k,\mathbf{ux}}^\top \mathbf{k}_k \\
+        V_{k,\mathbf{xx}} &= Q_{k,\mathbf{xx}} + \mathbf{K}_k^\top Q_{k,\mathbf{uu}} \mathbf{K}_k + \mathbf{K}_k^\top Q_{k,\mathbf{ux}} + Q_{k,\mathbf{ux}}^\top \mathbf{K}_k
+      \end{aligned}$$
+      <span class="eqlabel">(3.5)</span>
+    </div>
+    <p>(3.4) を使えば $\mathbf{K}_k^\top Q_{k,\mathbf{uu}} \mathbf{k}_k = -\mathbf{K}_k^\top Q_{k,\mathbf{u}}$, $\mathbf{K}_k^\top Q_{k,\mathbf{uu}} \mathbf{K}_k = -\mathbf{K}_k^\top Q_{k,\mathbf{ux}}$ なので、対称な簡略形：</p>
+    <div class="eq">
+      $$V_{k,\mathbf{x}}  = Q_{k,\mathbf{x}}  - \mathbf{K}_k^\top Q_{k,\mathbf{uu}}\,\mathbf{k}_k,\qquad
+        V_{k,\mathbf{xx}} = Q_{k,\mathbf{xx}} - \mathbf{K}_k^\top Q_{k,\mathbf{uu}}\,\mathbf{K}_k$$
+      <span class="eqlabel">(3.6)</span>
+    </div>
+
+    <h3>3.4 正則化<span class="en">Regularization</span></h3>
+    <p>$Q_{k,\mathbf{uu}}$ が（数値誤差や雑な名目軌道のせいで）正定値でなくなると逆行列が暴走する。実装上は対角に $\mu \mathbf{I}$ を加える Tikhonov 正則化が一般的：</p>
+    <div class="eq">
+      $$Q_{k,\mathbf{uu}}^{(\text{reg})} = Q_{k,\mathbf{uu}} + \mu\,\mathbf{I}$$
+      <span class="eqlabel">(3.7)</span>
+    </div>
+    <p>$\mu$ は外側ループで動的に増減させる ── 反復で改善があれば $\mu \leftarrow \mu/\rho$、改善できなければ $\mu \leftarrow \mu\cdot\rho$（典型的に $\rho = 2$）。これは Levenberg-Marquardt 的なアダプティブ戦略。
+    本ツールでは初期値 $\mu = 10^{-6}$ で開始する。</p>
+
+    <div class="callout warn">
+      <div class="callout-label">Caveat · 正則化と性能トレードオフ</div>
+      <p>$\mu$ が大きいと <strong>勾配降下に近づき</strong>収束が遅くなる（2 次収束を失う）。逆に小さすぎると <strong>非正定値で発散</strong>。
+      実機ガイダンス計算では $\mu$ の適応戦略が肝で、Tassa et al. (2014) <a href="#ref3" class="cite">3</a> が提案した「state regularization」（$V_{k,\mathbf{xx}}$ にも正則化を加える）はその代表。本ツールは control regularization のみ。</p>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============== PART 4 ============== -->
+<section class="part" id="part-forward">
+  <div class="part-header">
+    <div class="part-num">4<span class="pp">Forward</span></div>
+    <div class="part-title">
+      <h2>Forward rollout と line search</h2>
+      <div class="en">Forward Rollout with Line Search</div>
+    </div>
+  </div>
+
+  <p class="part-intro">
+    Backward sweep で全時刻のゲイン $(\mathbf{k}_k, \mathbf{K}_k)$ が手に入ったら、それを使って <strong>新しい軌道</strong>を作る。
+    ただし「ゲインをそのまま全て適用」すると、名目軌道から遠く飛び出して 2 次展開が破綻するので、<strong>line search</strong>で更新幅を絞る。
+  </p>
+
+  <div class="content">
+
+    <h3>4.1 ロールアウトの式<span class="en">Closed-Loop Rollout</span></h3>
+    <p>$\alpha \in (0, 1]$ をフィードフォワード項の縮小係数とする。新軌道 $\mathbf{x}^{\text{new}}_k, \mathbf{u}^{\text{new}}_k$ は：</p>
+    <div class="eq">
+      $$\mathbf{u}^{\text{new}}_k = \bar{\mathbf{u}}_k + \alpha\,\mathbf{k}_k + \mathbf{K}_k\,(\mathbf{x}^{\text{new}}_k - \bar{\mathbf{x}}_k),\qquad
+        \mathbf{x}^{\text{new}}_{k+1} = \mathbf{f}(\mathbf{x}^{\text{new}}_k, \mathbf{u}^{\text{new}}_k)$$
+      <span class="eqlabel">(4.1)</span>
+    </div>
+    <p><strong>フィードフォワード項にだけ $\alpha$ がかかる</strong>のが要点。これにより：</p>
+    <ul>
+      <li>$\alpha = 1$ → 完全な DDP/iLQR ステップ。2 次収束領域に入っていれば最速。</li>
+      <li>$\alpha = 0$ → 名目軌道を変えない（フィードバックの $\mathbf{K}_k$ は残るが $\mathbf{x}^{\text{new}}_k = \bar{\mathbf{x}}_k$ なので結局 $\bar{\mathbf{u}}_k$ と同じ）。</li>
+      <li>$\alpha$ を 1 から段階的に小さくする ($1, 0.5, 0.25, \dots$) ことで <strong>backtracking line search</strong>。</li>
+    </ul>
+
+    <h3>4.2 改善量の事前予測<span class="en">Expected Cost Reduction</span></h3>
+    <p>2 次モデル上で計算される改善量（$\alpha$ について 1 次・2 次の項）は：</p>
+    <div class="eq">
+      $$\Delta J^{\text{exp}}(\alpha) = \alpha\,\sum_{k=0}^{N-1} \mathbf{k}_k^\top Q_{k,\mathbf{u}}
+        + \tfrac{\alpha^2}{2}\,\sum_{k=0}^{N-1} \mathbf{k}_k^\top Q_{k,\mathbf{uu}} \mathbf{k}_k$$
+      <span class="eqlabel">(4.2)</span>
+    </div>
+    <p>これと実際の改善量 $\Delta J^{\text{actual}}(\alpha) = J^{\text{new}} - J^{\text{nominal}}$ の比 $z = \Delta J^{\text{actual}} / \Delta J^{\text{exp}}$ が改善方向の質を測る：</p>
+    <ul>
+      <li>$z > 0$ なら 2 次モデルと一致する方向に進めている。受理。</li>
+      <li>$z$ が 0 に近い／負なら 2 次近似が局所領域外。$\alpha$ を半分にして再試行。</li>
+      <li>全ての $\alpha$ で失敗 → $\mu$ を増やして backward sweep からやり直し。</li>
+    </ul>
+
+    <h3>4.3 アルゴリズム全体像<span class="en">Full Algorithm</span></h3>
+
+    <div class="algo">
+      <div class="algo-head">
+        <span><span class="algo-no">A1</span>Differential Dynamic Programming &mdash; main loop</span>
+        <span style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.06em;">Pseudocode</span>
+      </div>
+      <div class="algo-body"><span class="kw">function</span> <span class="fn">ddp</span>(x0, u_init, N, maxIter)
+    <span class="com">// (1) Initial rollout</span>
+    u_seq = u_init
+    x_seq = <span class="fn">rollout</span>(x0, u_seq)
+    J = <span class="fn">cost</span>(x_seq, u_seq)
+    μ = <span class="lit">1e-6</span>
+
+    <span class="kw">for</span> iter <span class="kw">in</span> <span class="lit">1</span>..maxIter
+        <span class="com">// (2) Backward sweep</span>
+        Vx  = ℓ_f,x(x_N)
+        Vxx = ℓ_f,xx(x_N)
+        <span class="kw">for</span> k = N-<span class="lit">1</span> <span class="kw">downto</span> <span class="lit">0</span>
+            Qx, Qu, Qxx, Quu, Qux = <span class="fn">Q_derivs</span>(x_seq[k], u_seq[k], Vx, Vxx)
+            Quu_reg = Quu + μ·I
+            <span class="kw">if</span> Quu_reg <span class="kw">not</span> positive definite
+                μ ← μ·ρ ;  <span class="kw">break</span>
+            k_k  = -inv(Quu_reg) · Qu
+            K_k  = -inv(Quu_reg) · Qux
+            Vx  ← Qx  - K_k^T · Quu · k_k
+            Vxx ← Qxx - K_k^T · Quu · K_k
+
+        <span class="com">// (3) Forward pass with line search</span>
+        <span class="kw">for</span> α <span class="kw">in</span> [<span class="lit">1</span>, <span class="lit">0.5</span>, <span class="lit">0.25</span>, <span class="lit">0.125</span>, ...]
+            x_new, u_new = <span class="fn">rollout_closed_loop</span>(x0, x_seq, u_seq, k, K, α)
+            J_new = <span class="fn">cost</span>(x_new, u_new)
+            ΔJ_exp = α·Σ k_k^T·Qu + (α²/2)·Σ k_k^T·Quu·k_k
+            z = (J_new - J) / ΔJ_exp
+            <span class="kw">if</span> z &gt; <span class="lit">0</span>      <span class="com">// improvement accepted</span>
+                x_seq, u_seq, J = x_new, u_new, J_new
+                μ ← μ/ρ
+                <span class="kw">break</span>
+
+        <span class="kw">if</span> <span class="kw">no</span> α succeeded
+            μ ← μ·ρ      <span class="com">// fall back to more regularization</span>
+        <span class="kw">if</span> |ΔJ| &lt; tol   <span class="kw">return</span> x_seq, u_seq    <span class="com">// converged</span>
+
+    <span class="kw">return</span> x_seq, u_seq</div>
+    </div>
+
+    <div class="callout tip">
+      <div class="callout-label">Implementation · 数値計算上のポイント</div>
+      <p>(a) $Q_{k,\mathbf{uu}}$ の逆行列は実装上 Cholesky 分解 + 後退代入が定石（正定値性が前提）。本ツールは 2×2 なので明示逆行列。<br>
+      (b) $V_{k,\mathbf{xx}}$ は対称行列なので、丸め誤差で非対称化したら $(V + V^\top)/2$ で対称化を毎ステップ強制。<br>
+      (c) Line search の係数列は $\alpha = 1, 1/2, 1/4, \dots$ がポピュラーだが、Tassa らは $\alpha = 1.1^{-k^2}$ のような非線形数列も使う。</p>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============== PART 5 ============== -->
+<section class="part" id="part-sim">
+  <div class="part-header">
+    <div class="part-num">5<span class="pp">Sim</span></div>
+    <div class="part-title">
+      <h2>ライブ軌道最適化</h2>
+      <div class="en">Interactive DDP Solver</div>
+    </div>
+  </div>
+
+  <p class="part-intro">
+    本章では <strong>このページ上で実際に動く JavaScript 実装</strong> で DDP を走らせる。
+    初期条件・重み・水平ステップ数を変えながら、反復ごとに軌道がどう改善されるかを左の <strong>軌道ビュー</strong>、右上の <strong>コスト収束グラフ</strong>、右下の <strong>制御プロファイル</strong>で同時に観察できる。
+  </p>
+
+  <div class="content">
+
+    <div class="sim-panel">
+      <div class="sim-head">
+        <div>
+          <div class="sim-title">Live · DDP iteration loop</div>
+          <div class="sim-meta">Lunar 2D powered descent · 4 states · 2 controls</div>
+        </div>
+        <div id="sim-status" style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--ink-soft);letter-spacing:0.12em;">idle</div>
+      </div>
+
+      <div class="sim-controls">
+        <button class="sim-btn" id="ddp-run">▸ Run DDP</button>
+        <button class="sim-btn alt" id="ddp-step">▸ Step (1 iter)</button>
+        <button class="sim-btn alt" id="ddp-reset">↺ Reset</button>
+        <button class="sim-btn alt" id="ddp-play" disabled>▶ Play trajectory</button>
+        <label>初期 x [m] <input type="range" id="x0-px" min="-300" max="0" step="10" value="-200"><span class="val-readout" id="x0-px-val">-200</span></label>
+        <label>初期 y [m] <input type="range" id="x0-py" min="80" max="500" step="10" value="300"><span class="val-readout" id="x0-py-val">300</span></label>
+        <label>初期 vx [m/s] <input type="range" id="x0-vx" min="-30" max="50" step="2" value="20"><span class="val-readout" id="x0-vx-val">20</span></label>
+        <label>初期 vy [m/s] <input type="range" id="x0-vy" min="-20" max="20" step="1" value="0"><span class="val-readout" id="x0-vy-val">0</span></label>
+        <label>制御重み R <input type="range" id="ddp-r" min="0.05" max="2.0" step="0.05" value="0.5"><span class="val-readout" id="ddp-r-val">0.50</span></label>
+        <label>終端重み Q_f <input type="range" id="ddp-qf" min="20" max="500" step="20" value="200"><span class="val-readout" id="ddp-qf-val">200</span></label>
+      </div>
+
+      <div class="sim-grid">
+        <div>
+          <div class="chart-title" style="margin-bottom:6px;">軌道ビュー — Trajectory (side view, lunar surface at y=0)</div>
+          <canvas id="traj-canvas" width="700" height="420"></canvas>
+        </div>
+        <div>
+          <div class="sim-stats">
+            <div class="stat-row"><span class="lbl">Iteration</span><span class="val" id="stat-iter">—</span></div>
+            <div class="stat-row"><span class="lbl">Cost J</span><span class="val" id="stat-J">—</span></div>
+            <div class="stat-row"><span class="lbl">|ΔJ|</span><span class="val" id="stat-dJ">—</span></div>
+            <div class="stat-row"><span class="lbl">α</span><span class="val" id="stat-alpha">—</span></div>
+            <div class="stat-row"><span class="lbl">μ (reg)</span><span class="val" id="stat-mu">—</span></div>
+            <div class="stat-row"><span class="lbl">Terminal err</span><span class="val" id="stat-term">—</span></div>
+          </div>
+          <div class="chart-title" style="margin-bottom:6px;">コスト収束 — Cost vs iteration (log y)</div>
+          <canvas id="cost-canvas" class="chart-canvas" width="540" height="180"></canvas>
+        </div>
+      </div>
+
+      <div class="chart-row">
+        <div class="chart-wrap">
+          <div class="chart-title">推力加速度 — u_x, u_y over time</div>
+          <canvas id="ctrl-canvas" class="chart-canvas" width="540" height="180"></canvas>
+        </div>
+        <div class="chart-wrap">
+          <div class="chart-title">状態 — p_y (高度), v_y (鉛直速度) over time</div>
+          <canvas id="state-canvas" class="chart-canvas" width="540" height="180"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <h3>5.1 表示の読み方<span class="en">How to Read</span></h3>
+    <ul>
+      <li><strong>軌道ビュー</strong>：左→右が水平方向、上→下が降下方向。地表 (y=0) は黄色のライン。<strong>白い実線</strong>が現在の最適軌道、<strong>薄い線</strong>が過去の反復、<strong>赤い◎</strong>が目標着陸点 (原点)。</li>
+      <li><strong>コスト収束</strong>：縦軸は log スケール。健全な DDP は最初の 2〜3 反復で 1〜2 桁、その後は機械精度まで指数的に下がる。</li>
+      <li><strong>推力加速度</strong>：青が $u_x$、赤が $u_y$。$u_y$ は重力相殺 ($+1.62$ 付近) が支配的、$u_x$ は水平位置を 0 に持っていくための bang-bang 風プロファイル。</li>
+      <li><strong>状態</strong>：橙が高度 $p_y$、緑が鉛直速度 $v_y$。終端で両方 0 に収束するのが望ましい。</li>
+    </ul>
+
+    <h3>5.2 試してみると面白い設定<span class="en">Try These Configurations</span></h3>
+    <ul>
+      <li><strong>制御重み $R$ を小さく</strong>（例えば 0.05）すると bang-bang 制御に近づき、軌道が最短時間風になる。</li>
+      <li><strong>終端重み $Q_f$ を 500 まで上げる</strong>と着陸精度が µm レベルに ── ただし軌道は急激なマヌーバを要求するように。</li>
+      <li><strong>初期 vx を 50 m/s に</strong>するとかなり水平速度が大きい状態からの降下。コスト収束は 2 段階になりやすい（最初に水平速度を殺す、次に鉛直の調整）。</li>
+      <li><strong>Reset → Step を 1 回ずつ押す</strong>と、各反復で軌道がどれだけ動くか・コストが何桁下がるかが順を追って見える。</li>
+    </ul>
+
+    <div class="callout theorem">
+      <div class="callout-label">Note · このツールが教える本質</div>
+      <p>DDP の威力は、<strong>非線形・大域的な軌道最適化問題</strong>を、<strong>各時刻の局所 2 次モデル</strong>に分解して再帰で解いていることに尽きる。Bellman 原理がそれを保証する。
+      ニュートン法と同じ <strong>2 次収束</strong>性を持ちつつ、各反復は $O(N (n_x^3 + n_u^3))$ で済むので $N=60, n_x=4, n_u=2$ なら 1 反復が µs 級。
+      実機ガイダンスではこれを <strong>real-time MPC</strong> の中で毎秒走らせるのが主流の運用。</p>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============== PART 6 ============== -->
+<section class="references" id="part-refs">
+  <div class="part-header">
+    <div class="part-num">6<span class="pp">References</span></div>
+    <div class="part-title">
+      <h2>参考文献</h2>
+      <div class="en">Bibliography</div>
+    </div>
+  </div>
+
+  <div class="references-list">
+    <div class="ref-item"><span class="ref-num">[1]</span>
+      <span class="author">Jacobson, D. H., &amp; Mayne, D. Q.</span> (1970).
+      &ldquo;Differential Dynamic Programming,&rdquo;
+      <em>American Elsevier Publishing</em>. DDP の原典。
+    </div>
+    <div class="ref-item"><span class="ref-num">[2]</span>
+      <span class="author">Li, W., &amp; Todorov, E.</span> (2004).
+      &ldquo;Iterative Linear Quadratic Regulator Design for Nonlinear Biological Movement Systems,&rdquo;
+      <em>ICINCO</em>. iLQR の現代的定式化。
+    </div>
+    <div class="ref-item"><span class="ref-num">[3]</span>
+      <span class="author">Tassa, Y., Mansard, N., &amp; Todorov, E.</span> (2014).
+      &ldquo;Control-Limited Differential Dynamic Programming,&rdquo;
+      <em>IEEE ICRA</em>. State regularization と制御制約の扱い。
+    </div>
+    <div class="ref-item"><span class="ref-num">[4]</span>
+      <span class="author">Acikmese, B., &amp; Ploen, S. R.</span> (2007).
+      &ldquo;Convex Programming Approach to Powered Descent Guidance for Mars Landing,&rdquo;
+      <em>Journal of Guidance, Control, and Dynamics</em>, 30(5). 凸最適化版・SpaceX 着陸誘導の基礎。
+    </div>
+    <div class="ref-item"><span class="ref-num">[5]</span>
+      <span class="author">Bellman, R.</span> (1957).
+      &ldquo;Dynamic Programming,&rdquo; <em>Princeton University Press</em>. 動的計画法の原典。
+    </div>
+    <div class="ref-item"><span class="ref-num">[6]</span>
+      <span class="author">Mayne, D. Q.</span> (1966).
+      &ldquo;A Second-Order Gradient Method for Determining Optimal Trajectories of Non-Linear Discrete-Time Systems,&rdquo;
+      <em>International Journal of Control</em>, 3(1). DDP 系の元祖。
+    </div>
+    <div class="ref-item"><span class="ref-num">[7]</span>
+      <span class="author">Klumpp, A. R.</span> (1974).
+      &ldquo;Apollo Lunar Descent Guidance,&rdquo;
+      <em>Automatica</em>, 10(2). 月着陸誘導の古典 (Apollo)。
+    </div>
+  </div>
+</section>
+
+<script>
+"use strict";
+
+// ============================================================
+// DDP — Lunar 2D Powered Descent
+// State x = [px, py, vx, vy], control u = [ux, uy], dynamics linear+gravity.
+// ============================================================
+const G_MOON = 1.62;       // m/s^2
+const DT     = 0.5;        // s
+let   N      = 60;         // horizon steps
+const NX     = 4;
+const NU     = 2;
+const X_TARGET = [0, 0, 0, 0];
+
+// Weighting matrices (diagonal). Updated from sliders.
+const PARAMS = {
+  Q:  [0.1, 0.1, 0.5, 0.5],
+  R:  [0.5, 0.5],
+  Qf: [200, 200, 100, 100],
+  x0: [-200, 300, 20, 0],
+};
+
+// DDP state
+const DDP = {
+  x_seq: null,       // (N+1) × NX
+  u_seq: null,       // N × NU
+  J: 0,
+  iter: 0,
+  mu: 1e-6,
+  alpha: 1.0,
+  history: { J: [], trajectories: [] },  // for cost plot + iteration overlay
+  converged: false,
+  playFrame: 0,
+  playing: false,
+};
+
+// ============================================================
+// Linear algebra helpers (small, allocation-aware)
+// ============================================================
+function vsub(a, b) { return a.map((v, i) => v - b[i]); }
+function vadd(a, b) { return a.map((v, i) => v + b[i]); }
+function vscale(a, s) { return a.map(v => v * s); }
+function vdot(a, b) { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[i]; return s; }
+
+function matVec(M, v) {
+  const r = new Array(M.length).fill(0);
+  for (let i = 0; i < M.length; i++) {
+    let s = 0;
+    for (let j = 0; j < v.length; j++) s += M[i][j] * v[j];
+    r[i] = s;
+  }
+  return r;
+}
+function matTranspose(M) {
+  const r = M[0].length, c = M.length;
+  const T = [];
+  for (let i = 0; i < r; i++) {
+    T.push(new Array(c));
+    for (let j = 0; j < c; j++) T[i][j] = M[j][i];
+  }
+  return T;
+}
+function matAdd(A, B) {
+  return A.map((row, i) => row.map((v, j) => v + B[i][j]));
+}
+function matSub(A, B) {
+  return A.map((row, i) => row.map((v, j) => v - B[i][j]));
+}
+function matMul(A, B) {
+  const r = A.length, c = B[0].length, k = B.length;
+  const M = [];
+  for (let i = 0; i < r; i++) {
+    M.push(new Array(c).fill(0));
+    for (let j = 0; j < c; j++) {
+      let s = 0;
+      for (let p = 0; p < k; p++) s += A[i][p] * B[p][j];
+      M[i][j] = s;
+    }
+  }
+  return M;
+}
+function matScale(M, s) { return M.map(row => row.map(v => v * s)); }
+
+// Symmetrize (numerical hygiene)
+function symmetrize(M) {
+  const n = M.length;
+  const S = [];
+  for (let i = 0; i < n; i++) {
+    S.push(new Array(n));
+    for (let j = 0; j < n; j++) S[i][j] = 0.5 * (M[i][j] + M[j][i]);
+  }
+  return S;
+}
+
+// 2×2 inverse (we only ever invert Quu which is 2×2 for this problem).
+function inv2(M) {
+  const a = M[0][0], b = M[0][1], c = M[1][0], d = M[1][1];
+  const det = a * d - b * c;
+  if (Math.abs(det) < 1e-14) return null;
+  const inv_det = 1 / det;
+  return [
+    [ d * inv_det, -b * inv_det],
+    [-c * inv_det,  a * inv_det],
+  ];
+}
+// 2×2 positive-definiteness check (trace > 0 and det > 0).
+function isPosDef2(M) {
+  const a = M[0][0], b = M[0][1], c = M[1][0], d = M[1][1];
+  return a > 0 && (a * d - b * c) > 1e-12;
+}
+
+// ============================================================
+// Problem-specific: dynamics, cost, derivatives
+// ============================================================
+function step(x, u) {
+  return [
+    x[0] + DT * x[2],
+    x[1] + DT * x[3],
+    x[2] + DT * u[0],
+    x[3] + DT * (u[1] - G_MOON),
+  ];
+}
+
+// Constant Jacobians for this linear-affine system.
+function f_x() {
+  return [
+    [1, 0, DT, 0],
+    [0, 1, 0, DT],
+    [0, 0, 1, 0],
+    [0, 0, 0, 1],
+  ];
+}
+function f_u() {
+  return [
+    [0,  0],
+    [0,  0],
+    [DT, 0],
+    [0,  DT],
+  ];
+}
+
+function diagMat(d) {
+  return d.map((v, i) => d.map((_, j) => i === j ? v : 0));
+}
+
+function cost_running(x, u) {
+  let s = 0;
+  for (let i = 0; i < NX; i++) {
+    const e = x[i] - X_TARGET[i];
+    s += 0.5 * PARAMS.Q[i] * e * e;
+  }
+  for (let i = 0; i < NU; i++) s += 0.5 * PARAMS.R[i] * u[i] * u[i];
+  return s;
+}
+function cost_terminal(x) {
+  let s = 0;
+  for (let i = 0; i < NX; i++) {
+    const e = x[i] - X_TARGET[i];
+    s += 0.5 * PARAMS.Qf[i] * e * e;
+  }
+  return s;
+}
+function totalCost(x_seq, u_seq) {
+  let J = 0;
+  for (let k = 0; k < u_seq.length; k++) J += cost_running(x_seq[k], u_seq[k]);
+  J += cost_terminal(x_seq[x_seq.length - 1]);
+  return J;
+}
+
+// Derivatives (quadratic cost ⇒ closed form)
+function l_x(x)  { return x.map((xi, i) => PARAMS.Q[i] * (xi - X_TARGET[i])); }
+function l_u(u)  { return u.map((ui, i) => PARAMS.R[i] * ui); }
+function l_xx()  { return diagMat(PARAMS.Q); }
+function l_uu()  { return diagMat(PARAMS.R); }
+function l_ux()  {
+  // zero 2×4
+  return [[0,0,0,0],[0,0,0,0]];
+}
+function lf_x(x) { return x.map((xi, i) => PARAMS.Qf[i] * (xi - X_TARGET[i])); }
+function lf_xx() { return diagMat(PARAMS.Qf); }
+
+// ============================================================
+// Rollout helpers
+// ============================================================
+function rolloutOpen(x0, u_seq) {
+  const xs = [x0.slice()];
+  for (let k = 0; k < u_seq.length; k++) xs.push(step(xs[k], u_seq[k]));
+  return xs;
+}
+
+function rolloutClosed(x0, x_nom, u_nom, k_ff, K_fb, alpha) {
+  const xs = [x0.slice()];
+  const us = [];
+  for (let k = 0; k < u_nom.length; k++) {
+    const dx = vsub(xs[k], x_nom[k]);
+    const u_new = [];
+    for (let i = 0; i < NU; i++) {
+      let dv = alpha * k_ff[k][i];
+      for (let j = 0; j < NX; j++) dv += K_fb[k][i][j] * dx[j];
+      u_new.push(u_nom[k][i] + dv);
+    }
+    us.push(u_new);
+    xs.push(step(xs[k], u_new));
+  }
+  return { xs, us };
+}
+
+// ============================================================
+// Backward sweep (returns null on non-PD Quu so caller can raise μ)
+// ============================================================
+function backwardSweep(x_seq, u_seq, mu) {
+  const Fx = f_x();
+  const Fu = f_u();
+  const FxT = matTranspose(Fx);
+  const FuT = matTranspose(Fu);
+  const Lxx = l_xx();
+  const Luu = l_uu();
+  const Lux = l_ux();   // 2×4 zeros
+
+  let Vx  = lf_x(x_seq[N]);
+  let Vxx = lf_xx();
+
+  const k_ff = new Array(N);
+  const K_fb = new Array(N);
+  let dJ1 = 0, dJ2 = 0;
+
+  for (let k = N - 1; k >= 0; k--) {
+    const Lx = l_x(x_seq[k]);
+    const Lu = l_u(u_seq[k]);
+    // Qx = Lx + Fx^T Vx
+    const FxT_Vx = matVec(FxT, Vx);
+    const Qx = vadd(Lx, FxT_Vx);
+    // Qu = Lu + Fu^T Vx
+    const FuT_Vx = matVec(FuT, Vx);
+    const Qu = vadd(Lu, FuT_Vx);
+    // Qxx = Lxx + Fx^T Vxx Fx
+    const Vxx_Fx = matMul(Vxx, Fx);
+    const Qxx = matAdd(Lxx, matMul(FxT, Vxx_Fx));
+    // Quu = Luu + Fu^T Vxx Fu
+    const Vxx_Fu = matMul(Vxx, Fu);
+    const Quu = matAdd(Luu, matMul(FuT, Vxx_Fu));
+    // Qux = Lux + Fu^T Vxx Fx
+    const Qux = matAdd(Lux, matMul(FuT, Vxx_Fx));
+
+    // Regularize Quu
+    const Quu_reg = [
+      [Quu[0][0] + mu, Quu[0][1]],
+      [Quu[1][0],      Quu[1][1] + mu],
+    ];
+    if (!isPosDef2(Quu_reg)) return null;
+    const Quu_inv = inv2(Quu_reg);
+    if (!Quu_inv) return null;
+
+    // k = -Quu_inv * Qu
+    const kk = matVec(Quu_inv, Qu).map(v => -v);
+    // K = -Quu_inv * Qux
+    const KK_neg = matMul(Quu_inv, Qux);
+    const KK = KK_neg.map(row => row.map(v => -v));
+    k_ff[k] = kk;
+    K_fb[k] = KK;
+
+    // Accumulate expected cost reduction (uses original Quu, not regularized)
+    dJ1 += vdot(kk, Qu);
+    dJ2 += vdot(kk, matVec(Quu, kk));
+
+    // V update (use original Quu in the simplified form V = Q - K^T Quu k, etc.)
+    const KKT = matTranspose(KK);
+    const Quu_kk = matVec(Quu, kk);
+    const Vx_new = vadd(Qx, matVec(KKT, Quu_kk).map(v => -v));   // Qx - K^T Quu k
+    const Quu_KK = matMul(Quu, KK);
+    const KKT_Quu_KK = matMul(KKT, Quu_KK);
+    const Vxx_new = symmetrize(matSub(Qxx, KKT_Quu_KK));
+
+    Vx = Vx_new;
+    Vxx = Vxx_new;
+  }
+  return { k_ff, K_fb, dJ1, dJ2 };
+}
+
+// ============================================================
+// One DDP iteration: backward + forward with line search
+// ============================================================
+function ddpIterate() {
+  // Backward sweep (raising μ if not PD)
+  let sweep = null;
+  for (let tries = 0; tries < 8; tries++) {
+    sweep = backwardSweep(DDP.x_seq, DDP.u_seq, DDP.mu);
+    if (sweep) break;
+    DDP.mu = Math.min(1e6, DDP.mu * 4);
+  }
+  if (!sweep) return { accepted: false, reason: "non-PD Quu" };
+
+  const { k_ff, K_fb, dJ1, dJ2 } = sweep;
+
+  // Forward line search
+  const alphas = [1.0, 0.5, 0.25, 0.125, 0.0625, 0.03125];
+  let accepted = false;
+  let bestAlpha = 0;
+  let newJ = DDP.J;
+  let newX = DDP.x_seq;
+  let newU = DDP.u_seq;
+
+  for (const alpha of alphas) {
+    const { xs, us } = rolloutClosed(PARAMS.x0, DDP.x_seq, DDP.u_seq, k_ff, K_fb, alpha);
+    const J_new = totalCost(xs, us);
+    const dJ_exp = alpha * dJ1 + 0.5 * alpha * alpha * dJ2;
+    const dJ_act = J_new - DDP.J;
+    // accept if cost actually decreased; z>0 check using expected sign of dJ_exp
+    if (J_new < DDP.J - 1e-12) {
+      accepted = true;
+      bestAlpha = alpha;
+      newJ = J_new;
+      newX = xs;
+      newU = us;
+      break;
+    }
+  }
+
+  if (accepted) {
+    const dJ = Math.abs(DDP.J - newJ);
+    DDP.x_seq = newX;
+    DDP.u_seq = newU;
+    DDP.J = newJ;
+    DDP.alpha = bestAlpha;
+    DDP.mu = Math.max(1e-8, DDP.mu * 0.5);
+    DDP.iter += 1;
+    DDP.history.J.push(newJ);
+    // Keep a copy of the trajectory every iteration for the overlay
+    DDP.history.trajectories.push(newX.map(x => x.slice()));
+    DDP.converged = dJ < 1e-6;
+    return { accepted: true, alpha: bestAlpha, dJ };
+  } else {
+    DDP.mu = Math.min(1e6, DDP.mu * 4);
+    return { accepted: false, reason: "line search failed" };
+  }
+}
+
+// ============================================================
+// Setup / Reset
+// ============================================================
+function ddpReset() {
+  // Initial guess: zero thrust → freefall. DDP will fix it.
+  DDP.u_seq = Array.from({ length: N }, () => [0, 0]);
+  DDP.x_seq = rolloutOpen(PARAMS.x0, DDP.u_seq);
+  DDP.J = totalCost(DDP.x_seq, DDP.u_seq);
+  DDP.iter = 0;
+  DDP.mu = 1e-6;
+  DDP.alpha = 0;
+  DDP.history = { J: [DDP.J], trajectories: [DDP.x_seq.map(x => x.slice())] };
+  DDP.converged = false;
+  DDP.playFrame = 0;
+  DDP.playing = false;
+  updateStats({ accepted: false });
+  draw();
+}
+
+// ============================================================
+// Stats / readout
+// ============================================================
+function fmt(x, d = 2) {
+  if (!isFinite(x)) return "—";
+  if (Math.abs(x) < 1e-3) return x.toExponential(2);
+  return x.toFixed(d);
+}
+function updateStats(info) {
+  document.getElementById("stat-iter").textContent = String(DDP.iter);
+  document.getElementById("stat-J").textContent    = fmt(DDP.J, 2);
+  document.getElementById("stat-dJ").textContent   = info.dJ != null ? fmt(info.dJ, 4) : "—";
+  document.getElementById("stat-alpha").textContent = info.alpha != null ? info.alpha.toFixed(3) : "—";
+  document.getElementById("stat-mu").textContent   = DDP.mu.toExponential(1);
+  const xN = DDP.x_seq[N];
+  const term = Math.sqrt(xN[0]*xN[0] + xN[1]*xN[1] + xN[2]*xN[2] + xN[3]*xN[3]);
+  document.getElementById("stat-term").textContent = fmt(term, 3);
+  const status = document.getElementById("sim-status");
+  if (DDP.converged) status.textContent = "✓ converged";
+  else if (DDP.iter === 0) status.textContent = "idle";
+  else status.textContent = `iter ${DDP.iter} · α=${DDP.alpha.toFixed(3)}`;
+}
+
+// ============================================================
+// Drawing — trajectory canvas
+// ============================================================
+function ensureCanvas(cvs) {
+  const dpr = window.devicePixelRatio || 1;
+  const W = cvs.clientWidth, H = cvs.clientHeight;
+  if (W < 10 || H < 10) return null;
+  cvs.width = W * dpr;
+  cvs.height = H * dpr;
+  const ctx = cvs.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  return { ctx, W, H };
+}
+
+function drawTraj() {
+  const cvs = document.getElementById("traj-canvas");
+  const info = ensureCanvas(cvs);
+  if (!info) return;
+  const { ctx, W, H } = info;
+
+  // Background
+  ctx.fillStyle = "#0e1a2c";
+  ctx.fillRect(0, 0, W, H);
+
+  // World-to-screen transform
+  // World x: depends on initial px range, y: from 0 to ~500
+  const xMin = Math.min(-50, PARAMS.x0[0] - 50);
+  const xMax = Math.max(50, PARAMS.x0[0] > 0 ? PARAMS.x0[0] + 50 : 50);
+  const yMin = -20;
+  const yMax = Math.max(350, PARAMS.x0[1] + 50);
+  const pad = { l: 50, r: 20, t: 18, b: 32 };
+  const innerW = W - pad.l - pad.r;
+  const innerH = H - pad.t - pad.b;
+  function W2S(wx, wy) {
+    const sx = pad.l + ((wx - xMin) / (xMax - xMin)) * innerW;
+    const sy = pad.t + (1 - (wy - yMin) / (yMax - yMin)) * innerH;
+    return [sx, sy];
+  }
+
+  // Surface line (y = 0)
+  const [s0, s0y] = W2S(xMin, 0);
+  const [s1, s1y] = W2S(xMax, 0);
+  ctx.strokeStyle = "#b08d3c";
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(s0, s0y); ctx.lineTo(s1, s1y); ctx.stroke();
+  ctx.strokeStyle = "rgba(176,141,60,0.4)";
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(s0, s0y + 4); ctx.lineTo(s1, s1y + 4); ctx.stroke();
+  // Surface label
+  ctx.fillStyle = "rgba(176,141,60,0.7)";
+  ctx.font = "10px 'JetBrains Mono', monospace";
+  ctx.textAlign = "right";
+  ctx.fillText("lunar surface (y=0)", s1 - 4, s1y + 16);
+
+  // Grid (light)
+  ctx.strokeStyle = "rgba(255,255,255,0.05)";
+  ctx.lineWidth = 1;
+  for (let gy = 0; gy <= yMax; gy += 50) {
+    const [_, sy] = W2S(xMin, gy);
+    ctx.beginPath(); ctx.moveTo(pad.l, sy); ctx.lineTo(W - pad.r, sy); ctx.stroke();
+    ctx.fillStyle = "rgba(255,255,255,0.30)";
+    ctx.textAlign = "right";
+    ctx.fillText(gy + "m", pad.l - 4, sy + 3);
+  }
+  for (let gx = Math.ceil(xMin / 50) * 50; gx <= xMax; gx += 50) {
+    const [sx, _] = W2S(gx, 0);
+    ctx.beginPath(); ctx.moveTo(sx, pad.t); ctx.lineTo(sx, H - pad.b); ctx.stroke();
+    ctx.fillStyle = "rgba(255,255,255,0.30)";
+    ctx.textAlign = "center";
+    ctx.fillText(gx + "m", sx, H - pad.b + 14);
+  }
+
+  // History trajectories (faded)
+  const history = DDP.history.trajectories;
+  for (let h = 0; h < history.length - 1; h++) {
+    const traj = history[h];
+    const alpha = 0.08 + 0.25 * (h / Math.max(1, history.length - 1));
+    ctx.strokeStyle = `rgba(122,217,184,${alpha.toFixed(3)})`;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let k = 0; k < traj.length; k++) {
+      const [sx, sy] = W2S(traj[k][0], traj[k][1]);
+      if (k === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+    }
+    ctx.stroke();
+  }
+
+  // Current trajectory (bold)
+  ctx.strokeStyle = "#f4ede0";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (let k = 0; k < DDP.x_seq.length; k++) {
+    const [sx, sy] = W2S(DDP.x_seq[k][0], DDP.x_seq[k][1]);
+    if (k === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+  }
+  ctx.stroke();
+
+  // Thrust vectors (every 4 frames)
+  if (DDP.u_seq) {
+    for (let k = 0; k < N; k += 4) {
+      const [sx, sy] = W2S(DDP.x_seq[k][0], DDP.x_seq[k][1]);
+      const ux = DDP.u_seq[k][0], uy = DDP.u_seq[k][1];
+      const scaleArrow = 4;
+      const dxs = ux * scaleArrow;
+      const dys = -uy * scaleArrow;   // y inverted on screen
+      ctx.strokeStyle = "#ff8a3c";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + dxs, sy + dys); ctx.stroke();
+    }
+  }
+
+  // Initial point marker (cyan)
+  const [sx0, sy0] = W2S(PARAMS.x0[0], PARAMS.x0[1]);
+  ctx.fillStyle = "#7ad9b8";
+  ctx.beginPath(); ctx.arc(sx0, sy0, 5, 0, 2 * Math.PI); ctx.fill();
+  ctx.font = "10px 'JetBrains Mono', monospace";
+  ctx.fillStyle = "#7ad9b8";
+  ctx.textAlign = "left";
+  ctx.fillText("x_0", sx0 + 8, sy0 - 4);
+
+  // Target marker (red bullseye)
+  const [stx, sty] = W2S(0, 0);
+  ctx.strokeStyle = "#ff6b6b";
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(stx, sty, 8, 0, 2 * Math.PI); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(stx - 10, sty); ctx.lineTo(stx + 10, sty); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(stx, sty - 10); ctx.lineTo(stx, sty + 10); ctx.stroke();
+  ctx.fillStyle = "#ff6b6b";
+  ctx.textAlign = "left";
+  ctx.fillText("x_f", stx + 12, sty + 4);
+
+  // Live spacecraft marker during playback
+  if (DDP.playing) {
+    const kp = Math.min(N, DDP.playFrame);
+    const xp = DDP.x_seq[kp];
+    const [psx, psy] = W2S(xp[0], xp[1]);
+    ctx.fillStyle = "#ffcb6b";
+    ctx.beginPath(); ctx.arc(psx, psy, 6, 0, 2 * Math.PI); ctx.fill();
+    if (kp < N) {
+      const u = DDP.u_seq[kp];
+      ctx.strokeStyle = "#ff8a3c";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(psx, psy);
+      ctx.lineTo(psx + u[0] * 5, psy - u[1] * 5);
+      ctx.stroke();
+    }
+  }
+}
+
+// ============================================================
+// Drawing — cost chart, control chart, state chart
+// ============================================================
+function drawChartFrame(ctx, W, H, pad) {
+  ctx.strokeStyle = "#b8a988";
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(pad.l, pad.t);
+  ctx.lineTo(pad.l, H - pad.b);
+  ctx.lineTo(W - pad.r, H - pad.b);
+  ctx.stroke();
+}
+
+function drawCost() {
+  const cvs = document.getElementById("cost-canvas");
+  const info = ensureCanvas(cvs);
+  if (!info) return;
+  const { ctx, W, H } = info;
+  ctx.fillStyle = "#faf6ec";
+  ctx.fillRect(0, 0, W, H);
+
+  const pad = { l: 50, r: 14, t: 14, b: 26 };
+  const innerW = W - pad.l - pad.r;
+  const innerH = H - pad.t - pad.b;
+
+  const history = DDP.history.J;
+  if (history.length < 1) {
+    drawChartFrame(ctx, W, H, pad);
+    return;
+  }
+  // Log scale on y
+  const positive = history.filter(v => v > 0).map(Math.log10);
+  if (positive.length < 1) {
+    drawChartFrame(ctx, W, H, pad);
+    return;
+  }
+  const yMaxLog = Math.max(...positive) + 0.2;
+  const yMinLog = Math.min(...positive) - 0.5;
+  function yToScreen(v) {
+    const lv = Math.log10(Math.max(v, 1e-12));
+    const t = (yMaxLog - lv) / (yMaxLog - yMinLog);
+    return pad.t + t * innerH;
+  }
+  function xToScreen(k) {
+    return pad.l + (history.length === 1 ? 0.5 : k / (history.length - 1)) * innerW;
+  }
+
+  // Grid + ticks
+  ctx.strokeStyle = "rgba(184,169,136,0.3)";
+  ctx.lineWidth = 1;
+  ctx.fillStyle = "#2a3a55";
+  ctx.font = "9px 'JetBrains Mono', monospace";
+  ctx.textAlign = "right";
+  for (let l = Math.floor(yMinLog); l <= Math.ceil(yMaxLog); l++) {
+    const y = yToScreen(Math.pow(10, l));
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W - pad.r, y); ctx.stroke();
+    ctx.fillText("10^" + l, pad.l - 4, y + 3);
+  }
+
+  drawChartFrame(ctx, W, H, pad);
+  // Iteration ticks
+  ctx.textAlign = "center";
+  const tickStep = Math.max(1, Math.ceil(history.length / 6));
+  for (let i = 0; i < history.length; i += tickStep) {
+    const x = xToScreen(i);
+    ctx.fillText(String(i), x, H - pad.b + 12);
+  }
+
+  // Polyline
+  ctx.strokeStyle = "#336b6b";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (let i = 0; i < history.length; i++) {
+    const x = xToScreen(i), y = yToScreen(history[i]);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+  // Markers
+  ctx.fillStyle = "#336b6b";
+  for (let i = 0; i < history.length; i++) {
+    const x = xToScreen(i), y = yToScreen(history[i]);
+    ctx.beginPath(); ctx.arc(x, y, 2.5, 0, 2 * Math.PI); ctx.fill();
+  }
+}
+
+function drawCtrl() {
+  const cvs = document.getElementById("ctrl-canvas");
+  const info = ensureCanvas(cvs);
+  if (!info) return;
+  const { ctx, W, H } = info;
+  ctx.fillStyle = "#faf6ec";
+  ctx.fillRect(0, 0, W, H);
+
+  const pad = { l: 44, r: 14, t: 14, b: 26 };
+  const innerW = W - pad.l - pad.r;
+  const innerH = H - pad.t - pad.b;
+  if (!DDP.u_seq) { drawChartFrame(ctx, W, H, pad); return; }
+
+  let yMax = 0;
+  for (const u of DDP.u_seq) yMax = Math.max(yMax, Math.abs(u[0]), Math.abs(u[1]));
+  yMax = Math.max(yMax * 1.1, G_MOON * 1.5);
+
+  function tToX(k) { return pad.l + (k / (N - 1)) * innerW; }
+  function vToY(v) { return pad.t + (1 - (v + yMax) / (2 * yMax)) * innerH; }
+
+  // Zero line
+  ctx.strokeStyle = "rgba(184,169,136,0.5)";
+  const y0 = vToY(0);
+  ctx.beginPath(); ctx.moveTo(pad.l, y0); ctx.lineTo(W - pad.r, y0); ctx.stroke();
+  // Grid
+  ctx.strokeStyle = "rgba(184,169,136,0.2)";
+  for (let t = 0; t <= 1; t += 0.5) {
+    const yy = vToY(t * yMax);
+    ctx.beginPath(); ctx.moveTo(pad.l, yy); ctx.lineTo(W - pad.r, yy); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(pad.l, vToY(-t * yMax)); ctx.lineTo(W - pad.r, vToY(-t * yMax)); ctx.stroke();
+  }
+  ctx.fillStyle = "#2a3a55";
+  ctx.font = "9px 'JetBrains Mono', monospace";
+  ctx.textAlign = "right";
+  ctx.fillText(yMax.toFixed(1), pad.l - 4, vToY(yMax) + 3);
+  ctx.fillText("0", pad.l - 4, y0 + 3);
+  ctx.fillText((-yMax).toFixed(1), pad.l - 4, vToY(-yMax) + 3);
+
+  // ux line (blue), uy line (red)
+  ctx.lineWidth = 1.8;
+  ctx.strokeStyle = "#82aaff";
+  ctx.beginPath();
+  for (let k = 0; k < N; k++) {
+    const x = tToX(k), y = vToY(DDP.u_seq[k][0]);
+    if (k === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+  ctx.strokeStyle = "#ff6b6b";
+  ctx.beginPath();
+  for (let k = 0; k < N; k++) {
+    const x = tToX(k), y = vToY(DDP.u_seq[k][1]);
+    if (k === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+
+  // Legend
+  ctx.font = "10px 'JetBrains Mono', monospace";
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#82aaff"; ctx.fillRect(pad.l + 4, pad.t + 4, 9, 3);
+  ctx.fillStyle = "#14243d"; ctx.fillText("u_x", pad.l + 18, pad.t + 8);
+  ctx.fillStyle = "#ff6b6b"; ctx.fillRect(pad.l + 50, pad.t + 4, 9, 3);
+  ctx.fillStyle = "#14243d"; ctx.fillText("u_y [m/s²]", pad.l + 64, pad.t + 8);
+
+  drawChartFrame(ctx, W, H, pad);
+}
+
+function drawState() {
+  const cvs = document.getElementById("state-canvas");
+  const info = ensureCanvas(cvs);
+  if (!info) return;
+  const { ctx, W, H } = info;
+  ctx.fillStyle = "#faf6ec";
+  ctx.fillRect(0, 0, W, H);
+
+  const pad = { l: 44, r: 14, t: 14, b: 26 };
+  const innerW = W - pad.l - pad.r;
+  const innerH = H - pad.t - pad.b;
+  if (!DDP.x_seq) { drawChartFrame(ctx, W, H, pad); return; }
+
+  // We plot p_y (altitude) on left axis, v_y (vertical velocity) on right.
+  // For simplicity, normalize each to [0, 1] of its own scale.
+  let pyMax = 0, vyMax = 0, vyMin = 0;
+  for (const x of DDP.x_seq) {
+    pyMax = Math.max(pyMax, x[1]);
+    vyMax = Math.max(vyMax, x[3]);
+    vyMin = Math.min(vyMin, x[3]);
+  }
+  pyMax = Math.max(pyMax, 100);
+  const vyRange = Math.max(Math.abs(vyMin), Math.abs(vyMax), 20);
+
+  function tToX(k) { return pad.l + (k / (DDP.x_seq.length - 1)) * innerW; }
+  function pyToY(v) { return pad.t + (1 - v / pyMax) * innerH; }
+  function vyToY(v) { return pad.t + (0.5 - 0.5 * v / vyRange) * innerH; }
+
+  // Zero line
+  ctx.strokeStyle = "rgba(184,169,136,0.5)";
+  ctx.beginPath();
+  const yz = pyToY(0);
+  ctx.moveTo(pad.l, yz); ctx.lineTo(W - pad.r, yz); ctx.stroke();
+
+  // Grid
+  ctx.strokeStyle = "rgba(184,169,136,0.18)";
+  for (let f = 0.25; f <= 1; f += 0.25) {
+    const y = pyToY(f * pyMax);
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W - pad.r, y); ctx.stroke();
+  }
+
+  ctx.fillStyle = "#2a3a55";
+  ctx.font = "9px 'JetBrains Mono', monospace";
+  ctx.textAlign = "right";
+  ctx.fillText(pyMax.toFixed(0) + "m", pad.l - 4, pyToY(pyMax) + 3);
+  ctx.fillText("0", pad.l - 4, pyToY(0) + 3);
+
+  // p_y line (orange/gold), v_y line (green)
+  ctx.lineWidth = 1.8;
+  ctx.strokeStyle = "#b08d3c";
+  ctx.beginPath();
+  for (let k = 0; k < DDP.x_seq.length; k++) {
+    const x = tToX(k), y = pyToY(DDP.x_seq[k][1]);
+    if (k === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+  ctx.strokeStyle = "#82e0ad";
+  ctx.beginPath();
+  for (let k = 0; k < DDP.x_seq.length; k++) {
+    const x = tToX(k), y = vyToY(DDP.x_seq[k][3]);
+    if (k === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+
+  ctx.font = "10px 'JetBrains Mono', monospace";
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#b08d3c"; ctx.fillRect(pad.l + 4, pad.t + 4, 9, 3);
+  ctx.fillStyle = "#14243d"; ctx.fillText("p_y [m]", pad.l + 18, pad.t + 8);
+  ctx.fillStyle = "#82e0ad"; ctx.fillRect(pad.l + 76, pad.t + 4, 9, 3);
+  ctx.fillStyle = "#14243d"; ctx.fillText("v_y [m/s]", pad.l + 90, pad.t + 8);
+
+  drawChartFrame(ctx, W, H, pad);
+}
+
+function draw() {
+  drawTraj();
+  drawCost();
+  drawCtrl();
+  drawState();
+}
+
+// ============================================================
+// UI wiring
+// ============================================================
+function readSliders() {
+  const get = id => parseFloat(document.getElementById(id).value);
+  PARAMS.x0 = [get("x0-px"), get("x0-py"), get("x0-vx"), get("x0-vy")];
+  const r = get("ddp-r");
+  PARAMS.R = [r, r];
+  const qf = get("ddp-qf");
+  PARAMS.Qf = [qf, qf, qf * 0.5, qf * 0.5];
+
+  document.getElementById("x0-px-val").textContent = PARAMS.x0[0].toFixed(0);
+  document.getElementById("x0-py-val").textContent = PARAMS.x0[1].toFixed(0);
+  document.getElementById("x0-vx-val").textContent = PARAMS.x0[2].toFixed(0);
+  document.getElementById("x0-vy-val").textContent = PARAMS.x0[3].toFixed(0);
+  document.getElementById("ddp-r-val").textContent = r.toFixed(2);
+  document.getElementById("ddp-qf-val").textContent = qf.toFixed(0);
+}
+
+let runHandle = null;
+async function runFullDDP() {
+  if (runHandle) return;
+  document.getElementById("ddp-run").disabled = true;
+  document.getElementById("ddp-step").disabled = true;
+  const maxIter = 30;
+  for (let i = 0; i < maxIter; i++) {
+    const info = ddpIterate();
+    updateStats(info);
+    draw();
+    if (DDP.converged) break;
+    await new Promise(res => setTimeout(res, 220));
+  }
+  document.getElementById("ddp-run").disabled = false;
+  document.getElementById("ddp-step").disabled = false;
+  document.getElementById("ddp-play").disabled = false;
+  runHandle = null;
+}
+
+function singleStep() {
+  const info = ddpIterate();
+  updateStats(info);
+  draw();
+  if (DDP.iter > 0) document.getElementById("ddp-play").disabled = false;
+}
+
+function playTrajectory() {
+  if (DDP.iter === 0) return;
+  DDP.playing = true;
+  DDP.playFrame = 0;
+  const tick = () => {
+    if (!DDP.playing) return;
+    DDP.playFrame++;
+    drawTraj();
+    if (DDP.playFrame <= N) {
+      setTimeout(tick, 60);
+    } else {
+      DDP.playing = false;
+      DDP.playFrame = 0;
+      drawTraj();
+    }
+  };
+  tick();
+}
+
+function fullReset() {
+  readSliders();
+  ddpReset();
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  document.getElementById("ddp-run").addEventListener("click", runFullDDP);
+  document.getElementById("ddp-step").addEventListener("click", singleStep);
+  document.getElementById("ddp-reset").addEventListener("click", fullReset);
+  document.getElementById("ddp-play").addEventListener("click", playTrajectory);
+  // Slider live readouts
+  for (const id of ["x0-px", "x0-py", "x0-vx", "x0-vy", "ddp-r", "ddp-qf"]) {
+    document.getElementById(id).addEventListener("input", () => {
+      readSliders();
+      // Reset DDP state when any slider moves — the problem changed.
+      ddpReset();
+    });
+  }
+  readSliders();
+  ddpReset();
+  // Redraw on resize so canvas DPR scaling stays sharp.
+  let resizeTimer;
+  window.addEventListener("resize", () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(draw, 150);
+  });
+});
+</script>
+
+</body>
+</html>
