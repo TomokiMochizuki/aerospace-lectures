@@ -769,7 +769,7 @@ MathJax = {
     </div>
     <p>ここで <strong>$I(f)$ は Lawden 積分</strong>：</p>
     <div class="eq">
-      $$I(f) \;\equiv\; \int_{f_0}^{f}\!\frac{df'}{k^2} \;=\; \frac{\mu}{h^3}\,(t - t_0),\qquad h \;=\; r^2\,\dot f$$
+      $$I(f) \;\equiv\; \int_{f_0}^{f}\!\frac{df'}{k^2} \;=\; \frac{\mu^2}{h^3}\,(t - t_0),\qquad h \;=\; r^2\,\dot f$$
       <span class="eqlabel">(4.17)</span>
     </div>
     <p>$\phi_3$ には $1/e$ が見える ── 円軌道極限で特異？ しかし $\phi_3$ は <strong>定数の線形結合に吸収</strong>して別の積分定数に書き換えることで除去できる ── これが YA の鮮やかさ。 Wronskian は $\phi_1\phi_2' - \phi_2\phi_1' = e^2 - 1 \neq 0$ で線形独立性が保証されている。</p>
@@ -828,8 +828,20 @@ MathJax = {
         <li><strong>定数の同定</strong>: $\boldsymbol{c} = \boldsymbol{\Phi}(f_0)^{-1}\,\boldsymbol{x}_0$</li>
         <li><strong>伝搬</strong>: $\boldsymbol{x}(f) = \boldsymbol{\Phi}(f)\,\boldsymbol{c}$</li>
         <li><strong>物理状態に戻す</strong>: $x_j(f) = p_j(f)/k(f)$、 速度は逆変換</li>
-        <li><strong>$t$ ↔ $f$ の対応</strong>: $I(f) = \mu (t - t_0)/h^3$ ── 真近点角と時刻は Kepler 方程式経由</li>
+        <li><strong>$t$ ↔ $f$ の対応</strong>: $I(f) = (\mu^2/h^3)\,(t - t_0)$ ── $df = \dot f\,dt$, $\dot f = \mu^2 k^2/h^3$ より $df/k^2 = (\mu^2/h^3) dt$。 真近点角 $f$ と時刻 $t$ の変換は Kepler 方程式 $M = E - e\sin E$ 経由</li>
       </ol>
+    </div>
+
+    <div class="callout tip">
+      <div class="callout-label">▶ 実装参照 ── s2e-core (ut-issl)</div>
+      <p>東京大学 ISSL の衛星シミュレータ <strong>s2e-core</strong> は YA / Carter STM を C++ で実装している (ブランチ <code>feature/fix-yamanaka-ankersen</code>, <code>feature/carter_stm</code>)。 構成は <strong>3 段分解</strong>：</p>
+      <p>$$\boldsymbol\Phi_\text{YA}(t, t_0) \;=\; \mathbf M_\text{TH→LVLH}(f) \;\cdot\; \mathbf U(f, f_0) \;\cdot\; \mathbf M_\text{LVLH→TH}(f_0)$$</p>
+      <ul style="margin:6px 0 0 14px;">
+        <li><strong>$\mathbf M_\text{LVLH→TH}$</strong>: 物理 LVLH (時間微分速度) → TH 擬似状態 ($f$ 微分速度)</li>
+        <li><strong>$\mathbf U(f, f_0)$</strong>: $\{k\sin f, k\cos f, 2-3 e s I, -3 k^2 I, \cos f, \sin f\}$ 等の基本解を並べた update matrix</li>
+        <li><strong>$\mathbf M_\text{TH→LVLH}$</strong>: 逆変換 ($1/k$ スケール + $-e\sin f$ オフセット)</li>
+      </ul>
+      <p>本ページ §6 のライブシミュは TH ODE を $f$ 微分で <strong>直接数値積分</strong>する流儀 ── 数学的に s2e-core の閉形式 STM と等価で、 同じ初期条件・同じ楕円軌道なら同じ軌跡を返す。 PROBA-3 軌道決定でこの YA フォーマリズムが利用されている。</p>
     </div>
 
     <div class="callout tip">
@@ -1185,6 +1197,20 @@ MathJax = {
       &ldquo;Spacecraft Formation Flying: Dynamics, Control and Navigation,&rdquo;
       <em>Elsevier</em>. 編隊飛行の総合教科書 (本資料の家系図対応)。
     </div>
+    <div class="ref-item"><span class="ref-num">[11]</span>
+      <span class="author">Willis, M.</span> (2019).
+      &ldquo;Second-order solutions for the relative motion of two spacecraft in eccentric orbits,&rdquo;
+      <em>Celestial Mechanics and Dynamical Astronomy</em>. WLD モデル (LVLH 版)。
+    </div>
+    <div class="ref-item"><span class="ref-num">[12]</span>
+      <span class="author">University of Tokyo ISSL</span>.
+      &ldquo;<a href="https://github.com/ut-issl/s2e-core" target="_blank" rel="noopener" style="color:var(--accent);">s2e-core</a>,&rdquo;
+      開源衛星シミュレータ。 <code>feature/fix-yamanaka-ankersen</code> および <code>feature/carter_stm</code> ブランチに
+      <code>RelativeOrbitYamanakaAnkersen</code> / <code>RelativeOrbitCarter</code> の C++ 実装あり ──
+      閉形式 STM を $\boldsymbol\Phi = \mathbf M_\text{TH→LVLH}\,\mathbf U\,\mathbf M_\text{LVLH→TH}^{-1}$ と
+      3 段分解した実装が参考になる。 本ページ §6 のライブ JS シミュは TH ODE を $f$ 微分で
+      直接数値積分する流儀で、 数学的には等価。
+    </div>
   </div>
 </section>
 
@@ -1301,6 +1327,11 @@ function ssTrajectory(x0, y0, z0, vx0, vy0, vz0, a, incRad, tMax, dt) {
 }
 
 // --- Yamanaka-Ankersen via numerical TH integration (in f-domain)
+// Mathematically equivalent to the closed-form STM approach in s2e-core
+// (ut-issl/s2e-core feature/fix-yamanaka-ankersen — RelativeOrbitYamanakaAnkersen::CalculateSTM).
+// Their STM has explicit elements: row 0 = {s, 2-3 e s I, 0, c, 0, 0}, etc., where
+// s = k sin f, c = k cos f, I = (μ²/h³)·(t−t₀), with state in TH pseudo-coordinates.
+// Here we just integrate the TH ODE directly in f — gives the same trajectory.
 // TH eqs (Lawden-Tschauner-Hempel) in physical state (x, y, z) with f as independent var:
 //   x'' - (3 + e cos f)/k * x - (2 e sin f)/k * x' + (2 e sin f)/k * y - 2 y' = 0
 //   y'' - (2 e sin f)/k * x + 2 x' - (e cos f)/k * y - (2 e sin f)/k * y' = 0
