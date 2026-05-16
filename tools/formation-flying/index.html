@@ -568,15 +568,32 @@ MathJax = {
     </div>
     <p>$q$ は cross-track の <strong>自由振動数</strong>に対応する別の振動数 ($q \neq n_c c$)、 $l, \phi$ は初期条件由来の振幅・位相。 これは「自由振動成分 $n_c c$ と強制応答成分 $q$ の <strong>ビート (干渉)</strong>」を表していて、 PCO/GCO 等で in-plane と cross-track の位相が <strong>毎周回じわじわずれる</strong>現象を再現する ── これが「自然編隊は $J_2$ で崩れる」の数学的根拠。 維持には能動制御で $\Delta v$ を打つしかない。</p>
 
-    <h4>3.4.5 適用範囲と限界</h4>
+    <h4>3.4.5 ライブシミュ実装の補注 ── chief reference orbit を $J_2$ secular で進める<span class="en">Implementation Note — J2-Secular-Augmented Reference</span></h4>
+    <p>(3.9) で得られる $\omega_{zc} = n_c\sqrt{1+s} \approx n_c (1 + s/2)$ の補正量は LEO で $s \sim 10^{-4}$ オーダーと小さく、 LEO 編隊で観測される $J_2$ 効果 ($\Delta v$ で年間 m/s〜) と比べると過小評価になる。 ライブシミュ §6 では実用的に J2 効果を可視化するため <strong>chief reference orbit を $J_2$ secular で進めた</strong> 拡張形を採用：</p>
+    <div class="eq">
+      $$\omega_z^\text{eff} \;=\; \dot{\bar u} \;=\; n_c\Bigl[1 + \tfrac{3}{4}\,J\,(5\cos^2 i_c - 1)\Bigr],\qquad J = J_2 (R_{eq}/a)^2$$
+      <span class="eqlabel">(3.11')</span>
+    </div>
+    <p>これは chief の <strong>$J_2$ secular で補正された平均引数纬度レート</strong> $\dot{\bar u} = \dot{\bar M} + \dot{\bar\omega}$ で、 LEO 51.6° では $\sim 6 \times 10^{-4} \cdot n$ オーダー ── 標準 SS の $s/2 \sim 5 \times 10^{-5}$ より <strong>10 倍以上大きい</strong>。 ライブシミュ §6 の SS 線は (3.10) で $n_c c$ をすべて $\dot{\bar u}$ に置き換えた形を RK4 積分する：</p>
+    <div class="eq">
+      $$\begin{aligned}
+        \ddot x \;-\; 2 \dot{\bar u}\,\dot y \;-\; (5 \dot{\bar u}^2 - 2 n_c^2)\,x &= 0 \\
+        \ddot y \;+\; 2 \dot{\bar u}\,\dot x                            &= 0 \\
+        \ddot z \;+\; \dot{\bar u}^2\,z                                 &= 0
+      \end{aligned}$$
+      <span class="eqlabel">(3.11'')</span>
+    </div>
+    <p>これにより SS の HCW に対する優位性が <strong>truth = True NL + J2 比較で目に見える</strong>形になる。 解析的 LTI 形を維持するため $\dot{\bar u}$ は定数として扱う。</p>
+
+    <h4>3.4.6 適用範囲と限界</h4>
     <table>
       <thead><tr><th>項目</th><th>SS の扱い</th></tr></thead>
       <tbody>
         <tr><td>離心率</td><td>$e_c = 0$ (円軌道前提)</td></tr>
-        <tr><td>$J_2$</td><td><strong>軌道一周平均化</strong> ── 短周期摂動は捨象</td></tr>
+        <tr><td>$J_2$</td><td><strong>軌道一周平均化 + secular reference</strong> (シミュ実装)</td></tr>
         <tr><td>他の摂動 ($J_3$, 抵抗等)</td><td>無視</td></tr>
         <tr><td>線形性</td><td>LTI ── HCW 同様 LQR/MPC をそのまま設計可</td></tr>
-        <tr><td>典型誤差</td><td>1 周期内 m〜10m、 1 日で 10〜100m (LEO, 数 km ベースライン)</td></tr>
+        <tr><td>典型誤差 (LEO, km baseline)</td><td>1 周期内 m〜10m、 1 日で 10〜100m</td></tr>
       </tbody>
     </table>
 
@@ -1317,29 +1334,33 @@ function hcwTrajectory(x0, y0, z0, vx0, vy0, vz0, n, tArr) {
   return out;
 }
 
-// --- Schweighart-Sedwick (J2 time-averaged LTI, initial form, eq (3.10))
-// Numerical RK4 integration of:
-//   ẍ - 2(n c) ẏ - (5c² - 2) n² x = 0
-//   ÿ + 2(n c) ẋ = 0
-//   z̈ + n² c² z = 0   (initial form without z-axis forcing correction)
-//   c = sqrt(1 + s),  s = (3 J2 R_eq² / 8 a²) (1 + 3 cos(2 i_c))
+// --- Schweighart-Sedwick + J2-secular reference (option ii implementation)
+// 標準 SS では \omega_z = n_c c = n √(1+s)、 これは LEO で 1e-5 オーダーの
+// 補正でしかない。 J2 effect を実用的に捉えるため chief reference orbit を
+// J2 secular で進める形に拡張：
+//   \omega_z = \dot{\bar u} = n_c (1 + (3/4) J (5 cos²i - 1))
+//   ここで J = J_2 (R_eq/a)² (LEO 51.6° で 6e-4 オーダー)
+// 結果は標準 SS の n_c c より遥かに大きな J2 補正を含む LTI モデル。
+// 整合性のため radial/z spring も \omega_z² で書き直し:
+//   ẍ - 2 \omega_z ẏ - (3 \omega_z² + 2 (\omega_z² - n²)) x = 0  → (5\omega_z²-2n²) x
+//   ÿ + 2 \omega_z ẋ = 0
+//   z̈ + \omega_z² z = 0
 function ssTrajectory(x0, y0, z0, vx0, vy0, vz0, a, incRad, tMax, dt) {
   const n = nFromA(a);
   const sParam = (3 * J2 * RE * RE / (8 * a * a)) * (1 + 3 * Math.cos(2 * incRad));
   const c = Math.sqrt(1 + sParam);
-  const wn = n * c;     // modified mean motion
-  // 6-state vector X = (x, y, z, vx, vy, vz). LTI: dX/dt = A X
-  // A = [ 0 0 0 1 0 0; 0 0 0 0 1 0; 0 0 0 0 0 1;
-  //       (5c²-2)n² 0 0  0  2 n c 0;
-  //       0 0 0  -2 n c  0 0;
-  //       0 0 -n² c²  0 0 0 ]
+  // J2-secular augmented reference orbit rate (option ii):
+  const Jbar = J2 * (RE / a) * (RE / a);
+  const cos_i = Math.cos(incRad);
+  const u_dot = n * (1 + 0.75 * Jbar * (5 * cos_i * cos_i - 1));
+  const wn = u_dot;     // effective Coriolis / spring frequency
   function deriv(X) {
     const [x, y, z, vx, vy, vz] = X;
     return [
       vx, vy, vz,
-      (5*c*c - 2)*n*n*x + 2*wn*vy,
+      (5*wn*wn - 2*n*n)*x + 2*wn*vy,
       -2*wn*vx,
-      -n*n*c*c*z,
+      -wn*wn*z,
     ];
   }
   function rk4(X, dt) {
