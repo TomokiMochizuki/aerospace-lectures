@@ -519,9 +519,16 @@ MathJax = {
     </div>
     <p>$i, \theta$ は軌道傾斜と引数纬度。 距離が近接という仮定の下で、 真の非線形 EOM の右辺を 1 次線形化すると <strong>重力勾配テンソル</strong>で表せる：</p>
     <div class="eq">
-      $$\nabla\boldsymbol g(\boldsymbol r) = \frac{\mu}{r_c^3}\!\begin{bmatrix}2 & 0 & 0 \\ 0 & -1 & 0 \\ 0 & 0 & -1\end{bmatrix},\qquad
-        \nabla\boldsymbol J_2(\boldsymbol r) \;\propto\; \frac{6\mu J_2 R_{eq}^2}{r_c^5}\!\begin{bmatrix}\cdots\end{bmatrix}$$
-      <span class="eqlabel">(3.6)</span>
+      $$\nabla\boldsymbol g(\boldsymbol r) = \frac{\mu}{r_c^3}\!\begin{bmatrix}2 & 0 & 0 \\ 0 & -1 & 0 \\ 0 & 0 & -1\end{bmatrix}$$
+      <span class="eqlabel">(3.6a)</span>
+    </div>
+    <div class="eq" style="font-size:13px;">
+      $$\nabla\boldsymbol J_2(\boldsymbol r) \;=\; \frac{6\mu J_2 R_{eq}^2}{r_c^5}\!\begin{bmatrix}
+        1 - 3\sin^2 i_c\sin^2\theta_c & \sin^2 i_c\sin 2\theta_c & \sin 2 i_c\sin\theta_c \\
+        \sin^2 i_c\sin 2\theta_c & -\tfrac{1}{4} - \sin^2 i_c\bigl(\tfrac{1}{2} - \tfrac{7}{4}\sin^2\theta_c\bigr) & -\tfrac{1}{4}\sin 2 i_c\cos\theta_c \\
+        \sin 2 i_c\sin\theta_c & -\tfrac{1}{4}\sin 2 i_c\cos\theta_c & -\tfrac{3}{4} + \sin^2 i_c\bigl(\tfrac{1}{2} + \tfrac{5}{4}\sin^2\theta_c\bigr)
+        \end{bmatrix}$$
+      <span class="eqlabel">(3.6b)</span>
     </div>
 
     <h4>3.4.2 SS の鍵 ── 軌道一周平均をとる</h4>
@@ -599,13 +606,29 @@ MathJax = {
     <div class="eq">
       $$\begin{bmatrix}\dot{\boldsymbol\rho}\\ \ddot{\boldsymbol\rho}\end{bmatrix} \;=\;
         \begin{bmatrix}
-        \mathbf 0 & \mathbf I \\
-        \mathbf A_{21}(\bar\theta_c) & \mathbf A_{22}(\bar\theta_c)
+        \mathbf 0_{3\times 3} & \mathbf I_{3\times 3} \\
+        \mathbf A_{21}(t) & \mathbf A_{22}(t)
         \end{bmatrix}
-        \begin{bmatrix}\boldsymbol\rho\\ \dot{\boldsymbol\rho}\end{bmatrix}$$
+        \begin{bmatrix}\boldsymbol\rho\\ \dot{\boldsymbol\rho}\end{bmatrix},\qquad
+        \mathbf A_{22}(t) = \begin{bmatrix}0 & 2\omega_{zc} & 0 \\ -2\omega_{zc} & 0 & 2\omega_{xc} \\ 0 & -2\omega_{xc} & 0\end{bmatrix}$$
       <span class="eqlabel">(3.14)</span>
     </div>
-    <p>$\mathbf A_{21}, \mathbf A_{22}$ の各要素は重力勾配 $\nabla\boldsymbol g + \nabla\boldsymbol J_2$ と $\omega_{xc}, \omega_{zc}, \dot\omega$ の組合せ ── 解析的閉形式 STM は一般には得られないが、 <strong>SS よりも短周期摂動を正確に追える</strong>。</p>
+    <p>$\mathbf A_{21}$ は重力勾配 $\nabla\boldsymbol g + \nabla\boldsymbol J_2$ と $\omega_{xc}\omega_{zc}, \dot\omega_{xc}, \dot\omega_{zc}$ の組合せ。 $G \equiv 6\mu J_2 R_{eq}^2/r_c^5$ と置くと、 各要素は：</p>
+    <div class="eq" style="font-size:13px;">
+      $$\begin{aligned}
+        a_{41} &= \omega_{zc}^2 + 2\mu/r_c^3 + G(1 - 3\sin^2\bar i_c\sin^2\bar\theta_c) \\
+        a_{42} &= \dot\omega_{zc} + G\sin^2\bar i_c\sin 2\bar\theta_c \\
+        a_{43} &= -\omega_{xc}\omega_{zc} + G\sin 2\bar i_c\sin\bar\theta_c \\
+        a_{51} &= -\dot\omega_{zc} + G\sin^2\bar i_c\sin 2\bar\theta_c \\
+        a_{52} &= \omega_{zc}^2 - \mu/r_c^3 + G\bigl[-\tfrac{1}{4} + \sin^2\bar i_c\bigl(\tfrac{7}{4}\sin^2\bar\theta_c - \tfrac{1}{2}\bigr)\bigr] \\
+        a_{53} &= \dot\omega_{xc} - \tfrac{G}{4}\sin 2\bar i_c\cos\bar\theta_c \\
+        a_{61} &= -\omega_{xc}\omega_{zc} + G\sin 2\bar i_c\sin\bar\theta_c \\
+        a_{62} &= -\dot\omega_{xc} - \tfrac{G}{4}\sin 2\bar i_c\cos\bar\theta_c \\
+        a_{63} &= \omega_{xc}^2 - \mu/r_c^3 + G\bigl[-\tfrac{3}{4} + \sin^2\bar i_c\bigl(\tfrac{5}{4}\sin^2\bar\theta_c + \tfrac{1}{2}\bigr)\bigr]
+      \end{aligned}$$
+      <span class="eqlabel">(3.15)</span>
+    </div>
+    <p>解析的閉形式 STM は一般には得られないが <strong>SS よりも短周期摂動を正確に追える</strong>。 §6 のライブシミュは (3.14)(3.15) を RK4 数値積分して Sabatini 軌跡を計算する。</p>
 
     <div class="callout tip">
       <div class="callout-label">▶ $t$ 微分系列の限界と §4 への動機</div>
@@ -1051,6 +1074,7 @@ MathJax = {
         <span style="color:var(--ink);font-weight:600;letter-spacing:0.06em;margin-right:6px;">表示する手法：</span>
         <label class="sim-toggle"><input type="checkbox" id="show-hcw" checked> <span style="color:#b08d3c;">● HCW (解析解)</span></label>
         <label class="sim-toggle"><input type="checkbox" id="show-ss"> <span style="color:#336b6b;">● SS (J2 mean LTI)</span></label>
+        <label class="sim-toggle"><input type="checkbox" id="show-sab"> <span style="color:#0e7c5b;">● Sabatini (J2 LTV)</span></label>
         <label class="sim-toggle"><input type="checkbox" id="show-ya"> <span style="color:#7d3c98;">● YA / TH (eccentric)</span></label>
         <label class="sim-toggle"><input type="checkbox" id="show-true" checked> <span style="color:#4a6ea8;">● True NL (2-body)</span></label>
         <label class="sim-toggle"><input type="checkbox" id="show-j2"> <span style="color:#b91c1c;">● True NL + J2</span></label>
@@ -1096,6 +1120,7 @@ MathJax = {
           <tr><td>SS 補正係数 c = √(1+s) (傾斜 51.6°)</td><td class="num" id="t-ssc">—</td></tr>
           <tr><td>最終誤差 — HCW vs <span id="t-err-ref">True NL</span></td><td class="num" id="t-err">—</td></tr>
           <tr><td>最終誤差 — SS vs <span id="t-sserr-ref">True NL</span></td><td class="num" id="t-sserr">—</td></tr>
+          <tr><td>最終誤差 — Sabatini vs <span id="t-saberr-ref">True NL</span></td><td class="num" id="t-saberr">—</td></tr>
           <tr><td>最終誤差 — YA vs <span id="t-yaerr-ref">True NL</span></td><td class="num" id="t-yaerr">—</td></tr>
         </tbody>
       </table>
@@ -1241,18 +1266,19 @@ const SIM = {
   ecc: 0,                       // chief 軌道離心率 (YA / 楕円 True NL 用)
   x0: 100, y0: 0, z0: 100, vx0: 0, vy0: 0, vz0: 0,
   autoBound: true,
-  show: { hcw: true, ss: false, ya: false, true: true, j2: false },
+  show: { hcw: true, ss: false, sab: false, ya: false, true: true, j2: false },
   truthRef: "noj2",       // "noj2" or "withj2" — drift chart の基準
   // results
   hcw: { t: [], r: [] },
   ss: { t: [], r: [] },
+  sab: { t: [], r: [] },
   ya: { t: [], r: [] },
   tru: { t: [], r: [] },
   truJ2: { t: [], r: [] },
   // animation state: progress 1.0 = full plot static; <1 = animating
   anim: { running: false, progress: 1.0, rafId: null, lastTs: 0, durationMs: 5000 },
 };
-const COL = { hcw: "#b08d3c", ss: "#336b6b", ya: "#7d3c98", true: "#4a6ea8", j2: "#b91c1c" };
+const COL = { hcw: "#b08d3c", ss: "#336b6b", sab: "#0e7c5b", ya: "#7d3c98", true: "#4a6ea8", j2: "#b91c1c" };
 
 // --- helpers
 function altToA() { return RE + SIM.altKm * 1000; }
@@ -1335,6 +1361,91 @@ function ssTrajectory(x0, y0, z0, vx0, vy0, vz0, a, incRad, tMax, dt) {
     X = rk4(X, dt);
   }
   return { t: tArr, r: rArr, s: sParam, c: c };
+}
+
+// --- Sabatini (LTV, J2 short+secular, circular reference)
+// Implements textbook eq (3.14) with explicit a_ij coefficients (3.5.2).
+// State X = (x, y, z, vx, vy, vz). Time-varying A(\bar\theta_c(t)).
+// Assumptions: chief eccentricity = 0 (osculating r_c oscillates short-period due to J2).
+function sabatiniTrajectory(x0, y0, z0, vx0, vy0, vz0, a_bar, incRad_bar, tMax, dt) {
+  const n_bar = nFromA(a_bar);
+  const J = J2 * (RE / a_bar) * (RE / a_bar);
+  const sin_i = Math.sin(incRad_bar), cos_i = Math.cos(incRad_bar);
+  const sin_2i = Math.sin(2 * incRad_bar), cos_2i = Math.cos(2 * incRad_bar);
+  // Mean secular rates (J2-perturbed):
+  //   \dot{\bar\Omega} = -(3/2) J n cos i
+  //   \dot{\bar\theta} ≈ n (1 - (3/2) J (1 - 4 cos²i))
+  const Omega_dot_bar = -1.5 * J * n_bar * cos_i;
+  const theta_dot_bar = n_bar * (1 - 1.5 * J * (1 - 4 * cos_i * cos_i));
+  function chiefState(t) {
+    // Mean
+    const theta_bar = theta_dot_bar * t;       // mean argument of latitude
+    const sin_th = Math.sin(theta_bar), cos_th = Math.cos(theta_bar);
+    const sin_2th = Math.sin(2 * theta_bar), cos_2th = Math.cos(2 * theta_bar);
+    // Osculating r_c, i_c via short-period corrections (eq 3.12)
+    const r_c = a_bar * (1 + J * (0.75 * (1 - 3 * cos_i * cos_i) + 0.25 * sin_i * sin_i * cos_2th));
+    const i_c = incRad_bar + 0.375 * J * sin_2i * cos_2th;
+    const sin_ic = Math.sin(i_c), cos_ic = Math.cos(i_c);
+    const sin_2ic = Math.sin(2 * i_c);
+    // Angular velocities (eq 3.13)
+    const omega_xc = 2 * Omega_dot_bar * sin_th * sin_ic;
+    const omega_zc = theta_dot_bar + Omega_dot_bar * cos_ic + 0.25 * J * n_bar * cos_2th * sin_ic * sin_ic;
+    // \dot\omega via numerical derivative (small dt for finite difference)
+    return { r_c, sin_th, cos_th, sin_2th, cos_2th, sin_ic, cos_ic, sin_2ic, omega_xc, omega_zc, theta_bar };
+  }
+  function omegaDots(t) {
+    const eps = 0.5;  // 0.5 s finite difference for omega rates
+    const s1 = chiefState(t - eps), s2 = chiefState(t + eps);
+    return {
+      omega_xc_dot: (s2.omega_xc - s1.omega_xc) / (2 * eps),
+      omega_zc_dot: (s2.omega_zc - s1.omega_zc) / (2 * eps),
+    };
+  }
+  function deriv(X, t) {
+    const cs = chiefState(t);
+    const od = omegaDots(t);
+    const r_c = cs.r_c, r3 = r_c * r_c * r_c, r5 = r3 * r_c * r_c;
+    const muR3 = MU / r3;
+    const G = 6 * MU * J2 * RE * RE / r5;  // J2 gradient scale (1/s²)
+    const sin_th = cs.sin_th, sin_ic = cs.sin_ic, cos_ic = cs.cos_ic;
+    const sin_2ic = cs.sin_2ic, sin_2th = cs.sin_2th, cos_th = cs.cos_th;
+    const wx = cs.omega_xc, wz = cs.omega_zc;
+    const wx_dot = od.omega_xc_dot, wz_dot = od.omega_zc_dot;
+    // a_ij as in textbook §3.5.2 (units: 1/s² for matrix elements)
+    const si2 = sin_ic * sin_ic;
+    const a41 = wz * wz + 2 * muR3 + G * (1 - 3 * si2 * sin_th * sin_th);
+    const a42 = wz_dot + G * si2 * sin_2th;
+    const a43 = -wx * wz + G * sin_2ic * sin_th;
+    const a51 = -wz_dot + G * si2 * sin_2th;
+    const a52 = wz * wz - muR3 + G * (-0.25 + si2 * (1.75 * sin_th * sin_th - 0.5));
+    const a53 = wx_dot + G * (-0.25 * sin_2ic * cos_th);
+    const a61 = -wx * wz + G * sin_2ic * sin_th;
+    const a62 = -wx_dot + G * (-0.25 * sin_2ic * cos_th);
+    const a63 = wx * wx - muR3 + G * (-0.75 + si2 * (1.25 * sin_th * sin_th + 0.5));
+    const [x, y, z, vx, vy, vz] = X;
+    return [
+      vx, vy, vz,
+      a41 * x + a42 * y + a43 * z + 2 * wz * vy,
+      a51 * x + a52 * y + a53 * z - 2 * wz * vx + 2 * wx * vz,
+      a61 * x + a62 * y + a63 * z - 2 * wx * vy,
+    ];
+  }
+  let X = [x0, y0, z0, vx0, vy0, vz0];
+  const N = Math.floor(tMax / dt);
+  const tArr = new Array(N + 1), rArr = new Array(N + 1);
+  for (let k = 0; k <= N; k++) {
+    const t = k * dt;
+    tArr[k] = t; rArr[k] = [X[0], X[1], X[2]];
+    const k1 = deriv(X, t);
+    const X2 = X.map((v, i) => v + 0.5 * dt * k1[i]);
+    const k2 = deriv(X2, t + 0.5 * dt);
+    const X3 = X.map((v, i) => v + 0.5 * dt * k2[i]);
+    const k3 = deriv(X3, t + 0.5 * dt);
+    const X4 = X.map((v, i) => v + dt * k3[i]);
+    const k4 = deriv(X4, t + dt);
+    for (let i = 0; i < 6; i++) X[i] += dt * (k1[i] + 2*k2[i] + 2*k3[i] + k4[i]) / 6;
+  }
+  return { t: tArr, r: rArr };
 }
 
 // --- Yamanaka-Ankersen via numerical TH integration (in f-domain)
@@ -1542,6 +1653,8 @@ function runSim() {
   // SS (J2 time-averaged LTI) ── assumes circular reference, so passes e=0 internally
   const incRad = (SIM.incDeg || 0) * Math.PI / 180;
   SIM.ss = ssTrajectory(SIM.x0, SIM.y0, SIM.z0, SIM.vx0, vy0Use, SIM.vz0, a, incRad, tMax, dt);
+  // Sabatini (LTV with short-period J2) ── circular mean reference
+  SIM.sab = sabatiniTrajectory(SIM.x0, SIM.y0, SIM.z0, SIM.vx0, vy0Use, SIM.vz0, a, incRad, tMax, dt);
   // YA (TH numerical) ── supports any eccentricity
   SIM.ya = yaTrajectory(SIM.x0, SIM.y0, SIM.z0, SIM.vx0, vy0Use, SIM.vz0, a, ecc, tArr);
   // True NL ── eccentric chief
@@ -1559,7 +1672,7 @@ function runSim() {
   const useJ2T = SIM.truthRef === "withj2";
   const truthArr = useJ2T ? SIM.truJ2.r : SIM.tru.r;
   const truthLbl = useJ2T ? "True NL + J2" : "True NL";
-  for (const id of ["t-err-ref","t-sserr-ref","t-yaerr-ref"]) {
+  for (const id of ["t-err-ref","t-sserr-ref","t-saberr-ref","t-yaerr-ref"]) {
     const el = document.getElementById(id); if (el) el.textContent = truthLbl;
   }
   const lastT2 = truthArr[truthArr.length-1];
@@ -1572,6 +1685,11 @@ function runSim() {
   const ssErr = Math.hypot(lastSS[0]-lastT2[0], lastSS[1]-lastT2[1], lastSS[2]-lastT2[2]);
   const elSse = document.getElementById("t-sserr");
   if (elSse) elSse.textContent = ssErr.toFixed(2) + " m";
+  // Sabatini vs (selected) truth
+  const lastSab = SIM.sab.r[SIM.sab.r.length-1];
+  const sabErr = Math.hypot(lastSab[0]-lastT2[0], lastSab[1]-lastT2[1], lastSab[2]-lastT2[2]);
+  const elSae = document.getElementById("t-saberr");
+  if (elSae) elSae.textContent = sabErr.toFixed(2) + " m";
   // YA vs (selected) truth — for noj2 truth, should be near zero if YA is correct
   const lastYA = SIM.ya.r[SIM.ya.r.length-1];
   const yaErr = Math.hypot(lastYA[0]-lastT2[0], lastYA[1]-lastT2[1], lastYA[2]-lastT2[2]);
@@ -1615,6 +1733,7 @@ function drawProjection(canvasId, ix, iy, labels) {
   const arrs = [];
   if (SIM.show.hcw) arrs.push(SIM.hcw.r);
   if (SIM.show.ss) arrs.push(SIM.ss.r);
+  if (SIM.show.sab) arrs.push(SIM.sab.r);
   if (SIM.show.ya) arrs.push(SIM.ya.r);
   if (SIM.show.true) arrs.push(SIM.tru.r);
   if (SIM.show.j2) arrs.push(SIM.truJ2.r);
@@ -1697,6 +1816,7 @@ function drawProjection(canvasId, ix, iy, labels) {
   }
   if (SIM.show.hcw) drawLine(SIM.hcw.r, COL.hcw);
   if (SIM.show.ss) drawLine(SIM.ss.r, COL.ss);
+  if (SIM.show.sab) drawLine(SIM.sab.r, COL.sab);
   if (SIM.show.ya) drawLine(SIM.ya.r, COL.ya);
   if (SIM.show.true) drawLine(SIM.tru.r, COL.true);
   if (SIM.show.j2) drawLine(SIM.truJ2.r, COL.j2);
@@ -1722,13 +1842,14 @@ function drawErrChart() {
   // Compute |trajectory_i - truth| for each enabled trajectory uniformly.
   // When the trajectory IS the truth (e.g., TrueNL+J2 vs TrueNL+J2), the error is trivially 0.
   // When the trajectory is the "other" 2-body version, the error equals the J2 perturbation magnitude.
-  const errs = { hcw: [], ss: [], ya: [], tru: [], truJ2: [] };
+  const errs = { hcw: [], ss: [], sab: [], ya: [], tru: [], truJ2: [] };
   for (let i = 0; i < SIM.hcw.r.length; i++) {
     const t = truth[i];
-    const h = SIM.hcw.r[i],   s = SIM.ss.r[i],   y = SIM.ya.r[i];
+    const h = SIM.hcw.r[i],   s = SIM.ss.r[i],   sb = SIM.sab.r[i],  y = SIM.ya.r[i];
     const tr = SIM.tru.r[i],  tj = SIM.truJ2.r[i];
     errs.hcw.push  (Math.hypot(h[0]-t[0],  h[1]-t[1],  h[2]-t[2]));
     errs.ss.push   (Math.hypot(s[0]-t[0],  s[1]-t[1],  s[2]-t[2]));
+    errs.sab.push  (Math.hypot(sb[0]-t[0], sb[1]-t[1], sb[2]-t[2]));
     errs.ya.push   (Math.hypot(y[0]-t[0],  y[1]-t[1],  y[2]-t[2]));
     errs.tru.push  (Math.hypot(tr[0]-t[0], tr[1]-t[1], tr[2]-t[2]));
     errs.truJ2.push(Math.hypot(tj[0]-t[0], tj[1]-t[1], tj[2]-t[2]));
@@ -1737,6 +1858,7 @@ function drawErrChart() {
   const series = [];
   if (SIM.show.hcw)  series.push({ name: "|HCW - " + truthName + "|",         errs: errs.hcw,   color: COL.hcw  });
   if (SIM.show.ss)   series.push({ name: "|SS - " + truthName + "|",          errs: errs.ss,    color: COL.ss   });
+  if (SIM.show.sab)  series.push({ name: "|Sabatini - " + truthName + "|",    errs: errs.sab,   color: COL.sab  });
   if (SIM.show.ya)   series.push({ name: "|YA - " + truthName + "|",          errs: errs.ya,    color: COL.ya   });
   if (SIM.show.true) series.push({ name: "|True NL - " + truthName + "|",     errs: errs.tru,   color: COL.true });
   if (SIM.show.j2)   series.push({ name: "|True NL + J2 - " + truthName + "|", errs: errs.truJ2, color: COL.j2  });
@@ -1905,7 +2027,7 @@ function setupSim() {
     stopAnim();
     SIM.x0 = 100; SIM.y0 = 0; SIM.z0 = 100; SIM.vx0 = 0; SIM.vz0 = 0;
     SIM.autoBound = true; SIM.altKm = 500; SIM.orbits = 3; SIM.ecc = 0;
-    SIM.show.hcw = true; SIM.show.ss = false; SIM.show.ya = false;
+    SIM.show.hcw = true; SIM.show.ss = false; SIM.show.sab = false; SIM.show.ya = false;
     SIM.show.true = true; SIM.show.j2 = false;
     SIM.truthRef = "noj2";
     document.getElementById("alt").value = 500;
@@ -1913,6 +2035,7 @@ function setupSim() {
     document.getElementById("orbits").value = 3;
     document.getElementById("show-hcw").checked = true;
     document.getElementById("show-ss").checked = false;
+    document.getElementById("show-sab").checked = false;
     document.getElementById("show-ya").checked = false;
     document.getElementById("show-true").checked = true;
     document.getElementById("show-j2").checked = false;
@@ -1931,7 +2054,7 @@ function setupSim() {
       document.getElementById("sim-status").textContent = "updated";
     });
   }
-  for (const m of ["hcw","ss","ya","true","j2"]) {
+  for (const m of ["hcw","ss","sab","ya","true","j2"]) {
     document.getElementById("show-" + m).addEventListener("change", (e) => {
       SIM.show[m] = e.target.checked; draw();
     });
