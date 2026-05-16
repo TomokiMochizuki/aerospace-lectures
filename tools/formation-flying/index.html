@@ -569,27 +569,22 @@ MathJax = {
       $$\tilde x \equiv \rho\,x,\qquad \tilde y \equiv \rho\,y,\qquad \tilde z \equiv \rho\,z,\qquad \rho = 1 + e\cos f$$
       <span class="eqlabel">(4.6)</span>
     </div>
-    <p>この $\rho$ で位置をスケールするだけで、 TH 面内系 (4.3) が <strong>強制振動型の調和振動子</strong>になる：</p>
-    <div class="eq">
-      $$\tilde x'' + \tilde x \;=\; -3 e\cos f \cdot (?),\qquad \tilde y'' \;=\; -2\tilde x'\,(?) \quad\text{(整理後)}$$
-      <span class="eqlabel">(4.7)</span>
-    </div>
-    <p>解は基本解 4 つの線形結合：</p>
+    <p>擬似状態 (4.6) を TH 方程式 (4.3) に代入し、 $\rho$ で割って整理すると、 面内系は <strong>$e\to 0$ で滑らかな閉形式の基本解</strong>を持つ ── これが YA の核心。 $K(f)$ を (4.4) の Lawden 積分、 $s \equiv \rho\sin f$、 $c \equiv \rho\cos f$ として：</p>
     <div class="eq">
       $$\begin{bmatrix}\tilde x \\ \tilde y\end{bmatrix}(f) \;=\;
         c_1 \begin{bmatrix}s\\ \tilde y_1\end{bmatrix} +
         c_2 \begin{bmatrix}c\\ \tilde y_2\end{bmatrix} +
         c_3 \begin{bmatrix}2 - 3 e s\,K\\ \tilde y_3\end{bmatrix} +
         c_4 \begin{bmatrix}3\rho^2 K\\ \tilde y_4\end{bmatrix}$$
-      <span class="eqlabel">(4.8)</span>
+      <span class="eqlabel">(4.7)</span>
     </div>
-    <p>ここで $s \equiv \rho\sin f$, $c \equiv \rho\cos f$、 $K = K(f)$ は (4.4) の Lawden 積分。 これらは <strong>$e\to 0$ で滑らか</strong> ── 例えば $s = (1+e\cos f)\sin f \to \sin f$、 $K(f) \to f - f_0$。</p>
+    <p>$\tilde y_i$ は対応する $\tilde y$ 成分 (第二式の積分から得られる)。 第 3, 4 列に Lawden 積分 $K(f)$ が入り、 これが <strong>secular drift モード</strong>を担う。 すべての基本解は $e\to 0$ で滑らかな極限を持つ ── 例えば $s = \rho\sin f \to \sin f$、 $K(f) \to f - f_0$、 第 3 列 $\to (2, \cdot)$、 第 4 列 $\to (3(f-f_0), \cdot)$。 円軌道極限で HCW の基本解 $\{\sin nt, \cos nt, 1, t\}$ に対応する。</p>
 
     <p>これを行列形に組み、 <strong>YA 状態遷移行列</strong>を得る：</p>
     <div class="eq">
       $$\tilde{\boldsymbol{\xi}}_\text{in}(f) \;=\; \boldsymbol{\Phi}_\text{YA-in}(f, f_0)\,\tilde{\boldsymbol{\xi}}_\text{in}(f_0),\qquad
         \boldsymbol{\Phi}_\text{YA-in}(f, f_0) \;=\; \mathbf{M}(f)\,\mathbf{M}^{-1}(f_0)$$
-      <span class="eqlabel">(4.9)</span>
+      <span class="eqlabel">(4.8)</span>
     </div>
     <p>$\mathbf{M}(f) \in \mathbb{R}^{4\times 4}$ は (4.8) の基本解を列に並べた基本行列。 $\det \mathbf{M}(f) \neq 0$ がすべての $e\in[0,1)$, $f$ で成立するため、 <strong>数値的にも安定</strong>に解ける。 これが現代の楕円軌道編隊シミュレータで標準採用される理由。</p>
 
@@ -625,12 +620,12 @@ MathJax = {
         \ddot y \;+\; 2 n c\,\dot x                          &= 0 \\
         \ddot z \;+\; q^2 z                                  &= 0
       \end{aligned}$$
-      <span class="eqlabel">(4.10)</span>
+      <span class="eqlabel">(4.9)</span>
     </div>
     <div class="eq">
       $$c \;=\; \sqrt{1 + s},\quad s \;=\; \frac{3 J_2 R_e^2}{8 a^2}\bigl(1 + 3\cos 2 i_\text{ref}\bigr),\quad
         q^2 \;=\; n^2 c^2 + \frac{3}{4} J_2 \Bigl(\frac{R_e}{a}\Bigr)^2 n^2 (1 - 3\cos 2 i_\text{ref})/2$$
-      <span class="eqlabel">(4.11)</span>
+      <span class="eqlabel">(4.10)</span>
     </div>
     <p>$J_2 = 0$ で $c = 1$, $q = n$、 HCW (3.1) に縮退。 SS は <strong>LTI 線形時不変</strong>のまま J2 を 1 次取り込めるのが利点で、 LEO 円軌道編隊設計のデファクト。 離心率 + J2 両方扱う <strong>Sabatini (2008)</strong> は時変係数線形系で、 SS と TH/YA の合流系統と読める。</p>
 
@@ -639,9 +634,9 @@ MathJax = {
     <div class="eq">
       $$\ddot{\boldsymbol{\rho}} + 2\boldsymbol{\omega}\times\dot{\boldsymbol{\rho}} + \dot{\boldsymbol{\omega}}\times\boldsymbol{\rho} + \boldsymbol{\omega}\times(\boldsymbol{\omega}\times\boldsymbol{\rho})
         \;=\; -\mu\frac{\mathbf{R}_c + \boldsymbol{\rho}}{|\mathbf{R}_c + \boldsymbol{\rho}|^3} + \mu\frac{\mathbf{R}_c}{|\mathbf{R}_c|^3}$$
-      <span class="eqlabel">(4.12)</span>
+      <span class="eqlabel">(4.11)</span>
     </div>
-    <p>$\boldsymbol{\omega}$ はチーフの軌道角速度ベクトル (楕円なら $\dot{\boldsymbol\omega}\neq 0$ 寄与あり)。 本ツール §6 のライブシミュは (4.12) の代わりに ECI で 2 機を Kepler 積分し最後に LVLH に落とすことで verification 用 ground truth を作っている。</p>
+    <p>$\boldsymbol{\omega}$ はチーフの軌道角速度ベクトル (楕円なら $\dot{\boldsymbol\omega}\neq 0$ 寄与あり)。 本ツール §6 のライブシミュは (4.11) の代わりに ECI で 2 機を Kepler 積分し最後に LVLH に落とすことで verification 用 ground truth を作っている。</p>
 
     <h3>4.9 モデル選定表<span class="en">Which Model When</span></h3>
     <table>
@@ -654,7 +649,7 @@ MathJax = {
         <tr><td><strong>Schweighart-Sedwick</strong></td><td>$t$</td><td>$e = 0$</td><td>1 次</td><td>LEO 円軌道編隊設計 (デファクト)</td></tr>
         <tr><td><strong>Sabatini</strong></td><td>$t$ (or $f$)</td><td>任意</td><td>1 次</td><td>楕円 + J2 LEO 編隊</td></tr>
         <tr><td><strong>QV</strong></td><td>$t$</td><td>$e = 0$</td><td>無し</td><td>km 級ベースライン</td></tr>
-        <tr><td><strong>True NL (4.12)</strong></td><td>$t$</td><td>任意</td><td>追加可</td><td>シミュ verification</td></tr>
+        <tr><td><strong>True NL (4.11)</strong></td><td>$t$</td><td>任意</td><td>追加可</td><td>シミュ verification</td></tr>
       </tbody>
     </table>
   </div>
