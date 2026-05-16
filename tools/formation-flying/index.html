@@ -488,9 +488,28 @@ MathJax = {
     </div>
     <p>これが「自然編隊」(Leader-Follower / 2:1 楕円 / PCO / GCO 等) の必要条件。 本ページ §6 のライブシミュもこの条件をデフォルトで適用。</p>
 
+    <h3>3.3 Curvilinear HCW ── 極座標表示版<span class="en">Curvilinear HCW — Polar-Form on a Spherical Shell</span></h3>
+    <p>標準 HCW (3.1) は LVLH の <strong>直交直線座標 $(x, y, z)$</strong> (rectilinear) を使うが、 deputy が along-track 方向に遠い (= $|y|$ が大きい) 場合、 LVLH の y 軸は <strong>真の円軌道弧</strong>とずれていく ── これがモデル化誤差として顕在化する。 解決策は座標を <strong>chief 中心の球面シェル上の極座標 $(\delta r, r_c \theta, r_c \phi)$</strong> に取替えること：</p>
+    <div class="eq">
+      $$\delta r \;\equiv\; r_d - r_c\;\text{(動径方向ずれ)},\qquad
+        \theta \;\equiv\;\text{LVLH-y 周りの角度},\qquad
+        \phi \;\equiv\;\text{LVLH-z 周りの角度}$$
+      <span class="eqlabel">(3.3)</span>
+    </div>
+    <p>chief 基準 LVLH を $z$ 軸周りに $\theta$、 次にその $y$ 軸周りに $\phi$ 回転すれば deputy 基準 LVLH になる。 deputy 位置を $\boldsymbol{r}_d = (r_c + \delta r)\hat{\boldsymbol{r}}_d$ と分解して相対運動方程式を $\delta r, \theta, \phi$ に関する 1 次まで近似すると：</p>
+    <div class="eq">
+      $$\begin{aligned}
+        \delta\ddot r \;-\; 2 r_c n_c\,\dot\theta \;-\; 3 n_c^2\,\delta r &= 0 \\
+        r_c\ddot\theta \;+\; 2 n_c\,\delta\dot r &= 0 \\
+        r_c\ddot\phi \;+\; r_c n_c^2\,\phi &= 0
+      \end{aligned}$$
+      <span class="eqlabel">(3.4)</span>
+    </div>
+    <p>3 変数を $(\delta r,\; r_c\theta,\; r_c\phi)$ と取り直すと、 (3.4) は (3.1) の rectilinear HCW と <strong>完全に同じ形</strong>になる ── つまり curvilinear と rectilinear は数学的には等価で、 <strong>$\theta, \phi$ が微小</strong>のうちは互いに対応がつく。 ただし「LVLH-y 軸上の直線位置 $y$」が「弧長 $r_c \theta$」に置き替わるので、 along-track formation のような大きな $\theta$ 領域で <strong>モデル化誤差が小さい</strong>のが curvilinear の利点。</p>
+
     <div class="callout tip">
       <div class="callout-label">▶ HCW の限界と次章への動機</div>
-      <p>HCW は (i) $e_c = 0$ の <strong>円軌道前提</strong>、 (ii) $n$ 一定で <strong>$t$ 微分の LTI</strong> ── この 2 つを <strong>同時に</strong>緩めるのが次章。 楕円軌道では平均運動が一定でなくなるため、 時刻 $t$ ではなく <strong>真近点角 $f$ を独立変数</strong>にすると見通しが効く ── これが Tschauner-Hempel / Lawden / Carter / Yamanaka-Ankersen の系列。</p>
+      <p>HCW (rectilinear / curvilinear のどちらでも) は (i) $e_c = 0$ の <strong>円軌道前提</strong>、 (ii) $n$ 一定で <strong>$t$ 微分の LTI</strong> ── この 2 つを <strong>同時に</strong>緩めるのが次章。 楕円軌道では平均運動が一定でなくなるため、 時刻 $t$ ではなく <strong>真近点角 $f$ を独立変数</strong>にし、 さらに <strong>擬似状態 $p_j = (1 + e\cos f) x_j$</strong> を導入すると見通しが効く ── これが Tschauner-Hempel / Lawden / Carter / Yamanaka-Ankersen の系列。</p>
     </div>
   </div>
 </section>
@@ -498,7 +517,7 @@ MathJax = {
 <!-- ============== PART 4: f-derivative family — main focus ============== -->
 <section class="part" id="part-ext">
   <div class="part-header">
-    <div class="part-num">4<span class="pp">f-derivative family</span></div>
+    <div class="part-num">4<span class="pp">f-deriv</span></div>
     <div class="part-title">
       <h2>真近点角 $f$ 微分系列 ── 楕円軌道相対運動の家系</h2>
       <div class="en">From $t$ to $f$ — Tschauner-Hempel, Lawden, Carter, Yamanaka-Ankersen</div>
@@ -553,51 +572,175 @@ MathJax = {
 
     <p>Lawden の元の解には <strong>$1/e$ の見かけの特異</strong>が含まれていて、 円軌道 ($e \to 0$) で解の表式が破綻する ── 「楕円軌道のための式を円軌道に適用できない」という不便さがあった。 この特異を消すのが次の Carter / YA の貢献。</p>
 
-    <h3>4.4 Carter の閉形式 (1990)<span class="en">Carter's Closed Form</span></h3>
-    <p>Carter (1990) は TH 面内系 (4.3) の <strong>3 つの独立な基本解</strong>を陽に書き下した。 状態 $(x, x', y, y')$ の基本解として：</p>
+    <h3>4.4 Carter の閉形式 ── 3 段階の特異点除去<span class="en">Carter — Singularity Elimination in 3 Iterations</span></h3>
+    <p>Carter (Carter &amp; Humi 1987 → Carter 1990 → Carter 1998) は YA と同じく TH 縮約 ODE (4.10) $\;p_1'' + (4 - 3/k) p_1 = 2 d\;$ の閉形式を求めた。 ただしその過程は <strong>3 段階で特異点を除去していく</strong>歴史を持ち、 YA の発想と微妙に異なる基本解を採用する。</p>
+
+    <h4>4.4.1 第 1 段階 (Carter &amp; Humi 1987) ── $\sin f = 0$ 特異</h4>
+    <p>最初の斉次解の取り方：</p>
     <div class="eq">
-      $$\boldsymbol{\phi}_1(f) = \begin{bmatrix}\sin f \cdot \rho \\ \cdot \\ \cdot \\ \cdot\end{bmatrix},\quad
-        \boldsymbol{\phi}_2(f) = \begin{bmatrix}\cos f \cdot \rho - e \\ \cdot \\ \cdot \\ \cdot\end{bmatrix},\quad
-        \boldsymbol{\phi}_3(f) = \begin{bmatrix}\rho^2\,K(f) \\ \cdot \\ \cdot \\ \cdot\end{bmatrix}$$
+      $$\phi_1(f) = k\sin f, \qquad \phi_2(f) = \phi_1 \!\int\! \frac{df}{(k\sin f)^2}$$
       <span class="eqlabel">(4.5)</span>
     </div>
-    <p>(残りの 4 列目は対応する $y$ 成分。 $\boldsymbol{\phi}_3$ は <strong>secular drift モード</strong>に対応。) 第三基本解に Lawden 積分 $K(f)$ が含まれているのがポイント。 ただし Carter の表式は <strong>$e$ で割る項</strong>が残存していて、 円軌道極限 ($e\to 0$) で滑らかでない。</p>
+    <p>$\phi_2$ の被積分関数が $\sin f = 0$ (i.e. $f = m\pi$) で発散する ── これでは近地点・遠地点付近で使えない。</p>
 
-    <h3>4.5 Yamanaka-Ankersen STM (2002)<span class="en">Pseudo-State Trick &amp; Singularity-Free STM</span></h3>
-    <p>Yamanaka &amp; Ankersen (2002) は <strong>擬似状態 (pseudo-state)</strong>を導入することで、 Carter の $1/e$ 特異を完全に消し、 <strong>$e \in [0, 1)$ の全範囲で滑らかな閉形式 STM</strong> を構築した：</p>
+    <h4>4.4.2 第 2 段階 (Carter 1990) ── 補助積分 $K_1$ で $\sin f$ 特異を除去</h4>
+    <p>$\phi_2$ を取り直す：</p>
     <div class="eq">
-      $$\tilde x \equiv \rho\,x,\qquad \tilde y \equiv \rho\,y,\qquad \tilde z \equiv \rho\,z,\qquad \rho = 1 + e\cos f$$
+      $$\phi_2(f) = 2 e\,\phi_1(f)\,K_1(f) - \frac{\cos f}{k},\qquad K_1(f) \equiv \int\!\frac{\cos f}{k^3}\,df$$
       <span class="eqlabel">(4.6)</span>
     </div>
-    <p>擬似状態 (4.6) を TH 方程式 (4.3) に代入し、 $\rho$ で割って整理すると、 面内系は <strong>$e\to 0$ で滑らかな閉形式の基本解</strong>を持つ ── これが YA の核心。 $K(f)$ を (4.4) の Lawden 積分、 $s \equiv \rho\sin f$、 $c \equiv \rho\cos f$ として：</p>
+    <p>$K_1(f)$ は離心近点角 $E$ で書き下せて滑らか：</p>
     <div class="eq">
-      $$\begin{bmatrix}\tilde x \\ \tilde y\end{bmatrix}(f) \;=\;
-        c_1 \begin{bmatrix}s\\ \tilde y_1\end{bmatrix} +
-        c_2 \begin{bmatrix}c\\ \tilde y_2\end{bmatrix} +
-        c_3 \begin{bmatrix}2 - 3 e s\,K\\ \tilde y_3\end{bmatrix} +
-        c_4 \begin{bmatrix}3\rho^2 K\\ \tilde y_4\end{bmatrix}$$
+      $$K_1(f) = (1-e^2)^{-5/2}\!\left[-\frac{3e}{2}\,E + (1+e^2)\sin E - \frac{e}{4}\sin 2E\right]$$
       <span class="eqlabel">(4.7)</span>
     </div>
-    <p>$\tilde y_i$ は対応する $\tilde y$ 成分 (第二式の積分から得られる)。 第 3, 4 列に Lawden 積分 $K(f)$ が入り、 これが <strong>secular drift モード</strong>を担う。 すべての基本解は $e\to 0$ で滑らかな極限を持つ ── 例えば $s = \rho\sin f \to \sin f$、 $K(f) \to f - f_0$、 第 3 列 $\to (2, \cdot)$、 第 4 列 $\to (3(f-f_0), \cdot)$。 円軌道極限で HCW の基本解 $\{\sin nt, \cos nt, 1, t\}$ に対応する。</p>
+    <p>$\sin f = 0$ 特異は消えたが、 特殊解 $\phi_3$ にまだ $1/e$ が残るため <strong>$e\to 0$ で破綻</strong>。</p>
 
-    <p>これを行列形に組み、 <strong>YA 状態遷移行列</strong>を得る：</p>
+    <h4>4.4.3 第 3 段階 (Carter 1998) ── 補助積分 $K_2$ で $1/e$ 特異も除去</h4>
+    <p>もう一度 $\phi_2, \phi_3$ を取り直し：</p>
     <div class="eq">
-      $$\tilde{\boldsymbol{\xi}}_\text{in}(f) \;=\; \boldsymbol{\Phi}_\text{YA-in}(f, f_0)\,\tilde{\boldsymbol{\xi}}_\text{in}(f_0),\qquad
-        \boldsymbol{\Phi}_\text{YA-in}(f, f_0) \;=\; \mathbf{M}(f)\,\mathbf{M}^{-1}(f_0)$$
+      $$\begin{aligned}
+        \phi_2(f) &= 2 e\,\phi_1(f)\!\left(\frac{\sin f}{k^3} - 3 e\,K_2(f)\right) - \frac{\cos f}{k} \\
+        \phi_3(f) &= 6 e\,\phi_1\,K_2(f) - \frac{2\sin^2 f}{k^2} - \frac{\cos^2 f}{k} - \cos^2 f
+      \end{aligned}$$
       <span class="eqlabel">(4.8)</span>
     </div>
-    <p>$\mathbf{M}(f) \in \mathbb{R}^{4\times 4}$ は (4.8) の基本解を列に並べた基本行列。 $\det \mathbf{M}(f) \neq 0$ がすべての $e\in[0,1)$, $f$ で成立するため、 <strong>数値的にも安定</strong>に解ける。 これが現代の楕円軌道編隊シミュレータで標準採用される理由。</p>
+    <div class="eq">
+      $$K_2(f) \equiv \int\!\frac{\sin^2 f}{k^4}\,df \;=\; (1-e^2)^{-5/2}\!\left(\frac{E}{2} - \frac{\sin 2E}{4} - \frac{e\sin^3 E}{3}\right)$$
+      <span class="eqlabel">(4.9)</span>
+    </div>
+    <p>これで <strong>$e\in[0,1)$ 全域で滑らか</strong>になる。 状態ベクトル $\boldsymbol{x} = (p_1, p_1', p_2, p_2', p_3, p_3')^\top$、 定数ベクトル $\boldsymbol{c} = (c_1, c_2, c_3, c_4, c_5, c_6)^\top$ に対し、 STM は</p>
+    <div class="eq">
+      $$\boldsymbol{x}(f) = \boldsymbol{\Phi}_\text{Carter}(f)\,\boldsymbol{c},\qquad
+        \boldsymbol{\Phi}_\text{Carter}(f, f_0) = \boldsymbol{\Phi}_\text{Carter}(f)\,\boldsymbol{\Phi}_\text{Carter}(f_0)^{-1}$$
+      <span class="eqlabel">(4.10)</span>
+    </div>
+    <p>YA との関係は、 <strong>数学的に等価</strong>であることが Sengupta &amp; Vadali (2017) 等で示されている。 一般的により簡潔な YA のほうが現代では好まれる傾向にある。</p>
+
+    <h3>4.5 Yamanaka-Ankersen STM (2002)<span class="en">Pseudo-State $p_j = k\,x_j$ &amp; Singularity-Free STM</span></h3>
+    <p>Yamanaka &amp; Ankersen (2002) は <strong>擬似状態 $p_j$</strong> を導入することで、 Lawden / Carter の $1/e$ 特異を完全に消し、 $e \in [0, 1)$ の全範囲で滑らかな閉形式 STM を構築した。 以下、 $k \equiv 1 + e\cos f$ を共通の記法とする。</p>
+
+    <h4>4.5.1 擬似状態 $p_j$ の定義</h4>
+    <div class="eq">
+      $$p_j \;\equiv\; k\,x_j,\qquad (x_1, x_2, x_3) \;=\; (x, y, z),\qquad k \;\equiv\; 1 + e\cos f$$
+      <span class="eqlabel">(4.11)</span>
+    </div>
+    <p>$f$ 微分は連鎖律で：</p>
+    <div class="eq">
+      $$\begin{aligned}
+        p_j' &\;=\; k\,x_j' \;-\; e\sin f\;x_j \\
+        p_j'' &\;=\; k\,x_j'' \;-\; 2 e\sin f\;x_j' \;-\; e\cos f\;x_j
+      \end{aligned}$$
+      <span class="eqlabel">(4.12)</span>
+    </div>
+    <p>(4.11)(4.12) を TH 方程式 (4.3) に代入し $k$ で整理すると、 <strong>係数が劇的に簡潔</strong>になる：</p>
+    <div class="eq">
+      $$\begin{aligned}
+        p_1'' &\;=\; \frac{3}{k}\,p_1 \;+\; 2\,p_2' \\
+        p_2'' &\;=\; -2\,p_1' \\
+        p_3'' &\;=\; -p_3
+      \end{aligned}$$
+      <span class="eqlabel">(4.13)</span>
+    </div>
+    <p>面外 $p_3$ は <strong>真の調和振動子</strong> ($f$ を時計に換えれば単振動)、 解は即座に $p_3 = c_5\cos f + c_6\sin f$ ── 面内に集中する。</p>
+
+    <h4>4.5.2 面内の縮約 ── 2 階 + 積分定数 $d$</h4>
+    <p>第二式 $p_2'' = -2 p_1'$ を $f$ で積分すると積分定数 $d$ を伴って：</p>
+    <div class="eq">
+      $$p_2' \;=\; -2\,p_1 \;+\; d$$
+      <span class="eqlabel">(4.14)</span>
+    </div>
+    <p>これを第一式に代入：</p>
+    <div class="eq">
+      $$p_1'' \;+\; \Bigl(4 - \frac{3}{k}\Bigr)\,p_1 \;=\; 2 d$$
+      <span class="eqlabel">(4.15)</span>
+    </div>
+    <p>これが <strong>YA の核となる 2 階線形非斉次 ODE</strong>。 斉次解 2 つ + 特殊解 1 つで $p_1$ の一般解が得られる。</p>
+
+    <h4>4.5.3 3 つの基本解 ── YA 流の取り方</h4>
+    <p>(4.15) に対し YA は <strong>$e\to 0$ で破綻しない</strong>形で 3 基本解を取る：</p>
+    <div class="eq">
+      $$\begin{aligned}
+        \phi_1(f) &\;=\; k\sin f \\
+        \phi_2(f) &\;=\; 3 e^2 \,I(f)\sin f \;+\; k\cos f \;-\; 2 e \\
+        \phi_3(f) &\;=\; -\frac{k\cos f}{e}
+      \end{aligned}$$
+      <span class="eqlabel">(4.16)</span>
+    </div>
+    <p>ここで <strong>$I(f)$ は Lawden 積分</strong>：</p>
+    <div class="eq">
+      $$I(f) \;\equiv\; \int_{f_0}^{f}\!\frac{df'}{k^2} \;=\; \frac{\mu}{h^3}\,(t - t_0),\qquad h \;=\; r^2\,\dot f$$
+      <span class="eqlabel">(4.17)</span>
+    </div>
+    <p>$\phi_3$ には $1/e$ が見える ── 円軌道極限で特異？ しかし $\phi_3$ は <strong>定数の線形結合に吸収</strong>して別の積分定数に書き換えることで除去できる ── これが YA の鮮やかさ。 Wronskian は $\phi_1\phi_2' - \phi_2\phi_1' = e^2 - 1 \neq 0$ で線形独立性が保証されている。</p>
+
+    <h4>4.5.4 $p_1$ の一般解 ── $1/e$ 特異の消去</h4>
+    <p>$p_1 = c_1\phi_1 + c_2\phi_2 + c_3\phi_3$ を展開：</p>
+    <div class="eq">
+      $$p_1 \;=\; c_1\,k\sin f \;+\; c_2\,\bigl(3 e^2 k I\sin f + k\cos f - 2e\bigr) \;-\; c_3\,\frac{k\cos f}{e}$$
+      <span class="eqlabel">(4.18)</span>
+    </div>
+    <p>$\cos f$ の項を集めると $(c_2 - c_3/e) k\cos f$。 ここで <strong>積分定数を再定義</strong>：</p>
+    <div class="eq">
+      $$c_2 - \frac{c_3}{e} \;\Rightarrow\; c_2,\qquad -c_2 \;\Rightarrow\; c_3$$
+      <span class="eqlabel">(4.19)</span>
+    </div>
+    <p>すると $1/e$ が消えて、 <strong>$e\to 0$ で完全に滑らかな</strong>形に化ける：</p>
+    <div class="eq">
+      $$\boxed{\;p_1(f) \;=\; c_1\,k\sin f \;+\; c_2\,k\cos f \;+\; c_3\bigl(2 e - 3 e^2 k I \sin f\bigr)\;}$$
+      <span class="eqlabel">(4.20)</span>
+    </div>
+
+    <h4>4.5.5 $p_2$ の一般解</h4>
+    <p>(4.14) より $p_2 = \int(-2 p_1 + d) df$。 再定義後の $c_3$ に対し $d = -c_3$ となるので、 (4.20) を代入して積分：</p>
+    <div class="eq">
+      $$\boxed{\;p_2(f) \;=\; c_1\cos f\,(1+k) \;-\; c_2\sin f\,(1+k) \;-\; 3 c_3\,k^2\,I(f) \;+\; c_4\;}$$
+      <span class="eqlabel">(4.21)</span>
+    </div>
+    <p>$c_4$ は積分で生じる第四の定数。 面内の 4 自由度に対応する 4 個の積分定数 $c_1, c_2, c_3, c_4$ がここで揃う。</p>
+
+    <h4>4.5.6 $p_3$ の一般解 (面外)</h4>
+    <p>(4.13) の第三式 $p_3'' = -p_3$ は単振動：</p>
+    <div class="eq">
+      $$\boxed{\;p_3(f) \;=\; c_5\cos f \;+\; c_6\sin f\;}$$
+      <span class="eqlabel">(4.22)</span>
+    </div>
+    <p>面外 2 自由度に対応する 2 個の定数 $c_5, c_6$ で計 6 個。 6 自由度の相対運動が <strong>$c_1, \ldots, c_6$ という 6 個の積分定数</strong>で完全パラメタ化された。</p>
+
+    <h4>4.5.7 YA 状態遷移行列の構築</h4>
+    <p>状態ベクトル $\boldsymbol{x} = (p_1, p_1', p_2, p_2', p_3, p_3')^\top$ と定数ベクトル $\boldsymbol{c} = (c_1, c_2, c_3, c_4, c_5, c_6)^\top$ を取れば：</p>
+    <div class="eq">
+      $$\boldsymbol{x}(f) \;=\; \boldsymbol{\Phi}(f)\,\boldsymbol{c}$$
+      <span class="eqlabel">(4.23)</span>
+    </div>
+    <p>$\boldsymbol{\Phi}(f) \in \mathbb{R}^{6\times 6}$ は (4.20)-(4.22) の解と微分を列に並べた基本行列で、 すべての要素が $\{k\sin f, k\cos f, e^2 k I\sin f, k^2 I, \cos f, \sin f\}$ 等の組合せ ── $1/e$ なし、 $\sin f = 0$ での発散もなし。 任意 $f_0 \to f$ の状態遷移行列は</p>
+    <div class="eq">
+      $$\boldsymbol{\Phi}_\text{YA}(f, f_0) \;=\; \boldsymbol{\Phi}(f)\,\boldsymbol{\Phi}(f_0)^{-1}$$
+      <span class="eqlabel">(4.24)</span>
+    </div>
+    <p>で計算され、 $e\in[0,1)$, 全 $f$ に渡って数値的に安定。 これが現代の楕円軌道編隊シミュレータで標準採用される理由。</p>
 
     <div class="callout theorem">
-      <div class="callout-label">▶ YA STM の使い方 (実用)</div>
-      <p>初期条件 $(x_0, y_0, x_0', y_0')$ at $f = f_0$ が与えられたとき：</p>
+      <div class="callout-label">▶ YA STM の実用手順</div>
+      <p>初期条件 $(x_0, y_0, z_0, x_0', y_0', z_0')$ at $f = f_0$ から $f$ への伝搬：</p>
       <ol style="margin:6px 0 0 14px;">
-        <li>$\tilde\xi_0 = \rho(f_0)\,\xi_0$ で擬似状態に変換</li>
-        <li>$\tilde\xi(f) = \boldsymbol{\Phi}_\text{YA-in}(f, f_0)\,\tilde\xi_0$ で伝搬</li>
-        <li>$\xi(f) = \tilde\xi(f) / \rho(f)$ で本物の LVLH 状態に戻す</li>
-        <li>必要なら時刻情報は $t(f) = (M(f) - M(f_0))/n$ で復元</li>
+        <li><strong>擬似状態への変換</strong>: $p_{j,0} = k(f_0)\,x_{j,0}$、 速度は (4.12) で</li>
+        <li><strong>定数の同定</strong>: $\boldsymbol{c} = \boldsymbol{\Phi}(f_0)^{-1}\,\boldsymbol{x}_0$</li>
+        <li><strong>伝搬</strong>: $\boldsymbol{x}(f) = \boldsymbol{\Phi}(f)\,\boldsymbol{c}$</li>
+        <li><strong>物理状態に戻す</strong>: $x_j(f) = p_j(f)/k(f)$、 速度は逆変換</li>
+        <li><strong>$t$ ↔ $f$ の対応</strong>: $I(f) = \mu (t - t_0)/h^3$ ── 真近点角と時刻は Kepler 方程式経由</li>
       </ol>
-      <p>面外 $z$ は係数 $1/\rho$ で同じ構造の調和振動子になり、 $\tilde z = \rho z$ で別途独立に解ける。</p>
+    </div>
+
+    <div class="callout tip">
+      <div class="callout-label">▶ HCW 解との対応関係</div>
+      <p>$e \to 0$ で $k \to 1$、 $I(f) \to f - f_0$ となり、 (4.20)-(4.22) は</p>
+      <ul style="margin:6px 0 0 14px;">
+        <li>$p_1 \to c_1 \sin f + c_2 \cos f + 2 e c_3 \to c_1 \sin f + c_2 \cos f$ &nbsp;(in-plane 振動)</li>
+        <li>$p_2 \to 2 c_1 \cos f - 2 c_2 \sin f - 3 c_3 (f - f_0) + c_4$ &nbsp;(secular drift 項 $-3 c_3 (f - f_0)$ が出現)</li>
+        <li>$p_3 \to c_5 \cos f + c_6 \sin f$ &nbsp;(out-of-plane 単振動)</li>
+      </ul>
+      <p>面内の <strong>2:1 振幅比</strong> ($p_2$ の振幅が $p_1$ の 2 倍) や <strong>secular drift</strong> ($-3 c_3 f$ 線形項) という HCW の特徴が確かに復元される。 bounded 軌道は $c_3 = 0$ で得られる ── (4.21) の $-3 c_3 k^2 I(f)$ が消えるため。</p>
     </div>
 
     <h3>4.6 系譜まとめ ── $f$ 微分系列<span class="en">Lineage Summary</span></h3>
@@ -612,22 +755,75 @@ MathJax = {
       </tbody>
     </table>
 
-    <h3>4.7 $t$ 微分系の補完 ── J2 摂動を取り込む別ルート<span class="en">$t$-Derivative Branch — Schweighart-Sedwick / Sabatini</span></h3>
-    <p>本ページの主役は $f$ 微分系列だが、 完全性のため <strong>$t$ 微分を保ったまま J2 摂動を取り込む別ルート</strong>にも触れておく ── これが <strong>Schweighart-Sedwick (2002)</strong>：</p>
+    <h3>4.7 Schweighart-Sedwick モデル ── HCW に $J_2$ を 1 次で乗せる<span class="en">SS J2-Augmented LTI Model</span></h3>
+    <p>$f$ 微分系列が「離心率を緩める」方向だったのに対し、 <strong>Schweighart &amp; Sedwick (2002)</strong> は「円軌道を残したまま <strong>$J_2$ 摂動を 1 次で乗せる</strong>」別ルートを取り、 HCW の LTI 構造を保ったまま LEO 編隊設計で最も実用的なモデルになった。</p>
+
+    <h4>4.7.1 動機 ── $J_2$ は LEO 編隊の支配的外乱</h4>
+    <p>地球扁平 $J_2 \approx 1.083\times 10^{-3}$ による重力ポテンシャル摂動：</p>
     <div class="eq">
-      $$\begin{aligned}
-        \ddot x \;-\; 2 n c\,\dot y \;-\; (5 c^2 - 2) n^2 x &= 0 \\
-        \ddot y \;+\; 2 n c\,\dot x                          &= 0 \\
-        \ddot z \;+\; q^2 z                                  &= 0
-      \end{aligned}$$
+      $$U_{J_2}(\mathbf{r}) \;=\; -\frac{\mu}{r}\,\frac{J_2}{2}\Bigl(\frac{R_e}{r}\Bigr)^{\!2}\bigl(3\sin^2\phi - 1\bigr)$$
       <span class="eqlabel">(4.9)</span>
     </div>
+    <p>$\phi$ は緯度。 これによる擾乱加速度は LEO で $\sim 0.01 \text{ m/s}^2$ オーダー (重力本体の ~10⁻³)。 単体の絶対軌道では <strong>RAAN $\Omega$, 近点引数 $\omega$, 平均近点角 $M$ の世俗項 (secular drift)</strong> を生む。 編隊では 2 機の $\dot\Omega, \dot\omega$ が傾斜・高度のごく小さな差で違うので、 これが <strong>編隊形状の secular drift</strong> として直接効く。</p>
+
+    <h4>4.7.2 SS の発想 ── reference orbit を $J_2$ 込みの「円」に置く</h4>
+    <p>SS の鍵は <strong>reference orbit の選び方</strong>。 真の Kepler 円軌道ではなく、 <strong>$J_2$ 込みで定常円形になる軌道 (mean orbit)</strong> をチーフとして採用する。 この修正された平均運動を $n_c = c\,n$ とすると、 $c$ は次の量で定義される：</p>
     <div class="eq">
-      $$c \;=\; \sqrt{1 + s},\quad s \;=\; \frac{3 J_2 R_e^2}{8 a^2}\bigl(1 + 3\cos 2 i_\text{ref}\bigr),\quad
-        q^2 \;=\; n^2 c^2 + \frac{3}{4} J_2 \Bigl(\frac{R_e}{a}\Bigr)^2 n^2 (1 - 3\cos 2 i_\text{ref})/2$$
+      $$c \;=\; \sqrt{1 + s},\qquad s \;=\; \frac{3 J_2 R_e^2}{8\,a_\text{ref}^2}\,\bigl(1 + 3\cos 2 i_\text{ref}\bigr)$$
       <span class="eqlabel">(4.10)</span>
     </div>
-    <p>$J_2 = 0$ で $c = 1$, $q = n$、 HCW (3.1) に縮退。 SS は <strong>LTI 線形時不変</strong>のまま J2 を 1 次取り込めるのが利点で、 LEO 円軌道編隊設計のデファクト。 離心率 + J2 両方扱う <strong>Sabatini (2008)</strong> は時変係数線形系で、 SS と TH/YA の合流系統と読める。</p>
+    <p>$a_\text{ref}, i_\text{ref}$ はチーフ平均軌道の半長径と傾斜。 $J_2 \to 0$ で $s \to 0$, $c \to 1$ となり HCW の平均運動 $n$ に縮退する。</p>
+
+    <h4>4.7.3 SS 方程式</h4>
+    <p>$J_2$ の 1 次摂動下、 reference orbit の周りで線形化した相対運動方程式：</p>
+    <div class="eq">
+      $$\begin{aligned}
+        \ddot x \;-\; 2\,(n c)\,\dot y \;-\; (5 c^2 - 2)\,n^2\,x &= 0 \\
+        \ddot y \;+\; 2\,(n c)\,\dot x                          &= 0 \\
+        \ddot z \;+\; q^2\,z                                    &= 0
+      \end{aligned}$$
+      <span class="eqlabel">(4.11)</span>
+    </div>
+    <div class="eq">
+      $$q^2 \;=\; n^2\bigl(1 + s\bigr) \;+\; \frac{3 J_2}{2}\Bigl(\frac{R_e}{a_\text{ref}}\Bigr)^{\!2} n^2 \sin^2 i_\text{ref} \;=\; (n c)^2 + n^2 k_z$$
+      <span class="eqlabel">(4.12)</span>
+    </div>
+    <p>HCW (3.1) と並べると差分は 3 箇所：</p>
+    <ul>
+      <li><strong>Coriolis 項</strong> $2 n \to 2 (n c)$ ── 修正平均運動に合わせる</li>
+      <li><strong>radial 復元項</strong> $3 n^2 \to (5 c^2 - 2)n^2$ ── $c = 1$ なら $5 - 2 = 3$ で HCW に一致</li>
+      <li><strong>面外振動数</strong> $n \to q$ ── これが要注意 ($q \neq n c$)、 SS の真髄</li>
+    </ul>
+
+    <h4>4.7.4 面内・面外の振動数の <strong>ミスマッチ</strong></h4>
+    <p>HCW では面内振動数 $n$ と面外振動数 $n$ が <strong>厳密に一致</strong>するため、 PCO/GCO 等で位相を合わせた閉曲線が永続する。 SS では：</p>
+    <div class="eq">
+      $$n_\text{in-plane} \;=\; n c,\qquad n_\text{cross-track} \;=\; q \;\neq\; n c$$
+      <span class="eqlabel">(4.13)</span>
+    </div>
+    <p>この <strong>$q - n c$ の差</strong>が cross-track と in-plane の位相を <strong>毎周回じわじわずらす</strong> ── これが「PCO/GCO は $J_2$ で崩れる」理由の数学的根拠。 維持には能動制御で $\Delta v$ を打つしかない。</p>
+
+    <h4>4.7.5 SS の bounded motion 条件</h4>
+    <p>HCW の bounded 条件 $\dot y_0 = -2 n x_0$ は SS では：</p>
+    <div class="eq">
+      $$\dot y_0 \;=\; -n\bigl(2 c + \tfrac{s}{c}\bigr) x_0 \;\approx\; -2 n c\,x_0 \quad (s\ll 1)$$
+      <span class="eqlabel">(4.14)</span>
+    </div>
+    <p>近似的には $-2 n c x_0$。 HCW より「少しだけ強めの初速」を deputy に入れないと secular drift が出る。 $J_2$ が増える (低高度・赤道傾斜) ほど補正量が大きい。</p>
+
+    <h4>4.7.6 適用範囲と限界</h4>
+    <table>
+      <thead><tr><th>項目</th><th>SS の扱い</th></tr></thead>
+      <tbody>
+        <tr><td>離心率</td><td>$e_c = 0$ (円軌道前提)</td></tr>
+        <tr><td>$J_2$</td><td>1 次のみ (mean orbit に取込)</td></tr>
+        <tr><td>他の摂動 ($J_3, $ 抵抗等)</td><td>無視</td></tr>
+        <tr><td>線形性</td><td>LTI ── HCW 同様 LQR/MPC をそのまま設計可</td></tr>
+        <tr><td>典型誤差</td><td>1 周期内 m〜10m, 1 日で 10〜100m (LEO, 数 km ベースライン)</td></tr>
+      </tbody>
+    </table>
+
+    <p>離心率 + $J_2$ <strong>両方</strong>扱う必要があれば <strong>Sabatini (2008)</strong> の時変係数線形系へ進む ── SS と TH/YA の合流系統と読める。 <strong>「離心と $J_2$ を同時に消し込む解析的 STM」</strong>は活発な研究対象 (Gim-Alfriend STM、 D'Amico ROE 線形化の $J_2$ 拡張など)。</p>
 
     <h3>4.8 非線形系 ── QV / True NL<span class="en">Beyond Linear</span></h3>
     <p>線形化を放棄して 2 次項まで残した <strong>Quadratic Volterra (QV) 級数</strong>は、 ${|\boldsymbol\rho|}/R_c$ が無視できない km 級ベースラインで活躍。 真の非線形相対 EOM は LVLH 上で：</p>
