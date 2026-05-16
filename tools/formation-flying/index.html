@@ -1036,6 +1036,7 @@ MathJax = {
       <div class="sim-toggles">
         <span style="color:var(--ink);font-weight:600;letter-spacing:0.06em;margin-right:6px;">表示する手法：</span>
         <label class="sim-toggle"><input type="checkbox" id="show-hcw" checked> <span style="color:#b08d3c;">● HCW (解析解)</span></label>
+        <label class="sim-toggle"><input type="checkbox" id="show-ss"> <span style="color:#336b6b;">● SS (J2 mean LTI)</span></label>
         <label class="sim-toggle"><input type="checkbox" id="show-true" checked> <span style="color:#4a6ea8;">● True NL (2-body)</span></label>
         <label class="sim-toggle"><input type="checkbox" id="show-j2"> <span style="color:#b91c1c;">● True NL + J2</span></label>
       </div>
@@ -1056,7 +1057,7 @@ MathJax = {
           <canvas id="xz-canvas" class="chart-canvas"></canvas>
         </div>
         <div>
-          <div class="chart-title">Drift メトリクス ── HCW vs True NL 誤差 [m]</div>
+          <div class="chart-title">Drift メトリクス ── 各モデルの真値からの誤差 [m]</div>
           <canvas id="err-canvas" class="chart-canvas"></canvas>
         </div>
       </div>
@@ -1067,7 +1068,9 @@ MathJax = {
           <tr><td>軌道周期 T_orbit</td><td class="num" id="t-orbit">—</td></tr>
           <tr><td>平均運動 n = √(μ/a³)</td><td class="num" id="t-n">—</td></tr>
           <tr><td>HCW bounded 条件 ẏ₀ = -2nx₀</td><td class="num" id="t-bound">—</td></tr>
+          <tr><td>SS 補正係数 c = √(1+s) (傾斜 51.6°)</td><td class="num" id="t-ssc">—</td></tr>
           <tr><td>HCW vs True 最終誤差</td><td class="num" id="t-err">—</td></tr>
+          <tr><td>SS vs True+J2 最終誤差</td><td class="num" id="t-sserr">—</td></tr>
         </tbody>
       </table>
     </div>
@@ -1192,17 +1195,19 @@ const J2 = 1.08263e-3;
 
 const SIM = {
   altKm: 500, orbits: 3,
+  incDeg: 51.6,                 // chief 軌道傾斜 (SS の s 計算用)
   x0: 100, y0: 0, z0: 100, vx0: 0, vy0: 0, vz0: 0,
   autoBound: true,
-  show: { hcw: true, true: true, j2: false },
+  show: { hcw: true, ss: false, true: true, j2: false },
   // results
   hcw: { t: [], r: [] },   // r: array of [x,y,z]
+  ss: { t: [], r: [] },
   tru: { t: [], r: [] },
   truJ2: { t: [], r: [] },
   // animation state: progress 1.0 = full plot static; <1 = animating
   anim: { running: false, progress: 1.0, rafId: null, lastTs: 0, durationMs: 5000 },
 };
-const COL = { hcw: "#b08d3c", true: "#4a6ea8", j2: "#b91c1c" };
+const COL = { hcw: "#b08d3c", ss: "#336b6b", true: "#4a6ea8", j2: "#b91c1c" };
 
 // --- helpers
 function altToA() { return RE + SIM.altKm * 1000; }
@@ -1220,6 +1225,52 @@ function hcwTrajectory(x0, y0, z0, vx0, vy0, vz0, n, tArr) {
     out.push([x, y, z]);
   }
   return out;
+}
+
+// --- Schweighart-Sedwick (J2 time-averaged LTI, initial form, eq (3.10))
+// Numerical RK4 integration of:
+//   ẍ - 2(n c) ẏ - (5c² - 2) n² x = 0
+//   ÿ + 2(n c) ẋ = 0
+//   z̈ + n² c² z = 0   (initial form without z-axis forcing correction)
+//   c = sqrt(1 + s),  s = (3 J2 R_eq² / 8 a²) (1 + 3 cos(2 i_c))
+function ssTrajectory(x0, y0, z0, vx0, vy0, vz0, a, incRad, tMax, dt) {
+  const n = nFromA(a);
+  const sParam = (3 * J2 * RE * RE / (8 * a * a)) * (1 + 3 * Math.cos(2 * incRad));
+  const c = Math.sqrt(1 + sParam);
+  const wn = n * c;     // modified mean motion
+  // 6-state vector X = (x, y, z, vx, vy, vz). LTI: dX/dt = A X
+  // A = [ 0 0 0 1 0 0; 0 0 0 0 1 0; 0 0 0 0 0 1;
+  //       (5c²-2)n² 0 0  0  2 n c 0;
+  //       0 0 0  -2 n c  0 0;
+  //       0 0 -n² c²  0 0 0 ]
+  function deriv(X) {
+    const [x, y, z, vx, vy, vz] = X;
+    return [
+      vx, vy, vz,
+      (5*c*c - 2)*n*n*x + 2*wn*vy,
+      -2*wn*vx,
+      -n*n*c*c*z,
+    ];
+  }
+  function rk4(X, dt) {
+    const k1 = deriv(X);
+    const X2 = X.map((v, i) => v + 0.5*dt*k1[i]);
+    const k2 = deriv(X2);
+    const X3 = X.map((v, i) => v + 0.5*dt*k2[i]);
+    const k3 = deriv(X3);
+    const X4 = X.map((v, i) => v + dt*k3[i]);
+    const k4 = deriv(X4);
+    return X.map((v, i) => v + dt*(k1[i] + 2*k2[i] + 2*k3[i] + k4[i])/6);
+  }
+  let X = [x0, y0, z0, vx0, vy0, vz0];
+  const N = Math.floor(tMax / dt);
+  const tArr = new Array(N+1), rArr = new Array(N+1);
+  for (let k = 0; k <= N; k++) {
+    tArr[k] = k*dt;
+    rArr[k] = [X[0], X[1], X[2]];
+    X = rk4(X, dt);
+  }
+  return { t: tArr, r: rArr, s: sParam, c: c };
 }
 
 // --- True nonlinear (2-body + optional J2) — propagate chief and deputy in ECI
@@ -1339,6 +1390,9 @@ function runSim() {
   for (let k = 0; k <= Nh; k++) tArr[k] = k*dt;
   const vy0Use = SIM.autoBound ? (-2*n*SIM.x0) : SIM.vy0;
   SIM.hcw = { t: tArr, r: hcwTrajectory(SIM.x0, SIM.y0, SIM.z0, SIM.vx0, vy0Use, SIM.vz0, n, tArr) };
+  // SS (J2 time-averaged LTI)
+  const incRad = (SIM.incDeg || 0) * Math.PI / 180;
+  SIM.ss = ssTrajectory(SIM.x0, SIM.y0, SIM.z0, SIM.vx0, vy0Use, SIM.vz0, a, incRad, tMax, dt);
   // True NL
   SIM.tru = propagateTrue(SIM.x0, SIM.y0, SIM.z0, SIM.vx0, vy0Use, SIM.vz0, a, tMax, dt, false);
   SIM.truJ2 = propagateTrue(SIM.x0, SIM.y0, SIM.z0, SIM.vx0, vy0Use, SIM.vz0, a, tMax, dt, true);
@@ -1346,11 +1400,21 @@ function runSim() {
   document.getElementById("t-orbit").textContent = (T/60).toFixed(2) + " min";
   document.getElementById("t-n").textContent = n.toExponential(3) + " rad/s";
   document.getElementById("t-bound").textContent = (-2*n*SIM.x0).toExponential(2) + " m/s";
+  // SS coefficients
+  const _ssC = SIM.ss.c, _ssS = SIM.ss.s;
+  const elSsc = document.getElementById("t-ssc");
+  if (elSsc) elSsc.textContent = "c = " + _ssC.toFixed(6) + " (s = " + _ssS.toExponential(2) + ")";
   // final HCW-vs-True error
   const lastH = SIM.hcw.r[SIM.hcw.r.length-1];
   const lastT = SIM.tru.r[SIM.tru.r.length-1];
   const err = Math.hypot(lastH[0]-lastT[0], lastH[1]-lastT[1], lastH[2]-lastT[2]);
   document.getElementById("t-err").textContent = err.toFixed(2) + " m";
+  // final SS-vs-True+J2 error
+  const lastSS = SIM.ss.r[SIM.ss.r.length-1];
+  const lastTJ = SIM.truJ2.r[SIM.truJ2.r.length-1];
+  const ssErr = Math.hypot(lastSS[0]-lastTJ[0], lastSS[1]-lastTJ[1], lastSS[2]-lastTJ[2]);
+  const elSse = document.getElementById("t-sserr");
+  if (elSse) elSse.textContent = ssErr.toFixed(2) + " m";
 }
 
 // ----- Drawing
@@ -1388,6 +1452,7 @@ function drawProjection(canvasId, ix, iy, labels) {
   const innerW = W - pad.l - pad.r, innerH = H - pad.t - pad.b;
   const arrs = [];
   if (SIM.show.hcw) arrs.push(SIM.hcw.r);
+  if (SIM.show.ss) arrs.push(SIM.ss.r);
   if (SIM.show.true) arrs.push(SIM.tru.r);
   if (SIM.show.j2) arrs.push(SIM.truJ2.r);
   if (arrs.length === 0) { drawFrame(ctx, W, H, pad); return; }
@@ -1468,6 +1533,7 @@ function drawProjection(canvasId, ix, iy, labels) {
     }
   }
   if (SIM.show.hcw) drawLine(SIM.hcw.r, COL.hcw);
+  if (SIM.show.ss) drawLine(SIM.ss.r, COL.ss);
   if (SIM.show.true) drawLine(SIM.tru.r, COL.true);
   if (SIM.show.j2) drawLine(SIM.truJ2.r, COL.j2);
 }
@@ -1479,15 +1545,26 @@ function drawErrChart() {
   const pad = { l: 50, r: 14, t: 14, b: 30 };
   const innerW = W - pad.l - pad.r, innerH = H - pad.t - pad.b;
   if (!SIM.hcw.r || SIM.hcw.r.length < 2) { drawFrame(ctx, W, H, pad); return; }
-  // compute |HCW - True| and |HCW - True+J2|
-  const errs = { tru: [], j2: [] };
+  // Ground truth: use True NL + J2 if J2 toggle is on (more realistic), else True NL (2-body only).
+  const useJ2Truth = !!SIM.show.j2;
+  const truth = useJ2Truth ? SIM.truJ2.r : SIM.tru.r;
+  const truthName = useJ2Truth ? "True+J2" : "True NL";
+  // Compute |model_i - truth| for each linear model (HCW, SS)
+  // Also optionally |True NL - True+J2| = J2 perturbation magnitude
+  const errs = { hcw: [], ss: [], j2eff: [] };
   for (let i = 0; i < SIM.hcw.r.length; i++) {
-    const h = SIM.hcw.r[i], tr = SIM.tru.r[i], tj = SIM.truJ2.r[i];
-    errs.tru.push(Math.hypot(h[0]-tr[0], h[1]-tr[1], h[2]-tr[2]));
-    errs.j2.push(Math.hypot(h[0]-tj[0], h[1]-tj[1], h[2]-tj[2]));
+    const h = SIM.hcw.r[i], s = SIM.ss.r[i], tr = SIM.tru.r[i], tj = SIM.truJ2.r[i];
+    const t = truth[i];
+    errs.hcw.push(Math.hypot(h[0]-t[0], h[1]-t[1], h[2]-t[2]));
+    errs.ss.push(Math.hypot(s[0]-t[0], s[1]-t[1], s[2]-t[2]));
+    errs.j2eff.push(Math.hypot(tr[0]-tj[0], tr[1]-tj[1], tr[2]-tj[2]));
   }
   let yMax = 1;
-  for (const k of ["tru","j2"]) for (const v of errs[k]) if (v > yMax) yMax = v;
+  const series = [];
+  if (SIM.show.hcw) series.push({ name: "|HCW - " + truthName + "|", errs: errs.hcw, color: COL.hcw });
+  if (SIM.show.ss)  series.push({ name: "|SS - " + truthName + "|",  errs: errs.ss,  color: COL.ss });
+  if (SIM.show.true && SIM.show.j2) series.push({ name: "|TrueNL - True+J2| (J2 効果)", errs: errs.j2eff, color: COL.j2 });
+  for (const s of series) for (const v of s.errs) if (v > yMax) yMax = v;
   yMax *= 1.1;
   const tMin = 0, tMax = SIM.hcw.t[SIM.hcw.t.length-1];
   function X(t) { return pad.l + (t / tMax) * innerW; }
@@ -1507,33 +1584,27 @@ function drawErrChart() {
     ctx.fillText((t/60).toFixed(1) + "m", x, H - pad.b + 14);
   }
   drawFrame(ctx, W, H, pad);
-  // partial draw based on animation progress
+  // partial draw
   const frac2 = (typeof SIM.anim !== "undefined") ? SIM.anim.progress : 1.0;
-  const cut = Math.max(2, Math.min(errs.tru.length, Math.ceil(errs.tru.length * frac2)));
-  // |HCW - True|
-  if (SIM.show.true) {
-    ctx.strokeStyle = COL.true; ctx.lineWidth = 1.6; ctx.beginPath();
+  const cutN = SIM.hcw.t.length;
+  const cut = Math.max(2, Math.min(cutN, Math.ceil(cutN * frac2)));
+  // draw each series
+  for (const s of series) {
+    ctx.strokeStyle = s.color; ctx.lineWidth = 1.6; ctx.beginPath();
     for (let i = 0; i < cut; i++) {
-      const x = X(SIM.hcw.t[i]), y = Y(errs.tru[i]);
-      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-    }
-    ctx.stroke();
-  }
-  // |HCW - True+J2|
-  if (SIM.show.j2) {
-    ctx.strokeStyle = COL.j2; ctx.lineWidth = 1.6; ctx.beginPath();
-    for (let i = 0; i < cut; i++) {
-      const x = X(SIM.hcw.t[i]), y = Y(errs.j2[i]);
+      const x = X(SIM.hcw.t[i]), y = Y(s.errs[i]);
       if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
     }
     ctx.stroke();
   }
   // legend
   ctx.font = "10px 'JetBrains Mono', monospace"; ctx.textAlign = "left";
-  ctx.fillStyle = COL.true; ctx.fillRect(pad.l + 4, pad.t + 4, 10, 3);
-  ctx.fillStyle = "#14243d"; ctx.fillText("|HCW - True|", pad.l + 18, pad.t + 8);
-  ctx.fillStyle = COL.j2; ctx.fillRect(pad.l + 100, pad.t + 4, 10, 3);
-  ctx.fillStyle = "#14243d"; ctx.fillText("|HCW - True+J2|", pad.l + 114, pad.t + 8);
+  let lx = pad.l + 4;
+  for (const s of series) {
+    ctx.fillStyle = s.color; ctx.fillRect(lx, pad.t + 4, 10, 3);
+    ctx.fillStyle = "#14243d"; ctx.fillText(s.name, lx + 14, pad.t + 8);
+    lx += 14 + ctx.measureText(s.name).width + 10;
+  }
 }
 function drawFrame(ctx, W, H, pad) {
   ctx.strokeStyle = "#b8a988"; ctx.lineWidth = 1.2;
@@ -1644,9 +1715,10 @@ function setupSim() {
     stopAnim();
     SIM.x0 = 100; SIM.y0 = 0; SIM.z0 = 100; SIM.vx0 = 0; SIM.vz0 = 0;
     SIM.autoBound = true; SIM.altKm = 500; SIM.orbits = 3;
-    SIM.show.hcw = true; SIM.show.true = true; SIM.show.j2 = false;
+    SIM.show.hcw = true; SIM.show.ss = false; SIM.show.true = true; SIM.show.j2 = false;
     document.getElementById("alt").value = 500; document.getElementById("orbits").value = 3;
     document.getElementById("show-hcw").checked = true;
+    document.getElementById("show-ss").checked = false;
     document.getElementById("show-true").checked = true;
     document.getElementById("show-j2").checked = false;
     syncSlidersFromSIM(); readSliders();
@@ -1662,9 +1734,9 @@ function setupSim() {
       document.getElementById("sim-status").textContent = "updated";
     });
   }
-  for (const m of ["hcw","true","j2"]) {
+  for (const m of ["hcw","ss","true","j2"]) {
     document.getElementById("show-" + m).addEventListener("change", (e) => {
-      SIM.show[m === "true" ? "true" : m] = e.target.checked; draw();
+      SIM.show[m] = e.target.checked; draw();
     });
   }
   document.querySelectorAll(".preset-btn").forEach(b => {
