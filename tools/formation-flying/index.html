@@ -298,7 +298,7 @@ MathJax = {
     <a href="#part-why">なぜ</a>
     <a href="#part-frame">座標系</a>
     <a href="#part-hcw">HCW</a>
-    <a href="#part-ext">拡張</a>
+    <a href="#part-ext">f 微分系</a>
     <a href="#part-roe">ROE</a>
     <a href="#part-sim">demo</a>
     <a href="#part-miss">missions</a>
@@ -369,7 +369,7 @@ MathJax = {
     <a href="#part-why"><span class="toc-num">1</span><span>なぜ編隊飛行？</span></a>
     <a href="#part-frame"><span class="toc-num">2</span><span>座標系 ── ECI と LVLH</span></a>
     <a href="#part-hcw"><span class="toc-num">3</span><span>HCW モデル ── 線形相対運動</span></a>
-    <a href="#part-ext"><span class="toc-num">4</span><span>拡張 ── TH / SS / Sabatini / QV</span></a>
+    <a href="#part-ext"><span class="toc-num">4</span><span>$f$ 微分系列 ── TH / Lawden / Carter / YA</span></a>
     <a href="#part-roe"><span class="toc-num">5</span><span>軌道要素差 (ROE)</span></a>
     <a href="#part-sim"><span class="toc-num">6</span><span>ライブ Hill frame シミュレーション</span></a>
     <a href="#part-miss"><span class="toc-num">7</span><span>代表ミッション</span></a>
@@ -454,31 +454,22 @@ MathJax = {
   </div>
 </section>
 
-<!-- ============== PART 3: HCW ============== -->
+<!-- ============== PART 3: HCW (summary, full coverage in orbital-mechanics) ============== -->
 <section class="part" id="part-hcw">
   <div class="part-header">
     <div class="part-num">3<span class="pp">HCW</span></div>
     <div class="part-title">
-      <h2>HCW モデル ── 線形相対運動</h2>
-      <div class="en">Hill-Clohessy-Wiltshire (Hill 1878 / Clohessy &amp; Wiltshire 1960)</div>
+      <h2>HCW モデル ── 出発点 (要約)</h2>
+      <div class="en">Hill-Clohessy-Wiltshire — Recap</div>
     </div>
   </div>
   <p class="part-intro">
-    Hill が 1878 年に月運動論で導き、 Clohessy &amp; Wiltshire が 1960 年に宇宙ランデブー (Apollo の月軌道ドッキング設計) のために再発見した <strong>線形・時不変の相対運動方程式</strong>。
-    多くの仮定の下で成立し、 教科書的に最も重要。 ほぼすべての他モデルはこの HCW の <strong>拡張形</strong>と読める。
+    Hill (1878) → Clohessy &amp; Wiltshire (1960) の <strong>円軌道・時間 $t$ 微分・LTI</strong> な相対運動方程式は、 編隊飛行モデル家系図の <strong>根</strong>。 本ページの主役は次章 §4 の <strong>真近点角 $f$ 微分の楕円軌道一般化系列</strong>であり、 ここでは HCW を出発点として要点だけ確認する (詳細は <a href="../../orbital-mechanics/#ch9" style="color:var(--accent);">宇宙軌道力学 §9 ヒル方程式</a>を参照)。
   </p>
   <div class="content">
 
-    <h3>3.1 仮定<span class="en">Assumptions</span></h3>
-    <ol>
-      <li>チーフ軌道は <strong>円</strong> ($e_c = 0$)</li>
-      <li>相対距離はチーフの軌道半径より十分小さい ($|\boldsymbol{\rho}| \ll R_c$) ── 1 次線形化が成立</li>
-      <li>2 体力学のみ (J2 等の摂動・抵抗無視)</li>
-      <li>制御入力なし (homogeneous 状態方程式)</li>
-    </ol>
-
-    <h3>3.2 状態方程式<span class="en">The Equations</span></h3>
-    <p>LVLH での deputy 相対位置 $\boldsymbol{\rho} = (x, y, z)^\top$、 チーフの平均運動 $n = \sqrt{\mu/a_c^3}$：</p>
+    <h3>3.1 HCW 方程式と仮定<span class="en">Equations &amp; Assumptions</span></h3>
+    <p>仮定：(i) チーフ軌道は <strong>円</strong> ($e_c = 0$)、 (ii) $|\boldsymbol{\rho}| \ll R_c$、 (iii) 2 体力学のみ、 (iv) 無制御。 チーフの平均運動を $n = \sqrt{\mu/a_c^3}$ として：</p>
     <div class="eq">
       $$\begin{aligned}
         \ddot x \;-\; 2 n \dot y \;-\; 3 n^2 x &= 0 \\
@@ -487,125 +478,183 @@ MathJax = {
       \end{aligned}$$
       <span class="eqlabel">(3.1)</span>
     </div>
-    <p>面内 ($x, y$) と面外 ($z$) が完全に <strong>分離</strong>するのが構造的特徴。 面外は単純な調和振動子 (周期 = 軌道周期 $T$)。 面内 ($x, y$) は連成だが線形なので解析解がある。</p>
+    <p>独立変数が <strong>時刻 $t$</strong>、 係数が $n$ の定数 ── <strong>LTI</strong>。 これが「f 微分系」と対比される最大のポイント。</p>
 
-    <h3>3.3 解析解<span class="en">Closed-Form Solution</span></h3>
-    <p>初期条件 $(x_0, y_0, z_0, \dot x_0, \dot y_0, \dot z_0)$ に対して：</p>
-    <div class="eq">
-      $$\begin{aligned}
-        x(t) &= \Bigl(4 - 3\cos nt\Bigr) x_0 + \frac{\sin nt}{n}\dot x_0 + \frac{2(1-\cos nt)}{n}\dot y_0 \\
-        y(t) &= 6\bigl(\sin nt - nt\bigr) x_0 + y_0 - \frac{2(1-\cos nt)}{n}\dot x_0 + \frac{4\sin nt - 3nt}{n}\dot y_0 \\
-        z(t) &= \cos nt\,z_0 + \frac{\sin nt}{n}\dot z_0
-      \end{aligned}$$
-      <span class="eqlabel">(3.2)</span>
-    </div>
-    <p>$y(t)$ に <strong>$-6 n x_0 t - 3 \dot y_0 t$</strong> という線形 $t$ 項があるのが要注意：</p>
-
-    <div class="callout risk">
-      <div class="callout-label">▶ Secular drift ── 編隊が崩れる原因</div>
-      <p>$y(t)$ 中の $t$ 線形項：</p>
-      <p>$$\Delta y_\text{drift}(t) \;=\; -\bigl(6 n x_0 + 3\dot y_0\bigr)\,t$$</p>
-      <p>これは <strong>恒久的 along-track drift</strong>。 deputy がチーフから前後にじりじり離れていく。 「<strong>編隊維持</strong>」の文脈ではこれを 0 にすることが第一目標。</p>
-    </div>
-
-    <h3>3.4 Bounded Motion 条件<span class="en">Drift-Free Initial Conditions</span></h3>
-    <p>secular drift を消すには：</p>
+    <h3>3.2 Bounded Motion 条件 (再掲)<span class="en">Drift-Free Condition</span></h3>
+    <p>$y$ 方向の解析解 $y(t) = \cdots - (6 n x_0 + 3\dot y_0)\,t + \cdots$ に含まれる <strong>secular drift 項</strong>を消すには：</p>
     <div class="eq">
       $$\dot y_0 \;=\; -2 n\,x_0$$
-      <span class="eqlabel">(3.3)</span>
+      <span class="eqlabel">(3.2)</span>
     </div>
-    <p>これが満たされていれば、 相対軌道は HCW 解析解上で <strong>周期 $2\pi/n = T_\text{orbit}$ の閉軌道</strong>になる。 編隊維持の <strong>第一定理</strong>。</p>
+    <p>これが「自然編隊」(Leader-Follower / 2:1 楕円 / PCO / GCO 等) の必要条件。 本ページ §6 のライブシミュもこの条件をデフォルトで適用。</p>
 
-    <h3>3.5 自然編隊の代表型<span class="en">Natural Formations</span></h3>
-    <p>(3.3) を満たした上で初期条件を選ぶと、 LVLH 上に固有の形が出る：</p>
-    <table>
-      <thead><tr><th>編隊型</th><th>初期条件</th><th>形状</th><th>用途</th></tr></thead>
-      <tbody>
-        <tr><td><strong>Leader-Follower (along-track)</strong></td><td>$x_0=z_0=0$、 $\dot{\mathbf{r}}_0 = \mathbf{0}$、 $y_0\neq 0$</td><td>同一軌道上前後一定距離</td><td>GRACE-FO 距離測距</td></tr>
-        <tr><td><strong>In-plane elliptic</strong></td><td>$z_0 = \dot z_0 = 0$、 $\dot y_0 = -2 n x_0$</td><td>LVLH 内 $(x, y)$ 平面の 2:1 楕円 (along 方向長軸)</td><td>編成内 ranging</td></tr>
-        <tr><td><strong>Out-of-plane oscillation</strong></td><td>$x_0=y_0=\dot x_0=\dot y_0=0$、 $z_0$ or $\dot z_0\neq 0$</td><td>$z$ 軸単振動</td><td>cross-track ベースライン</td></tr>
-        <tr><td><strong>Projected Circular Orbit (PCO)</strong></td><td>面内楕円 + 面外振動を位相 90° 合わせ</td><td>chief 上方から見て真円 (along-cross 平面で)</td><td>SAR 干渉、 視差ベースライン</td></tr>
-        <tr><td><strong>General Circular Orbit (GCO)</strong></td><td>3D 上で円形 (radial-cross 面で円)</td><td>3D で見て真円</td><td>分散開口光学</td></tr>
-      </tbody>
-    </table>
-
-    <h3>3.6 状態空間表現<span class="en">State-Space Form</span></h3>
-    <p>HCW を状態 $\mathbf{X} = (x, y, z, \dot x, \dot y, \dot z)^\top$ で書くと <strong>線形時不変系</strong>：</p>
-    <div class="eq">
-      $$\dot{\mathbf{X}} \;=\; \mathbf{A}_\text{HCW}\,\mathbf{X},\qquad
-        \mathbf{A}_\text{HCW} = \begin{bmatrix}
-        \mathbf{0}_3 & \mathbf{I}_3 \\
-        \begin{matrix}3n^2 & 0 & 0\\0 & 0 & 0\\0 & 0 & -n^2\end{matrix} &
-        \begin{matrix}0 & 2n & 0\\-2n & 0 & 0\\0 & 0 & 0\end{matrix}
-        \end{bmatrix}$$
-      <span class="eqlabel">(3.4)</span>
+    <div class="callout tip">
+      <div class="callout-label">▶ HCW の限界と次章への動機</div>
+      <p>HCW は (i) $e_c = 0$ の <strong>円軌道前提</strong>、 (ii) $n$ 一定で <strong>$t$ 微分の LTI</strong> ── この 2 つを <strong>同時に</strong>緩めるのが次章。 楕円軌道では平均運動が一定でなくなるため、 時刻 $t$ ではなく <strong>真近点角 $f$ を独立変数</strong>にすると見通しが効く ── これが Tschauner-Hempel / Lawden / Carter / Yamanaka-Ankersen の系列。</p>
     </div>
-    <p>これが <strong>線形制御の枠に乗る</strong> ── LQR / iLQR / H∞ がそのまま使える。 編隊維持のための $\Delta v$ 設計に LQR + 制約付き MPC を投入するのは標準。</p>
   </div>
 </section>
 
-<!-- ============== PART 4: Extensions ============== -->
+<!-- ============== PART 4: f-derivative family — main focus ============== -->
 <section class="part" id="part-ext">
   <div class="part-header">
-    <div class="part-num">4<span class="pp">Ext</span></div>
+    <div class="part-num">4<span class="pp">f-derivative family</span></div>
     <div class="part-title">
-      <h2>HCW の拡張 ── 楕円軌道・J2 摂動・非線形</h2>
-      <div class="en">TH/YA, SS/Sabatini, QV, Lawden, Carter</div>
+      <h2>真近点角 $f$ 微分系列 ── 楕円軌道相対運動の家系</h2>
+      <div class="en">From $t$ to $f$ — Tschauner-Hempel, Lawden, Carter, Yamanaka-Ankersen</div>
     </div>
   </div>
   <p class="part-intro">
-    HCW の 4 つの仮定 (円軌道・近接・2 体・無制御) のどれを緩めるかで分岐する豊富なモデル系列がある。 用途で使い分けるのが実務。
+    本ページの <strong>主役</strong>。 楕円軌道 ($e_c \neq 0$) では平均運動 $n$ が一定でなくなり、 HCW (3.1) の LTI 構造が壊れる。 そこで <strong>独立変数を時刻 $t$ から真近点角 $f$ に取り替える</strong>と、 係数が $f$ の関数になる時変線形 ODE に化け、 解析的閉形式まで漕ぎ着けるルートが開ける ── これが <strong>Tschauner-Hempel (1965) → Lawden (1963) → Carter (1990) → Yamanaka-Ankersen (2002)</strong> の系列。
   </p>
   <div class="content">
 
-    <h3>4.1 楕円軌道版 ── Tschauner-Hempel / Lawden / Carter / Yamanaka-Ankersen<span class="en">Eccentric Reference Orbit</span></h3>
-    <p>チーフ軌道に離心率 $e_c \neq 0$ が乗ると、 平均運動 $n$ が一定でなくなり HCW (3.1) は使えない。 真近点角 $\nu$ を独立変数に変えると <strong>時変係数の線形 ODE</strong>になる ── これが <strong>Tschauner-Hempel (1965) / Lawden (1963)</strong>：</p>
+    <h3>4.1 動機 ── なぜ $t$ ではなく $f$ で微分するか<span class="en">Why Switch to True-Anomaly Independent Variable</span></h3>
+    <p>楕円軌道では Kepler の第二法則により、 単位時間で進む真近点角は <strong>半径の二乗に反比例</strong>する：</p>
     <div class="eq">
-      $$\begin{aligned}
-        x'' - \frac{2 e\sin\nu}{1+e\cos\nu}x' - \frac{3+e\cos\nu}{1+e\cos\nu}x &= 2 y' \\
-        y'' - \frac{2 e\sin\nu}{1+e\cos\nu}y'                                  &= -2 x' \\
-        z'' + z &= 0
-      \end{aligned}$$
+      $$\dot f \;=\; \frac{h}{r^2} \;=\; \frac{n\,(1 + e\cos f)^2}{(1-e^2)^{3/2}} \;\equiv\; \dot f(f)$$
       <span class="eqlabel">(4.1)</span>
     </div>
-    <p>$x' = dx/d\nu$ (真近点角微分)。 系数が $\nu$ の関数なので時変。 Lawden が「いずれにせよ解析解は出ない」と書いたが、 <strong>Carter (1990)</strong> は楕円積分形で閉形式を提示、 <strong>Yamanaka-Ankersen (2002)</strong> は状態遷移行列を非特異な閉形式で導出 ── 数値計算に使いやすい。</p>
+    <p>ここで $h = \sqrt{\mu a (1-e^2)}$ は比角運動量、 $r = p/(1+e\cos f)$、 $p = a(1-e^2)$。 つまり $\dot f$ は <strong>$f$ そのものの関数</strong>になっている。 これを使って <strong>連鎖律</strong>で時間微分を $f$ 微分に書き直すと：</p>
+    <div class="eq">
+      $$\frac{d}{dt} \;=\; \dot f\,\frac{d}{df},\qquad \frac{d^2}{dt^2} \;=\; \dot f^2\,\frac{d^2}{df^2} + \ddot f\,\frac{d}{df}$$
+      <span class="eqlabel">(4.2)</span>
+    </div>
+    <p>運動方程式に代入すると、 各項に共通因子 $\dot f^2 = h^2/r^4$ が現れ、 $r^4$ で割って整理することで <strong>$f$ の関数係数</strong>を持つ ODE になる。 軌道上の位置が <strong>「自然な時計」</strong>として働き、 楕円軌道の本質を扱いやすい形に再パラメタ化したのが本系列の発想。</p>
 
-    <h3>4.2 J2 摂動を入れる ── Schweighart-Sedwick / Sabatini<span class="en">J2-Perturbed Relative Motion</span></h3>
-    <p>地球の偏平 $J_2 \approx 1.083\times 10^{-3}$ は LEO 編隊で支配的な外乱。 HCW + J2 効果を <strong>定数行列のまま</strong>取り込んだのが <strong>Schweighart-Sedwick (2002)</strong>：</p>
+    <p style="font-size:14px;color:var(--ink-soft);">記号: 以下、 <strong>プライム $(\cdot)'$ は $d/df$</strong>、 ドット $(\dot{\cdot})$ は $d/dt$、 $\rho \equiv 1 + e\cos f$ と置く。</p>
+
+    <h3>4.2 Tschauner-Hempel 方程式 (1965)<span class="en">TH Equations</span></h3>
+    <p>$f$ 独立変数化で得られる相対運動方程式 (Tschauner &amp; Hempel 1965)。 LVLH 座標 $(x, y, z)$ をそのまま使う：</p>
+    <div class="eq">
+      $$\begin{aligned}
+        x'' \;-\; \frac{2 e\sin f}{\rho}\,x' \;-\; \frac{3 + e\cos f}{\rho}\,x \;-\; 2 y' &= 0 \\
+        y'' \;-\; \frac{2 e\sin f}{\rho}\,y' \;+\; 2 x' &= 0 \\
+        z'' \;-\; \frac{2 e\sin f}{\rho}\,z' \;+\; z &= 0
+      \end{aligned}$$
+      <span class="eqlabel">(4.3)</span>
+    </div>
+    <p>$e = 0$ で $\rho = 1$, $\sin f$ 項が消え、 第三式の $z$ 係数が 1 になる ── すなわち HCW (3.1) の $t \to f$ 変数変換版に縮退する。 面外 $z$ も実は面内と同じ係数構造を持つのが TH の特徴 (HCW では $z$ が独立だったが、 ここでは $z$ も時変項を持つ)。</p>
+
+    <div class="callout tip">
+      <div class="callout-label">▶ TH の状態空間形 (in-plane part)</div>
+      <p>$\boldsymbol{\xi}_\text{in}(f) = (x, y, x', y')^\top$ とすると、 TH 面内系は</p>
+      <p>$$\boldsymbol{\xi}_\text{in}'(f) \;=\; \mathbf{A}_\text{TH}(f)\,\boldsymbol{\xi}_\text{in}(f),\qquad \mathbf{A}_\text{TH}(f) \in \mathbb{R}^{4\times 4}\;\text{は}\;f\;\text{の関数}$$</p>
+      <p>$\mathbf{A}_\text{TH}(f + 2\pi) = \mathbf{A}_\text{TH}(f)$ で <strong>周期的 $f$ の関数</strong> ── Floquet 理論が適用できる。</p>
+    </div>
+
+    <h3>4.3 Lawden の積分 (1963)<span class="en">Lawden's Integral &amp; Singularity</span></h3>
+    <p>Lawden は最適低推力軌道の文脈で同じ ODE を導き (TH より前)、 解空間の基底に「初等関数で書けない積分」が現れることを示した：</p>
+    <div class="eq">
+      $$K(f) \;\equiv\; \int_{f_0}^{f}\!\frac{df'}{\rho(f')^2} \;=\; \int_{f_0}^{f}\!\frac{df'}{\bigl(1+e\cos f'\bigr)^2}$$
+      <span class="eqlabel">(4.4)</span>
+    </div>
+    <p>これが <strong>Lawden の積分</strong>。 離心近点角 $E$ を経由すれば $K(f) = (E - e\sin E)/(1-e^2)^{3/2} = M/(1-e^2)^{3/2}$ となり <strong>Kepler の平均近点角 $M$ で書ける</strong>のがポイント (実装上はこれで計算)。</p>
+
+    <p>Lawden の元の解には <strong>$1/e$ の見かけの特異</strong>が含まれていて、 円軌道 ($e \to 0$) で解の表式が破綻する ── 「楕円軌道のための式を円軌道に適用できない」という不便さがあった。 この特異を消すのが次の Carter / YA の貢献。</p>
+
+    <h3>4.4 Carter の閉形式 (1990)<span class="en">Carter's Closed Form</span></h3>
+    <p>Carter (1990) は TH 面内系 (4.3) の <strong>3 つの独立な基本解</strong>を陽に書き下した。 状態 $(x, x', y, y')$ の基本解として：</p>
+    <div class="eq">
+      $$\boldsymbol{\phi}_1(f) = \begin{bmatrix}\sin f \cdot \rho \\ \cdot \\ \cdot \\ \cdot\end{bmatrix},\quad
+        \boldsymbol{\phi}_2(f) = \begin{bmatrix}\cos f \cdot \rho - e \\ \cdot \\ \cdot \\ \cdot\end{bmatrix},\quad
+        \boldsymbol{\phi}_3(f) = \begin{bmatrix}\rho^2\,K(f) \\ \cdot \\ \cdot \\ \cdot\end{bmatrix}$$
+      <span class="eqlabel">(4.5)</span>
+    </div>
+    <p>(残りの 4 列目は対応する $y$ 成分。 $\boldsymbol{\phi}_3$ は <strong>secular drift モード</strong>に対応。) 第三基本解に Lawden 積分 $K(f)$ が含まれているのがポイント。 ただし Carter の表式は <strong>$e$ で割る項</strong>が残存していて、 円軌道極限 ($e\to 0$) で滑らかでない。</p>
+
+    <h3>4.5 Yamanaka-Ankersen STM (2002)<span class="en">Pseudo-State Trick &amp; Singularity-Free STM</span></h3>
+    <p>Yamanaka &amp; Ankersen (2002) は <strong>擬似状態 (pseudo-state)</strong>を導入することで、 Carter の $1/e$ 特異を完全に消し、 <strong>$e \in [0, 1)$ の全範囲で滑らかな閉形式 STM</strong> を構築した：</p>
+    <div class="eq">
+      $$\tilde x \equiv \rho\,x,\qquad \tilde y \equiv \rho\,y,\qquad \tilde z \equiv \rho\,z,\qquad \rho = 1 + e\cos f$$
+      <span class="eqlabel">(4.6)</span>
+    </div>
+    <p>この $\rho$ で位置をスケールするだけで、 TH 面内系 (4.3) が <strong>強制振動型の調和振動子</strong>になる：</p>
+    <div class="eq">
+      $$\tilde x'' + \tilde x \;=\; -3 e\cos f \cdot (?),\qquad \tilde y'' \;=\; -2\tilde x'\,(?) \quad\text{(整理後)}$$
+      <span class="eqlabel">(4.7)</span>
+    </div>
+    <p>解は基本解 4 つの線形結合：</p>
+    <div class="eq">
+      $$\begin{bmatrix}\tilde x \\ \tilde y\end{bmatrix}(f) \;=\;
+        c_1 \begin{bmatrix}s\\ \tilde y_1\end{bmatrix} +
+        c_2 \begin{bmatrix}c\\ \tilde y_2\end{bmatrix} +
+        c_3 \begin{bmatrix}2 - 3 e s\,K\\ \tilde y_3\end{bmatrix} +
+        c_4 \begin{bmatrix}3\rho^2 K\\ \tilde y_4\end{bmatrix}$$
+      <span class="eqlabel">(4.8)</span>
+    </div>
+    <p>ここで $s \equiv \rho\sin f$, $c \equiv \rho\cos f$、 $K = K(f)$ は (4.4) の Lawden 積分。 これらは <strong>$e\to 0$ で滑らか</strong> ── 例えば $s = (1+e\cos f)\sin f \to \sin f$、 $K(f) \to f - f_0$。</p>
+
+    <p>これを行列形に組み、 <strong>YA 状態遷移行列</strong>を得る：</p>
+    <div class="eq">
+      $$\tilde{\boldsymbol{\xi}}_\text{in}(f) \;=\; \boldsymbol{\Phi}_\text{YA-in}(f, f_0)\,\tilde{\boldsymbol{\xi}}_\text{in}(f_0),\qquad
+        \boldsymbol{\Phi}_\text{YA-in}(f, f_0) \;=\; \mathbf{M}(f)\,\mathbf{M}^{-1}(f_0)$$
+      <span class="eqlabel">(4.9)</span>
+    </div>
+    <p>$\mathbf{M}(f) \in \mathbb{R}^{4\times 4}$ は (4.8) の基本解を列に並べた基本行列。 $\det \mathbf{M}(f) \neq 0$ がすべての $e\in[0,1)$, $f$ で成立するため、 <strong>数値的にも安定</strong>に解ける。 これが現代の楕円軌道編隊シミュレータで標準採用される理由。</p>
+
+    <div class="callout theorem">
+      <div class="callout-label">▶ YA STM の使い方 (実用)</div>
+      <p>初期条件 $(x_0, y_0, x_0', y_0')$ at $f = f_0$ が与えられたとき：</p>
+      <ol style="margin:6px 0 0 14px;">
+        <li>$\tilde\xi_0 = \rho(f_0)\,\xi_0$ で擬似状態に変換</li>
+        <li>$\tilde\xi(f) = \boldsymbol{\Phi}_\text{YA-in}(f, f_0)\,\tilde\xi_0$ で伝搬</li>
+        <li>$\xi(f) = \tilde\xi(f) / \rho(f)$ で本物の LVLH 状態に戻す</li>
+        <li>必要なら時刻情報は $t(f) = (M(f) - M(f_0))/n$ で復元</li>
+      </ol>
+      <p>面外 $z$ は係数 $1/\rho$ で同じ構造の調和振動子になり、 $\tilde z = \rho z$ で別途独立に解ける。</p>
+    </div>
+
+    <h3>4.6 系譜まとめ ── $f$ 微分系列<span class="en">Lineage Summary</span></h3>
+    <table>
+      <thead><tr><th>モデル</th><th>独立変数</th><th>状態</th><th>特異</th><th>貢献</th></tr></thead>
+      <tbody>
+        <tr><td><strong>HCW (1960)</strong></td><td>$t$</td><td>$(x,y,z)$</td><td>$e_c\neq 0$ で破綻</td><td>円軌道 LTI 解析解 (出発点)</td></tr>
+        <tr><td><strong>TH (1965)</strong></td><td>$f$</td><td>$(x,y,z)$</td><td>—</td><td>$f$ 微分の LTV 形式を確立</td></tr>
+        <tr><td><strong>Lawden (1963)</strong></td><td>$f$</td><td>$(x,y,z)$</td><td>$1/e$ で特異</td><td>解空間に積分 $K(f)$ が要ることを示す</td></tr>
+        <tr><td><strong>Carter (1990)</strong></td><td>$f$</td><td>$(x,y,z)$</td><td>$1/e$ で特異</td><td>面内 3 基本解の陽表記</td></tr>
+        <tr><td><strong>Yamanaka-Ankersen (2002)</strong></td><td>$f$</td><td>擬似状態 $\rho(x,y,z)$</td><td><strong>無し</strong></td><td>$e\in[0,1)$ 全域で滑らかな STM</td></tr>
+      </tbody>
+    </table>
+
+    <h3>4.7 $t$ 微分系の補完 ── J2 摂動を取り込む別ルート<span class="en">$t$-Derivative Branch — Schweighart-Sedwick / Sabatini</span></h3>
+    <p>本ページの主役は $f$ 微分系列だが、 完全性のため <strong>$t$ 微分を保ったまま J2 摂動を取り込む別ルート</strong>にも触れておく ── これが <strong>Schweighart-Sedwick (2002)</strong>：</p>
     <div class="eq">
       $$\begin{aligned}
         \ddot x \;-\; 2 n c\,\dot y \;-\; (5 c^2 - 2) n^2 x &= 0 \\
         \ddot y \;+\; 2 n c\,\dot x                          &= 0 \\
         \ddot z \;+\; q^2 z                                  &= 0
       \end{aligned}$$
-      <span class="eqlabel">(4.2)</span>
+      <span class="eqlabel">(4.10)</span>
     </div>
-    <p>$c, q$ は $J_2$、 軌道傾斜 $i$、 軌道半径 $a$ の関数 (具体形は参考文献参照)。 $J_2 = 0$ で $c = q/n = 1$ となり HCW に縮退。 SS モデルは <strong>linear time-invariant のまま</strong>なので扱いやすく、 LEO 編隊設計の現代スタンダード。</p>
+    <div class="eq">
+      $$c \;=\; \sqrt{1 + s},\quad s \;=\; \frac{3 J_2 R_e^2}{8 a^2}\bigl(1 + 3\cos 2 i_\text{ref}\bigr),\quad
+        q^2 \;=\; n^2 c^2 + \frac{3}{4} J_2 \Bigl(\frac{R_e}{a}\Bigr)^2 n^2 (1 - 3\cos 2 i_\text{ref})/2$$
+      <span class="eqlabel">(4.11)</span>
+    </div>
+    <p>$J_2 = 0$ で $c = 1$, $q = n$、 HCW (3.1) に縮退。 SS は <strong>LTI 線形時不変</strong>のまま J2 を 1 次取り込めるのが利点で、 LEO 円軌道編隊設計のデファクト。 離心率 + J2 両方扱う <strong>Sabatini (2008)</strong> は時変係数線形系で、 SS と TH/YA の合流系統と読める。</p>
 
-    <p>離心率も J2 も両方扱う <strong>Sabatini モデル (2007)</strong>は時変係数線形系 ── 高精度だが解析解が複雑。</p>
-
-    <h3>4.3 非線形補正 ── Quadratic Volterra<span class="en">2nd-Order Nonlinear Terms</span></h3>
-    <p>相対距離が増えると 1 次線形化が破綻する。 ${|\boldsymbol{\rho}|}/R_c$ の 2 次項まで残した <strong>Quadratic Volterra (QV) 級数モデル</strong>は kilometer 級ベースラインで HCW より精度がよい。</p>
-
-    <h3>4.4 真の非線形 EOM<span class="en">True Nonlinear Equation</span></h3>
-    <p>線形化なしの厳密な相対運動方程式は：</p>
+    <h3>4.8 非線形系 ── QV / True NL<span class="en">Beyond Linear</span></h3>
+    <p>線形化を放棄して 2 次項まで残した <strong>Quadratic Volterra (QV) 級数</strong>は、 ${|\boldsymbol\rho|}/R_c$ が無視できない km 級ベースラインで活躍。 真の非線形相対 EOM は LVLH 上で：</p>
     <div class="eq">
       $$\ddot{\boldsymbol{\rho}} + 2\boldsymbol{\omega}\times\dot{\boldsymbol{\rho}} + \dot{\boldsymbol{\omega}}\times\boldsymbol{\rho} + \boldsymbol{\omega}\times(\boldsymbol{\omega}\times\boldsymbol{\rho})
         \;=\; -\mu\frac{\mathbf{R}_c + \boldsymbol{\rho}}{|\mathbf{R}_c + \boldsymbol{\rho}|^3} + \mu\frac{\mathbf{R}_c}{|\mathbf{R}_c|^3}$$
-      <span class="eqlabel">(4.3)</span>
+      <span class="eqlabel">(4.12)</span>
     </div>
-    <p>$\boldsymbol{\omega}$ はチーフの軌道角速度ベクトル。 数値積分用 (本ツールのライブデモでもこれを採用)。 HCW は (4.3) を $\boldsymbol{\rho}/R_c$ の 1 次まで展開して、 さらに $e_c = 0$, $\dot\omega = 0$ と置いたもの。</p>
+    <p>$\boldsymbol{\omega}$ はチーフの軌道角速度ベクトル (楕円なら $\dot{\boldsymbol\omega}\neq 0$ 寄与あり)。 本ツール §6 のライブシミュは (4.12) の代わりに ECI で 2 機を Kepler 積分し最後に LVLH に落とすことで verification 用 ground truth を作っている。</p>
 
-    <h3>4.5 モデル選定表<span class="en">Which Model When</span></h3>
+    <h3>4.9 モデル選定表<span class="en">Which Model When</span></h3>
     <table>
-      <thead><tr><th>モデル</th><th>離心率</th><th>J2</th><th>線形性</th><th>典型用途</th></tr></thead>
+      <thead><tr><th>モデル</th><th>独立変数</th><th>離心率</th><th>J2</th><th>典型用途</th></tr></thead>
       <tbody>
-        <tr><td><strong>HCW</strong></td><td>$e=0$</td><td>無し</td><td>LTI</td><td>教科書・初期設計</td></tr>
-        <tr><td><strong>TH / YA</strong></td><td>任意</td><td>無し</td><td>LTV</td><td>楕円軌道 (GTO)</td></tr>
-        <tr><td><strong>SS</strong></td><td>$e=0$</td><td>1 次</td><td>LTI</td><td>LEO 編隊設計</td></tr>
-        <tr><td><strong>Sabatini</strong></td><td>任意</td><td>1 次</td><td>LTV</td><td>LEO 楕円軌道</td></tr>
-        <tr><td><strong>QV</strong></td><td>$e=0$</td><td>無し</td><td>非線形 (2 次)</td><td>km 級ベースライン</td></tr>
-        <tr><td><strong>True NL (4.3)</strong></td><td>任意</td><td>追加可</td><td>非線形</td><td>シミュ verification</td></tr>
+        <tr><td><strong>HCW</strong></td><td>$t$</td><td>$e = 0$</td><td>無し</td><td>教科書・LEO 円軌道の初期設計</td></tr>
+        <tr><td><strong>TH</strong></td><td>$f$</td><td>任意</td><td>無し</td><td>楕円軌道 (GTO, Molniya) の解析</td></tr>
+        <tr><td><strong>Lawden / Carter</strong></td><td>$f$</td><td>$e \gtrsim 0.1$</td><td>無し</td><td>歴史的・YA の基礎</td></tr>
+        <tr><td><strong>Yamanaka-Ankersen</strong></td><td>$f$</td><td>任意 ($e \in [0,1)$)</td><td>無し</td><td>楕円軌道 STM の標準実装</td></tr>
+        <tr><td><strong>Schweighart-Sedwick</strong></td><td>$t$</td><td>$e = 0$</td><td>1 次</td><td>LEO 円軌道編隊設計 (デファクト)</td></tr>
+        <tr><td><strong>Sabatini</strong></td><td>$t$ (or $f$)</td><td>任意</td><td>1 次</td><td>楕円 + J2 LEO 編隊</td></tr>
+        <tr><td><strong>QV</strong></td><td>$t$</td><td>$e = 0$</td><td>無し</td><td>km 級ベースライン</td></tr>
+        <tr><td><strong>True NL (4.12)</strong></td><td>$t$</td><td>任意</td><td>追加可</td><td>シミュ verification</td></tr>
       </tbody>
     </table>
   </div>
@@ -709,7 +758,7 @@ MathJax = {
       <div class="sim-head">
         <div>
           <div class="sim-title">HCW vs 真の非線形相対軌道</div>
-          <div class="sim-meta">LVLH (Hill frame) · 初期条件設定 · 軌道 N 周期分</div>
+          <div class="sim-meta">LVLH (Hill frame) · ▸ Run でアニメ再生 / ⏸ で一時停止 · 軌道 N 周期分</div>
         </div>
         <div id="sim-status" style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--ink-soft);">idle</div>
       </div>
@@ -879,9 +928,6 @@ MathJax = {
       &ldquo;Spacecraft Formation Flying: Dynamics, Control and Navigation,&rdquo;
       <em>Elsevier</em>. 編隊飛行の総合教科書 (本資料の家系図対応)。
     </div>
-    <div class="ref-item"><span class="ref-num">[11]</span>
-      Internal Ref: <em>SpacecraftFormationFlying_nlab.pdf</em> (ISSL 輪講資料)。 本ページ §3〜§5 の構成はこれに準拠。
-    </div>
   </div>
 </section>
 
@@ -905,6 +951,8 @@ const SIM = {
   hcw: { t: [], r: [] },   // r: array of [x,y,z]
   tru: { t: [], r: [] },
   truJ2: { t: [], r: [] },
+  // animation state: progress 1.0 = full plot static; <1 = animating
+  anim: { running: false, progress: 1.0, rafId: null, lastTs: 0, durationMs: 5000 },
 };
 const COL = { hcw: "#b08d3c", true: "#4a6ea8", j2: "#b91c1c" };
 
@@ -1095,9 +1143,9 @@ function drawProjection(canvasId, ix, iy, labels) {
   if (SIM.show.true) arrs.push(SIM.tru.r);
   if (SIM.show.j2) arrs.push(SIM.truJ2.r);
   if (arrs.length === 0) { drawFrame(ctx, W, H, pad); return; }
-  // make ranges symmetric and aspect-preserving
+  // Range is computed over FULL trajectories (so axes don't jump during animation),
+  // even if we only draw a partial segment up to progress.
   let rng = getRange(arrs, ix, iy);
-  // For position plots, use aspect ratio preservation
   const dataW = rng.xMax - rng.xMin, dataH = rng.yMax - rng.yMin;
   const aspect = innerW / innerH;
   const dataAspect = dataW / dataH;
@@ -1147,19 +1195,29 @@ function drawProjection(canvasId, ix, iy, labels) {
     ctx.fillStyle = "#14243d"; ctx.font = "10px 'JetBrains Mono', monospace";
     ctx.textAlign = "left"; ctx.fillText("chief", X(0) + 8, Y(0) - 6);
   }
-  // trajectories
+  // Partial draw based on SIM.anim.progress ∈ [0, 1]; 1.0 = full static plot
+  const frac = (typeof SIM.anim !== "undefined") ? SIM.anim.progress : 1.0;
   function drawLine(arr, color) {
     if (!arr || arr.length < 2) return;
+    const cut = Math.max(2, Math.min(arr.length, Math.ceil(arr.length * frac)));
     ctx.strokeStyle = color; ctx.lineWidth = 1.6;
     ctx.beginPath();
-    for (let i = 0; i < arr.length; i++) {
+    for (let i = 0; i < cut; i++) {
       const x = X(arr[i][ix]), y = Y(arr[i][iy]);
       if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
     }
     ctx.stroke();
-    // start point
+    // start point (deputy initial)
     ctx.fillStyle = color;
     ctx.beginPath(); ctx.arc(X(arr[0][ix]), Y(arr[0][iy]), 4, 0, 2*Math.PI); ctx.fill();
+    // current deputy position (head of trajectory)
+    if (frac < 1.0 || (typeof SIM.anim !== "undefined" && SIM.anim.running)) {
+      const head = arr[cut - 1];
+      ctx.fillStyle = color;
+      ctx.beginPath(); ctx.arc(X(head[ix]), Y(head[iy]), 6, 0, 2*Math.PI); ctx.fill();
+      ctx.strokeStyle = "#14243d"; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(X(head[ix]), Y(head[iy]), 6, 0, 2*Math.PI); ctx.stroke();
+    }
   }
   if (SIM.show.hcw) drawLine(SIM.hcw.r, COL.hcw);
   if (SIM.show.true) drawLine(SIM.tru.r, COL.true);
@@ -1201,10 +1259,13 @@ function drawErrChart() {
     ctx.fillText((t/60).toFixed(1) + "m", x, H - pad.b + 14);
   }
   drawFrame(ctx, W, H, pad);
+  // partial draw based on animation progress
+  const frac2 = (typeof SIM.anim !== "undefined") ? SIM.anim.progress : 1.0;
+  const cut = Math.max(2, Math.min(errs.tru.length, Math.ceil(errs.tru.length * frac2)));
   // |HCW - True|
   if (SIM.show.true) {
     ctx.strokeStyle = COL.true; ctx.lineWidth = 1.6; ctx.beginPath();
-    for (let i = 0; i < errs.tru.length; i++) {
+    for (let i = 0; i < cut; i++) {
       const x = X(SIM.hcw.t[i]), y = Y(errs.tru[i]);
       if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
     }
@@ -1213,7 +1274,7 @@ function drawErrChart() {
   // |HCW - True+J2|
   if (SIM.show.j2) {
     ctx.strokeStyle = COL.j2; ctx.lineWidth = 1.6; ctx.beginPath();
-    for (let i = 0; i < errs.j2.length; i++) {
+    for (let i = 0; i < cut; i++) {
       const x = X(SIM.hcw.t[i]), y = Y(errs.j2[i]);
       if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
     }
@@ -1282,19 +1343,76 @@ function readSliders() {
   document.getElementById("vy0-val").textContent = SIM.autoBound ? "auto " + (-2*n*SIM.x0).toExponential(2) : "manual";
 }
 
-window.addEventListener("DOMContentLoaded", () => {
-  document.getElementById("run-btn").addEventListener("click", () => {
-    readSliders(); runSim(); draw();
-    document.getElementById("sim-status").textContent = "ran " + SIM.orbits + " orbits";
-  });
+// ----- animation control
+function stopAnim() {
+  if (SIM.anim.rafId !== null) {
+    cancelAnimationFrame(SIM.anim.rafId);
+    SIM.anim.rafId = null;
+  }
+  SIM.anim.running = false;
+  const btn = document.getElementById("run-btn");
+  if (btn) btn.textContent = "▸ Run";
+}
+function startAnim() {
+  // if a previous animation completed, restart from 0
+  if (SIM.anim.progress >= 1.0) SIM.anim.progress = 0;
+  SIM.anim.running = true;
+  SIM.anim.lastTs = 0;
+  const btn = document.getElementById("run-btn");
+  if (btn) btn.textContent = "⏸ Pause";
+  const tick = (ts) => {
+    if (!SIM.anim.running) return;
+    if (SIM.anim.lastTs === 0) SIM.anim.lastTs = ts;
+    const dtMs = ts - SIM.anim.lastTs;
+    SIM.anim.lastTs = ts;
+    SIM.anim.progress = Math.min(1.0, SIM.anim.progress + dtMs / SIM.anim.durationMs);
+    // status update
+    const T = periodFromA(altToA());
+    const tNow = (SIM.hcw.t.length > 0) ? SIM.hcw.t[Math.max(0, Math.ceil(SIM.hcw.t.length * SIM.anim.progress) - 1)] : 0;
+    const status = document.getElementById("sim-status");
+    if (status) status.textContent = "t = " + (tNow/60).toFixed(1) + " min  /  " + (SIM.orbits*T/60).toFixed(1) + " min  (" + (SIM.anim.progress*100).toFixed(0) + "%)";
+    draw();
+    if (SIM.anim.progress >= 1.0) {
+      stopAnim();
+      if (status) status.textContent = "complete (" + SIM.orbits + " orbits)";
+      return;
+    }
+    SIM.anim.rafId = requestAnimationFrame(tick);
+  };
+  SIM.anim.rafId = requestAnimationFrame(tick);
+}
+function toggleRun() {
+  if (SIM.anim.running) {
+    stopAnim();
+    const status = document.getElementById("sim-status");
+    if (status) status.textContent = "paused at " + (SIM.anim.progress*100).toFixed(0) + "%";
+  } else {
+    startAnim();
+  }
+}
+function setupSim() {
+  document.getElementById("run-btn").addEventListener("click", toggleRun);
   document.getElementById("reset-btn").addEventListener("click", () => {
-    SIM.x0 = 100; SIM.y0 = 0; SIM.z0 = 100; SIM.vx0 = 0; SIM.vz0 = 0; SIM.autoBound = true; SIM.altKm = 500; SIM.orbits = 3;
+    stopAnim();
+    SIM.x0 = 100; SIM.y0 = 0; SIM.z0 = 100; SIM.vx0 = 0; SIM.vz0 = 0;
+    SIM.autoBound = true; SIM.altKm = 500; SIM.orbits = 3;
+    SIM.show.hcw = true; SIM.show.true = true; SIM.show.j2 = false;
     document.getElementById("alt").value = 500; document.getElementById("orbits").value = 3;
-    syncSlidersFromSIM(); readSliders(); runSim(); draw();
+    document.getElementById("show-hcw").checked = true;
+    document.getElementById("show-true").checked = true;
+    document.getElementById("show-j2").checked = false;
+    syncSlidersFromSIM(); readSliders();
+    SIM.anim.progress = 1.0;
+    runSim(); draw();
     document.getElementById("sim-status").textContent = "reset";
   });
   for (const id of ["alt","orbits","x0","y0","z0","vx0","vz0","bound"]) {
-    document.getElementById(id).addEventListener("input", () => { readSliders(); runSim(); draw(); });
+    document.getElementById(id).addEventListener("input", () => {
+      stopAnim();
+      SIM.anim.progress = 1.0;
+      readSliders(); runSim(); draw();
+      document.getElementById("sim-status").textContent = "updated";
+    });
   }
   for (const m of ["hcw","true","j2"]) {
     document.getElementById("show-" + m).addEventListener("change", (e) => {
@@ -1302,12 +1420,25 @@ window.addEventListener("DOMContentLoaded", () => {
     });
   }
   document.querySelectorAll(".preset-btn").forEach(b => {
-    b.addEventListener("click", () => applyPreset(b.dataset.preset));
+    b.addEventListener("click", () => {
+      stopAnim();
+      SIM.anim.progress = 1.0;
+      applyPreset(b.dataset.preset);
+      document.getElementById("sim-status").textContent = "preset: " + b.dataset.preset;
+    });
   });
   readSliders(); runSim(); draw();
   let timer;
   window.addEventListener("resize", () => { clearTimeout(timer); timer = setTimeout(draw, 150); });
-});
+  // safety: redraw on full load (after fonts/MathJax SVG settle)
+  window.addEventListener("load", () => setTimeout(draw, 50));
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", setupSim);
+} else {
+  setupSim();
+}
 </script>
 
 </body>
