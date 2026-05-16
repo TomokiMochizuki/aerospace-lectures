@@ -1934,6 +1934,14 @@ function setupSim() {
     r.addEventListener("change", (e) => {
       if (e.target.checked) {
         SIM.truthRef = e.target.value;
+        // 基準切替時は対応する真値トラジェクトリも自動表示
+        if (SIM.truthRef === "withj2") {
+          SIM.show.j2 = true;
+          document.getElementById("show-j2").checked = true;
+        } else {
+          SIM.show.true = true;
+          document.getElementById("show-true").checked = true;
+        }
         // 最終誤差テーブルも更新する必要があるので runSim() を呼ぶ
         runSim();
         draw();
