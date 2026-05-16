@@ -1713,26 +1713,33 @@ function drawErrChart() {
   const useJ2Truth = SIM.truthRef === "withj2";
   const truth = useJ2Truth ? SIM.truJ2.r : SIM.tru.r;
   const truthName = useJ2Truth ? "True NL + J2" : "True NL";
-  // Update the inline label next to the chart title
+  // Update the inline label next to the chart title (color matches the truth's trajectory color)
   const tnEl = document.getElementById("truth-name");
-  if (tnEl) tnEl.textContent = truthName;
-  // Compute |model_i - truth| for each linear model (HCW, SS, YA)
-  // Also optionally |True NL - True+J2| = J2 perturbation magnitude
-  const errs = { hcw: [], ss: [], ya: [], j2eff: [] };
+  if (tnEl) {
+    tnEl.textContent = truthName;
+    tnEl.style.color = useJ2Truth ? COL.j2 : COL.true;
+  }
+  // Compute |trajectory_i - truth| for each enabled trajectory uniformly.
+  // When the trajectory IS the truth (e.g., TrueNL+J2 vs TrueNL+J2), the error is trivially 0.
+  // When the trajectory is the "other" 2-body version, the error equals the J2 perturbation magnitude.
+  const errs = { hcw: [], ss: [], ya: [], tru: [], truJ2: [] };
   for (let i = 0; i < SIM.hcw.r.length; i++) {
-    const h = SIM.hcw.r[i], s = SIM.ss.r[i], y = SIM.ya.r[i], tr = SIM.tru.r[i], tj = SIM.truJ2.r[i];
     const t = truth[i];
-    errs.hcw.push(Math.hypot(h[0]-t[0], h[1]-t[1], h[2]-t[2]));
-    errs.ss.push(Math.hypot(s[0]-t[0], s[1]-t[1], s[2]-t[2]));
-    errs.ya.push(Math.hypot(y[0]-t[0], y[1]-t[1], y[2]-t[2]));
-    errs.j2eff.push(Math.hypot(tr[0]-tj[0], tr[1]-tj[1], tr[2]-tj[2]));
+    const h = SIM.hcw.r[i],   s = SIM.ss.r[i],   y = SIM.ya.r[i];
+    const tr = SIM.tru.r[i],  tj = SIM.truJ2.r[i];
+    errs.hcw.push  (Math.hypot(h[0]-t[0],  h[1]-t[1],  h[2]-t[2]));
+    errs.ss.push   (Math.hypot(s[0]-t[0],  s[1]-t[1],  s[2]-t[2]));
+    errs.ya.push   (Math.hypot(y[0]-t[0],  y[1]-t[1],  y[2]-t[2]));
+    errs.tru.push  (Math.hypot(tr[0]-t[0], tr[1]-t[1], tr[2]-t[2]));
+    errs.truJ2.push(Math.hypot(tj[0]-t[0], tj[1]-t[1], tj[2]-t[2]));
   }
   let yMax = 1;
   const series = [];
-  if (SIM.show.hcw) series.push({ name: "|HCW - " + truthName + "|", errs: errs.hcw, color: COL.hcw });
-  if (SIM.show.ss)  series.push({ name: "|SS - " + truthName + "|",  errs: errs.ss,  color: COL.ss });
-  if (SIM.show.ya)  series.push({ name: "|YA - " + truthName + "|",  errs: errs.ya,  color: COL.ya });
-  if (SIM.show.true && SIM.show.j2) series.push({ name: "|TrueNL - True+J2| (J2 効果)", errs: errs.j2eff, color: COL.j2 });
+  if (SIM.show.hcw)  series.push({ name: "|HCW - " + truthName + "|",         errs: errs.hcw,   color: COL.hcw  });
+  if (SIM.show.ss)   series.push({ name: "|SS - " + truthName + "|",          errs: errs.ss,    color: COL.ss   });
+  if (SIM.show.ya)   series.push({ name: "|YA - " + truthName + "|",          errs: errs.ya,    color: COL.ya   });
+  if (SIM.show.true) series.push({ name: "|True NL - " + truthName + "|",     errs: errs.tru,   color: COL.true });
+  if (SIM.show.j2)   series.push({ name: "|True NL + J2 - " + truthName + "|", errs: errs.truJ2, color: COL.j2  });
   for (const s of series) for (const v of s.errs) if (v > yMax) yMax = v;
   yMax *= 1.1;
   const tMin = 0, tMax = SIM.hcw.t[SIM.hcw.t.length-1];
