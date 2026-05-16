@@ -1072,7 +1072,17 @@ MathJax = {
           <canvas id="xz-canvas" class="chart-canvas"></canvas>
         </div>
         <div>
-          <div class="chart-title">Drift メトリクス ── 各モデルの真値からの誤差 [m]</div>
+          <div class="chart-title" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+            <span>Drift メトリクス ── 誤差 [m] (基準: <span id="truth-name" style="color:var(--accent);">True NL</span>)</span>
+            <span style="display:flex;gap:8px;">
+              <label style="display:flex;align-items:center;gap:4px;cursor:pointer;font-size:11px;text-transform:none;letter-spacing:0;">
+                <input type="radio" name="truth-ref" value="noj2" checked style="accent-color:#4a6ea8;cursor:pointer;"> 2-body
+              </label>
+              <label style="display:flex;align-items:center;gap:4px;cursor:pointer;font-size:11px;text-transform:none;letter-spacing:0;">
+                <input type="radio" name="truth-ref" value="withj2" style="accent-color:#b91c1c;cursor:pointer;"> 2-body + J2
+              </label>
+            </span>
+          </div>
           <canvas id="err-canvas" class="chart-canvas"></canvas>
         </div>
       </div>
@@ -1084,9 +1094,9 @@ MathJax = {
           <tr><td>平均運動 n = √(μ/a³)</td><td class="num" id="t-n">—</td></tr>
           <tr><td>HCW bounded 条件 ẏ₀ = -2nx₀</td><td class="num" id="t-bound">—</td></tr>
           <tr><td>SS 補正係数 c = √(1+s) (傾斜 51.6°)</td><td class="num" id="t-ssc">—</td></tr>
-          <tr><td>HCW vs True 最終誤差</td><td class="num" id="t-err">—</td></tr>
-          <tr><td>SS vs True+J2 最終誤差</td><td class="num" id="t-sserr">—</td></tr>
-          <tr><td>YA vs True (no-J2) 最終誤差</td><td class="num" id="t-yaerr">—</td></tr>
+          <tr><td>最終誤差 — HCW vs <span id="t-err-ref">True NL</span></td><td class="num" id="t-err">—</td></tr>
+          <tr><td>最終誤差 — SS vs <span id="t-sserr-ref">True NL</span></td><td class="num" id="t-sserr">—</td></tr>
+          <tr><td>最終誤差 — YA vs <span id="t-yaerr-ref">True NL</span></td><td class="num" id="t-yaerr">—</td></tr>
         </tbody>
       </table>
     </div>
@@ -1232,6 +1242,7 @@ const SIM = {
   x0: 100, y0: 0, z0: 100, vx0: 0, vy0: 0, vz0: 0,
   autoBound: true,
   show: { hcw: true, ss: false, ya: false, true: true, j2: false },
+  truthRef: "noj2",       // "noj2" or "withj2" — drift chart の基準
   // results
   hcw: { t: [], r: [] },
   ss: { t: [], r: [] },
@@ -1544,20 +1555,26 @@ function runSim() {
   const _ssC = SIM.ss.c, _ssS = SIM.ss.s;
   const elSsc = document.getElementById("t-ssc");
   if (elSsc) elSsc.textContent = "c = " + _ssC.toFixed(6) + " (s = " + _ssS.toExponential(2) + ")";
-  // final HCW-vs-True error
+  // Pick truth based on selected ref
+  const useJ2T = SIM.truthRef === "withj2";
+  const truthArr = useJ2T ? SIM.truJ2.r : SIM.tru.r;
+  const truthLbl = useJ2T ? "True NL + J2" : "True NL";
+  for (const id of ["t-err-ref","t-sserr-ref","t-yaerr-ref"]) {
+    const el = document.getElementById(id); if (el) el.textContent = truthLbl;
+  }
+  const lastT2 = truthArr[truthArr.length-1];
+  // HCW vs (selected) truth
   const lastH = SIM.hcw.r[SIM.hcw.r.length-1];
-  const lastT = SIM.tru.r[SIM.tru.r.length-1];
-  const err = Math.hypot(lastH[0]-lastT[0], lastH[1]-lastT[1], lastH[2]-lastT[2]);
+  const err = Math.hypot(lastH[0]-lastT2[0], lastH[1]-lastT2[1], lastH[2]-lastT2[2]);
   document.getElementById("t-err").textContent = err.toFixed(2) + " m";
-  // final SS-vs-True+J2 error
+  // SS vs (selected) truth
   const lastSS = SIM.ss.r[SIM.ss.r.length-1];
-  const lastTJ = SIM.truJ2.r[SIM.truJ2.r.length-1];
-  const ssErr = Math.hypot(lastSS[0]-lastTJ[0], lastSS[1]-lastTJ[1], lastSS[2]-lastTJ[2]);
+  const ssErr = Math.hypot(lastSS[0]-lastT2[0], lastSS[1]-lastT2[1], lastSS[2]-lastT2[2]);
   const elSse = document.getElementById("t-sserr");
   if (elSse) elSse.textContent = ssErr.toFixed(2) + " m";
-  // final YA vs True NL (no-J2) error — should be near zero if YA implementation correct
+  // YA vs (selected) truth — for noj2 truth, should be near zero if YA is correct
   const lastYA = SIM.ya.r[SIM.ya.r.length-1];
-  const yaErr = Math.hypot(lastYA[0]-lastT[0], lastYA[1]-lastT[1], lastYA[2]-lastT[2]);
+  const yaErr = Math.hypot(lastYA[0]-lastT2[0], lastYA[1]-lastT2[1], lastYA[2]-lastT2[2]);
   const elYae = document.getElementById("t-yaerr");
   if (elYae) elYae.textContent = yaErr.toFixed(2) + " m";
 }
@@ -1692,10 +1709,13 @@ function drawErrChart() {
   const pad = { l: 50, r: 14, t: 14, b: 30 };
   const innerW = W - pad.l - pad.r, innerH = H - pad.t - pad.b;
   if (!SIM.hcw.r || SIM.hcw.r.length < 2) { drawFrame(ctx, W, H, pad); return; }
-  // Ground truth: use True NL + J2 if J2 toggle is on (more realistic), else True NL (2-body only).
-  const useJ2Truth = !!SIM.show.j2;
+  // Ground truth: user-selectable via "truth-ref" radio buttons (2-body or 2-body+J2).
+  const useJ2Truth = SIM.truthRef === "withj2";
   const truth = useJ2Truth ? SIM.truJ2.r : SIM.tru.r;
-  const truthName = useJ2Truth ? "True+J2" : "True NL";
+  const truthName = useJ2Truth ? "True NL + J2" : "True NL";
+  // Update the inline label next to the chart title
+  const tnEl = document.getElementById("truth-name");
+  if (tnEl) tnEl.textContent = truthName;
   // Compute |model_i - truth| for each linear model (HCW, SS, YA)
   // Also optionally |True NL - True+J2| = J2 perturbation magnitude
   const errs = { hcw: [], ss: [], ya: [], j2eff: [] };
@@ -1880,6 +1900,7 @@ function setupSim() {
     SIM.autoBound = true; SIM.altKm = 500; SIM.orbits = 3; SIM.ecc = 0;
     SIM.show.hcw = true; SIM.show.ss = false; SIM.show.ya = false;
     SIM.show.true = true; SIM.show.j2 = false;
+    SIM.truthRef = "noj2";
     document.getElementById("alt").value = 500;
     document.getElementById("ecc").value = 0;
     document.getElementById("orbits").value = 3;
@@ -1888,6 +1909,8 @@ function setupSim() {
     document.getElementById("show-ya").checked = false;
     document.getElementById("show-true").checked = true;
     document.getElementById("show-j2").checked = false;
+    const rb = document.querySelector('input[name="truth-ref"][value="noj2"]');
+    if (rb) rb.checked = true;
     syncSlidersFromSIM(); readSliders();
     SIM.anim.progress = 1.0;
     runSim(); draw();
@@ -1906,6 +1929,17 @@ function setupSim() {
       SIM.show[m] = e.target.checked; draw();
     });
   }
+  // Truth basis radio (drift chart の基準)
+  document.querySelectorAll('input[name="truth-ref"]').forEach((r) => {
+    r.addEventListener("change", (e) => {
+      if (e.target.checked) {
+        SIM.truthRef = e.target.value;
+        // 最終誤差テーブルも更新する必要があるので runSim() を呼ぶ
+        runSim();
+        draw();
+      }
+    });
+  });
   document.querySelectorAll(".preset-btn").forEach(b => {
     b.addEventListener("click", () => {
       stopAnim();
