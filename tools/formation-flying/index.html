@@ -573,7 +573,7 @@ MathJax = {
     <p>Lawden の元の解には <strong>$1/e$ の見かけの特異</strong>が含まれていて、 円軌道 ($e \to 0$) で解の表式が破綻する ── 「楕円軌道のための式を円軌道に適用できない」という不便さがあった。 この特異を消すのが次の Carter / YA の貢献。</p>
 
     <h3>4.4 Carter の閉形式 ── 3 段階の特異点除去<span class="en">Carter — Singularity Elimination in 3 Iterations</span></h3>
-    <p>Carter (Carter &amp; Humi 1987 → Carter 1990 → Carter 1998) は YA と同じく TH 縮約 ODE (4.10) $\;p_1'' + (4 - 3/k) p_1 = 2 d\;$ の閉形式を求めた。 ただしその過程は <strong>3 段階で特異点を除去していく</strong>歴史を持ち、 YA の発想と微妙に異なる基本解を採用する。</p>
+    <p>Carter (Carter &amp; Humi 1987 → Carter 1990 → Carter 1998) は YA と同じく TH 縮約 ODE $\;p_1'' + (4 - 3/k) p_1 = 2 d\;$ (後述 (4.15)) の閉形式を求めた。 ただしその過程は <strong>3 段階で特異点を除去していく</strong>歴史を持ち、 YA の発想と微妙に異なる基本解を採用する。</p>
 
     <h4>4.4.1 第 1 段階 (Carter &amp; Humi 1987) ── $\sin f = 0$ 特異</h4>
     <p>最初の斉次解の取り方：</p>
@@ -751,101 +751,158 @@ MathJax = {
         <tr><td><strong>TH (1965)</strong></td><td>$f$</td><td>$(x,y,z)$</td><td>—</td><td>$f$ 微分の LTV 形式を確立</td></tr>
         <tr><td><strong>Lawden (1963)</strong></td><td>$f$</td><td>$(x,y,z)$</td><td>$1/e$ で特異</td><td>解空間に積分 $K(f)$ が要ることを示す</td></tr>
         <tr><td><strong>Carter (1990)</strong></td><td>$f$</td><td>$(x,y,z)$</td><td>$1/e$ で特異</td><td>面内 3 基本解の陽表記</td></tr>
-        <tr><td><strong>Yamanaka-Ankersen (2002)</strong></td><td>$f$</td><td>擬似状態 $\rho(x,y,z)$</td><td><strong>無し</strong></td><td>$e\in[0,1)$ 全域で滑らかな STM</td></tr>
+        <tr><td><strong>Yamanaka-Ankersen (2002)</strong></td><td>$f$</td><td>擬似状態 $p_j = k\,x_j$</td><td><strong>無し</strong></td><td>$e\in[0,1)$ 全域で滑らかな STM</td></tr>
       </tbody>
     </table>
 
-    <h3>4.7 Schweighart-Sedwick モデル ── HCW に $J_2$ を 1 次で乗せる<span class="en">SS J2-Augmented LTI Model</span></h3>
-    <p>$f$ 微分系列が「離心率を緩める」方向だったのに対し、 <strong>Schweighart &amp; Sedwick (2002)</strong> は「円軌道を残したまま <strong>$J_2$ 摂動を 1 次で乗せる</strong>」別ルートを取り、 HCW の LTI 構造を保ったまま LEO 編隊設計で最も実用的なモデルになった。</p>
+    <h3>4.7 Schweighart-Sedwick モデル ── 時間平均 J2 を入れた LTI<span class="en">SS — J2 Time-Averaged LTI</span></h3>
+    <p>$f$ 微分系列が「離心率を緩める」方向だったのに対し、 <strong>Schweighart &amp; Sedwick (2002)</strong> は「円軌道を残したまま <strong>$J_2$ 摂動を 1 軌道周期で時間平均</strong>して取り込む」別ルートを取り、 HCW の <strong>LTI 構造を保ったまま</strong> LEO 編隊設計で最も実用的なモデルになった。</p>
 
-    <h4>4.7.1 動機 ── $J_2$ は LEO 編隊の支配的外乱</h4>
-    <p>地球扁平 $J_2 \approx 1.083\times 10^{-3}$ による重力ポテンシャル摂動：</p>
+    <h4>4.7.1 動機と J2 重力勾配</h4>
+    <p>$J_2 \approx 1.083\times 10^{-3}$ による LVLH 加速度を、 ケプラー部 $\boldsymbol g(\boldsymbol r)$ と J2 部 $\boldsymbol J_2(\boldsymbol r)$ に分けて記述する：</p>
     <div class="eq">
-      $$U_{J_2}(\mathbf{r}) \;=\; -\frac{\mu}{r}\,\frac{J_2}{2}\Bigl(\frac{R_e}{r}\Bigr)^{\!2}\bigl(3\sin^2\phi - 1\bigr)$$
-      <span class="eqlabel">(4.9)</span>
+      $$[\boldsymbol g(\boldsymbol r)]_\text{LVLH} = -\frac{\mu}{r^3}\!\begin{bmatrix}r\\0\\0\end{bmatrix},\qquad
+        [\boldsymbol J_2(\boldsymbol r)]_\text{LVLH} = -\frac{3 J_2\,\mu R_{eq}^2}{2 r^4}\!\begin{bmatrix}1-3\sin^2 i\sin^2\theta\\ 2\sin^2 i\sin\theta\cos\theta\\ 2\sin i\cos i\sin\theta\end{bmatrix}$$
+      <span class="eqlabel">(4.25)</span>
     </div>
-    <p>$\phi$ は緯度。 これによる擾乱加速度は LEO で $\sim 0.01 \text{ m/s}^2$ オーダー (重力本体の ~10⁻³)。 単体の絶対軌道では <strong>RAAN $\Omega$, 近点引数 $\omega$, 平均近点角 $M$ の世俗項 (secular drift)</strong> を生む。 編隊では 2 機の $\dot\Omega, \dot\omega$ が傾斜・高度のごく小さな差で違うので、 これが <strong>編隊形状の secular drift</strong> として直接効く。</p>
-
-    <h4>4.7.2 SS の発想 ── reference orbit を $J_2$ 込みの「円」に置く</h4>
-    <p>SS の鍵は <strong>reference orbit の選び方</strong>。 真の Kepler 円軌道ではなく、 <strong>$J_2$ 込みで定常円形になる軌道 (mean orbit)</strong> をチーフとして採用する。 この修正された平均運動を $n_c = c\,n$ とすると、 $c$ は次の量で定義される：</p>
+    <p>$i, \theta$ は軌道傾斜と引数纬度。 距離が近接という仮定の下で、 真の非線形 EOM の右辺を 1 次線形化すると <strong>重力勾配テンソル</strong>で表せる：</p>
     <div class="eq">
-      $$c \;=\; \sqrt{1 + s},\qquad s \;=\; \frac{3 J_2 R_e^2}{8\,a_\text{ref}^2}\,\bigl(1 + 3\cos 2 i_\text{ref}\bigr)$$
-      <span class="eqlabel">(4.10)</span>
+      $$\nabla\boldsymbol g(\boldsymbol r) = \frac{\mu}{r_c^3}\!\begin{bmatrix}2 & 0 & 0 \\ 0 & -1 & 0 \\ 0 & 0 & -1\end{bmatrix},\qquad
+        \nabla\boldsymbol J_2(\boldsymbol r) \;\propto\; \frac{6\mu J_2 R_{eq}^2}{r_c^5}\!\begin{bmatrix}\cdots\end{bmatrix}$$
+      <span class="eqlabel">(4.26)</span>
     </div>
-    <p>$a_\text{ref}, i_\text{ref}$ はチーフ平均軌道の半長径と傾斜。 $J_2 \to 0$ で $s \to 0$, $c \to 1$ となり HCW の平均運動 $n$ に縮退する。</p>
 
-    <h4>4.7.3 SS 方程式</h4>
-    <p>$J_2$ の 1 次摂動下、 reference orbit の周りで線形化した相対運動方程式：</p>
+    <h4>4.7.2 SS の鍵 ── 軌道一周平均をとる</h4>
+    <p>SS の発想は、 <strong>$\nabla\boldsymbol J_2$ を引数纬度 $\theta$ について軌道一周平均</strong>して時不変にすること：</p>
+    <div class="eq">
+      $$\langle\nabla\boldsymbol J_2\rangle \;=\; \frac{1}{2\pi}\int_0^{2\pi}\!\nabla\boldsymbol J_2(\theta)\,d\theta
+        \;=\; \frac{\mu}{r_c^3}\!\begin{bmatrix}4 s & 0 & 0 \\ 0 & -s & 0 \\ 0 & 0 & -3 s\end{bmatrix}$$
+      <span class="eqlabel">(4.27)</span>
+    </div>
+    <div class="eq">
+      $$s \;\equiv\; \frac{3 J_2 R_{eq}^2}{8\,r_c^2}\bigl(1 + 3\cos 2 i_c\bigr)$$
+      <span class="eqlabel">(4.28)</span>
+    </div>
+    <p>同時に、 chief 軌道の <strong>角速度 $\omega_{zc}$ も J2 補正</strong>を入れる ── 真の chief 運動方程式 $\ddot{\boldsymbol r}_c = \boldsymbol g + \boldsymbol J_2$ の右辺を時間平均すると $\boldsymbol J_2 \to -n_c^2 r_c s\,\boldsymbol e_r$ となり、 動径方向に追加重力を生む：</p>
+    <div class="eq">
+      $$\ddot{\boldsymbol r}_c \;=\; -n_c^2\,(1 + s)\,r_c\,\boldsymbol e_r \quad\Rightarrow\quad \omega_{zc} \;=\; n_c\sqrt{1 + s} \;\equiv\; n_c\,c$$
+      <span class="eqlabel">(4.29)</span>
+    </div>
+
+    <h4>4.7.3 SS 方程式 (初期版)</h4>
+    <p>(4.27)(4.29) を線形化 EOM に代入すると HCW に似た形：</p>
     <div class="eq">
       $$\begin{aligned}
-        \ddot x \;-\; 2\,(n c)\,\dot y \;-\; (5 c^2 - 2)\,n^2\,x &= 0 \\
-        \ddot y \;+\; 2\,(n c)\,\dot x                          &= 0 \\
-        \ddot z \;+\; q^2\,z                                    &= 0
+        \ddot x \;-\; 2 n_c c\,\dot y \;-\; (5 c^2 - 2)\,n_c^2\,x &= 0 \\
+        \ddot y \;+\; 2 n_c c\,\dot x                            &= 0 \\
+        \ddot z \;+\; n_c^2 c^2\,z                               &= 0
       \end{aligned}$$
-      <span class="eqlabel">(4.11)</span>
+      <span class="eqlabel">(4.30)</span>
     </div>
-    <div class="eq">
-      $$q^2 \;=\; n^2\bigl(1 + s\bigr) \;+\; \frac{3 J_2}{2}\Bigl(\frac{R_e}{a_\text{ref}}\Bigr)^{\!2} n^2 \sin^2 i_\text{ref} \;=\; (n c)^2 + n^2 k_z$$
-      <span class="eqlabel">(4.12)</span>
-    </div>
-    <p>HCW (3.1) と並べると差分は 3 箇所：</p>
-    <ul>
-      <li><strong>Coriolis 項</strong> $2 n \to 2 (n c)$ ── 修正平均運動に合わせる</li>
-      <li><strong>radial 復元項</strong> $3 n^2 \to (5 c^2 - 2)n^2$ ── $c = 1$ なら $5 - 2 = 3$ で HCW に一致</li>
-      <li><strong>面外振動数</strong> $n \to q$ ── これが要注意 ($q \neq n c$)、 SS の真髄</li>
-    </ul>
+    <p>HCW (3.1) と並べると差分は：<strong>Coriolis 項</strong> $2 n_c \to 2 n_c c$、 <strong>radial 復元項</strong> $3 n_c^2 \to (5 c^2 - 2)n_c^2$。 面内・面外の振動数はいずれも $n_c c$ で <strong>HCW と同じく 1:1 比</strong>。 $J_2 \to 0$ で $c \to 1$ となり HCW に縮退する。</p>
 
-    <h4>4.7.4 面内・面外の振動数の <strong>ミスマッチ</strong></h4>
-    <p>HCW では面内振動数 $n$ と面外振動数 $n$ が <strong>厳密に一致</strong>するため、 PCO/GCO 等で位相を合わせた閉曲線が永続する。 SS では：</p>
+    <h4>4.7.4 SS の z 軸補正 ── 強制振動項の追加</h4>
+    <p>Schweighart &amp; Sedwick は (4.30) の z 軸方向のモデル化精度が悪いことに気づき、 <strong>強制項を追加</strong>する形に修正した：</p>
     <div class="eq">
-      $$n_\text{in-plane} \;=\; n c,\qquad n_\text{cross-track} \;=\; q \;\neq\; n c$$
-      <span class="eqlabel">(4.13)</span>
+      $$\ddot z \;+\; n_c^2 c^2\,z \;=\; 2\,l\,q\,\cos\bigl(q t + \phi\bigr)$$
+      <span class="eqlabel">(4.31)</span>
     </div>
-    <p>この <strong>$q - n c$ の差</strong>が cross-track と in-plane の位相を <strong>毎周回じわじわずらす</strong> ── これが「PCO/GCO は $J_2$ で崩れる」理由の数学的根拠。 維持には能動制御で $\Delta v$ を打つしかない。</p>
+    <p>$q$ は cross-track の <strong>自由振動数</strong>に対応する別の振動数 ($q \neq n_c c$)、 $l, \phi$ は初期条件由来の振幅・位相。 これは「自由振動成分 $n_c c$ と強制応答成分 $q$ の <strong>ビート (干渉)</strong>」を表していて、 PCO/GCO 等で in-plane と cross-track の位相が <strong>毎周回じわじわずれる</strong>現象を再現する ── これが「自然編隊は $J_2$ で崩れる」の数学的根拠。 維持には能動制御で $\Delta v$ を打つしかない。</p>
 
-    <h4>4.7.5 SS の bounded motion 条件</h4>
-    <p>HCW の bounded 条件 $\dot y_0 = -2 n x_0$ は SS では：</p>
-    <div class="eq">
-      $$\dot y_0 \;=\; -n\bigl(2 c + \tfrac{s}{c}\bigr) x_0 \;\approx\; -2 n c\,x_0 \quad (s\ll 1)$$
-      <span class="eqlabel">(4.14)</span>
-    </div>
-    <p>近似的には $-2 n c x_0$。 HCW より「少しだけ強めの初速」を deputy に入れないと secular drift が出る。 $J_2$ が増える (低高度・赤道傾斜) ほど補正量が大きい。</p>
-
-    <h4>4.7.6 適用範囲と限界</h4>
+    <h4>4.7.5 適用範囲と限界</h4>
     <table>
       <thead><tr><th>項目</th><th>SS の扱い</th></tr></thead>
       <tbody>
         <tr><td>離心率</td><td>$e_c = 0$ (円軌道前提)</td></tr>
-        <tr><td>$J_2$</td><td>1 次のみ (mean orbit に取込)</td></tr>
-        <tr><td>他の摂動 ($J_3, $ 抵抗等)</td><td>無視</td></tr>
+        <tr><td>$J_2$</td><td><strong>軌道一周平均化</strong> ── 短周期摂動は捨象</td></tr>
+        <tr><td>他の摂動 ($J_3$, 抵抗等)</td><td>無視</td></tr>
         <tr><td>線形性</td><td>LTI ── HCW 同様 LQR/MPC をそのまま設計可</td></tr>
-        <tr><td>典型誤差</td><td>1 周期内 m〜10m, 1 日で 10〜100m (LEO, 数 km ベースライン)</td></tr>
+        <tr><td>典型誤差</td><td>1 周期内 m〜10m、 1 日で 10〜100m (LEO, 数 km ベースライン)</td></tr>
       </tbody>
     </table>
 
-    <p>離心率 + $J_2$ <strong>両方</strong>扱う必要があれば <strong>Sabatini (2008)</strong> の時変係数線形系へ進む ── SS と TH/YA の合流系統と読める。 <strong>「離心と $J_2$ を同時に消し込む解析的 STM」</strong>は活発な研究対象 (Gim-Alfriend STM、 D'Amico ROE 線形化の $J_2$ 拡張など)。</p>
+    <h3>4.8 Sabatini モデル ── J2 時間平均をとらない LTV 拡張<span class="en">Sabatini — J2 Without Time-Averaging</span></h3>
+    <p>SS では $\nabla \boldsymbol J_2$ を <strong>時間平均</strong>することで LTI 化したが、 <strong>短周期 J2 摂動が捨象される</strong>欠点があった。 <strong>Sabatini (2007, 2008)</strong> は時間平均をせず $\theta$ 依存性を残したまま線形化することで、 <strong>時変線形 (LTV)</strong> モデルとして精度を上げた。</p>
 
-    <h3>4.8 非線形系 ── QV / True NL<span class="en">Beyond Linear</span></h3>
-    <p>線形化を放棄して 2 次項まで残した <strong>Quadratic Volterra (QV) 級数</strong>は、 ${|\boldsymbol\rho|}/R_c$ が無視できない km 級ベースラインで活躍。 真の非線形相対 EOM は LVLH 上で：</p>
+    <h4>4.8.1 osculating 軌道要素と短周期項</h4>
+    <p>Sabatini は <strong>osculating</strong> 軌道要素ベース (mean + short-period) で chief の運動を記述する。 $J \equiv J_2 (R_{eq}/\bar a_c)^2$、 $\bar{\;}$ は mean 要素として：</p>
     <div class="eq">
-      $$\ddot{\boldsymbol{\rho}} + 2\boldsymbol{\omega}\times\dot{\boldsymbol{\rho}} + \dot{\boldsymbol{\omega}}\times\boldsymbol{\rho} + \boldsymbol{\omega}\times(\boldsymbol{\omega}\times\boldsymbol{\rho})
-        \;=\; -\mu\frac{\mathbf{R}_c + \boldsymbol{\rho}}{|\mathbf{R}_c + \boldsymbol{\rho}|^3} + \mu\frac{\mathbf{R}_c}{|\mathbf{R}_c|^3}$$
-      <span class="eqlabel">(4.11)</span>
+      $$\left\{\begin{aligned}
+        r_c &= \bar a_c\Bigl[1 + J\Bigl(\tfrac{3}{4}(1-3\cos^2\bar i_c) + \tfrac{1}{4}\sin^2\bar i_c\cos 2\bar\theta_c\Bigr)\Bigr] \\
+        \theta_c &= \bar\theta_c + \tfrac{1}{8} J (1-7\cos^2\bar i_c)\sin 2\bar\theta_c \\
+        i_c &= \bar i_c + \tfrac{3}{8} J\sin 2\bar i_c\cos 2\bar\theta_c \\
+        \Omega_c &= \bar\Omega_c + \tfrac{3}{4} J\cos\bar i_c\sin 2\bar\theta_c
+      \end{aligned}\right.$$
+      <span class="eqlabel">(4.32)</span>
     </div>
-    <p>$\boldsymbol{\omega}$ はチーフの軌道角速度ベクトル (楕円なら $\dot{\boldsymbol\omega}\neq 0$ 寄与あり)。 本ツール §6 のライブシミュは (4.11) の代わりに ECI で 2 機を Kepler 積分し最後に LVLH に落とすことで verification 用 ground truth を作っている。</p>
+    <p>これらを使って $\boldsymbol\omega_c$ の x, z 成分が時間依存する：</p>
+    <div class="eq">
+      $$\omega_{xc} \;\approx\; 2\dot{\bar\Omega}_c\sin\bar\theta_c\sin\bar i_c,\qquad
+        \omega_{zc} \;\approx\; \dot{\bar\theta}_c + \dot{\bar\Omega}_c\cos\bar i_c + \tfrac{1}{4} J\bar n_c\cos 2\bar\theta_c\sin^2\bar i_c$$
+      <span class="eqlabel">(4.33)</span>
+    </div>
 
-    <h3>4.9 モデル選定表<span class="en">Which Model When</span></h3>
+    <h4>4.8.2 状態空間表現 (LTV)</h4>
+    <p>これらを線形相対 EOM に代入すると <strong>$\bar\theta_c$ に依存する時変 6×6 行列</strong>を得る：</p>
+    <div class="eq">
+      $$\begin{bmatrix}\dot{\boldsymbol\rho}\\ \ddot{\boldsymbol\rho}\end{bmatrix} \;=\;
+        \begin{bmatrix}
+        \mathbf 0 & \mathbf I \\
+        \mathbf A_{21}(\bar\theta_c) & \mathbf A_{22}(\bar\theta_c)
+        \end{bmatrix}
+        \begin{bmatrix}\boldsymbol\rho\\ \dot{\boldsymbol\rho}\end{bmatrix}$$
+      <span class="eqlabel">(4.34)</span>
+    </div>
+    <p>$\mathbf A_{21}, \mathbf A_{22}$ の各要素は重力勾配 $\nabla\boldsymbol g + \nabla\boldsymbol J_2$ と $\omega_{xc}, \omega_{zc}, \dot\omega$ の組合せ ── 解析的閉形式 STM は一般には得られないが、 <strong>SS よりも短周期摂動を正確に追える</strong>。 SS と TH/YA の合流系統と読める。</p>
+
+    <h3>4.9 WLD ── YA + Quadratic Volterra の合流<span class="en">WLD — Eccentric + 2nd-Order Nonlinear</span></h3>
+    <p>YA は離心率任意 + 1 次線形化、 Quadratic Volterra (QV) は円軌道 + 2 次非線形展開。 <strong>Willis (2019)</strong> はこの 2 つを統合し、 <strong>「離心率任意 + 2 次非線形」</strong>のモデル WLD を導いた (curvilinear 版を WAD と呼ぶ)。</p>
+
+    <h4>4.9.1 2 次までの $\boldsymbol\rho$ 展開</h4>
+    <p>真の非線形 EOM (4.37) の右辺の重力差を <strong>$|\boldsymbol\rho|/r_c$ の 2 次まで</strong>残す：</p>
+    <div class="eq">
+      $$-\frac{\mu(\boldsymbol r_c + \boldsymbol\rho)}{|\boldsymbol r_c + \boldsymbol\rho|^3}
+        \;\approx\; -\frac{\mu}{r_c^3}\Bigl(\boldsymbol r_c + \boldsymbol\rho
+        - 3\,\tfrac{\boldsymbol r_c\!\cdot\!\boldsymbol\rho}{r_c^2}(\boldsymbol r_c + \boldsymbol\rho)
+        - \tfrac{3}{2}\,\tfrac{\rho^2}{r_c^2}\boldsymbol r_c
+        + \tfrac{15}{2}\,\tfrac{(\boldsymbol r_c\!\cdot\!\boldsymbol\rho)^2}{r_c^4}\boldsymbol r_c\Bigr)$$
+      <span class="eqlabel">(4.35)</span>
+    </div>
+
+    <h4>4.9.2 YA 擬似状態 + 2 次項</h4>
+    <p>YA と同じ擬似状態 $p_j = k x_j$ を取り、 $p = a(1-e^2)$ で無次元化 ($\tilde p_j = p_j/p$) すると：</p>
+    <div class="eq">
+      $$\left\{\begin{aligned}
+        \tilde p_1'' &= 2\tilde p_2' + \tfrac{3}{k}\tilde p_1 - \tfrac{3}{k}\tilde p_1^2 + \tfrac{3}{2 k}(\tilde p_2^2 + \tilde p_3^2) \\
+        \tilde p_2'' &= -2\tilde p_1' + \tfrac{3}{k}\tilde p_1\tilde p_2 \\
+        \tilde p_3'' &= -\tilde p_3 + \tfrac{3}{k}\tilde p_1\tilde p_3
+      \end{aligned}\right.$$
+      <span class="eqlabel">(4.36)</span>
+    </div>
+    <p>左辺は YA 線形系 (4.13) と同じ構造、 右辺の追加 2 次項が WLD の <strong>非線形補正</strong>。 これは km 級ベースライン + 楕円軌道の編隊 (e.g. GTO, Molniya での科学観測編隊) に効く。 解析解は得られず通常は摂動級数 or 数値積分で扱う。 Willis 2019 の WAD (curvilinear 版) はさらに高精度。</p>
+
+    <h3>4.10 真の非線形 EOM (verification 用)<span class="en">True Nonlinear EOM</span></h3>
+    <p>線形化なしの相対運動方程式は LVLH で：</p>
+    <div class="eq">
+      $$\ddot{\boldsymbol{\rho}} + 2\boldsymbol{\omega}_c\times\dot{\boldsymbol{\rho}} + \dot{\boldsymbol{\omega}}_c\times\boldsymbol{\rho} + \boldsymbol{\omega}_c\times(\boldsymbol{\omega}_c\times\boldsymbol{\rho})
+        \;=\; -\mu\frac{\boldsymbol r_c + \boldsymbol{\rho}}{|\boldsymbol r_c + \boldsymbol{\rho}|^3} + \frac{\mu}{r_c^3}\boldsymbol r_c \;+\; \boldsymbol d_d - \boldsymbol d_c$$
+      <span class="eqlabel">(4.37)</span>
+    </div>
+    <p>$\boldsymbol\omega_c$ はチーフの軌道角速度ベクトル (楕円なら $\dot{\boldsymbol\omega}_c \neq 0$ 寄与あり)、 $\boldsymbol d$ は任意の摂動外乱。 本ツール §6 のライブシミュは (4.37) の代わりに ECI で 2 機を Kepler (+ optional J2) 積分し、 各ステップで LVLH に落とすことで verification 用 ground truth を作っている ── これにより HCW / YA 等の近似モデルとの誤差を直接観察できる。</p>
+
+    <h3>4.11 モデル選定表<span class="en">Which Model When</span></h3>
     <table>
-      <thead><tr><th>モデル</th><th>独立変数</th><th>離心率</th><th>J2</th><th>典型用途</th></tr></thead>
+      <thead><tr><th>モデル</th><th>独立変数</th><th>離心率</th><th>J2</th><th>非線形</th><th>典型用途</th></tr></thead>
       <tbody>
-        <tr><td><strong>HCW</strong></td><td>$t$</td><td>$e = 0$</td><td>無し</td><td>教科書・LEO 円軌道の初期設計</td></tr>
-        <tr><td><strong>TH</strong></td><td>$f$</td><td>任意</td><td>無し</td><td>楕円軌道 (GTO, Molniya) の解析</td></tr>
-        <tr><td><strong>Lawden / Carter</strong></td><td>$f$</td><td>$e \gtrsim 0.1$</td><td>無し</td><td>歴史的・YA の基礎</td></tr>
-        <tr><td><strong>Yamanaka-Ankersen</strong></td><td>$f$</td><td>任意 ($e \in [0,1)$)</td><td>無し</td><td>楕円軌道 STM の標準実装</td></tr>
-        <tr><td><strong>Schweighart-Sedwick</strong></td><td>$t$</td><td>$e = 0$</td><td>1 次</td><td>LEO 円軌道編隊設計 (デファクト)</td></tr>
-        <tr><td><strong>Sabatini</strong></td><td>$t$ (or $f$)</td><td>任意</td><td>1 次</td><td>楕円 + J2 LEO 編隊</td></tr>
-        <tr><td><strong>QV</strong></td><td>$t$</td><td>$e = 0$</td><td>無し</td><td>km 級ベースライン</td></tr>
-        <tr><td><strong>True NL (4.11)</strong></td><td>$t$</td><td>任意</td><td>追加可</td><td>シミュ verification</td></tr>
+        <tr><td><strong>HCW</strong></td><td>$t$</td><td>$e = 0$</td><td>無し</td><td>1 次</td><td>教科書・LEO 円軌道の初期設計</td></tr>
+        <tr><td><strong>Curvilinear HCW</strong></td><td>$t$</td><td>$e = 0$</td><td>無し</td><td>1 次</td><td>長 along-track 編隊 (mod. err. ↓)</td></tr>
+        <tr><td><strong>TH (1965)</strong></td><td>$f$</td><td>任意</td><td>無し</td><td>1 次</td><td>$f$ 微分 LTV の出発点</td></tr>
+        <tr><td><strong>Lawden / Carter (1990, 98)</strong></td><td>$f$</td><td>$e \gtrsim 0.1$</td><td>無し</td><td>1 次</td><td>歴史的・YA の基礎</td></tr>
+        <tr><td><strong>Yamanaka-Ankersen (2002)</strong></td><td>$f$</td><td>任意 ($e \in [0,1)$)</td><td>無し</td><td>1 次</td><td>楕円軌道 STM の標準実装</td></tr>
+        <tr><td><strong>SS (2002)</strong></td><td>$t$</td><td>$e = 0$</td><td>1 次 (時間平均)</td><td>1 次</td><td>LEO 円軌道編隊設計 (デファクト)</td></tr>
+        <tr><td><strong>Sabatini (2007)</strong></td><td>$t$</td><td>任意</td><td>1 次 (短周期含)</td><td>1 次</td><td>楕円 + J2 LEO 編隊</td></tr>
+        <tr><td><strong>WLD (2019)</strong></td><td>$f$</td><td>任意</td><td>無し</td><td>2 次</td><td>km 級楕円編隊</td></tr>
+        <tr><td><strong>True NL (4.37)</strong></td><td>$t$</td><td>任意</td><td>追加可</td><td>厳密</td><td>シミュ verification</td></tr>
       </tbody>
     </table>
   </div>
@@ -940,7 +997,7 @@ MathJax = {
     </div>
   </div>
   <p class="part-intro">
-    HCW 解析解 (3.2) と、 真の非線形 EOM (4.3) を 2 体 + (オプションで J2) 込みで数値積分した結果を、 <strong>同じ Hill frame に重ねて</strong>表示する。
+    HCW 解析解と、 真の非線形 EOM (4.37) を 2 体 + (オプションで J2) 込みで数値積分した結果を、 <strong>同じ Hill frame に重ねて</strong>表示する。
     プリセットで Leader-Follower / In-plane Elliptic / PCO 等の自然編隊を即時呼び出せる。
   </p>
   <div class="content">
