@@ -13,10 +13,15 @@
 | 講義 | 内容 | リンク |
 |------|------|------|
 | **航空機力学第二・第三** (Aircraft Flight Dynamics II & III) | 運動方程式・線形化・縦と横の安定微係数・固有運動（短周期、フゴイド、ロール、スパイラル、ダッチロール） | [`flight-dynamics-2-3/`](./flight-dynamics-2-3/) |
-| **航空宇宙自動制御 第一・第二** (Aerospace Automatic Control I & II) | 古典制御（ラプラス変換・伝達関数・周波数応答・PID・安定判別）から現代制御（状態空間・可制御性／可観測性・状態フィードバック・オブザーバ・最適レギュレータ）まで | [`aircraft-control/`](./aircraft-control/) |
-| **基礎振動論** (Foundations of Vibration Theory) | 1 自由度の自由・強制・減衰振動から、多自由度系の固有振動モード・動吸振器・モード解析、自励振動（フラッター）、Mathieu 方程式によるパラメータ励振まで | [`vibration-theory/`](./vibration-theory/) |
-| **空気力学第二** (Aerodynamics II — A & B) | レーリー問題・粘性のミクロな見方・境界層・渦核・低レイノルズ数流れ／Navier–Stokes 方程式と保存則／渦・循環・ポテンシャル流れと諸定理（Crocco・Helmholtz・Kutta–Joukowski）／ジュコフスキー翼・揚力線理論・誘導抵抗・差分法によるポテンシャル流の数値解 | [`aerodynamics-2/`](./aerodynamics-2/) |
-| **空気力学第三** (Aerodynamics III — 圧縮性流体) | 圧縮性流体の基礎と保存則／等エントロピー流・チョーク・断面積–速度関係／垂直衝撃波・Prandtl の式・Rankine–Hugoniot／Fanno・Rayleigh 流れ／音波・特性曲線とリーマン不変量・有限振幅波・衝撃波管／速度ポテンシャル方程式・Prandtl–Meyer・斜め衝撃波と反射・交差／ラバルノズル（過/適正/不足膨張）と全圧 | [`aerodynamics-3/`](./aerodynamics-3/) |
+| **航空宇宙自動制御 第一・第二** (Aerospace Automatic Control I & II) | 古典制御（ラプラス変換・伝達関数・周波数応答・PID・安定判別）から現代制御（状態空間・可制御性／可観測性・状態フィードバック・オブザーバ・最適レギュレータ） | [`aircraft-control/`](./aircraft-control/) |
+| **基礎振動論** (Foundations of Vibration Theory) | 1 自由度の自由・強制・減衰振動から、多自由度系の固有モード・動吸振器・モード解析、自励振動（フラッター）、Mathieu 方程式によるパラメータ励振 | [`vibration-theory/`](./vibration-theory/) |
+| **空気力学第一** (Aerodynamics I) | 空気の二大特性（粘性・圧縮性）／連続の式・運動方程式・ベルヌーイの式／レイノルズ数と境界層／層流・乱流の遷移と剝離／等エントロピー関係式・ラバール管・衝撃波 | [`aerodynamics-1/`](./aerodynamics-1/) |
+| **空気力学第二** (Aerodynamics II — A & B) | レーリー問題・境界層・低レイノルズ数流れ／Navier–Stokes と保存則／渦・循環・ポテンシャル流／ジュコフスキー翼・揚力線理論・誘導抵抗・差分法によるポテンシャル流の数値解 | [`aerodynamics-2/`](./aerodynamics-2/) |
+| **空気力学第三** (Aerodynamics III — 圧縮性流体) | 圧縮性流れ／等エントロピー流・チョーク／垂直/斜め衝撃波・Rankine–Hugoniot／Fanno・Rayleigh／特性曲線・リーマン不変量・衝撃波管／Prandtl–Meyer／ラバルノズル（過/適正/不足膨張） | [`aerodynamics-3/`](./aerodynamics-3/) |
+| **宇宙軌道力学** (Spacecraft Orbital Mechanics) | 二体問題・軌道方程式・円錐曲線・軌道要素／$J_2$ 摂動・ヒル方程式／ホーマン遷移・ランベルト問題／惑星間飛行・スイングバイ（VEEGA まで） | [`orbital-mechanics/`](./orbital-mechanics/) |
+| **宇宙機制御工学** (Spacecraft Control Engineering) | DCM/Euler/Quaternion → 剛体ダイナミクス → 環境トルク → 姿勢安定化 4 モード → Kalman Filter → Multiplicative EKF (IRU + Star Sensor) を 7 章で一気通貫 | [`spacecraft-control/`](./spacecraft-control/) |
+| **宇宙工学演習** (Space Engineering Exercises) | 推進系 5 課題（推進効率・ロケット方程式・ペイロード比・断熱火炎温度・ノズル設計・推力係数・ターボポンプ／エンジンサイクル）＋ 静止通信衛星 1 機を ΔV からロケットサイジングまで通す最終課題 | [`space-engineering-exercises/`](./space-engineering-exercises/) |
+| **基礎材料力学** (Foundations of Strength of Materials) | 応力・ひずみ／引張・ねじり・曲げ／Mohr 円と降伏条件／はりのたわみと不静定問題／薄肉・厚肉円管／Euler 座屈／ひずみエネルギー原理・Castigliano の定理 (全 12 章) | [`basic-strength-of-materials/`](./basic-strength-of-materials/) |
 
 今後、別の航空宇宙関連講義のノートを順次追加予定。
 
@@ -24,19 +29,28 @@
 
 ## 解析ツール (講義とは別系統)
 
-特定のトピックを比較・整理するための独立資料。トップページからは「Tools」セクションに分けて動線を区別している。
+特定のトピックを比較・整理するための独立資料。多くのページはブラウザ内で動く JS / Canvas のライブデモを併設している。
 
 | ツール | 内容 | リンク |
 |--------|------|------|
-| **オンライン同定手法 比較整理** (Online Identification Methods Compared) | RLS / 忘却 RLS / NIS-triggered VRF / PCA・PLS-RLS / Block-wise RLS / Kernel RLS / Last-layer RLS / 拡張状態 EKF を擬似コード付きで比較 | [`tools/online-identification/`](./tools/online-identification/) |
+| **オンライン同定手法 比較整理** | RLS / 忘却 RLS / NIS-triggered VRF / PCA・PLS-RLS / Block-wise RLS / Kernel RLS / Last-layer RLS / 拡張状態 EKF を擬似コード付きで比較 | [`tools/online-identification/`](./tools/online-identification/) |
+| **CDH のメモリ管理とメモリアクセス** | 人工衛星 CDH を題材に、メモリ階層・スタック／ヒープ・フェッチデコード実行サイクル・宇宙特有の制約 (SEU/ECC/MPU/静的プール) をアニメーション付きで解説 | [`tools/cdh-memory/`](./tools/cdh-memory/) |
+| **姿勢決定アルゴリズム比較 (TRIAD &amp; QUEST)** | Wahba 問題の代表 5 手法 — TRIAD / Davenport q-method / QUEST / Sequential Rotation / SVD (Markley) — を数式・Rust 擬似コード・ブラウザ内 Monte Carlo で比較 | [`tools/triad-quest/`](./tools/triad-quest/) |
+| **C2A Core 解説** | 衛星 OBC FSW フレームワーク c2a-core のコア構造（CCP 3 段パイプライン、BCT/BCE、Block Command の 4 展開モード、自己 Deploy ループ／TaskList／モード遷移）をアニメーション付きで | [`tools/c2a-core/`](./tools/c2a-core/) |
+| **iLQR / iLQG / DDP / AL-iLQR 家系図** | LQR → iLQR (非線形) → iLQG (ノイズ・feedback gain) → DDP (動力学 2 次展開) → AL-iLQR (拡張ラグランジアン制約) を 1D ロケット降下の Web ソルバ付きで横断 | [`tools/ilq-control/`](./tools/ilq-control/) |
+| **UKF / Particle / Cubature 家系図** | EKF の限界から始めて Unscented Transform / Particle Filter / Cubature KF を数式・サンプリング戦略・ブラウザ内 1D 推定デモで比較。「宇宙機制御工学」§6 EKF の続編 | [`tools/state-estimation/`](./tools/state-estimation/) |
+| **Sliding Mode と H∞（ロバスト制御）** | モデル不確かさ・持続外乱に構造的に強い 2 古典 — Sliding Mode (Utkin 1977) と H∞ (Doyle/Glover/Khargonekar/Francis 1989) — を 1D 姿勢制御ライブデモで比較 | [`tools/robust-control/`](./tools/robust-control/) |
+| **編隊飛行衛星 (HCW → ROE)** | HCW (Hill 1878 / Clohessy &amp; Wiltshire 1960) を根に、TH/YA・SS/Sabatini (J2)・D'Amico ROE までを Hill frame ライブシミュレーション＋自然編隊プリセット付きで整理 | [`tools/formation-flying/`](./tools/formation-flying/) |
+| **推論 TAG 資料集** | 推論 TAG 用の輪読資料ハブ。現在は **PRML 第1章** ノート（多項式曲線フィッティング・確率・期待値・分散・共分散・ベイズ推論・ガウス分布・情報量、指定演習 1.1 / 1.2 / 1.10 / 1.18 / 1.27 / 1.35）と、過学習・正則化・ガウス分布のインタラクティブ JS デモ | [`tools/tag-inference/`](./tools/tag-inference/) |
 
 ---
 
 ## 特徴
 
-- **完全に自己完結した HTML**：CDN からは Google Fonts と MathJax のみ読み込み。それ以外の画像・依存ファイルは無し。
+- **完全に自己完結した HTML**：CDN からは Google Fonts と MathJax のみ読み込み。それ以外の画像・ビルド依存は無し。
 - **数式は MathJax**：教科書と同じ記法でブラウザ上にレンダリング。
-- **クラシカルな組版**：ナビーとクリームを基調とした、論文/教科書に近い読みやすいデザイン。
+- **クラシカルな組版**：ナビーとクリームを基調とした、論文／教科書に近い読みやすいデザイン。Tools は teal、Inference TAG は purple のアクセントで動線を区別。
+- **ライブデモ**：CDH のメモリ動作、TRIAD/QUEST の Monte Carlo、C2A の Block Command 展開、iLQ 系の 1D ロケット降下ソルバ、UKF/PF/CKF の 1D 推定、Sliding Mode/H∞ の姿勢制御、HCW vs 真の 2 体軌道、PRML の多項式過学習／正則化／ガウス分布 など、Canvas/SVG ベースの動くデモを多数併設。
 - **キーボード操作対応**：左右矢印キー / PageUp・PageDown でセクション間を移動可能（各講義ページ内）。
 - **印刷対応**：ブラウザの「印刷 → PDF として保存」で整った PDF が出力される。
 
@@ -46,27 +60,47 @@
 
 ```
 .
-├── index.html                  # メインページ（講義一覧）
+├── index.html                            # メインページ（講義一覧＋ツール一覧）
 ├── README.md
 ├── .gitignore
-├── flight-dynamics-2-3/
-│   └── index.html              # 航空機力学第二・第三
+│
+├── flight-dynamics-2-3/index.html        # 航空機力学第二・第三
 ├── aircraft-control/
-│   └── index.html              # 航空宇宙自動制御 第一・第二
-├── vibration-theory/
-│   └── index.html              # 基礎振動論
+│   ├── index.html                        # 航空宇宙自動制御 第一・第二
+│   └── state-space-examples/index.html
+├── vibration-theory/index.html           # 基礎振動論
+├── aerodynamics-1/index.html             # 空気力学第一
 ├── aerodynamics-2/
-│   └── index.html              # 空気力学第二（A & B）
-├── aerodynamics-3/
-│   └── index.html              # 空気力学第三（圧縮性流体）
+│   ├── index.html                        # 空気力学第二（A & B）
+│   ├── Aerodynamics_2B.ipynb             # 参考 Jupyter ノート
+│   └── potential-flow/index.html
+├── aerodynamics-3/index.html             # 空気力学第三（圧縮性流体）
+├── orbital-mechanics/index.html          # 宇宙軌道力学
+├── spacecraft-control/index.html         # 宇宙機制御工学
+├── space-engineering-exercises/index.html # 宇宙工学演習
+├── basic-strength-of-materials/index.html # 基礎材料力学
+│
 └── tools/
-    └── online-identification/
-        └── index.html          # オンライン同定手法 比較整理
+    ├── online-identification/index.html  # オンライン同定手法
+    ├── cdh-memory/index.html             # CDH メモリ管理
+    ├── triad-quest/
+    │   ├── index.html                    # TRIAD & QUEST
+    │   └── orts-plugin/                  # Rust 補助プラグイン
+    ├── c2a-core/index.html               # C2A Core 解説
+    ├── ilq-control/
+    │   ├── index.html                    # iLQR / iLQG / DDP / AL-iLQR
+    │   └── ddp/index.html
+    ├── state-estimation/index.html       # UKF / Particle / Cubature
+    ├── robust-control/index.html         # Sliding Mode と H∞
+    ├── formation-flying/index.html       # 編隊飛行衛星
+    └── tag-inference/
+        ├── index.html                    # 推論 TAG 入口
+        └── prml-ch1/index.html           # PRML 第1章 輪読ノート（ライブデモ付）
 ```
 
 新しい講義を追加するときは:
 1. ルート直下に新しいフォルダを切り、そこに `index.html` を置く
-2. ルートの `index.html` の `lecture-grid` 内に新しい `<a class="lecture-card">…</a>` を追加
+2. ルートの `index.html` の `lecture-grid` 内に新しい `<a class="lecture-card">…</a>` を追加（または Tools セクションに `tool-card`）
 
 ---
 
@@ -82,6 +116,8 @@ start index.html
 python -m http.server 8000
 # → http://localhost:8000 を開く
 ```
+
+ライブデモ付きのページ（`tools/*` の多く、`tools/tag-inference/prml-ch1/`）は、`file://` で開くと一部の挙動が制限される場合があるため、ローカルサーバ経由を推奨。
 
 ---
 
@@ -103,6 +139,9 @@ python -m http.server 8000
 - **航空宇宙自動制御 第一・第二**：土屋 武司 教授（東京大学）講義資料
 - **基礎振動論**：姫野 武洋 教授（東京大学）講義資料（2020 年度）
 - **空気力学第二（A & B）**：鈴木 宏二郎 教授ほか（東京大学 工学部 航空宇宙工学科）講義資料（2020 年度）。参考 FORTRAN プログラムの著作者は K. Suzuki (GSFS, U-Tokyo)
-- **空気力学第三（圧縮性流体）**：柳澤 潤一郎 准教授ほか（東京大学 工学部 航空宇宙工学科）講義資料（2020 年度）。参考書：松尾一泰『圧縮性流体力学』（オーム社）、佐宗章弘『圧縮性流体力学・衝撃波』（コロナ社）、Liepmann & Roshko, *Elements of Gas Dynamics*
+- **空気力学第三（圧縮性流体）**：柳澤 潤一郎 准教授ほか（東京大学 工学部 航空宇宙工学科）講義資料（2020 年度）。参考書：松尾一泰『圧縮性流体力学』（オーム社）、佐宗章弘『圧縮性流体力学・衝撃波』（コロナ社）、Liepmann &amp; Roshko, *Elements of Gas Dynamics*
+- **宇宙機制御工学**：Kalman (1960)、Lefferts / Markley / Shuster (1982) MEKF を主な参照軸として再構成
+- **PRML 第1章ノート**：Christopher M. Bishop, *Pattern Recognition and Machine Learning*, Chapter 1 を底本に、輪読用にパラフレーズ・解説したもの。教科書本文の転載ではない
+- **解析ツール群**（Online Identification / CDH Memory / TRIAD &amp; QUEST / C2A Core / iLQ Family / State Estimation / Robust Control / Formation Flying / Inference TAG）：個別の論文・教科書への参照は各ページ末尾に明記
 
-本サイトは元の講義資料の内容を要約・再構成して個人学習用にまとめたものです。著作権は元の講義資料および参考書の著者に帰属します。商用利用や再配布はご遠慮ください。
+本サイトは元の講義資料・参考書の内容を要約・再構成して個人学習用にまとめたものです。著作権は元の講義資料および参考書の著者に帰属します。商用利用や再配布はご遠慮ください。
