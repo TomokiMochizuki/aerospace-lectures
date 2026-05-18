@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>PRML 第1章 TAG 輪読ノート</title>
+<meta name="description" content="推論 TAG 用の PRML 第1章輪読ページ。多項式曲線フィッティング、確率、ベイズ、期待値・分散、エントロピーの重要点と指定演習の要約・解説。">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400;500;700&family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=JetBrains+Mono:wght@400;500;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+
+<script>
+MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$','$$'],['\\[','\\]']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+
+<style>
+  :root {
+    --ink: #14243d;
+    --ink-soft: #2a3a55;
+    --paper: #f4ede0;
+    --paper-warm: #ebe2cf;
+    --paper-deep: #ddd0b3;
+    --rule: #b8a988;
+    --accent: #7c3aed;
+    --accent-deep: #4c1d95;
+    --gold: #b08d3c;
+    --warn: #b45309;
+    --risk: #b91c1c;
+    --good: #047857;
+    --code-bg: #172033;
+    --code-fg: #e5ecf6;
+    --shadow: 0 1px 0 rgba(20,36,61,0.06), 0 8px 30px rgba(20,36,61,0.06);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; scroll-padding-top: 74px; }
+  body {
+    font-family: 'Noto Serif JP', 'Cormorant Garamond', serif;
+    color: var(--ink); background: var(--paper);
+    line-height: 1.86; font-feature-settings: "palt";
+    background-image:
+      radial-gradient(circle at 18% 12%, rgba(124,58,237,0.06) 0, transparent 36%),
+      radial-gradient(circle at 82% 76%, rgba(176,141,60,0.07) 0, transparent 40%),
+      repeating-linear-gradient(0deg, transparent 0, transparent 39px, rgba(184,169,136,0.07) 39px, rgba(184,169,136,0.07) 40px);
+  }
+  .topbar {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    background: rgba(244,237,224,0.94); backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--rule);
+    padding: 13px 32px;
+    display: flex; align-items: center; justify-content: space-between; gap: 18px;
+  }
+  .brand { font-family: 'Playfair Display', serif; font-style: italic; font-size: 18px; color: var(--ink); white-space: nowrap; }
+  .brand strong { font-weight: 900; font-style: normal; }
+  .brand .dot { color: var(--accent); margin: 0 6px; }
+  .brand .kind {
+    font-family: 'JetBrains Mono', monospace; font-style: normal; font-size: 10px;
+    border: 1px solid var(--accent); color: var(--accent); padding: 2px 7px; margin-left: 10px;
+    letter-spacing: 0.16em; text-transform: uppercase;
+  }
+  .topbar nav { display: flex; gap: 14px; font-size: 13px; flex-wrap: wrap; justify-content: flex-end; }
+  .topbar nav a { color: var(--ink-soft); text-decoration: none; border-bottom: 1px solid transparent; padding-bottom: 2px; }
+  .topbar nav a:hover { color: var(--accent); border-bottom-color: var(--accent); }
+  .topbar nav a.back-home { border: 1px solid var(--accent); color: var(--accent); padding: 4px 12px; font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+  .topbar nav a.back-home:hover { background: var(--accent); color: var(--paper); }
+
+  .hero { padding: 132px 60px 72px; max-width: 1320px; margin: 0 auto; display: grid; grid-template-columns: 1.25fr 0.75fr; gap: 54px; align-items: center; }
+  .meta { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--accent); letter-spacing: 0.22em; text-transform: uppercase; margin-bottom: 22px; }
+  h1 { font-family: 'Playfair Display', 'Noto Serif JP', serif; font-size: clamp(42px, 6vw, 72px); line-height: 1.02; letter-spacing: -0.03em; color: var(--ink); margin-bottom: 24px; }
+  h1 .em { color: var(--accent); font-style: italic; font-weight: 400; }
+  h1 .jp { display: block; margin-top: 14px; font-family: 'Noto Serif JP', serif; font-size: 18px; color: var(--ink-soft); font-weight: 500; letter-spacing: 0; }
+  .lede { font-size: 16px; color: var(--ink-soft); max-width: 780px; }
+  .stats { margin-top: 30px; display: flex; gap: 28px; flex-wrap: wrap; }
+  .stat .num { font-family: 'Playfair Display', serif; font-size: 32px; color: var(--accent); line-height: 1; font-weight: 700; }
+  .stat .lbl { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--ink-soft); letter-spacing: 0.15em; text-transform: uppercase; margin-top: 6px; }
+  .hero-card { background: rgba(235,226,207,0.78); border: 1px solid var(--rule); padding: 26px; box-shadow: var(--shadow); }
+  .hero-card h2 { font-family: 'Noto Serif JP', serif; font-size: 19px; margin-bottom: 12px; color: var(--ink); }
+  .hero-card ol { padding-left: 21px; font-size: 14px; color: var(--ink-soft); }
+  .hero-card li { margin-bottom: 7px; }
+
+  .toc { max-width: 1320px; margin: 0 auto 54px; padding: 24px 60px; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+  .toc-header { display: flex; align-items: baseline; gap: 16px; margin-bottom: 18px; }
+  .toc-eyebrow { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--accent); letter-spacing: 0.22em; text-transform: uppercase; }
+  .toc-title { font-size: 22px; }
+  .toc-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 22px; }
+  .toc-grid a { color: var(--ink); text-decoration: none; border-left: 2px solid transparent; padding: 6px 0 6px 10px; font-size: 14px; display: flex; gap: 10px; }
+  .toc-grid a:hover { border-left-color: var(--accent); color: var(--accent); }
+  .toc-num { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--accent); min-width: 38px; }
+
+  .part { max-width: 1080px; margin: 0 auto; padding: 72px 60px; border-top: 1px solid var(--rule); }
+  .part-header { display: flex; gap: 32px; align-items: baseline; margin-bottom: 34px; }
+  .part-num { font-family: 'Playfair Display', serif; font-size: 92px; color: var(--paper-deep); line-height: 1; font-weight: 900; min-width: 86px; }
+  .part-title h2 { font-family: 'Playfair Display', 'Noto Serif JP', serif; font-size: 34px; line-height: 1.25; color: var(--ink); }
+  .part-title .en { font-family: 'Cormorant Garamond', serif; font-style: italic; font-size: 18px; color: var(--accent); margin-top: 4px; }
+  .content p { margin-bottom: 18px; font-size: 15px; }
+  .content strong { color: var(--accent-deep); font-weight: 700; }
+  h3 { font-size: 21px; margin: 34px 0 14px; padding-bottom: 6px; border-bottom: 1px solid var(--rule); }
+  h4 { font-size: 17px; margin: 22px 0 8px; color: var(--ink-soft); }
+  ul, ol { padding-left: 25px; margin-bottom: 20px; }
+  li { margin-bottom: 7px; }
+  .math { margin: 18px 0; padding: 16px 18px; background: rgba(255,255,255,0.36); border-left: 3px solid var(--accent); overflow-x: auto; }
+  .note, .problem, .solution, .warning { border: 1px solid var(--rule); background: rgba(235,226,207,0.78); padding: 18px 20px; margin: 20px 0; box-shadow: var(--shadow); }
+  .problem { border-left: 4px solid var(--accent); }
+  .solution { border-left: 4px solid var(--good); }
+  .warning { border-left: 4px solid var(--warn); }
+  .label { font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); margin-bottom: 8px; }
+  .solution .label { color: var(--good); }
+  .warning .label { color: var(--warn); }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  table { width: 100%; border-collapse: collapse; margin: 18px 0 24px; font-size: 14px; background: rgba(255,255,255,0.24); }
+  th, td { border: 1px solid var(--rule); padding: 10px 12px; vertical-align: top; }
+  th { background: rgba(124,58,237,0.08); color: var(--ink); font-weight: 700; }
+  code { font-family: 'JetBrains Mono', monospace; font-size: 0.92em; background: rgba(23,32,51,0.08); padding: 0.1em 0.3em; }
+  .footer { max-width: 1080px; margin: 40px auto 80px; padding: 28px 60px; border-top: 1px solid var(--rule); color: var(--ink-soft); font-size: 13px; }
+  .footer a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+
+  @media (max-width: 900px) {
+    .hero { grid-template-columns: 1fr; padding: 108px 28px 52px; }
+    .toc { padding: 22px 28px; }
+    .toc-grid { grid-template-columns: 1fr; }
+    .part { padding: 56px 28px; }
+    .part-header { display: block; }
+    .part-num { font-size: 64px; }
+    .grid-2 { grid-template-columns: 1fr; }
+    .topbar { position: static; display: block; }
+    .topbar nav { margin-top: 12px; justify-content: flex-start; }
+  }
+</style>
+</head>
+
+<body>
+<div class="topbar">
+  <div class="brand"><strong>PRML</strong><span class="dot">·</span>Chapter 1<span class="kind">TAG draft</span></div>
+  <nav>
+    <a class="back-home" href="../">← Home</a>
+    <a href="#overview">重要点</a>
+    <a href="#problems">演習</a>
+    <a href="#next">進め方</a>
+  </nav>
+</div>
+
+<section class="hero">
+  <div>
+    <div class="meta">Inference TAG · Pattern Recognition and Machine Learning</div>
+    <h1>PRML <span class="em">Chapter 1</span><span class="jp">第1章「序論」を読むための輪読ノート暫定案</span></h1>
+    <p class="lede">推論 TAG の最初の入口として、第1章のうち「機械学習らしい考え方」が詰まっている箇所を、直感・式・演習の順に整理する。特に、多項式曲線フィッティングで <strong>過学習、正則化、モデル選択、ベイズ化</strong> の全体像をつかみ、続いて確率・期待値・ベイズ・情報量を道具として整える。</p>
+    <div class="stats">
+      <div class="stat"><div class="num">6</div><div class="lbl">selected exercises</div></div>
+      <div class="stat"><div class="num">5</div><div class="lbl">core ideas</div></div>
+      <div class="stat"><div class="num">1</div><div class="lbl">first TAG session</div></div>
+    </div>
+  </div>
+  <aside class="hero-card">
+    <h2>このページの位置づけ</h2>
+    <ol>
+      <li>本文の重要箇所を「読む観点」として先に提示する。</li>
+      <li>指定演習は、著作権配慮のため問題文を要約し、解くための筋道を中心に置く。</li>
+      <li>式変形の完全な清書より、TAG で議論すべきポイントを明示する。</li>
+    </ol>
+  </aside>
+</section>
+
+<section class="toc">
+  <div class="toc-header"><div class="toc-eyebrow">contents</div><div class="toc-title">目次</div></div>
+  <div class="toc-grid">
+    <a href="#overview"><span class="toc-num">00</span><span>第1章の重要点</span></a>
+    <a href="#polyfit"><span class="toc-num">01</span><span>多項式曲線フィッティング</span></a>
+    <a href="#regularization"><span class="toc-num">02</span><span>正則化・過学習</span></a>
+    <a href="#probability"><span class="toc-num">03</span><span>確率・ベイズ</span></a>
+    <a href="#moments"><span class="toc-num">04</span><span>期待値・分散</span></a>
+    <a href="#information"><span class="toc-num">05</span><span>エントロピー・情報量</span></a>
+    <a href="#problems"><span class="toc-num">EX</span><span>指定演習 1.1, 1.2, 1.10, 1.18, 1.27, 1.35</span></a>
+  </div>
+</section>
+
+<section class="part" id="overview">
+  <div class="part-header"><div class="part-num">00</div><div class="part-title"><h2>第1章で必ず拾うべき重要点</h2><div class="en">What Chapter 1 is really preparing</div></div></div>
+  <div class="content">
+    <p>第1章は単なる導入ではなく、以降の全章で繰り返し現れる「機械学習の型」を小さい例で一度全部見せる章である。まず有限データから関数を推定する問題を置き、誤差最小化だけでは過学習が起きることを見せ、正則化・検証・ベイズ推論によって不確実性を扱う必要がある、という流れになっている。</p>
+    <table>
+      <thead><tr><th>本文の場所</th><th>読むべき観点</th><th>後続章との接続</th></tr></thead>
+      <tbody>
+        <tr><td>1.1 多項式曲線フィッティング</td><td>訓練誤差を下げることと汎化性能は同じではない。</td><td>線形回帰、基底関数モデル、モデル選択</td></tr>
+        <tr><td>1.2 確率論</td><td>不確実性を足し算・掛け算・条件付き確率で操作する。</td><td>生成モデル、ベイズ推論、周辺化</td></tr>
+        <tr><td>1.5 決定理論</td><td>推論で得た確率を、行動・予測・分類のルールへ変換する。</td><td>分類器、損失関数、リスク最小化</td></tr>
+        <tr><td>1.6 情報理論</td><td>不確実性の量、分布間の距離、情報の増分を測る。</td><td>KL、交差エントロピー、変分推論</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="part" id="polyfit">
+  <div class="part-header"><div class="part-num">01</div><div class="part-title"><h2>多項式曲線フィッティングの導入</h2><div class="en">Polynomial curve fitting as the first laboratory</div></div></div>
+  <div class="content">
+    <p>入力 $x$ から目標値 $t$ を予測する回帰問題を、多項式</p>
+    <div class="math">$$y(x,\mathbf{w}) = \sum_{j=0}^{M} w_j x^j$$</div>
+    <p>で近似する。ここで重要なのは、$x$ には非線形でも、係数 $\mathbf{w}$ には線形であること。この性質により、最小二乗誤差</p>
+    <div class="math">$$E(\mathbf{w}) = \frac{1}{2}\sum_{n=1}^{N}\{y(x_n,\mathbf{w})-t_n\}^2$$</div>
+    <p>の最小化が線形方程式に落ちる。つまり、PRML の最初の例は「非線形に見える関数近似を、パラメータに関して線形な問題として扱う」入口になっている。</p>
+    <div class="note"><div class="label">reading point</div><p>多項式次数 $M$ はモデルの柔軟性を表す。$M$ が小さすぎると underfit、$M$ が大きすぎると訓練データに含まれるノイズまで追いかける。</p></div>
+  </div>
+</section>
+
+<section class="part" id="regularization">
+  <div class="part-header"><div class="part-num">02</div><div class="part-title"><h2>正則化・過学習の感覚</h2><div class="en">Overfitting is not a numerical accident</div></div></div>
+  <div class="content">
+    <p>高次多項式は訓練データを完全に通せるが、点と点の間で激しく振動し、新しいデータに弱くなる。これは「最適化に失敗した」のではなく、目的関数が訓練点だけを見ているために自然に起きる。</p>
+    <p>そこで、係数が大きくなりすぎることを罰する項を足す。</p>
+    <div class="math">$$\widetilde{E}(\mathbf{w}) = \frac{1}{2}\sum_{n=1}^{N}\{y(x_n,\mathbf{w})-t_n\}^2 + \frac{\lambda}{2}\|\mathbf{w}\|^2$$</div>
+    <p>$\lambda$ はモデルの実効的な複雑さを調整するノブである。$\lambda$ が小さすぎれば過学習、大きすぎればすべてを平坦にしすぎる。</p>
+    <div class="warning"><div class="label">discussion</div><p>正則化は「係数を小さくする小手先の工夫」ではなく、後のベイズ線形回帰で <strong>重みにガウス事前分布を置くこと</strong> と対応する。ここを押さえると、第3章の見通しがよくなる。</p></div>
+  </div>
+</section>
+
+<section class="part" id="probability">
+  <div class="part-header"><div class="part-num">03</div><div class="part-title"><h2>確率の基本操作とベイズ推論</h2><div class="en">Sum rule, product rule, Bayes rule</div></div></div>
+  <div class="content">
+    <p>第1章の確率論で最重要なのは、次の2つのルールだけで多くの式が動くという感覚である。</p>
+    <div class="grid-2">
+      <div class="note"><div class="label">sum rule</div><div class="math">$$p(X)=\sum_Y p(X,Y)$$</div><p>見えない変数、不要な変数を足し消す。これが周辺化。</p></div>
+      <div class="note"><div class="label">product rule</div><div class="math">$$p(X,Y)=p(Y|X)p(X)$$</div><p>同時分布を条件付き確率と周辺分布に分解する。</p></div>
+    </div>
+    <p>この2つと対称性 $p(X,Y)=p(Y,X)$ から、ベイズの定理が出る。</p>
+    <div class="math">$$p(Y|X)=\frac{p(X|Y)p(Y)}{p(X)}$$</div>
+    <p>ベイズ推論とは、観測 $X$ によって、事前分布 $p(Y)$ を事後分布 $p(Y|X)$ に更新する手続きである。</p>
+  </div>
+</section>
+
+<section class="part" id="moments">
+  <div class="part-header"><div class="part-num">04</div><div class="part-title"><h2>期待値・分散まわり</h2><div class="en">Linearity and spread</div></div></div>
+  <div class="content">
+    <p>期待値は、確率分布の下での重み付き平均である。</p>
+    <div class="math">$$\mathbb{E}[f(x)] = \sum_x p(x)f(x) \quad \text{or} \quad \int p(x)f(x)\,dx$$</div>
+    <p>分散は平均からの二乗距離の期待値であり、計算では次の形が便利である。</p>
+    <div class="math">$$\mathrm{var}[x]=\mathbb{E}[x^2]-\mathbb{E}[x]^2$$</div>
+    <p>演習 1.10 は、期待値の線形性と、独立なら分散が足し合わさることを確認する問題である。これはノイズの合成、平均化による分散低下、カルマンフィルタなどに直結する。</p>
+  </div>
+</section>
+
+<section class="part" id="information">
+  <div class="part-header"><div class="part-num">05</div><div class="part-title"><h2>エントロピー・情報量の基礎</h2><div class="en">Uncertainty as a quantity</div></div></div>
+  <div class="content">
+    <p>情報理論では、確率分布の不確実性をエントロピーで表す。連続変数では微分エントロピー</p>
+    <div class="math">$$H[x] = -\int p(x)\ln p(x)\,dx$$</div>
+    <p>を使う。平均と分散が固定された連続分布のうち、エントロピーを最大にするのはガウス分布であり、そのエントロピーは</p>
+    <div class="math">$$H[x]=\frac{1}{2}\{1+\ln(2\pi\sigma^2)\}$$</div>
+    <p>である。これは「同じ分散を持つなら、ガウス分布が最も無情報・最も広がった分布」という読み方ができる。</p>
+  </div>
+</section>
+
+<section class="part" id="problems">
+  <div class="part-header"><div class="part-num">EX</div><div class="part-title"><h2>指定演習の要約と解説</h2><div class="en">Selected exercises for the first TAG session</div></div></div>
+  <div class="content">
+    <div class="warning"><div class="label">copyright note</div><p>以下は輪読用の暫定メモとして、指定問題の要点を要約したもの。教科書の問題文そのものではなく、TAG 内で解くべきタスクが分かる粒度に言い換えている。</p></div>
+
+    <div class="problem" id="ex-1-1"><div class="label">Exercise 1.1 · 多項式曲線フィッティング</div><p><strong>問題要約：</strong>二乗和誤差を最小にする多項式係数 $w_j$ が、正規方程式 $\sum_{j=0}^{M} A_{ij}w_j=T_i$ を満たすことを示す。ただし $A_{ij}=\sum_n x_n^{i+j}$、$T_i=\sum_n x_n^i t_n$。</p></div>
+    <div class="solution"><div class="label">solution sketch</div><p>$E(\mathbf{w})$ を $w_i$ で偏微分し、0 とおく。</p><div class="math">$$\frac{\partial E}{\partial w_i}=\sum_{n=1}^{N}\left(\sum_{j=0}^{M}w_jx_n^j-t_n\right)x_n^i=0$$</div><p>和の順序を入れ替えれば、$\sum_j w_j\sum_n x_n^{i+j}=\sum_n x_n^i t_n$。したがって $A\mathbf{w}=\mathbf{T}$ が得られる。</p></div>
+
+    <div class="problem" id="ex-1-2"><div class="label">Exercise 1.2 · 正則化</div><p><strong>問題要約：</strong>正則化された二乗和誤差を最小にする係数について、演習 1.1 と類似の線形方程式を書き下す。</p></div>
+    <div class="solution"><div class="label">solution sketch</div><p>正則化項 $\frac{\lambda}{2}\mathbf{w}^T\mathbf{w}$ を加えると、微分に $\lambda w_i$ が追加される。</p><div class="math">$$\sum_{j=0}^{M} (A_{ij}+\lambda I_{ij})w_j = T_i$$</div><p>つまり正規方程式の行列に $\lambda I$ が足される。これは係数が大きくなる方向を抑え、行列の条件も改善する。</p></div>
+
+    <div class="problem" id="ex-1-10"><div class="label">Exercise 1.10 · 確率の基本操作</div><p><strong>問題要約：</strong>独立な2変数 $x,z$ について、和の平均と分散が $\mathbb{E}[x+z]=\mathbb{E}[x]+\mathbb{E}[z]$、$\mathrm{var}[x+z]=\mathrm{var}[x]+\mathrm{var}[z]$ を満たすことを示す。</p></div>
+    <div class="solution"><div class="label">solution sketch</div><p>期待値の線形性から平均の式は独立性なしに成り立つ。分散は</p><div class="math">$$\mathrm{var}[x+z]=\mathrm{var}[x]+\mathrm{var}[z]+2\mathrm{cov}[x,z]$$</div><p>であり、独立なら $\mathbb{E}[xz]=\mathbb{E}[x]\mathbb{E}[z]$ なので共分散が 0 になる。したがって分散も足し合わさる。</p></div>
+
+    <div class="problem" id="ex-1-18"><div class="label">Exercise 1.18 · ベイズ推論の基礎につながるガンマ関数・球体積</div><p><strong>問題要約：</strong>ガンマ関数とガウス積分を使って、$D$ 次元単位球の表面積 $S_D$ と体積 $V_D$ を導く。さらに $D=2,3$ で通常の公式に戻ることを確認する。</p></div>
+    <div class="solution"><div class="label">solution sketch</div><p>$D$ 個の1次元ガウス積分の積を、極座標での積分に変換する。</p><div class="math">$$\prod_{i=1}^{D}\int_{-\infty}^{\infty} e^{-x_i^2}\,dx_i = S_D\int_0^{\infty}e^{-r^2}r^{D-1}\,dr$$</div><p>左辺は $\pi^{D/2}$。右辺は $u=r^2$ と置くと $\frac{S_D}{2}\Gamma(D/2)$。よって</p><div class="math">$$S_D=\frac{2\pi^{D/2}}{\Gamma(D/2)},\qquad V_D=\frac{S_D}{D}$$</div><p>$D=2$ で $S_2=2\pi, V_2=\pi$、$D=3$ で $S_3=4\pi, V_3=4\pi/3$。</p></div>
+
+    <div class="problem" id="ex-1-27"><div class="label">Exercise 1.27 · 期待損失と $L_q$ 損失</div><p><strong>問題要約：</strong>回帰で $L_q$ 損失の期待値を考え、最小化する $y(x)$ の条件を導く。特に $q=1$ では条件付きメディアン、$q\to 0$ では条件付きモードに近づくことを示す。</p></div>
+    <div class="solution"><div class="label">solution sketch</div><p>各 $x$ ごとに</p><div class="math">$$\mathbb{E}[L_q|x]=\int |y(x)-t|^q p(t|x)\,dt$$</div><p>を最小化する。$q=2$ なら条件付き平均、$q=1$ なら左右の確率質量が等しくなる点、つまり条件付きメディアン。$q\to 0$ では、誤差を小さくするよりも、確率密度の高い $t$ を選ぶ性質が強くなり、条件付きモードを選ぶ。</p></div>
+
+    <div class="problem" id="ex-1-35"><div class="label">Exercise 1.35 · エントロピー・情報量の基礎</div><p><strong>問題要約：</strong>ガウス分布 $p(x)=\mathcal{N}(x|\mu,\sigma^2)$ の微分エントロピーが $H[x]=\frac{1}{2}\{1+\ln(2\pi\sigma^2)\}$ になることを示す。</p></div>
+    <div class="solution"><div class="label">solution sketch</div><p>ガウス分布の対数を取る。</p><div class="math">$$\ln p(x)=-\frac{1}{2}\ln(2\pi\sigma^2)-\frac{(x-\mu)^2}{2\sigma^2}$$</div><p>したがって</p><div class="math">$$H[x]=-\mathbb{E}[\ln p(x)]=\frac{1}{2}\ln(2\pi\sigma^2)+\frac{1}{2\sigma^2}\mathbb{E}[(x-\mu)^2]$$</div><p>$\mathbb{E}[(x-\mu)^2]=\sigma^2$ より結論が出る。</p></div>
+  </div>
+</section>
+
+<section class="part" id="next">
+  <div class="part-header"><div class="part-num">→</div><div class="part-title"><h2>TAG での進め方案</h2><div class="en">Suggested flow for discussion</div></div></div>
+  <div class="content">
+    <ol>
+      <li>最初の 15 分で図 1.2-1.8 のストーリーを確認し、過学習を「訓練誤差と汎化誤差の分離」として言語化する。</li>
+      <li>次の 20 分で演習 1.1, 1.2 を解き、正規方程式とリッジ回帰の形を手で出す。</li>
+      <li>確率パートは 1.10 を使い、独立性・共分散・分散加法を確認する。</li>
+      <li>1.18 は余力枠。高次元幾何が「次元の呪い」とつながることを議論する。</li>
+      <li>1.27 と 1.35 は、決定理論・情報理論への入口として、平均・中央値・最頻値、最大エントロピー分布を比較する。</li>
+    </ol>
+  </div>
+</section>
+
+<footer class="footer">
+  <p>Draft for Inference TAG. Source reference: Christopher M. Bishop, <em>Pattern Recognition and Machine Learning</em>, Chapter 1. This page is a study note and paraphrases selected exercise tasks rather than reproducing the textbook verbatim.</p>
+  <p><a href="../">Back to index</a></p>
+</footer>
+</body>
+</html>
