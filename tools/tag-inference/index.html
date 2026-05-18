@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>推論 TAG 資料集</title>
+<meta name="description" content="推論 TAG の輪読・勉強会資料への入口ページ。PRML などの各回資料へ遷移できます。">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,700;1,400&family=JetBrains+Mono:wght@400;500;700&family=Noto+Serif+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+:root {
+  --navy: #0a1628;
+  --navy-2: #142442;
+  --navy-3: #1e3458;
+  --paper: #faf6ec;
+  --paper-2: #f1e9d4;
+  --ink: #1a1a1a;
+  --ink-2: #2a2a2a;
+  --accent: #7c3aed;
+  --accent-2: #4c1d95;
+  --rule: #c9b896;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: 'Noto Serif JP', 'Cormorant Garamond', serif;
+  background: var(--paper);
+  color: var(--ink);
+  line-height: 1.75;
+  min-height: 100vh;
+  background-image:
+    radial-gradient(circle at 18% 12%, rgba(124, 58, 237, 0.055), transparent 38%),
+    radial-gradient(circle at 82% 78%, rgba(176, 141, 60, 0.06), transparent 42%);
+}
+.container { max-width: 1080px; margin: 0 auto; padding: 80px 40px 120px; }
+header.hero {
+  text-align: center;
+  padding: 42px 0 72px;
+  border-bottom: 1px solid var(--rule);
+  margin-bottom: 72px;
+}
+.eyebrow {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.78rem;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 24px;
+}
+h1.title {
+  font-family: 'Cormorant Garamond', 'Noto Serif JP', serif;
+  font-weight: 500;
+  font-size: clamp(2.4rem, 5vw, 3.9rem);
+  letter-spacing: 0.02em;
+  color: var(--navy);
+  line-height: 1.12;
+  margin-bottom: 18px;
+}
+.subtitle {
+  font-size: 1.02rem;
+  color: var(--ink-2);
+  max-width: 720px;
+  margin: 0 auto;
+  opacity: 0.86;
+}
+.back-home {
+  display: inline-block;
+  margin-bottom: 34px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.76rem;
+  color: var(--accent);
+  text-decoration: none;
+  border: 1px solid var(--accent);
+  padding: 6px 12px;
+}
+.back-home:hover { background: var(--accent); color: var(--paper); }
+.section-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--accent-2);
+  opacity: 0.75;
+  margin-bottom: 24px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.section-label::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--rule);
+  opacity: 0.6;
+}
+.section-intro {
+  font-size: 0.95rem;
+  color: var(--ink-2);
+  opacity: 0.82;
+  max-width: 760px;
+  margin: -8px 0 28px;
+}
+.page-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 26px;
+  margin-bottom: 78px;
+}
+.page-card {
+  background: var(--paper-2);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  padding: 30px 26px 26px;
+  text-decoration: none;
+  color: inherit;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+}
+.page-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0;
+  width: 4px; height: 100%;
+  background: var(--accent);
+  opacity: 0.78;
+}
+.page-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 28px rgba(10, 22, 40, 0.10);
+  border-color: var(--accent-2);
+}
+.page-tag {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 12px;
+}
+.page-title {
+  font-size: 1.32rem;
+  color: var(--navy);
+  margin-bottom: 6px;
+  line-height: 1.35;
+}
+.page-title-en {
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  font-size: 0.95rem;
+  color: var(--navy-3);
+  opacity: 0.72;
+  margin-bottom: 18px;
+}
+.page-desc {
+  font-size: 0.94rem;
+  color: var(--ink-2);
+  flex: 1;
+  margin-bottom: 22px;
+}
+.page-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 17px;
+  border-top: 1px dashed var(--rule);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.74rem;
+  color: var(--navy-3);
+  opacity: 0.76;
+}
+.page-meta .arrow { color: var(--accent); font-size: 1rem; }
+.upcoming {
+  background: transparent;
+  border-style: dashed;
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.upcoming::before { background: var(--rule); }
+.upcoming:hover { transform: none; box-shadow: none; border-color: var(--rule); }
+footer {
+  border-top: 1px solid var(--rule);
+  padding-top: 30px;
+  text-align: center;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.76rem;
+  color: var(--navy-3);
+  opacity: 0.7;
+}
+@media (max-width: 640px) {
+  .container { padding: 48px 22px 80px; }
+  header.hero { padding: 22px 0 50px; margin-bottom: 50px; }
+  .page-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <a class="back-home" href="../../">← Site Home</a>
+
+  <header class="hero">
+    <div class="eyebrow">Technical Asset Group · Inference</div>
+    <h1 class="title">推論 TAG 資料集</h1>
+    <p class="subtitle">推論 TAG で読む資料・輪読ノート・演習解説への入口ページです。現在は PRML 第1章の暫定ノートのみを置き、今後の章や別教材をここから辿れるようにします。</p>
+  </header>
+
+  <div class="section-label">Pages · 資料ページ</div>
+  <p class="section-intro">各ページは独立した単一 HTML として作成し、この main ページからリンクする構成にします。</p>
+
+  <div class="page-grid">
+    <a href="./prml-ch1/" class="page-card">
+      <div class="page-tag">PRML · Chapter 1</div>
+      <h2 class="page-title">PRML 第1章 輪読ノート</h2>
+      <div class="page-title-en">Pattern Recognition and Machine Learning — Introduction</div>
+      <p class="page-desc">多項式曲線フィッティング、正則化・過学習、確率の基本操作、ベイズ推論、期待値・分散、エントロピーを整理し、指定演習 1.1 / 1.2 / 1.10 / 1.18 / 1.27 / 1.35 の要約と解説を置いた暫定ページ。</p>
+      <div class="page-meta">
+        <span>first session · draft</span>
+        <span class="arrow">→</span>
+      </div>
+    </a>
+
+    <div class="page-card upcoming">
+      <div class="page-tag">Coming soon</div>
+      <h2 class="page-title">次回以降の資料</h2>
+      <div class="page-title-en">To be added</div>
+      <p class="page-desc">PRML 第2章以降、または推論 TAG で扱う別資料を追加する場合は、このカードを実ページへのリンクに置き換えます。</p>
+      <div class="page-meta">
+        <span>—</span>
+        <span class="arrow">·</span>
+      </div>
+    </div>
+  </div>
+
+  <footer>© Tomoki Mochizuki · TAG Inference</footer>
+</div>
+</body>
+</html>
