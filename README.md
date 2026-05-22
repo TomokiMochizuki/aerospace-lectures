@@ -40,6 +40,7 @@
 | **iLQR / iLQG / DDP / AL-iLQR 家系図** | LQR → iLQR (非線形) → iLQG (ノイズ・feedback gain) → DDP (動力学 2 次展開) → AL-iLQR (拡張ラグランジアン制約) を 1D ロケット降下の Web ソルバ付きで横断 | [`tools/ilq-control/`](./tools/ilq-control/) |
 | **UKF / Particle / Cubature 家系図** | EKF の限界から始めて Unscented Transform / Particle Filter / Cubature KF を数式・サンプリング戦略・ブラウザ内 1D 推定デモで比較。「宇宙機制御工学」§6 EKF の続編 | [`tools/state-estimation/`](./tools/state-estimation/) |
 | **Sliding Mode と H∞（ロバスト制御）** | モデル不確かさ・持続外乱に構造的に強い 2 古典 — Sliding Mode (Utkin 1977) と H∞ (Doyle/Glover/Khargonekar/Francis 1989) — を 1D 姿勢制御ライブデモで比較 | [`tools/robust-control/`](./tools/robust-control/) |
+| **消散性理論（Dissipativity）** | 状態方程式・観測方程式 → Lyapunov 関数 → LMI（Lyapunov 不等式）→ L2 ゲイン → 有界実補題を前提知識として積み上げ、すべてを束ねる消散不等式 $\dot V \le s(w,z)$ へ。相平面・L2 ゲイン・貯蔵タンクの 3 ライブデモ付き | [`tools/dissipativity/`](./tools/dissipativity/) |
 | **編隊飛行衛星 (HCW → ROE)** | HCW (Hill 1878 / Clohessy &amp; Wiltshire 1960) を根に、TH/YA・SS/Sabatini (J2)・D'Amico ROE までを Hill frame ライブシミュレーション＋自然編隊プリセット付きで整理 | [`tools/formation-flying/`](./tools/formation-flying/) |
 | **推論 TAG 資料集** | 推論 TAG 用の輪読資料ハブ。現在は **PRML 第1章** ノート（多項式曲線フィッティング・確率・期待値・分散・共分散・ベイズ推論・ガウス分布・情報量、指定演習 1.1 / 1.2 / 1.10 / 1.18 / 1.27 / 1.35）と、過学習・正則化・ガウス分布のインタラクティブ JS デモ | [`tools/tag-inference/`](./tools/tag-inference/) |
 
@@ -92,6 +93,7 @@
     │   └── ddp/index.html
     ├── state-estimation/index.html       # UKF / Particle / Cubature
     ├── robust-control/index.html         # Sliding Mode と H∞
+    ├── dissipativity/index.html          # 消散性理論
     ├── formation-flying/index.html       # 編隊飛行衛星
     └── tag-inference/
         ├── index.html                    # 推論 TAG 入口
