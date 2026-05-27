@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>PRML 第2章 TAG 輪読ノート</title>
+<meta name="description" content="推論 TAG 用の PRML 第2章『確率分布』輪読ノート。ベルヌーイ分布、ベータ分布、多項分布、ディリクレ分布、ガウス分布、混合ガウス、指数型分布族、ノンパラメトリック密度推定を解説。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;500;700&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script>MathJax={tex:{inlineMath:[["$","$"],["\\(","\\)"]],displayMath:[["$$","$$"],["\\[","\\]"]]},svg:{fontCache:"global"}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+<style>
+:root{--ink:#14243d;--soft:#2a3a55;--paper:#f4ede0;--warm:#ebe2cf;--deep:#ddd0b3;--rule:#b8a988;--acc:#7c3aed;--gold:#b08d3c;--warn:#b45309;--good:#047857}*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:74px}body{margin:0;font-family:'Noto Serif JP',serif;color:var(--ink);background:var(--paper);line-height:1.9;background-image:radial-gradient(circle at 18% 12%,rgba(124,58,237,.06),transparent 36%),radial-gradient(circle at 82% 76%,rgba(176,141,60,.07),transparent 40%)}.topbar{position:fixed;inset:0 0 auto 0;z-index:5;background:rgba(244,237,224,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--rule);padding:12px 28px;display:flex;justify-content:space-between;gap:20px}.brand{font-family:'Playfair Display',serif;font-style:italic;font-size:18px}.kind{font:10px 'JetBrains Mono',monospace;border:1px solid var(--acc);color:var(--acc);padding:2px 7px;margin-left:10px;letter-spacing:.14em}.topbar nav{display:flex;gap:13px;flex-wrap:wrap}.topbar a{color:var(--soft);text-decoration:none;font-size:13px}.topbar a:hover{color:var(--acc)}.back{border:1px solid var(--acc);color:var(--acc)!important;padding:3px 10px;font-family:'JetBrains Mono',monospace}.hero{max-width:1240px;margin:0 auto;padding:120px 54px 58px;display:grid;grid-template-columns:1.22fr .78fr;gap:44px}.meta,.label,.toc-eyebrow{font-family:'JetBrains Mono',monospace;color:var(--acc);letter-spacing:.18em;text-transform:uppercase;font-size:11px}h1{font-family:'Playfair Display','Noto Serif JP',serif;font-size:clamp(42px,6vw,70px);line-height:1.04;margin:18px 0}.em{color:var(--acc);font-style:italic}.jp{display:block;font-family:'Noto Serif JP',serif;font-size:18px;color:var(--soft);font-weight:500;margin-top:12px}.lede{color:var(--soft);font-size:16px}.card{background:rgba(235,226,207,.8);border:1px solid var(--rule);padding:22px}.toc{max-width:1240px;margin:0 auto 38px;padding:22px 54px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}.toc-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px 18px}.toc a{color:var(--ink);text-decoration:none;border-left:2px solid transparent;padding-left:10px;font-size:14px}.toc a:hover{border-left-color:var(--acc);color:var(--acc)}.part{max-width:1040px;margin:0 auto;padding:60px 54px;border-top:1px solid var(--rule)}.part-header{display:flex;gap:26px;align-items:baseline;margin-bottom:26px}.num{font-family:'Playfair Display',serif;font-size:82px;line-height:1;color:var(--deep);font-weight:700;min-width:74px}h2{font-family:'Playfair Display','Noto Serif JP',serif;font-size:32px;margin:0}.en{font-family:'Playfair Display',serif;font-style:italic;color:var(--acc);font-size:17px}.content p{font-size:15px}.lead{font-size:16px!important;color:var(--soft)}h3{font-size:20px;margin:30px 0 12px;border-bottom:1px solid var(--rule);padding-bottom:5px}.math{background:rgba(255,255,255,.38);border-left:3px solid var(--acc);padding:14px 16px;margin:16px 0;overflow-x:auto}.note,.problem,.solution,.warning,.mini{border:1px solid var(--rule);background:rgba(235,226,207,.78);padding:16px 18px;margin:18px 0}.problem{border-left:4px solid var(--acc)}.solution{border-left:4px solid var(--good)}.warning{border-left:4px solid var(--warn)}.mini{border-left:4px solid var(--gold)}table{width:100%;border-collapse:collapse;margin:16px 0 22px;font-size:14px;background:rgba(255,255,255,.24)}th,td{border:1px solid var(--rule);padding:9px 11px;vertical-align:top}th{background:rgba(124,58,237,.08)}.footer{max-width:1040px;margin:30px auto 70px;padding:24px 54px;border-top:1px solid var(--rule);color:var(--soft);font-size:13px}@media(max-width:850px){.topbar{position:static;display:block}.topbar nav{margin-top:8px}.hero{display:block;padding:50px 24px}.toc,.part,.footer{padding-left:24px;padding-right:24px}.toc-grid{grid-template-columns:1fr}.part-header{display:block}.num{font-size:60px}}
+.viz{margin:22px 0;border:1px solid var(--rule);background:rgba(255,255,255,.42);padding:18px}
+.viz-title{font:11px 'JetBrains Mono',monospace;color:var(--acc);letter-spacing:.16em;text-transform:uppercase;margin-bottom:10px}
+.viz canvas{display:block;max-width:100%;height:auto;background:rgba(244,237,224,.6);border:1px solid var(--rule)}
+.viz-controls{margin-top:14px;display:grid;gap:10px}
+.viz-row{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:6px 18px;align-items:center;font:12px 'JetBrains Mono',monospace;color:var(--soft)}
+.viz-row.single{grid-template-columns:auto 1fr}
+@media(min-width:701px){.viz-row.single{width:calc(50% - 9px)}}
+.viz-row label{white-space:nowrap;display:inline-flex;gap:6px;align-items:center}
+.viz-row input[type=range]{width:100%;accent-color:var(--acc)}
+.viz-readout{font:12px 'JetBrains Mono',monospace;color:var(--ink);background:rgba(124,58,237,.06);padding:9px 12px;border-left:3px solid var(--acc);line-height:1.65}
+.viz-legend{display:flex;gap:18px;font:11px 'JetBrains Mono',monospace;color:var(--soft);margin-top:8px;flex-wrap:wrap}
+.viz-legend span{display:inline-flex;align-items:center;gap:6px}
+.viz-legend i{display:inline-block;width:18px;height:0;border-top:2.4px solid var(--acc)}
+.viz-legend i.dash{border-top-style:dashed;border-color:var(--gold)}
+.viz-legend i.dot{width:8px;height:8px;border-radius:50%;background:var(--warn);border:none}
+@media(max-width:700px){.viz-row{grid-template-columns:auto 1fr}}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="brand"><strong>PRML</strong> · Chapter 2 <span class="kind">TAG draft</span></div><nav><a class="back" href="../">← TAG Inference</a><a href="#bernoulli">離散</a><a href="#multinomial">多項</a><a href="#gaussian">ガウス</a><a href="#mixture">混合</a><a href="#nonparametric">非パラメトリック</a></nav></div>
+<section class="hero"><div><div class="meta">Inference TAG · Pattern Recognition and Machine Learning</div><h1>PRML <span class="em">Chapter 2</span><span class="jp">第2章「確率分布」を読むための輪読ノート暫定案</span></h1><p class="lede">第2章は、以降の章で使う確率分布をまとめて整備する章である。第1章で出てきた「確率で不確実性を表す」という言語を、<strong>ベルヌーイ、ベータ、多項、ディリクレ、ガウス、混合ガウス、指数型分布族、ノンパラメトリック推定</strong> という具体的な部品に落とし込む。</p></div><aside class="card"><h3>このページで見ること</h3><ul><li>離散分布と共役事前分布の対応。</li><li>ベルヌーイからディリクレ分布までの平均・分散。</li><li>ガウス分布の周辺分布・条件付き分布の式の読み方。</li><li>混合ガウス、指数型分布族、ノンパラメトリック密度推定。</li></ul></aside></section>
+<section class="toc"><div class="toc-eyebrow">contents</div><div class="toc-grid"><a href="#overview">00 全体像</a><a href="#notation">N 記法</a><a href="#bernoulli">01 ベルヌーイ・ベータ</a><a href="#multinomial">02 多項・ディリクレ</a><a href="#gaussian">03 ガウス分布</a><a href="#conditional">04 条件付きガウス</a><a href="#estimation">05 パラメータ推定</a><a href="#mixture">06 混合ガウス</a><a href="#exponential">07 指数型分布族</a><a href="#nonparametric">08 非パラメトリック</a><a href="#exercises">EX 演習候補</a></div></section>
+<section class="part" id="overview"><div class="part-header"><div class="num">00</div><div><h2>第2章の全体像</h2><div class="en">Probability distributions as reusable parts</div></div></div><div class="content"><p class="lead">第2章は、確率分布を「機械学習モデルを作るための部品」として整理する章である。分布の形、パラメータ、最尤推定、ベイズ推定、共役性が繰り返し出てくる。</p><table><tr><th>節</th><th>役割</th><th>押さえる観点</th></tr><tr><td>2.1</td><td>2値・多値の離散変数を扱う。</td><td>ベルヌーイ、二項、多項、ベータ、ディリクレ、平均、分散</td></tr><tr><td>2.2</td><td>連続変数の代表としてガウス分布を詳しく扱う。</td><td>平均、分散、共分散、精度行列、条件付き・周辺ガウス</td></tr><tr><td>2.3</td><td>単純な分布を混ぜて複雑な分布を作る。</td><td>混合分布、潜在変数、混合ガウス</td></tr><tr><td>2.4</td><td>多くの分布を統一的な形で見る。</td><td>指数型分布族、十分統計量、共役事前分布</td></tr><tr><td>2.5</td><td>分布形を強く仮定しない密度推定を扱う。</td><td>ヒストグラム、カーネル密度推定、k近傍法</td></tr></table><div class="mini"><div class="label">reading point</div><p>第2章は式が多いが、中心は「尤度をどう書くか」「事前分布をどう置くか」「データを見た後にパラメータ分布がどう更新されるか」である。特に共役事前分布は、第10章以降のベイズ推論や変分推論にもつながる。</p></div></div></section>
+<section class="part" id="notation"><div class="part-header"><div class="num">N</div><div><h2>このページの記法</h2><div class="en">Notation guide</div></div></div><div class="content"><table><tr><th>対象</th><th>記法</th><th>意味</th></tr><tr><td>2値変数</td><td>$x\in\{0,1\}$</td><td>表が出たか、クラスに属するか、などの二択</td></tr><tr><td>ベルヌーイのパラメータ</td><td>$\mu$</td><td>$x=1$ となる確率</td></tr><tr><td>多値変数</td><td>$\mathbf{x}=(x_1,\ldots,x_K)^T$</td><td>1-of-K 表現。どれか1成分だけが 1</td></tr><tr><td>カテゴリ確率</td><td>$\boldsymbol{\mu}=(\mu_1,\ldots,\mu_K)^T$</td><td>$\sum_k\mu_k=1$ を満たす確率ベクトル</td></tr><tr><td>ガウス分布</td><td>$\mathcal{N}(\mathbf{x}|\boldsymbol{\mu},\boldsymbol{\Sigma})$</td><td>平均ベクトルと共分散行列で決まる連続分布</td></tr><tr><td>精度行列</td><td>$\boldsymbol{\Lambda}=\boldsymbol{\Sigma}^{-1}$</td><td>共分散行列の逆行列。条件付き分布の式でよく出る</td></tr></table></div></section>
+<section class="part" id="bernoulli"><div class="part-header"><div class="num">01</div><div><h2>ベルヌーイ分布・二項分布・ベータ分布</h2><div class="en">Binary variables and conjugacy</div></div></div><div class="content"><h3>ベルヌーイ分布</h3><p>2値変数 $x\in\{0,1\}$ に対し、$x=1$ となる確率を $\mu$ とすると、ベルヌーイ分布は</p><div class="math">$$\mathrm{Bern}(x|\mu)=\mu^x(1-\mu)^{1-x}$$</div><p>と書ける。期待値と分散は</p><div class="math">$$\mathbb{E}[x]=\mu,\qquad \mathrm{var}[x]=\mu(1-\mu)$$</div><p>である。平均は成功確率そのものであり、分散は $\mu=1/2$ で最大、$\mu$ が 0 または 1 に近いほど小さくなる。</p><h3>二項分布</h3><p>$N$ 回の独立なベルヌーイ試行で $m$ 回成功する確率は二項分布で表される。</p><div class="math">$$\mathrm{Bin}(m|N,\mu)=\binom{N}{m}\mu^m(1-\mu)^{N-m}$$</div><p>期待値と分散は</p><div class="math">$$\mathbb{E}[m]=N\mu,\qquad \mathrm{var}[m]=N\mu(1-\mu)$$</div><p>である。成功回数 $m$ は $N$ 個のベルヌーイ変数の和なので、平均と分散も $N$ 倍になる。</p><h3>ベータ分布</h3><p>ベルヌーイ分布のパラメータ $\mu$ に対する共役事前分布がベータ分布である。</p><div class="math">$$\mathrm{Beta}(\mu|a,b)=\frac{\Gamma(a+b)}{\Gamma(a)\Gamma(b)}\mu^{a-1}(1-\mu)^{b-1}$$</div><p>$a,b$ は擬似的な成功・失敗回数のように読める。ベータ分布の平均と分散は</p><div class="math">$$\mathbb{E}[\mu]=\frac{a}{a+b},\qquad \mathrm{var}[\mu]=\frac{ab}{(a+b)^2(a+b+1)}$$</div><p>である。$a+b$ が大きいほど、平均のまわりに強く集中し、事前分布の確信が強いことを表す。</p><p>$m$ 回成功、$l$ 回失敗を観測すると、事後分布は</p><div class="math">$$\mathrm{Beta}(\mu|a+m,b+l)$$</div><p>となる。事後平均は</p><div class="math">$$\mathbb{E}[\mu|\mathcal{D}]=\frac{a+m}{a+b+m+l}$$</div><p>であり、事前の擬似カウントと観測カウントを足し合わせた比率になる。</p><div class="mini"><div class="label">summary</div><table><tr><th>分布</th><th>変数</th><th>平均</th><th>分散</th></tr><tr><td>Bernoulli</td><td>$x$</td><td>$\mu$</td><td>$\mu(1-\mu)$</td></tr><tr><td>Binomial</td><td>$m$</td><td>$N\mu$</td><td>$N\mu(1-\mu)$</td></tr><tr><td>Beta</td><td>$\mu$</td><td>$a/(a+b)$</td><td>$ab/\{(a+b)^2(a+b+1)\}$</td></tr></table></div>
+<div class="viz">
+<div class="viz-title">interactive · Beta prior → posterior</div>
+<canvas id="beta-canvas" width="720" height="320"></canvas>
+<div class="viz-legend"><span><i class="dash"></i>事前 Beta(μ|a,b)</span><span><i></i>事後 Beta(μ|a+m,b+l)</span><span><i class="dot"></i>MLE m/(m+l)</span></div>
+<div class="viz-controls">
+<div class="viz-row"><label>事前 a = <span id="beta-a-val">2.0</span></label><input type="range" id="beta-a" min="0.5" max="20" step="0.1" value="2"><label>事前 b = <span id="beta-b-val">2.0</span></label><input type="range" id="beta-b" min="0.5" max="20" step="0.1" value="2"></div>
+<div class="viz-row"><label>観測 m (成功) = <span id="beta-m-val">5</span></label><input type="range" id="beta-m" min="0" max="60" step="1" value="5"><label>観測 l (失敗) = <span id="beta-l-val">3</span></label><input type="range" id="beta-l" min="0" max="60" step="1" value="3"></div>
+<div class="viz-readout" id="beta-readout"></div>
+</div>
+<p style="font-size:13px;color:var(--soft);margin:14px 0 0">$a,b$ を動かすと事前分布の形が変わり、$m,l$ を動かすと事後分布が観測比率 $m/(m+l)$ の方へ集中していく。$a+b$ が大きい（事前の自信が強い）と、観測が少ない間は事後平均が事前平均寄りに残ることが見える。</p>
+</div>
+</div></section>
+<section class="part" id="multinomial"><div class="part-header"><div class="num">02</div><div><h2>多項分布とディリクレ分布</h2><div class="en">Categorical variables</div></div></div><div class="content"><p>2値ではなく $K$ 個のカテゴリのどれか1つを取る場合、1-of-K 表現を使う。たとえば $K=4$ なら、3番目のカテゴリは $\mathbf{x}=(0,0,1,0)^T$ と表せる。</p><h3>カテゴリ分布</h3><div class="math">$$p(\mathbf{x}|\boldsymbol{\mu})=\prod_{k=1}^{K}\mu_k^{x_k},\qquad \sum_{k=1}^{K}\mu_k=1$$</div><p>$x_k$ はどれか1つだけが 1 なので、この積は選ばれたカテゴリの確率 $\mu_k$ を取り出している。各成分の期待値・分散・共分散は</p><div class="math">$$\mathbb{E}[x_k]=\mu_k,\qquad \mathrm{var}[x_k]=\mu_k(1-\mu_k),\qquad \mathrm{cov}[x_j,x_k]=-\mu_j\mu_k\quad(j\ne k)$$</div><p>である。1-of-K 表現ではどれか1つしか 1 になれないので、異なる成分の共分散は負になる。</p><h3>多項分布</h3><p>$N$ 回観測してカテゴリ $k$ が $m_k$ 回現れたとき、カウントベクトル $\mathbf{m}$ の分布は</p><div class="math">$$\mathrm{Mult}(\mathbf{m}|N,\boldsymbol{\mu})=\frac{N!}{m_1!\cdots m_K!}\prod_{k=1}^{K}\mu_k^{m_k}$$</div><p>となる。ベルヌーイ・二項分布の多カテゴリ版である。各カウントの平均・分散・共分散は</p><div class="math">$$\mathbb{E}[m_k]=N\mu_k,\qquad \mathrm{var}[m_k]=N\mu_k(1-\mu_k),\qquad \mathrm{cov}[m_j,m_k]=-N\mu_j\mu_k\quad(j\ne k)$$</div><p>である。全カウントの和が常に $N$ に固定されているため、あるカテゴリのカウントが増えれば他のカテゴリのカウントは相対的に減る。</p><h3>ディリクレ分布</h3><p>多項分布のパラメータ $\boldsymbol{\mu}$ に対する共役事前分布がディリクレ分布である。</p><div class="math">$$\mathrm{Dir}(\boldsymbol{\mu}|\boldsymbol{\alpha})=\frac{\Gamma(\alpha_0)}{\Gamma(\alpha_1)\cdots\Gamma(\alpha_K)}\prod_{k=1}^{K}\mu_k^{\alpha_k-1},\qquad \alpha_0=\sum_{k=1}^{K}\alpha_k$$</div><p>ディリクレ分布の各成分の平均・分散・共分散は</p><div class="math">$$\mathbb{E}[\mu_k]=\frac{\alpha_k}{\alpha_0}$$</div><div class="math">$$\mathrm{var}[\mu_k]=\frac{\alpha_k(\alpha_0-\alpha_k)}{\alpha_0^2(\alpha_0+1)},\qquad \mathrm{cov}[\mu_j,\mu_k]=-
+\frac{\alpha_j\alpha_k}{\alpha_0^2(\alpha_0+1)}\quad(j\ne k)$$</div><p>$\alpha_k$ はカテゴリ $k$ の擬似カウントとして読める。$\alpha_0$ が大きいほど分布は平均 $\alpha_k/\alpha_0$ の近くに集中する。観測カウント $m_k$ により、事後分布のパラメータは</p><div class="math">$$\alpha_k\longrightarrow \alpha_k+m_k$$</div><p>に更新される。</p><div class="mini"><div class="label">summary</div><table><tr><th>分布</th><th>変数</th><th>平均</th><th>分散</th></tr><tr><td>Categorical</td><td>$x_k$</td><td>$\mu_k$</td><td>$\mu_k(1-\mu_k)$</td></tr><tr><td>Multinomial</td><td>$m_k$</td><td>$N\mu_k$</td><td>$N\mu_k(1-\mu_k)$</td></tr><tr><td>Dirichlet</td><td>$\mu_k$</td><td>$\alpha_k/\alpha_0$</td><td>$\alpha_k(\alpha_0-\alpha_k)/\{\alpha_0^2(\alpha_0+1)\}$</td></tr></table></div>
+<div class="viz">
+<div class="viz-title">interactive · Dirichlet(K=3) on the simplex</div>
+<canvas id="dirichlet-canvas" width="520" height="460"></canvas>
+<div class="viz-legend"><span>濃いほど密度が高い</span><span><i class="dot"></i>平均 $\alpha_k/\alpha_0$</span></div>
+<div class="viz-controls">
+<div class="viz-row"><label>$\alpha_1$ = <span id="dir-a1-val">2.0</span></label><input type="range" id="dir-a1" min="0.2" max="20" step="0.1" value="2"><label>$\alpha_2$ = <span id="dir-a2-val">2.0</span></label><input type="range" id="dir-a2" min="0.2" max="20" step="0.1" value="2"></div>
+<div class="viz-row single"><label>$\alpha_3$ = <span id="dir-a3-val">2.0</span></label><input type="range" id="dir-a3" min="0.2" max="20" step="0.1" value="2"></div>
+<div class="viz-readout" id="dir-readout"></div>
+</div>
+<p style="font-size:13px;color:var(--soft);margin:14px 0 0">三角形の各頂点は $\mu_k=1$ の純粋なカテゴリ、内部の点は3カテゴリの混合確率を表す（$\mu_1+\mu_2+\mu_3=1$）。$\alpha_k<1$ では頂点側に質量が集まり、$\alpha_k>1$ かつ等しいと中央集中、$\alpha_0$ が大きいほど平均近傍に鋭く集中する様子が観察できる。</p>
+</div>
+</div></section>
+<section class="part" id="gaussian"><div class="part-header"><div class="num">03</div><div><h2>ガウス分布</h2><div class="en">Geometry of the normal distribution</div></div></div><div class="content"><p class="lead">第2章で最も重要なのが多変量ガウス分布である。平均ベクトルが中心を、共分散行列が広がりと向きを決める。</p><h3>定義</h3><div class="math">$$\mathcal{N}(\mathbf{x}|\boldsymbol{\mu},\boldsymbol{\Sigma})=\frac{1}{(2\pi)^{D/2}|\boldsymbol{\Sigma}|^{1/2}}\exp\left\{-\frac12(\mathbf{x}-\boldsymbol{\mu})^T\boldsymbol{\Sigma}^{-1}(\mathbf{x}-\boldsymbol{\mu})\right\}$$</div><p>指数部に現れる</p><div class="math">$$(\mathbf{x}-\boldsymbol{\mu})^T\boldsymbol{\Sigma}^{-1}(\mathbf{x}-\boldsymbol{\mu})$$</div><p>はマハラノビス距離である。ユークリッド距離と違い、分布の分散や相関を考慮した距離になっている。</p><h3>共分散行列の幾何</h3><p>$\boldsymbol{\Sigma}$ の固有値は各方向の分散、固有ベクトルは主軸方向を表す。等高線は楕円になり、相関があると楕円が座標軸から傾く。</p><h3>精度行列</h3><p>共分散行列の逆行列</p><div class="math">$$\boldsymbol{\Lambda}=\boldsymbol{\Sigma}^{-1}$$</div><p>を精度行列と呼ぶ。精度行列は「どの方向にどれくらい分布が鋭いか」を表し、条件付きガウスやグラフィカルモデルで重要になる。</p>
+<div class="viz">
+<div class="viz-title">interactive · 2D Gaussian contour & principal axes</div>
+<canvas id="gauss2d-canvas" width="520" height="460"></canvas>
+<div class="viz-legend"><span><i></i>等密度楕円（マハラノビス距離 0.5,1,1.5,2,2.5）</span><span><i class="dash"></i>主軸（共分散の固有ベクトル）</span></div>
+<div class="viz-controls">
+<div class="viz-row"><label>$\sigma_1$ = <span id="g2-s1-val">1.00</span></label><input type="range" id="g2-s1" min="0.3" max="2.5" step="0.05" value="1.0"><label>$\sigma_2$ = <span id="g2-s2-val">1.00</span></label><input type="range" id="g2-s2" min="0.3" max="2.5" step="0.05" value="1.0"></div>
+<div class="viz-row single"><label>相関 $\rho$ = <span id="g2-r-val">0.00</span></label><input type="range" id="g2-r" min="-0.95" max="0.95" step="0.01" value="0"></div>
+<div class="viz-readout" id="g2-readout"></div>
+</div>
+<p style="font-size:13px;color:var(--soft);margin:14px 0 0">$\sigma_1,\sigma_2$ は各軸方向の標準偏差、$\rho$ は相関係数で $\boldsymbol{\Sigma}=\begin{pmatrix}\sigma_1^2 & \rho\sigma_1\sigma_2\\ \rho\sigma_1\sigma_2 & \sigma_2^2\end{pmatrix}$ を与える。$\rho$ を 0 から離すと等高線の楕円が傾き、主軸（点線）が座標軸とずれていく。主軸長は共分散の固有値の平方根に対応する。</p>
+</div>
+</div></section>
+<section class="part" id="conditional"><div class="part-header"><div class="num">04</div><div><h2>ガウス分布の周辺分布と条件付き分布</h2><div class="en">Marginal and conditional Gaussians</div></div></div><div class="content"><p class="lead">多変量ガウス分布の強力な性質は、変数を一部だけ取り出しても、ある変数を観測した下で残りを見ても、分布が再びガウス分布になることである。</p><h3>変数とパラメータの分割</h3><p>$D$ 次元ベクトル $\mathbf{x}$ を、見たい部分 $\mathbf{x}_a$ と条件として観測する部分 $\mathbf{x}_b$ に分ける。</p><div class="math">$$\mathbf{x}=\begin{pmatrix}\mathbf{x}_a\\ \mathbf{x}_b\end{pmatrix},\qquad \boldsymbol{\mu}=\begin{pmatrix}\boldsymbol{\mu}_a\\ \boldsymbol{\mu}_b\end{pmatrix},\qquad \boldsymbol{\Sigma}=\begin{pmatrix}\boldsymbol{\Sigma}_{aa}&\boldsymbol{\Sigma}_{ab}\\ \boldsymbol{\Sigma}_{ba}&\boldsymbol{\Sigma}_{bb}\end{pmatrix}$$</div><p>$\boldsymbol{\Sigma}_{aa}$ は $\mathbf{x}_a$ 内の共分散、$\boldsymbol{\Sigma}_{bb}$ は $\mathbf{x}_b$ 内の共分散、$\boldsymbol{\Sigma}_{ab}$ と $\boldsymbol{\Sigma}_{ba}$ は両者の相関を表すブロックである。</p><h3>周辺ガウス分布</h3><p>周辺分布とは、不要な変数を積分で消した分布である。たとえば $\mathbf{x}_b$ を見ないで $\mathbf{x}_a$ だけの分布を見たいなら、</p><div class="math">$$p(\mathbf{x}_a)=\int p(\mathbf{x}_a,\mathbf{x}_b)\,d\mathbf{x}_b$$</div><p>を計算する。結論は非常に単純で、同時分布がガウス分布なら周辺分布もガウス分布になり、平均と共分散は対応するブロックを取り出すだけでよい。</p><div class="math">$$p(\mathbf{x}_a)=\mathcal{N}(\mathbf{x}_a|\boldsymbol{\mu}_a,\boldsymbol{\Sigma}_{aa})$$</div><p>直感的には、$\mathbf{x}_b$ を観測せずに捨てるだけなら、$\mathbf{x}_a$ 自身の中心 $\boldsymbol{\mu}_a$ と広がり $\boldsymbol{\Sigma}_{aa}$ はそのまま残る。</p><h3>条件付きガウス分布</h3><p>条件付き分布は、$\mathbf{x}_b$ の値を観測したうえで $\mathbf{x}_a$ がどう分布するかを表す。</p><div class="math">$$p(\mathbf{x}_a|\mathbf{x}_b)=\mathcal{N}(\mathbf{x}_a|\boldsymbol{\mu}_{a|b},\boldsymbol{\Sigma}_{a|b})$$</div><p>このとき条件付き平均と条件付き共分散は</p><div class="math">$$\boldsymbol{\mu}_{a|b}=\boldsymbol{\mu}_a+\boldsymbol{\Sigma}_{ab}\boldsymbol{\Sigma}_{bb}^{-1}(\mathbf{x}_b-\boldsymbol{\mu}_b)$$</div><div class="math">$$\boldsymbol{\Sigma}_{a|b}=\boldsymbol{\Sigma}_{aa}-\boldsymbol{\Sigma}_{ab}\boldsymbol{\Sigma}_{bb}^{-1}\boldsymbol{\Sigma}_{ba}$$</div><p>である。条件付き平均の第2項は、観測された $\mathbf{x}_b$ が平均 $\boldsymbol{\mu}_b$ からどれだけずれたかを、$\mathbf{x}_a$ へ線形に伝える補正項である。</p><table><tr><th>部分</th><th>意味</th></tr><tr><td>$\mathbf{x}_b-\boldsymbol{\mu}_b$</td><td>観測値が平均からどれだけ外れたか。</td></tr><tr><td>$\boldsymbol{\Sigma}_{bb}^{-1}$</td><td>$\mathbf{x}_b$ 側のばらつきで標準化する。ばらつきが大きい方向の観測は相対的に信頼しにくい。</td></tr><tr><td>$\boldsymbol{\Sigma}_{ab}$</td><td>$\mathbf{x}_b$ のずれを $\mathbf{x}_a$ 側へどの向き・強さで伝えるか。</td></tr><tr><td>$\boldsymbol{\Sigma}_{ab}\boldsymbol{\Sigma}_{bb}^{-1}\boldsymbol{\Sigma}_{ba}$</td><td>$\mathbf{x}_b$ を観測したことによって減る $\mathbf{x}_a$ の不確実性。</td></tr></table><p>条件付き共分散は観測値 $\mathbf{x}_b$ の具体的な値には依存しない。ガウス分布では、どの値を観測したかは条件付き平均を動かすが、どれだけ不確実性が減るかは共分散構造だけで決まる。</p><h3>精度行列で書く形</h3><p>PRML では、精度行列 $\boldsymbol{\Lambda}=\boldsymbol{\Sigma}^{-1}$ をブロック分割した形も重要である。</p><div class="math">$$\boldsymbol{\Lambda}=\begin{pmatrix}\boldsymbol{\Lambda}_{aa}&\boldsymbol{\Lambda}_{ab}\\ \boldsymbol{\Lambda}_{ba}&\boldsymbol{\Lambda}_{bb}\end{pmatrix}$$</div><p>このとき、条件付き分布の共分散は特に簡潔に</p><div class="math">$$\boldsymbol{\Sigma}_{a|b}=\boldsymbol{\Lambda}_{aa}^{-1}$$</div><p>と書ける。条件付き平均は</p><div class="math">$$\boldsymbol{\mu}_{a|b}=\boldsymbol{\mu}_a-\boldsymbol{\Lambda}_{aa}^{-1}\boldsymbol{\Lambda}_{ab}(\mathbf{x}_b-\boldsymbol{\mu}_b)$$</div><p>である。共分散行列で書く形と精度行列で書く形は同じ内容を別のパラメータで表している。</p><h3>1次元同士の例</h3><p>$x_a,x_b$ がそれぞれ1次元で、相関係数を $\rho$、標準偏差を $\sigma_a,\sigma_b$ とすると、条件付き分布は</p><div class="math">$$p(x_a|x_b)=\mathcal{N}\left(x_a\middle|\mu_a+\rho\frac{\sigma_a}{\sigma_b}(x_b-\mu_b),\ (1-\rho^2)\sigma_a^2\right)$$</div><p>となる。相関 $\rho$ が 0 なら、$x_b$ を観測しても平均は動かず、分散も減らない。$|\rho|$ が大きいほど、$x_b$ の観測は $x_a$ の予測に強く効き、条件付き分散は小さくなる。</p><div class="mini"><div class="label">intuition</div><p>周辺化は「見ない変数を捨てる」操作、条件付けは「見えた変数から残りを更新する」操作である。ガウス分布ではどちらの操作をしてもガウス分布のままなので、後の線形回帰、カルマンフィルタ、ガウス過程で非常に扱いやすい。</p></div></div></section>
+<section class="part" id="estimation"><div class="part-header"><div class="num">05</div><div><h2>ガウス分布のパラメータ推定</h2><div class="en">Maximum likelihood and Bayesian treatment</div></div></div><div class="content"><h3>最尤推定</h3><p>データ $\mathbf{x}_1,\ldots,\mathbf{x}_N$ がガウス分布から独立に得られたとする。平均と共分散の最尤推定量は</p><div class="math">$$\boldsymbol{\mu}_{\rm ML}=\frac1N\sum_{n=1}^{N}\mathbf{x}_n$$</div><div class="math">$$\boldsymbol{\Sigma}_{\rm ML}=\frac1N\sum_{n=1}^{N}(\mathbf{x}_n-\boldsymbol{\mu}_{\rm ML})(\mathbf{x}_n-\boldsymbol{\mu}_{\rm ML})^T$$</div><p>である。ただし共分散の最尤推定量は真の共分散を少し小さく見積もるバイアスを持つ。よく使う不偏推定では $1/N$ の代わりに $1/(N-1)$ を使う。</p><h3>ベイズ推定</h3><p>平均や精度を未知量として事前分布を置くと、パラメータの不確実性を保持できる。平均が未知で分散が既知なら、平均の共役事前分布はガウス分布になる。平均と精度の両方が未知なら、1次元では正規ガンマ分布、多次元では正規ウィシャート分布が出てくる。</p><h3>Student の t 分布</h3><p>ガウス分布の平均や精度の不確実性を積分消去すると、裾の重い Student の t 分布が現れる。これは外れ値に対してガウス分布より頑健な分布として読むことができる。</p></div></section>
+<section class="part" id="mixture"><div class="part-header"><div class="num">06</div><div><h2>混合ガウス分布</h2><div class="en">Mixtures and latent variables</div></div></div><div class="content"><p>単一のガウス分布は単峰で楕円形の分布しか表せない。複数のガウス分布を重み付きで足し合わせると、複雑な形の密度を表せる。</p><div class="math">$$p(\mathbf{x})=\sum_{k=1}^{K}\pi_k\mathcal{N}(\mathbf{x}|\boldsymbol{\mu}_k,\boldsymbol{\Sigma}_k),\qquad \sum_{k=1}^{K}\pi_k=1$$</div><p>$\pi_k$ は混合係数であり、どの成分が選ばれるかの確率である。</p><h3>潜在変数の見方</h3><p>混合分布は、まず潜在変数 $z$ が成分 $k$ を選び、その後で対応するガウス分布から $\mathbf{x}$ が生成される、と見られる。</p><div class="math">$$p(\mathbf{x})=\sum_{\mathbf{z}}p(\mathbf{x}|\mathbf{z})p(\mathbf{z})$$</div><p>この「観測されない成分ラベルを足し消す」という見方は、EM アルゴリズムへの入口である。</p><h3>責任度</h3><p>あるデータ点 $\mathbf{x}$ が成分 $k$ から来た事後確率は責任度と呼ばれる。</p><div class="math">$$\gamma(z_k)=\frac{\pi_k\mathcal{N}(\mathbf{x}|\boldsymbol{\mu}_k,\boldsymbol{\Sigma}_k)}{\sum_j\pi_j\mathcal{N}(\mathbf{x}|\boldsymbol{\mu}_j,\boldsymbol{\Sigma}_j)}$$</div><p>第2章では、この量の意味を理解しておくと、第9章の混合モデルと EM が読みやすくなる。</p></div></section>
+<section class="part" id="exponential"><div class="part-header"><div class="num">07</div><div><h2>指数型分布族</h2><div class="en">Exponential family</div></div></div><div class="content"><p>ベルヌーイ分布、カテゴリ分布、ガウス分布など、多くの重要な分布は共通の形で表せる。</p><div class="math">$$p(\mathbf{x}|\boldsymbol{\eta})=h(\mathbf{x})g(\boldsymbol{\eta})\exp\{\boldsymbol{\eta}^T\mathbf{u}(\mathbf{x})\}$$</div><p>$\boldsymbol{\eta}$ は自然パラメータ、$\mathbf{u}(\mathbf{x})$ は十分統計量である。十分統計量とは、パラメータ推定に必要なデータの要約量である。</p><h3>なぜ重要か</h3><ul><li>多くの分布を同じ形で扱える。</li><li>最尤推定で「モデルの期待十分統計量」と「データの十分統計量」が一致する構造が見える。</li><li>共役事前分布を統一的に書ける。</li><li>一般化線形モデルや変分推論の土台になる。</li></ul></div></section>
+<section class="part" id="nonparametric"><div class="part-header"><div class="num">08</div><div><h2>ノンパラメトリック密度推定</h2><div class="en">Density estimation without a fixed parametric form</div></div></div><div class="content"><p>ここまでの分布では、ベルヌーイやガウスなど、分布の形をあらかじめ決めていた。ノンパラメトリック法では、分布形を強く仮定せず、データから密度を推定する。</p><h3>ヒストグラム</h3><p>空間をビンに分け、各ビンに入るデータ数で密度を近似する。直感的だが、ビン幅や原点の取り方に敏感で、高次元では急に難しくなる。</p><h3>カーネル密度推定</h3><p>各データ点の周りに滑らかなカーネルを置き、それらを足し合わせる。</p><div class="math">$$p(\mathbf{x})=\frac1N\sum_{n=1}^{N}\frac{1}{h^D}K\left(\frac{\mathbf{x}-\mathbf{x}_n}{h}\right)$$</div><p>$h$ はバンド幅であり、小さすぎると過学習、大きすぎると過度に滑らかになる。</p><h3>k近傍法</h3><p>点 $\mathbf{x}$ の周囲に、ちょうど $K$ 個のデータ点が含まれる体積 $V$ を考え、密度を</p><div class="math">$$p(\mathbf{x})\simeq \frac{K}{NV}$$</div><p>で近似する。分類では、近傍点のラベル多数決として使うこともできる。</p></div></section>
+<section class="part" id="exercises"><div class="part-header"><div class="num">EX</div><div><h2>演習候補と解く観点</h2><div class="en">Suggested exercises and what to learn</div></div></div><div class="content"><div class="warning"><div class="label">copyright note</div><p>以下は第2章を読む際に確認したい演習タイプの要約であり、教科書の問題文そのものの転載ではない。実際に扱う問題番号は、輪読時に指定する。</p></div><div class="problem"><div class="label">Bernoulli / Beta</div><p>ベルヌーイ分布の尤度にベータ事前分布を掛けると、事後分布もベータ分布になることを確認する。観測回数が増えると、事後平均がデータ比率へ近づくことを見る。</p></div><div class="solution"><div class="label">観点</div><p>指数の足し算だけで共役性が出る。$\mu^{m}(1-\mu)^{l}$ と $\mu^{a-1}(1-\mu)^{b-1}$ を掛けると、$a+m,b+l$ に更新される。</p></div><div class="problem"><div class="label">Multinomial / Dirichlet</div><p>多項分布の尤度にディリクレ事前分布を掛けると、事後分布のパラメータが $\alpha_k+m_k$ に更新されることを確認する。</p></div><div class="solution"><div class="label">観点</div><p>ディリクレ分布の平均 $\alpha_k/\alpha_0$ と分散を確認し、$\alpha_0$ が大きいほど事前分布が強く集中することを理解する。</p></div><div class="problem"><div class="label">Gaussian marginal / conditional</div><p>多変量ガウス分布をブロック分割し、周辺分布と条件付き分布の平均・共分散を導く。</p></div><div class="solution"><div class="label">観点</div><p>平方完成が鍵になる。条件付き平均は観測した変数の線形関数になり、条件付き共分散は観測値に依存しない。精度行列で書くと条件付き共分散が $\boldsymbol{\Lambda}_{aa}^{-1}$ と簡潔に表せる。</p></div><div class="problem"><div class="label">Mixture of Gaussians</div><p>混合ガウスで、あるデータ点が各成分から生成された事後確率、つまり責任度を導く。</p></div><div class="solution"><div class="label">観点</div><p>ベイズの定理をそのまま使う。分子は「その成分を選ぶ確率 × その成分がデータを出す尤度」、分母は全成分についての和である。</p></div></div></section>
+<footer class="footer"><p>Draft for Inference TAG. Source reference: Christopher M. Bishop, <em>Pattern Recognition and Machine Learning</em>, Chapter 2. This page is a study note and paraphrases concepts rather than reproducing the textbook verbatim.</p><p><a href="../">Back to TAG Inference</a></p></footer>
+<script>
+(function(){
+  /* ---------- shared utilities ---------- */
+  function lgamma(x){
+    if(x<0.5) return Math.log(Math.PI/Math.sin(Math.PI*x))-lgamma(1-x);
+    const g=7;
+    const c=[0.99999999999980993,676.5203681218851,-1259.1392167224028,
+      771.32342877765313,-176.61502916214059,12.507343278686905,
+      -0.13857109526572012,9.9843695780195716e-6,1.5056327351493116e-7];
+    x-=1;
+    let a=c[0];
+    const t=x+g+0.5;
+    for(let i=1;i<g+2;i++) a+=c[i]/(x+i);
+    return 0.5*Math.log(2*Math.PI)+(x+0.5)*Math.log(t)-t+Math.log(a);
+  }
+  function setupCanvas(cv,mode){
+    const W=cv.width, H=cv.height;
+    cv.style.width=W+'px'; cv.style.height=H+'px';
+    if(mode==='dpr'){
+      const dpr=window.devicePixelRatio||1;
+      cv.width=W*dpr; cv.height=H*dpr;
+      const ctx=cv.getContext('2d');
+      ctx.scale(dpr,dpr);
+      return {ctx,W,H};
+    }
+    return {ctx:cv.getContext('2d'),W,H};
+  }
+
+  /* ---------- Beta prior → posterior ---------- */
+  (function(){
+    const cv=document.getElementById('beta-canvas');
+    if(!cv) return;
+    const {ctx,W,H}=setupCanvas(cv,'dpr');
+    const M={l:54,r:24,t:22,b:46};
+    const PW=W-M.l-M.r, PH=H-M.t-M.b;
+
+    function logB(a,b){return lgamma(a)+lgamma(b)-lgamma(a+b);}
+    function betaPdf(x,a,b){
+      if(x<=0||x>=1) return 0;
+      return Math.exp((a-1)*Math.log(x)+(b-1)*Math.log(1-x)-logB(a,b));
+    }
+    function curve(a,b){
+      const N=320, pts=[]; let mv=0;
+      for(let i=0;i<=N;i++){
+        let xs=i/N;
+        if(xs<1e-3) xs=1e-3; else if(xs>1-1e-3) xs=1-1e-3;
+        let p=betaPdf(xs,a,b);
+        if(!isFinite(p)) p=0;
+        pts.push({x:i/N,p});
+        if(p>mv) mv=p;
+      }
+      return {pts,max:mv};
+    }
+
+    function render(){
+      const a=parseFloat(document.getElementById('beta-a').value);
+      const b=parseFloat(document.getElementById('beta-b').value);
+      const m=parseFloat(document.getElementById('beta-m').value);
+      const l=parseFloat(document.getElementById('beta-l').value);
+      document.getElementById('beta-a-val').textContent=a.toFixed(1);
+      document.getElementById('beta-b-val').textContent=b.toFixed(1);
+      document.getElementById('beta-m-val').textContent=m.toFixed(0);
+      document.getElementById('beta-l-val').textContent=l.toFixed(0);
+
+      const prior=curve(a,b);
+      const post=curve(a+m,b+l);
+      let yMax=Math.max(prior.max,post.max)*1.12;
+      if(yMax>10) yMax=10;
+      if(yMax<0.5) yMax=0.5;
+
+      const xC=x=>M.l+x*PW;
+      const yC=p=>M.t+PH-Math.min(p,yMax)/yMax*PH;
+
+      ctx.fillStyle='#f4ede0'; ctx.fillRect(0,0,W,H);
+      ctx.strokeStyle='rgba(184,169,136,0.4)'; ctx.lineWidth=1;
+      for(let i=0;i<=10;i++){
+        const xx=xC(i/10);
+        ctx.beginPath(); ctx.moveTo(xx,M.t); ctx.lineTo(xx,M.t+PH); ctx.stroke();
+      }
+      const yticks=4;
+      for(let i=0;i<=yticks;i++){
+        const yy=yC(yMax*i/yticks);
+        ctx.beginPath(); ctx.moveTo(M.l,yy); ctx.lineTo(M.l+PW,yy); ctx.stroke();
+      }
+      ctx.strokeStyle='#2a3a55'; ctx.lineWidth=1.4;
+      ctx.beginPath();
+      ctx.moveTo(M.l,M.t); ctx.lineTo(M.l,M.t+PH); ctx.lineTo(M.l+PW,M.t+PH);
+      ctx.stroke();
+      ctx.fillStyle='#2a3a55'; ctx.font="11px 'JetBrains Mono', monospace";
+      ctx.textAlign='center';
+      for(let i=0;i<=10;i+=2) ctx.fillText((i/10).toFixed(1),xC(i/10),M.t+PH+16);
+      ctx.fillText('μ',M.l+PW/2,M.t+PH+34);
+      ctx.textAlign='right';
+      for(let i=0;i<=yticks;i++) ctx.fillText((yMax*i/yticks).toFixed(1),M.l-6,yC(yMax*i/yticks)+4);
+
+      ctx.fillStyle='rgba(124,58,237,0.14)';
+      ctx.beginPath();
+      ctx.moveTo(xC(0),yC(0));
+      for(const pt of post.pts) ctx.lineTo(xC(pt.x),yC(pt.p));
+      ctx.lineTo(xC(1),yC(0)); ctx.closePath(); ctx.fill();
+
+      ctx.strokeStyle='#b08d3c'; ctx.lineWidth=2; ctx.setLineDash([6,4]);
+      ctx.beginPath();
+      prior.pts.forEach((pt,i)=>{ const cx=xC(pt.x),cy=yC(pt.p); i?ctx.lineTo(cx,cy):ctx.moveTo(cx,cy); });
+      ctx.stroke(); ctx.setLineDash([]);
+
+      ctx.strokeStyle='#7c3aed'; ctx.lineWidth=2.6;
+      ctx.beginPath();
+      post.pts.forEach((pt,i)=>{ const cx=xC(pt.x),cy=yC(pt.p); i?ctx.lineTo(cx,cy):ctx.moveTo(cx,cy); });
+      ctx.stroke();
+
+      if(m+l>0){
+        const mle=m/(m+l);
+        const xx=xC(mle);
+        ctx.strokeStyle='rgba(180,83,9,0.55)'; ctx.setLineDash([3,3]);
+        ctx.beginPath(); ctx.moveTo(xx,M.t); ctx.lineTo(xx,M.t+PH); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle='#b45309';
+        ctx.beginPath(); ctx.arc(xx,M.t+PH,5,0,2*Math.PI); ctx.fill();
+        ctx.strokeStyle='rgba(255,255,255,0.9)'; ctx.lineWidth=1.5; ctx.stroke();
+      }
+
+      const priorMean=a/(a+b);
+      const priorVar=(a*b)/((a+b)*(a+b)*(a+b+1));
+      const pA=a+m, pB=b+l;
+      const postMean=pA/(pA+pB);
+      const postVar=(pA*pB)/((pA+pB)*(pA+pB)*(pA+pB+1));
+      document.getElementById('beta-readout').innerHTML=
+        '事前 Beta(a,b): E[μ]='+priorMean.toFixed(3)+', Var[μ]='+priorVar.toFixed(4)+
+        '<br>事後 Beta(a+m,b+l): E[μ|D]='+postMean.toFixed(3)+', Var[μ|D]='+postVar.toFixed(4)+
+        (m+l>0 ? '<br>MLE m/(m+l)='+(m/(m+l)).toFixed(3)+'  (擬似カウント a+b='+(a+b).toFixed(1)+' と観測 m+l='+(m+l)+' の重み付き混合が事後平均)' : '');
+    }
+    ['beta-a','beta-b','beta-m','beta-l'].forEach(id=>{
+      document.getElementById(id).addEventListener('input',render);
+    });
+    render();
+  })();
+
+  /* ---------- Dirichlet (K=3) on simplex ---------- */
+  (function(){
+    const cv=document.getElementById('dirichlet-canvas');
+    if(!cv) return;
+    const {ctx,W,H}=setupCanvas(cv,'plain');
+    const cx=W/2, cy=H*0.55, r=Math.min(W,H)*0.40;
+    const V=[
+      {x:cx-r*Math.cos(Math.PI/6), y:cy+r*Math.sin(Math.PI/6)},
+      {x:cx+r*Math.cos(Math.PI/6), y:cy+r*Math.sin(Math.PI/6)},
+      {x:cx,                        y:cy-r}
+    ];
+    const denom=(V[1].y-V[2].y)*(V[0].x-V[2].x)+(V[2].x-V[1].x)*(V[0].y-V[2].y);
+    function bary(px,py){
+      const m1=((V[1].y-V[2].y)*(px-V[2].x)+(V[2].x-V[1].x)*(py-V[2].y))/denom;
+      const m2=((V[2].y-V[0].y)*(px-V[2].x)+(V[0].x-V[2].x)*(py-V[2].y))/denom;
+      return [m1,m2,1-m1-m2];
+    }
+
+    let scheduled=false;
+    function schedule(){
+      if(scheduled) return;
+      scheduled=true;
+      requestAnimationFrame(()=>{ scheduled=false; render(); });
+    }
+
+    function render(){
+      const a1=parseFloat(document.getElementById('dir-a1').value);
+      const a2=parseFloat(document.getElementById('dir-a2').value);
+      const a3=parseFloat(document.getElementById('dir-a3').value);
+      document.getElementById('dir-a1-val').textContent=a1.toFixed(1);
+      document.getElementById('dir-a2-val').textContent=a2.toFixed(1);
+      document.getElementById('dir-a3-val').textContent=a3.toFixed(1);
+      const a0=a1+a2+a3;
+      const eps=1e-4;
+
+      ctx.fillStyle='#f4ede0'; ctx.fillRect(0,0,W,H);
+
+      let lmax=-Infinity;
+      for(let py=0;py<H;py+=3){
+        for(let px=0;px<W;px+=3){
+          const [m1,m2,m3]=bary(px,py);
+          if(m1<0||m2<0||m3<0) continue;
+          const mm1=Math.max(m1,eps), mm2=Math.max(m2,eps), mm3=Math.max(m3,eps);
+          const lp=(a1-1)*Math.log(mm1)+(a2-1)*Math.log(mm2)+(a3-1)*Math.log(mm3);
+          if(lp>lmax) lmax=lp;
+        }
+      }
+      if(!isFinite(lmax)) lmax=0;
+      const range=8;
+
+      const img=ctx.getImageData(0,0,W,H);
+      const data=img.data;
+      for(let py=0;py<H;py++){
+        for(let px=0;px<W;px++){
+          const [m1,m2,m3]=bary(px,py);
+          if(m1<0||m2<0||m3<0) continue;
+          const idx=(py*W+px)*4;
+          const mm1=Math.max(m1,eps), mm2=Math.max(m2,eps), mm3=Math.max(m3,eps);
+          const lp=(a1-1)*Math.log(mm1)+(a2-1)*Math.log(mm2)+(a3-1)*Math.log(mm3);
+          let t=(lp-(lmax-range))/range;
+          if(t<0) t=0; else if(t>1) t=1;
+          data[idx]  =Math.round(244+(124-244)*t);
+          data[idx+1]=Math.round(237+(58 -237)*t);
+          data[idx+2]=Math.round(224+(237-224)*t);
+          data[idx+3]=255;
+        }
+      }
+      ctx.putImageData(img,0,0);
+
+      ctx.strokeStyle='#2a3a55'; ctx.lineWidth=1.6;
+      ctx.beginPath();
+      ctx.moveTo(V[0].x,V[0].y); ctx.lineTo(V[1].x,V[1].y); ctx.lineTo(V[2].x,V[2].y); ctx.closePath();
+      ctx.stroke();
+
+      ctx.fillStyle='#14243d'; ctx.font="13px 'JetBrains Mono', monospace";
+      ctx.textAlign='center';
+      ctx.fillText('μ₁=1',V[0].x-4,V[0].y+22);
+      ctx.fillText('μ₂=1',V[1].x+4,V[1].y+22);
+      ctx.fillText('μ₃=1',V[2].x,   V[2].y-10);
+
+      const m1m=a1/a0, m2m=a2/a0, m3m=a3/a0;
+      const mx=m1m*V[0].x+m2m*V[1].x+m3m*V[2].x;
+      const my=m1m*V[0].y+m2m*V[1].y+m3m*V[2].y;
+      ctx.fillStyle='#b45309';
+      ctx.beginPath(); ctx.arc(mx,my,6,0,2*Math.PI); ctx.fill();
+      ctx.strokeStyle='rgba(255,255,255,0.95)'; ctx.lineWidth=1.8; ctx.stroke();
+
+      document.getElementById('dir-readout').innerHTML=
+        'α = ('+a1.toFixed(1)+', '+a2.toFixed(1)+', '+a3.toFixed(1)+'),  α₀ = '+a0.toFixed(1)+
+        '<br>E[μ] = ('+m1m.toFixed(3)+', '+m2m.toFixed(3)+', '+m3m.toFixed(3)+')  ← オレンジの点';
+    }
+    ['dir-a1','dir-a2','dir-a3'].forEach(id=>{
+      document.getElementById(id).addEventListener('input',schedule);
+    });
+    render();
+  })();
+
+  /* ---------- 2D Gaussian contours & principal axes ---------- */
+  (function(){
+    const cv=document.getElementById('gauss2d-canvas');
+    if(!cv) return;
+    const {ctx,W,H}=setupCanvas(cv,'dpr');
+    const cx=W/2, cy=H/2;
+
+    function render(){
+      const s1=parseFloat(document.getElementById('g2-s1').value);
+      const s2=parseFloat(document.getElementById('g2-s2').value);
+      const rho=parseFloat(document.getElementById('g2-r').value);
+      document.getElementById('g2-s1-val').textContent=s1.toFixed(2);
+      document.getElementById('g2-s2-val').textContent=s2.toFixed(2);
+      document.getElementById('g2-r-val').textContent=rho.toFixed(2);
+
+      const VIEW=Math.max(3.2, 2.7*Math.max(s1,s2));
+      const SCALE=Math.min(W,H)/(2*VIEW);
+      const xC=x=>cx+x*SCALE;
+      const yC=y=>cy-y*SCALE;
+      const gridStep=VIEW<4?1:(VIEW<8?2:3);
+
+      ctx.fillStyle='#f4ede0'; ctx.fillRect(0,0,W,H);
+      ctx.strokeStyle='rgba(184,169,136,0.4)'; ctx.lineWidth=1;
+      for(let v=-Math.ceil(VIEW); v<=Math.ceil(VIEW); v++){
+        ctx.beginPath(); ctx.moveTo(xC(v),0); ctx.lineTo(xC(v),H); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0,yC(v)); ctx.lineTo(W,yC(v)); ctx.stroke();
+      }
+      ctx.strokeStyle='#2a3a55'; ctx.lineWidth=1.4;
+      ctx.beginPath(); ctx.moveTo(0,cy); ctx.lineTo(W,cy); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx,0); ctx.lineTo(cx,H); ctx.stroke();
+
+      ctx.fillStyle='#2a3a55'; ctx.font="10px 'JetBrains Mono', monospace";
+      ctx.textAlign='center';
+      for(let v=-Math.floor(VIEW); v<=Math.floor(VIEW); v+=gridStep){
+        if(v===0) continue;
+        ctx.fillText(v.toString(),xC(v),cy+12);
+      }
+      ctx.textAlign='left';
+      for(let v=-Math.floor(VIEW); v<=Math.floor(VIEW); v+=gridStep){
+        if(v===0) continue;
+        ctx.fillText(v.toString(),cx+4,yC(v)+3);
+      }
+      ctx.textAlign='right'; ctx.fillText('x₁',W-6,cy-4);
+      ctx.textAlign='left';  ctx.fillText('x₂',cx+4,12);
+
+      const sq=Math.sqrt(Math.max(0,1-rho*rho));
+      function ellipse(r){
+        const N=160;
+        ctx.beginPath();
+        for(let i=0;i<=N;i++){
+          const t=2*Math.PI*i/N;
+          const xv=r*s1*Math.cos(t);
+          const yv=r*s2*(rho*Math.cos(t)+sq*Math.sin(t));
+          i?ctx.lineTo(xC(xv),yC(yv)):ctx.moveTo(xC(xv),yC(yv));
+        }
+        ctx.closePath();
+      }
+      ellipse(1.0);
+      ctx.fillStyle='rgba(124,58,237,0.10)'; ctx.fill();
+
+      const radii=[0.5,1.0,1.5,2.0,2.5];
+      for(const r of radii){
+        ellipse(r);
+        ctx.strokeStyle='#7c3aed';
+        ctx.lineWidth=r===1.0?2.2:1.4;
+        ctx.globalAlpha=r===1.0?1.0:0.55;
+        ctx.stroke();
+      }
+      ctx.globalAlpha=1.0;
+
+      const a=s1*s1, b=rho*s1*s2, c=s2*s2;
+      const tr=a+c, det=a*c-b*b;
+      const disc=Math.sqrt(Math.max(0,tr*tr/4-det));
+      const l1=tr/2+disc, l2=tr/2-disc;
+      let v1x,v1y;
+      if(Math.abs(b)>1e-9){ v1x=l1-c; v1y=b; }
+      else { if(a>=c){v1x=1;v1y=0;} else {v1x=0;v1y=1;} }
+      const n1=Math.hypot(v1x,v1y);
+      v1x/=n1; v1y/=n1;
+      const v2x=-v1y, v2y=v1x;
+      const r1=Math.sqrt(l1), r2=Math.sqrt(l2);
+
+      ctx.setLineDash([5,4]);
+      ctx.strokeStyle='#b08d3c'; ctx.lineWidth=1.8;
+      ctx.beginPath();
+      ctx.moveTo(xC(-r1*v1x),yC(-r1*v1y)); ctx.lineTo(xC(r1*v1x),yC(r1*v1y));
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(xC(-r2*v2x),yC(-r2*v2y)); ctx.lineTo(xC(r2*v2x),yC(r2*v2y));
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle='#b45309';
+      ctx.beginPath(); ctx.arc(cx,cy,4,0,2*Math.PI); ctx.fill();
+
+      let angleDeg=Math.atan2(v1y,v1x)*180/Math.PI;
+      if(angleDeg<-90) angleDeg+=180;
+      else if(angleDeg>90) angleDeg-=180;
+      document.getElementById('g2-readout').innerHTML=
+        'Σ = [['+a.toFixed(3)+', '+b.toFixed(3)+'], ['+b.toFixed(3)+', '+c.toFixed(3)+']]'+
+        '<br>固有値 λ = ('+l1.toFixed(3)+', '+l2.toFixed(3)+'),  主軸長 √λ = ('+r1.toFixed(3)+', '+r2.toFixed(3)+')'+
+        '<br>主軸の傾き = '+angleDeg.toFixed(1)+'°,  |Σ| = '+det.toFixed(4);
+    }
+    ['g2-s1','g2-s2','g2-r'].forEach(id=>{
+      document.getElementById(id).addEventListener('input',render);
+    });
+    render();
+  })();
+})();
+</script>
+</body>
+</html>
