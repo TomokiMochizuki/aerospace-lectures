@@ -139,7 +139,89 @@
 <p>この前向き／後ろ向きの対称性が、ベイズ線形回帰の事後分布、カルマンフィルタの予測ステップと更新ステップ、線形ガウス状態空間モデルの平滑化、いずれの導出にも繰り返し現れる。</p>
 </div>
 </div></section>
-<section class="part" id="estimation"><div class="part-header"><div class="num">05</div><div><h2>ガウス分布のパラメータ推定</h2><div class="en">Maximum likelihood and Bayesian treatment</div></div></div><div class="content"><h3>最尤推定</h3><p>データ $\mathbf{x}_1,\ldots,\mathbf{x}_N$ がガウス分布から独立に得られたとする。平均と共分散の最尤推定量は</p><div class="math">$$\boldsymbol{\mu}_{\rm ML}=\frac1N\sum_{n=1}^{N}\mathbf{x}_n$$</div><div class="math">$$\boldsymbol{\Sigma}_{\rm ML}=\frac1N\sum_{n=1}^{N}(\mathbf{x}_n-\boldsymbol{\mu}_{\rm ML})(\mathbf{x}_n-\boldsymbol{\mu}_{\rm ML})^T$$</div><p>である。ただし共分散の最尤推定量は真の共分散を少し小さく見積もるバイアスを持つ。よく使う不偏推定では $1/N$ の代わりに $1/(N-1)$ を使う。</p><h3>ベイズ推定</h3><p>平均や精度を未知量として事前分布を置くと、パラメータの不確実性を保持できる。平均が未知で分散が既知なら、平均の共役事前分布はガウス分布になる。平均と精度の両方が未知なら、1次元では正規ガンマ分布、多次元では正規ウィシャート分布が出てくる。</p><h3>Student の t 分布</h3><p>ガウス分布の平均や精度の不確実性を積分消去すると、裾の重い Student の t 分布が現れる。これは外れ値に対してガウス分布より頑健な分布として読むことができる。</p></div></section>
+<section class="part" id="estimation"><div class="part-header"><div class="num">05</div><div><h2>ガウス分布のパラメータ推定</h2><div class="en">Maximum likelihood and Bayesian treatment</div></div></div><div class="content"><h3>最尤推定</h3><p>データ $\mathbf{x}_1,\ldots,\mathbf{x}_N$ がガウス分布から独立に得られたとする。平均と共分散の最尤推定量は</p><div class="math">$$\boldsymbol{\mu}_{\rm ML}=\frac1N\sum_{n=1}^{N}\mathbf{x}_n$$</div><div class="math">$$\boldsymbol{\Sigma}_{\rm ML}=\frac1N\sum_{n=1}^{N}(\mathbf{x}_n-\boldsymbol{\mu}_{\rm ML})(\mathbf{x}_n-\boldsymbol{\mu}_{\rm ML})^T$$</div><p>である。ただし共分散の最尤推定量は真の共分散を少し小さく見積もるバイアスを持つ。よく使う不偏推定では $1/N$ の代わりに $1/(N-1)$ を使う。</p>
+<h3>ベイズ推論の枠組み</h3>
+<p>最尤推定はパラメータの点推定値を返すが、ベイズ推論ではパラメータ自体を確率変数とみなして事前分布を置く。観測 $\mathcal{D}=\{x_1,\ldots,x_N\}$ を見た後の事後分布は</p>
+<div class="math">$$p(\boldsymbol{\theta}|\mathcal{D})\propto p(\mathcal{D}|\boldsymbol{\theta})\,p(\boldsymbol{\theta})$$</div>
+<p>で与えられ、パラメータの不確実性そのものを保持できる。ガウス分布の場合、未知のパラメータが「平均だけ」「精度だけ」「両方」のそれぞれで、共役事前分布が解析的に与えられる（PRML 2.3.6）。以下では 1 次元の場合の具体形を整理し、多変量への拡張をまとめる。分散ではなく精度 $\lambda=1/\sigma^2$ で書く方が代数的に簡潔なので、以降は精度を使う。</p>
+
+<h3>平均が未知・分散（精度）が既知（1次元）</h3>
+<p>分散 $\sigma^2$ を既知として、平均 $\mu$ だけを推論する。尤度は</p>
+<div class="math">$$p(\mathcal{D}|\mu)=\prod_{n=1}^{N}\mathcal{N}(x_n|\mu,\sigma^2)\propto\exp\!\left(-\frac{1}{2\sigma^2}\sum_{n=1}^{N}(x_n-\mu)^2\right)$$</div>
+<p>で、$\mu$ について 2 次形式の指数の形を取る。よって共役事前分布もガウス分布になる。</p>
+<div class="math">$$p(\mu)=\mathcal{N}(\mu|\mu_0,\sigma_0^2)$$</div>
+<p>事後分布もまたガウス分布で、</p>
+<div class="math">$$p(\mu|\mathcal{D})=\mathcal{N}(\mu|\mu_N,\sigma_N^2)$$</div>
+<div class="math">$$\mu_N=\frac{\sigma^2}{N\sigma_0^2+\sigma^2}\mu_0+\frac{N\sigma_0^2}{N\sigma_0^2+\sigma^2}\mu_{\rm ML},\qquad \mu_{\rm ML}=\frac{1}{N}\sum_{n=1}^{N}x_n$$</div>
+<div class="math">$$\frac{1}{\sigma_N^2}=\frac{1}{\sigma_0^2}+\frac{N}{\sigma^2}$$</div>
+<p>3 つの読み方が重要である。</p>
+<table>
+<tr><th>項</th><th>意味</th></tr>
+<tr><td>事後平均 $\mu_N$</td><td>事前平均 $\mu_0$ と最尤推定値 $\mu_{\rm ML}$ の加重平均。重みは事前と観測のそれぞれの精度。</td></tr>
+<tr><td>事後精度 $1/\sigma_N^2$</td><td>事前の精度 $1/\sigma_0^2$ に、観測 $N$ 個分の精度 $N/\sigma^2$ を加えたもの（精度の加法性）。</td></tr>
+<tr><td>極限</td><td>$N=0$ で事後は事前そのもの。$N\to\infty$ で事後は最尤推定解に集中する。$\sigma_0^2\to\infty$（無情報事前）で $\mu_N=\mu_{\rm ML}$、$\sigma_N^2=\sigma^2/N$。</td></tr>
+</table>
+
+<h3>精度が未知・平均が既知（1次元、ガンマ事前分布）</h3>
+<p>今度は平均 $\mu$ を既知として、精度 $\lambda$ を推論する。尤度は</p>
+<div class="math">$$p(\mathcal{D}|\lambda)=\prod_{n=1}^{N}\mathcal{N}(x_n|\mu,\lambda^{-1})\propto \lambda^{N/2}\exp\!\left(-\frac{\lambda}{2}\sum_{n=1}^{N}(x_n-\mu)^2\right)$$</div>
+<p>で、$\lambda$ のベキ乗と $\lambda$ の線形項の指数の積の形になる。これに合う共役事前分布は <strong>ガンマ分布</strong> である。</p>
+<div class="math">$$\mathrm{Gam}(\lambda|a,b)=\frac{1}{\Gamma(a)}b^a\,\lambda^{a-1}\exp(-b\lambda)$$</div>
+<div class="math">$$\mathbb{E}[\lambda]=\frac{a}{b},\qquad \mathrm{var}[\lambda]=\frac{a}{b^2}$$</div>
+<p>事前分布を $\mathrm{Gam}(\lambda|a_0,b_0)$ とすると、事後分布も再びガンマ分布になり、</p>
+<div class="math">$$p(\lambda|\mathcal{D})=\mathrm{Gam}(\lambda|a_N,b_N)$$</div>
+<div class="math">$$a_N=a_0+\frac{N}{2},\qquad b_N=b_0+\frac{1}{2}\sum_{n=1}^{N}(x_n-\mu)^2=b_0+\frac{N}{2}\sigma^2_{\rm ML}$$</div>
+<p>と更新される。$a_0$ は「$2a_0$ 個の擬似観測」、$b_0$ は「それら擬似観測が示す分散 $b_0/a_0$」という擬似カウント的解釈ができる。分散 $\sigma^2$ そのものに事前を置くと共役事前分布は <strong>逆ガンマ分布</strong> になるが、精度で書く方が簡潔なので PRML でも以降は精度を使う。</p>
+
+<h3>平均と精度の両方が未知（1次元、正規ガンマ分布）</h3>
+<p>$\mu$ と $\lambda$ の両方を未知とする場合、共役事前分布は <strong>正規ガンマ分布</strong>（normal-gamma / Gaussian-gamma distribution）になる。</p>
+<div class="math">$$p(\mu,\lambda)=\mathcal{N}\!\left(\mu\,\middle|\,\mu_0,(\beta\lambda)^{-1}\right)\mathrm{Gam}(\lambda|a,b)$$</div>
+<p>重要なのは、$\mu$ の事前分布の精度が $\beta\lambda$ と $\lambda$ に依存していることである。これは独立な「$\mu$ のガウス事前」と「$\lambda$ のガンマ事前」の単純な積 <em>ではない</em>。$\mu$ と $\lambda$ に独立な事前を置いても、尤度を通じて事後では両者が結合してしまうため、共役性を保つには初めから $\mu$ の精度を $\lambda$ にスケーリングしておく必要がある。</p>
+<table>
+<tr><th>ハイパーパラメータ</th><th>意味</th></tr>
+<tr><td>$\mu_0$</td><td>$\mu$ の事前平均。</td></tr>
+<tr><td>$\beta$</td><td>$\mu$ の事前精度のスケール（擬似観測数のように働く）。</td></tr>
+<tr><td>$a,b$</td><td>$\lambda$ のガンマ事前のパラメータ。$a/b$ が事前期待精度。</td></tr>
+</table>
+
+<h3>多変量への拡張（ウィシャート分布・正規ウィシャート分布）</h3>
+<p>$D$ 次元の多変量ガウス分布 $\mathcal{N}(\mathbf{x}|\boldsymbol{\mu},\boldsymbol{\Lambda}^{-1})$ を考える。</p>
+<ul>
+<li><strong>精度行列が既知で平均だけ未知</strong> なら、平均 $\boldsymbol{\mu}$ の共役事前分布はガウス分布で、1 次元の場合の自然な拡張になる。</li>
+<li><strong>平均が既知で精度行列 $\boldsymbol{\Lambda}$ が未知</strong> なら、共役事前分布は <strong>ウィシャート分布</strong> $\mathcal{W}(\boldsymbol{\Lambda}|\mathbf{W},\nu)$ になる（1 次元のガンマ分布の多変量版）。
+<div class="math">$$\mathcal{W}(\boldsymbol{\Lambda}|\mathbf{W},\nu)=B(\mathbf{W},\nu)\,|\boldsymbol{\Lambda}|^{(\nu-D-1)/2}\exp\!\left(-\frac{1}{2}\mathrm{tr}(\mathbf{W}^{-1}\boldsymbol{\Lambda})\right)$$</div>
+$\mathbf{W}$ は $D\times D$ の尺度行列、$\nu$ は自由度パラメータ。共分散行列の側に事前を置くと <strong>逆ウィシャート分布</strong> になる。</li>
+<li><strong>平均と精度行列の両方が未知</strong> なら、共役事前分布は <strong>正規ウィシャート分布</strong>（Gaussian-Wishart distribution）になる。
+<div class="math">$$p(\boldsymbol{\mu},\boldsymbol{\Lambda})=\mathcal{N}\!\left(\boldsymbol{\mu}\,\middle|\,\boldsymbol{\mu}_0,(\beta\boldsymbol{\Lambda})^{-1}\right)\mathcal{W}(\boldsymbol{\Lambda}|\mathbf{W},\nu)$$</div>
+1 次元の正規ガンマと同様、$\boldsymbol{\mu}$ の事前分布の精度が $\boldsymbol{\Lambda}$ にスケールしていることに注意。</li>
+</ul>
+
+<h3>ベイズ推論を逐次更新として読む</h3>
+<p>事後分布は、データ点を 1 つずつ取り込む逐次更新としても書ける。$N-1$ 個まで観測した事後分布</p>
+<div class="math">$$p(\mu|x_1,\ldots,x_{N-1})$$</div>
+<p>を「新しい事前分布」とみなし、$x_N$ の尤度を掛けてベイズの定理で結合すれば、$N$ 個観測した後の事後分布が得られる。</p>
+<div class="math">$$p(\mu|\mathcal{D})\propto p(\mu|x_1,\ldots,x_{N-1})\,p(x_N|\mu)$$</div>
+<p>共役性のおかげで、この更新は <em>事後分布のハイパーパラメータを書き換える</em> だけで実行できる。たとえばガウス事前の場合、$(\mu_{N-1},\sigma^2_{N-1})$ に $x_N$ を取り込んで $(\mu_N,\sigma^2_N)$ に更新する形になる。この見方が、オンライン学習・カルマンフィルタ・粒子フィルタすべての基礎である。</p>
+
+<h3>Student の t 分布</h3>
+<p>精度の不確実性を残したまま予測分布を求めると、ガウス分布ではなく裾の重い分布が現れる。具体的には、$x|\mu,\lambda\sim\mathcal{N}(\mu,\lambda^{-1})$ で精度 $\lambda$ に $\mathrm{Gam}(\lambda|a,b)$ を置き、$\lambda$ を積分消去すると</p>
+<div class="math">$$p(x|\mu,a,b)=\int_0^\infty\mathcal{N}(x|\mu,\lambda^{-1})\,\mathrm{Gam}(\lambda|a,b)\,d\lambda$$</div>
+<p>となり、$\nu=2a$、$\lambda=a/b$ と置き直すと Student の t 分布</p>
+<div class="math">$$\mathrm{St}(x|\mu,\lambda,\nu)=\frac{\Gamma(\nu/2+1/2)}{\Gamma(\nu/2)}\left(\frac{\lambda}{\pi\nu}\right)^{1/2}\left[1+\frac{\lambda(x-\mu)^2}{\nu}\right]^{-\nu/2-1/2}$$</div>
+<p>になる。$\nu=1$ でコーシー分布、$\nu\to\infty$ でガウス分布 $\mathcal{N}(\mu,\lambda^{-1})$ に収束する。t 分布は「平均は同じだが精度が異なるガウス分布の無限混合」と読め、裾が重いため外れ値に対してガウス分布より頑健である。ロバスト回帰や、精度を周辺化したベイズ予測分布で自然に現れる。</p>
+
+<div class="mini"><div class="label">summary</div>
+<table>
+<tr><th>未知パラメータ</th><th>共役事前分布</th><th>事後分布</th></tr>
+<tr><td>$\mu$ のみ（1 次元）</td><td>$\mathcal{N}(\mu_0,\sigma_0^2)$</td><td>$\mathcal{N}(\mu_N,\sigma_N^2)$</td></tr>
+<tr><td>$\lambda$ のみ（1 次元）</td><td>$\mathrm{Gam}(a_0,b_0)$</td><td>$\mathrm{Gam}(a_N,b_N)$</td></tr>
+<tr><td>$\mu,\lambda$（1 次元）</td><td>正規ガンマ分布</td><td>正規ガンマ分布</td></tr>
+<tr><td>$\boldsymbol{\Lambda}$ のみ（多変量）</td><td>ウィシャート分布</td><td>ウィシャート分布</td></tr>
+<tr><td>$\boldsymbol{\mu},\boldsymbol{\Lambda}$（多変量）</td><td>正規ウィシャート分布</td><td>正規ウィシャート分布</td></tr>
+</table>
+<p>いずれの場合も、ベイズ更新は「事前のハイパーパラメータに、観測の擬似カウント／十分統計量を加える」操作として書ける。これは指数型分布族（§07）の一般原理の特殊例である。</p>
+</div>
+</div></section>
 <section class="part" id="mixture"><div class="part-header"><div class="num">06</div><div><h2>混合ガウス分布</h2><div class="en">Mixtures and latent variables</div></div></div><div class="content"><p>単一のガウス分布は単峰で楕円形の分布しか表せない。複数のガウス分布を重み付きで足し合わせると、複雑な形の密度を表せる。</p><div class="math">$$p(\mathbf{x})=\sum_{k=1}^{K}\pi_k\mathcal{N}(\mathbf{x}|\boldsymbol{\mu}_k,\boldsymbol{\Sigma}_k),\qquad \sum_{k=1}^{K}\pi_k=1$$</div><p>$\pi_k$ は混合係数であり、どの成分が選ばれるかの確率である。</p><h3>潜在変数の見方</h3><p>混合分布は、まず潜在変数 $z$ が成分 $k$ を選び、その後で対応するガウス分布から $\mathbf{x}$ が生成される、と見られる。</p><div class="math">$$p(\mathbf{x})=\sum_{\mathbf{z}}p(\mathbf{x}|\mathbf{z})p(\mathbf{z})$$</div><p>この「観測されない成分ラベルを足し消す」という見方は、EM アルゴリズムへの入口である。</p><h3>責任度</h3><p>あるデータ点 $\mathbf{x}$ が成分 $k$ から来た事後確率は責任度と呼ばれる。</p><div class="math">$$\gamma(z_k)=\frac{\pi_k\mathcal{N}(\mathbf{x}|\boldsymbol{\mu}_k,\boldsymbol{\Sigma}_k)}{\sum_j\pi_j\mathcal{N}(\mathbf{x}|\boldsymbol{\mu}_j,\boldsymbol{\Sigma}_j)}$$</div><p>第2章では、この量の意味を理解しておくと、第9章の混合モデルと EM が読みやすくなる。</p></div></section>
 <section class="part" id="exponential"><div class="part-header"><div class="num">07</div><div><h2>指数型分布族</h2><div class="en">Exponential family</div></div></div><div class="content"><p>ベルヌーイ分布、カテゴリ分布、ガウス分布など、多くの重要な分布は共通の形で表せる。</p><div class="math">$$p(\mathbf{x}|\boldsymbol{\eta})=h(\mathbf{x})g(\boldsymbol{\eta})\exp\{\boldsymbol{\eta}^T\mathbf{u}(\mathbf{x})\}$$</div><p>$\boldsymbol{\eta}$ は自然パラメータ、$\mathbf{u}(\mathbf{x})$ は十分統計量である。十分統計量とは、パラメータ推定に必要なデータの要約量である。</p><h3>なぜ重要か</h3><ul><li>多くの分布を同じ形で扱える。</li><li>最尤推定で「モデルの期待十分統計量」と「データの十分統計量」が一致する構造が見える。</li><li>共役事前分布を統一的に書ける。</li><li>一般化線形モデルや変分推論の土台になる。</li></ul></div></section>
 <section class="part" id="nonparametric"><div class="part-header"><div class="num">08</div><div><h2>ノンパラメトリック密度推定</h2><div class="en">Density estimation without a fixed parametric form</div></div></div><div class="content"><p>ここまでの分布では、ベルヌーイやガウスなど、分布の形をあらかじめ決めていた。ノンパラメトリック法では、分布形を強く仮定せず、データから密度を推定する。</p><h3>ヒストグラム</h3><p>空間をビンに分け、各ビンに入るデータ数で密度を近似する。直感的だが、ビン幅や原点の取り方に敏感で、高次元では急に難しくなる。</p><h3>カーネル密度推定</h3><p>各データ点の周りに滑らかなカーネルを置き、それらを足し合わせる。</p><div class="math">$$p(\mathbf{x})=\frac1N\sum_{n=1}^{N}\frac{1}{h^D}K\left(\frac{\mathbf{x}-\mathbf{x}_n}{h}\right)$$</div><p>$h$ はバンド幅であり、小さすぎると過学習、大きすぎると過度に滑らかになる。</p><h3>k近傍法</h3><p>点 $\mathbf{x}$ の周囲に、ちょうど $K$ 個のデータ点が含まれる体積 $V$ を考え、密度を</p><div class="math">$$p(\mathbf{x})\simeq \frac{K}{NV}$$</div><p>で近似する。分類では、近傍点のラベル多数決として使うこともできる。</p></div></section>
