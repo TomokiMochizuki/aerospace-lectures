@@ -737,6 +737,44 @@ MathJax = {
   }
 
   /* ===== Responsive ===== */
+  /* ===== Live Simulation Panel ===== */
+  .sim-panel {
+    background: var(--paper); border: 1px solid var(--rule);
+    border-radius: 4px; padding: 28px; margin: 28px 0;
+    box-shadow: var(--shadow);
+  }
+  .sim-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 14px; gap: 16px; flex-wrap: wrap; }
+  .sim-title { font-family: 'Playfair Display', serif; font-size: 22px; font-weight: 700; color: var(--ink); }
+  .sim-meta { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--ink-soft); letter-spacing: 0.10em; text-transform: uppercase; }
+  .sim-controls {
+    display: flex; gap: 14px; flex-wrap: wrap; align-items: center; margin: 14px 0 22px;
+    padding: 14px 18px; background: rgba(20,36,61,0.025);
+    border: 1px solid var(--rule); border-radius: 3px;
+  }
+  .sim-controls label { display: flex; align-items: center; gap: 8px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--ink-soft); }
+  .sim-controls input[type="range"] { width: 116px; accent-color: var(--accent); }
+  .sim-btn {
+    font-family: 'JetBrains Mono', monospace; font-size: 12px;
+    padding: 7px 14px;
+    background: var(--accent); color: var(--paper);
+    border: 1px solid var(--accent); cursor: pointer;
+    letter-spacing: 0.08em;
+  }
+  .sim-btn:hover { background: var(--accent-deep); }
+  .sim-btn.alt { background: transparent; color: var(--accent); }
+  .sim-btn.alt:hover { background: var(--accent); color: var(--paper); }
+  .sim-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .val-readout {
+    font-family: 'JetBrains Mono', monospace; font-size: 12px;
+    color: var(--ink); background: rgba(51,107,107,0.08);
+    padding: 2px 7px; border-radius: 2px;
+    min-width: 52px; text-align: right;
+    border: 1px solid rgba(51,107,107,0.18);
+  }
+  .chart-canvas { background: #faf6ec; width: 100%; height: 300px; display: block; border-radius: 3px; }
+  .chart-row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 22px; }
+  .chart-title { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--ink-soft); letter-spacing: 0.10em; text-transform: uppercase; margin-bottom: 8px; }
+
   @media (max-width: 900px) {
     .topbar { padding: 12px 18px; }
     .topbar nav { display: none; }
@@ -751,6 +789,7 @@ MathJax = {
     .algo-body { padding: 14px 18px; font-size: 11.5px; }
     .flow .step { padding-left: 46px; }
     .flow .step::before { width: 30px; height: 30px; font-size: 11px; }
+    .chart-row { grid-template-columns: 1fr; }
   }
 </style>
 </head>
@@ -894,6 +933,7 @@ MathJax = {
     <a href="#algo-lastlayer"><span class="toc-num">3.7</span><span class="toc-text">Fixed Backbone + Last-Layer RLS</span></a>
     <a href="#algo-adaptive"><span class="toc-num">3.8</span><span class="toc-text">Adaptive Observer / DNN-EKF</span></a>
     <a href="#part-eval"><span class="toc-num">4</span><span class="toc-text">評価観点・実験セット</span></a>
+    <a href="#sim-demo"><span class="toc-num">4.3</span><span class="toc-text">ライブ比較デモ (RLS / VRF)</span></a>
     <a href="#part-decide"><span class="toc-num">5</span><span class="toc-text">判断フロー・まとめ</span></a>
     <a href="#part-refs"><span class="toc-num">6</span><span class="toc-text">参考文献</span></a>
   </div>
@@ -1132,7 +1172,22 @@ MathJax = {
     <!-- ─── 3.2 Norm-space RLS ─── -->
     <h3 id="algo-norm">3.2 Norm-space RLS<span class="en">RLS in Scale-Normalized Space</span></h3>
 
-    <p>(M2) モデルを RLS で実装する。学習時は正規化空間で更新し、予測時には予測値をスケール $s_k$ で掛け戻して raw 補正量に変換する。</p>
+    <p><strong>ねらい.</strong> (M2) モデルを RLS で実装する。学習時は正規化空間で更新し、予測時には予測値をスケール $s_k$ で掛け戻して raw 補正量に変換する。
+    アルゴリズムの骨格は A1 と全く同じで、<strong>違いは「何を入力ベクトル $\tilde{\boldsymbol{\phi}}_k$ と目標 $\tilde{y}_k$ に取るか」だけ</strong>。だが、この前処理が情報行列の条件付けを大きく変える。</p>
+
+    <h4>なぜスケールで割るのか<span class="en">Why divide by the scale</span></h4>
+    <p>raw モデル (1.2) $e_k = \theta_b + s_k\,\boldsymbol{\phi}_k^\top\boldsymbol{\theta}_c + \varepsilon_k$ をそのまま最小二乗にかけると、$\boldsymbol{\theta}_c$ に対する計画行列の行は $s_k\boldsymbol{\phi}_k$ になる。したがって情報行列の $\boldsymbol{\theta}_c$ ブロックは</p>
+    <div class="eq">
+      $$\mathbf{I}_{\theta_c} = \sum_k s_k^2\,\boldsymbol{\phi}_k\boldsymbol{\phi}_k^\top$$
+    </div>
+    <p>となり、<strong>スケール $s_k$ が大きいデータが $s_k^2$ の重みで情報行列を支配</strong>する。両辺を $s_k$ で割って (1.3) の正規化空間に移すと、計画行列の行は $\boldsymbol{\phi}_k$（$s_k$ が消える）になり、情報行列は $\sum_k\boldsymbol{\phi}_k\boldsymbol{\phi}_k^\top$ ── <strong>全条件が等重み</strong>になる。バイアス $\theta_b$ はスケール非依存なので、正規化空間では $\theta_b/s_k$、すなわち特徴量に $1/s_k$ を加えることで表現する（A2 の <code>φ̃_k = [1/s_k; φ(x_k)]</code>）。</p>
+
+    <div class="callout">
+      <div class="callout-label">Insight · 正規化＝GLS 白色化との関係</div>
+      <p>$s_k$ で割る操作は、<strong>観測ノイズもスケールに比例する</strong>（$\mathrm{var}(\varepsilon_k) \propto s_k^2$、すなわち相対誤差が一定）と仮定したときの <strong>一般化最小二乗 (GLS) の白色化</strong>そのものになる。
+      割った後のノイズ $\tilde{\varepsilon}_k = \varepsilon_k/s_k$ の分散が一定 $\sigma^2$ になり、通常の(等分散)RLS が最適推定になるからである。
+      逆に<strong>ノイズが絶対値一定</strong>（$\mathrm{var}(\varepsilon_k)=\sigma^2$、距離に依らない）なら、正規化は小スケール側のノイズを $1/s_k^2$ で増幅してしまう ── この場合は $1/\mathrm{var}(\varepsilon_k)$ で重み付けした GLS-RLS（各更新で $S_k$ に $\mathrm{var}(\tilde\varepsilon_k)$ を反映）が正しい。<strong>「割るかどうか」は残差の分散がスケールにどう依存するかで決まる</strong>。</p>
+    </div>
 
     <div class="algo">
       <div class="algo-head"><span><span class="algo-no">A2</span>Norm-space RLS (M2 model)</span><span>$O(d^2)$</span></div>
@@ -1157,12 +1212,25 @@ MathJax = {
 </pre></div>
     </div>
 
-    <p>本質は A1 と同じだが、<strong>大きい $s_k$ のデータが情報行列を圧倒する問題が解消</strong>される。
-    $s_k = 1$ のときは A1 に退化する。</p>
+    <h4>数値例 ── 重みが何倍違うか<span class="en">Worked Example</span></h4>
+    <p>測距残差で $s_k$ が「対象までの距離」だとする。近距離 $s = 2\,\mathrm{m}$ と遠距離 $s = 20\,\mathrm{m}$ のサンプルが半々（各 50 点）入ってきたとき：</p>
+    <ul>
+      <li><strong>raw RLS</strong>：$\boldsymbol{\theta}_c$ への寄与は $s^2$ 重み。遠距離は $20^2 = 400$、近距離は $2^2 = 4$ ── つまり<strong>遠距離 1 点が近距離 100 点分</strong>の重みを持つ。結果、係数は遠距離条件にほぼ最適化され、近距離での補正は二の次になる。</li>
+      <li><strong>norm-space RLS</strong>：両条件とも重み 1。50 点ずつが対等に効くので、<strong>近距離・遠距離どちらでも均等に良い</strong>補正が得られ、学習していない中距離 $s=10\,\mathrm{m}$ への外挿（cross-condition 汎化 RMSE）も安定する。</li>
+    </ul>
+    <p>$s_k$ の動的範囲が 1 桁を超える問題（距離・負荷・SNR など）では、この $100$ 倍の重み差がそのまま<strong>汎化性能の差</strong>として表れる。$s_k \equiv 1$（スケール変動なし）なら $\tilde{\boldsymbol{\phi}}_k=[1;\boldsymbol{\phi}_k]$、$\tilde y_k=e_k$ となり A2 は A1 に完全に退化する。</p>
+
+    <h4>挙動と落とし穴<span class="en">Behavior &amp; Pitfalls</span></h4>
+    <ul>
+      <li><strong>小スケールでの発散</strong>：$s_k \to 0$ で $\tilde y_k = e_k/s_k$ と特徴量 $1/s_k$ がともに発散する。$s_k$ に<strong>物理的な下限（floor）</strong>を設けるか、$s_k$ が極端に小さいサンプルは学習から除外する。</li>
+      <li><strong>$1/s_k$ 特徴の条件数悪化</strong>：バイアス表現用に入れた $1/s_k$ は小スケールで巨大値を取り、情報行列の条件数を悪化させる。$1/s_k$ を別途標準化（mean–unit-variance）してから入れると安定する。</li>
+      <li><strong>比例仮定の検証</strong>：正規化は「残差がスケールに比例する」という仮定（§1.3 の Caveat）に依存する。比例しない成分が支配的なら、raw モデルとの<strong>混合（hybrid）</strong>や非線形項（A7 カーネル）が必要。$\tilde y_k$ vs $1/s_k$ の散布図と、raw／normalized の cross-validated MSE 比較で必ず確認する。</li>
+      <li><strong>予測時の掛け戻しを忘れない</strong>：学習は正規化空間 $\tilde y$、出力は raw 空間。最終補正は $\text{correction}_k = s_k\cdot\tilde{\hat y}_k$ に戻す（A2 の Predict 部）。ここを忘れると遠距離で補正量が桁違いに小さくなる典型バグ。</li>
+    </ul>
 
     <p class="ref-line">
       <span class="ref-label">References</span>
-      正規化 RLS そのものに単一の起源論文はないが、Ljung &amp; Söderström <a href="#ref2" class="cite">2</a> および Haykin <a href="#ref3" class="cite">3</a> でスケール正規化を伴う逐次回帰の取扱いがまとめられている。
+      正規化 RLS そのものに単一の起源論文はないが、Ljung &amp; Söderström <a href="#ref2" class="cite">2</a> および Haykin <a href="#ref3" class="cite">3</a> でスケール正規化を伴う逐次回帰の取扱いがまとめられている。GLS / 重み付き最小二乗としての解釈は標準的な推定理論（Bar-Shalom <em>et al.</em> <a href="#ref7" class="cite">7</a>）に従う。
     </p>
 
     <!-- ─── 3.3 NIS-triggered VRF ─── -->
@@ -1417,7 +1485,15 @@ MathJax = {
     <!-- ─── 3.7 Last-Layer RLS ─── -->
     <h3 id="algo-lastlayer">3.7 Fixed Backbone + Last-Layer RLS<span class="en">Hybrid NN · RLS</span></h3>
 
-    <p>事前学習済み NN を「特徴抽出器」として固定し、<strong>最終線形層のみオンライン RLS</strong> で更新する。全層オンライン学習より：(i) 計算量が低く (ii) catastrophic forgetting を起こしにくい。</p>
+    <p><strong>ねらい.</strong> 事前学習済み NN を「特徴抽出器（backbone）」として<strong>凍結</strong>し、$\boldsymbol{\phi}_k = f_{\bar\theta}(\mathbf{u}_k)$ という固定された非線形特徴を作る。その上で<strong>最終線形層 $\mathbf{w}$ だけをオンライン RLS</strong> で更新する。これまでの A1〜A6 が「人手設計の特徴量 $\boldsymbol{\phi}$」を前提にしていたのに対し、A8 は<strong>特徴抽出そのものを学習済み NN に肩代わりさせる</strong>のが違い。</p>
+
+    <h4>なぜ「最終層だけ」で効くのか<span class="en">Why freeze the backbone?</span></h4>
+    <p>機械学習で難しいのは<strong>良い表現（特徴）を見つけること</strong>であって、特徴が決まった後の線形回帰は易しい。Backbone を関連タスクの大量データで先に学習しておけば、$\boldsymbol{\phi}_k=f_{\bar\theta}(\mathbf{u}_k)$ は<strong>情報が線形分離しやすい空間</strong>に既に写されている。残りはこの特徴空間での線形写像 $\hat y = \mathbf{w}^\top\boldsymbol{\phi}$ を当てるだけなので、<strong>線形の問題に帰着し、RLS が厳密な逐次最小二乗として機能する</strong>。</p>
+    <ul>
+      <li><strong>少数サンプルで収束</strong>：$d$ 次の線形係数を決めるだけなので、SGD 全層 fine-tuning（数千サンプル＋学習率調整）に比べ、数十サンプルで安定収束する。RLS は各ステップで厳密な LS 解を保持するため、学習率という不安定要因がない。</li>
+      <li><strong>catastrophic forgetting を起こさない</strong>：backbone が凍結されているので、新しいデータで過去の表現が壊れることがない。動くのは線形層だけ。</li>
+      <li><strong>不確実性が自動で付く</strong>：RLS の共分散 $\mathbf{P}$ は最終層重みの事後共分散とみなせ、予測分散 $\mathrm{var}(\hat y)=R+\boldsymbol{\phi}^\top\mathbf{P}\boldsymbol{\phi}$ がそのまま得られる（＝<strong>Bayesian Last Layer</strong> の視点）。これは能動学習・異常検知・Thompson sampling にそのまま使える。</li>
+    </ul>
 
     <div class="algo">
       <div class="algo-head"><span><span class="algo-no">A8</span>Fixed Backbone + Last-Layer RLS</span><span>$O(d^2)$ + 1 NN forward</span></div>
@@ -1430,14 +1506,24 @@ MathJax = {
     apply A1 (or A2/A3) with (φ_k, y_k) on (w, P)
 <span class="kw">End for</span>
 
-<span class="kw">Predict</span>: ŷ(u) = wᵀ f_θ̄(u)
+<span class="kw">Predict</span>: ŷ(u) = wᵀ f_θ̄(u)   ·   var = R + φᵀ P φ   <span class="com"># predictive uncertainty</span>
 </pre></div>
     </div>
 
+    <h4>数値例 ── 全層 fine-tuning との対比<span class="en">Worked Example</span></h4>
+    <p>backbone の出力次元 $d = 256$、補正対象は 1 次元残差とする。最終層は $\mathbf{w}\in\mathbb{R}^{256}$ の <strong>256 パラメータだけ</strong>。これに対し全層 fine-tuning は数十万〜数百万パラメータを動かす：</p>
     <ul>
-      <li>backbone $f_{\bar\theta}$ は<strong>関連タスクで事前学習</strong>されている前提（ImageNet 系、自己教師あり学習、シミュレーションでの大規模学習）。</li>
-      <li>RLS のおかげで<strong>少数サンプルでの収束</strong>が保証され、SGD オンライン学習の不安定性を回避できる。</li>
-      <li>関連: <strong>Online Linear Probing</strong>, <strong>Bayesian Last Layer (BLL)</strong>, <strong>Meta-learning + RLS</strong>。</li>
+      <li><strong>last-layer RLS</strong>：1 ステップ $O(d^2)=O(256^2)\approx 6.5\times10^4$ 演算 ＋ NN forward 1 回。$\sim d$ 〜数百サンプルで収束（励起が十分なら）。学習率なし。</li>
+      <li><strong>全層 SGD</strong>：勾配計算で backbone 全体を逆伝播。学習率・バッチ・正則化のチューニングが必要で、オンライン少数サンプルでは過学習か発散しやすい。</li>
+    </ul>
+    <p>$d$ が大きい（$256, 512, \ldots$）と RLS の $\mathbf{P}$ が $d\times d$ になり、$O(d^2)$ のメモリ・計算と<strong>識別性不足</strong>（特徴が共線）が問題になる。このときは A4 (PCA/PLS) で特徴を $r\ll d$ 次に圧縮してから last-layer RLS にかける、あるいは ridge $\delta$ を強めるのが定石 ── つまり A8 は <strong>A4/A1 と自然に合成</strong>できる（擬似コードの <code>apply A1 (or A2/A3)</code> がその合成点）。</p>
+
+    <h4>挙動と落とし穴<span class="en">Behavior &amp; Pitfalls</span></h4>
+    <ul>
+      <li><strong>backbone の妥当性がすべて</strong>：$f_{\bar\theta}$ が対象ドメインと無関係なら、どんなに last-layer を頑張っても線形分離できる特徴になっておらず精度は出ない。<strong>分布シフト</strong>（運用環境が学習時と乖離）で特徴が陳腐化すると、最終層だけでは追従不能になる ── この兆候は予測分散 $\boldsymbol{\phi}^\top\mathbf{P}\boldsymbol{\phi}$ の系統的増大や NIS の悪化で検出する。</li>
+      <li><strong>特徴量の標準化</strong>：NN 出力 $\boldsymbol{\phi}$ は次元ごとにスケールが大きく異なることがある。RLS 前に層正規化／標準化を入れないと情報行列の条件数が悪化する。</li>
+      <li><strong>非定常性は λ で扱う</strong>：backbone は凍結でも、対象の真の関係が時変なら最終層に忘却（A3 VRF）が要る。backbone 凍結＝時不変、とは限らない点に注意。</li>
+      <li><strong>事前学習の前提</strong>：backbone は ImageNet 系・自己教師あり・大規模シミュレーション等で<strong>関連タスク事前学習</strong>済みであることが前提。これがない（ゼロから）なら A8 の利点は消える。</li>
     </ul>
 
     <p class="ref-line">
@@ -1445,17 +1531,31 @@ MathJax = {
       Bayesian last-layer の Bayesian Optimization 応用: Snoek <em>et al.</em> <a href="#ref23" class="cite">23</a>;
       Neural-linear bandit (last-layer Bayesian regression): Riquelme, Tucker &amp; Snoek <a href="#ref24" class="cite">24</a>;
       Latent Derivative BLL: Watson <em>et al.</em> <a href="#ref25" class="cite">25</a>。
+      関連手法: <strong>Online Linear Probing</strong>, <strong>Bayesian Last Layer (BLL)</strong>, <strong>Meta-learning + RLS</strong>。
     </p>
 
     <!-- ─── 3.8 Adaptive Observer ─── -->
     <h3 id="algo-adaptive">3.8 Adaptive Observer / DNN-EKF<span class="en">Coupled State + Parameter Estimation</span></h3>
 
-    <p>状態 $\mathbf{x}_k$ も同時に推定する場合、状態と未知パラメータを連結した拡張状態 $\boldsymbol{\xi}_k = [\mathbf{x}_k; \boldsymbol{\theta}_k]$ に対する EKF となる。</p>
+    <p><strong>ねらい.</strong> A1〜A8 はいずれも「状態 $\mathbf{x}$ は既知（別の推定器が出す）で、残差モデルのパラメータ $\boldsymbol{\theta}$ だけを学習する」枠組みだった。
+    しかし<strong>状態 $\mathbf{x}_k$ 自体も観測から推定しつつ、ダイナミクスの未知パラメータ $\boldsymbol{\theta}$ も同時に同定したい</strong>場合がある（例：抗力係数や慣性モーメントが未知のまま姿勢・速度も推定する）。このとき、状態と未知パラメータを連結した拡張状態 $\boldsymbol{\xi}_k = [\mathbf{x}_k; \boldsymbol{\theta}_k]$ に対する EKF を組む。</p>
+
+    <h4>直感 ── パラメータを「ほぼ動かない状態」とみなす<span class="en">Parameters as slow states</span></h4>
+    <p>核心のトリックは、<strong>未知パラメータを「ランダムウォークでゆっくり漂う状態」として扱う</strong>こと：$\boldsymbol{\theta}_{k+1} = \boldsymbol{\theta}_k + \mathbf{w}_k^\theta$、$\mathbf{w}_k^\theta\sim\mathcal{N}(\mathbf{0},\mathbf{Q}_\theta)$。
+    こうすれば、状態推定の道具（EKF）がそのまま使え、パラメータも観測 $y_k$ との残差からフィードバック更新される。$\mathbf{Q}_\theta$ が<strong>パラメータをどれだけ動かしてよいか</strong>を決めるノブで、これは RLS の忘却係数 $\lambda$ と同じ役割を果たす（$\mathbf{Q}_\theta$ 大 ⇔ $\lambda$ 小、よく忘れてよく追従）。</p>
 
     <div class="eq">
       $$\boldsymbol{\xi}_{k+1} = \begin{bmatrix}\mathbf{f}(\mathbf{x}_k, \mathbf{u}_k; \boldsymbol{\theta}_k)\\ \boldsymbol{\theta}_k\end{bmatrix} + \begin{bmatrix}\mathbf{w}_k^x\\ \mathbf{w}_k^\theta\end{bmatrix},\qquad y_k = h(\mathbf{x}_k; \boldsymbol{\theta}_k) + v_k$$
       <span class="eqlabel">(3.2)</span>
     </div>
+
+    <p>パラメータが状態の伝搬に効くので、拡張系の Jacobian は<strong>右上に $\partial\mathbf{f}/\partial\boldsymbol{\theta}$ という結合ブロック</strong>を持つ：</p>
+    <div class="eq">
+      $$\mathbf{F}_k = \frac{\partial}{\partial\boldsymbol{\xi}}\begin{bmatrix}\mathbf{f}\\ \boldsymbol{\theta}\end{bmatrix}
+        = \begin{bmatrix}\dfrac{\partial\mathbf{f}}{\partial\mathbf{x}} & \dfrac{\partial\mathbf{f}}{\partial\boldsymbol{\theta}}\\[6pt] \mathbf{0} & \mathbf{I}\end{bmatrix}$$
+      <span class="eqlabel">(3.3)</span>
+    </div>
+    <p>この $\partial\mathbf{f}/\partial\boldsymbol{\theta}$ こそが「<strong>パラメータがずれると状態予測がどれだけずれるか</strong>」を表し、共分散 $\mathbf{P}$ に状態–パラメータ間の相関を生んで、残差からパラメータへフィードバックを流す経路になる。この項がゼロ（パラメータが軌道に影響しない）なら、$\boldsymbol{\theta}$ は観測から識別できない。観測経由でしか効かないパラメータは同様に $\partial h/\partial\boldsymbol{\theta}$ が担う。</p>
 
     <div class="algo">
       <div class="algo-head"><span><span class="algo-no">A9</span>Augmented-State EKF (adaptive observer)</span><span>up to $O((n_x + d)^3)$ dense</span></div>
@@ -1480,6 +1580,15 @@ MathJax = {
 <span class="kw">End for</span>
 </pre></div>
     </div>
+
+    <h4>数値例 ── $\mathbf{Q}_\theta$ をどう選ぶか<span class="en">Worked Example · tuning Q_θ</span></h4>
+    <p>例として、未知の抗力係数 $\theta = C_d$ を、ノイズ $\sigma_v = 0.05$ の速度観測から推定する。$Q_\theta$ をパラメータの「1 ステップあたり許容変化量の分散」と読むと、選び方の目安が立つ：</p>
+    <ul>
+      <li><strong>$Q_\theta$ 過大</strong>（例 $\sqrt{Q_\theta}=0.1/\text{step}$）：$C_d$ が定数のはずなのに毎ステップ $\pm0.1$ 動いてよいことになり、観測ノイズを拾って<strong>推定値がガタガタ</strong>。実効ウィンドウは $N_\text{eff}\sim P_\theta/Q_\theta$ 程度まで短くなる。</li>
+      <li><strong>$Q_\theta$ 過小</strong>（例 $\sqrt{Q_\theta}=10^{-6}$）：$P_\theta$ がすぐ縮み、フィルタが「もう $C_d$ は分かった」と<strong>学習を止める</strong>。真値が後でドリフトしても追従しない（RLS の $\lambda=1$ が眠るのと同じ現象）。</li>
+      <li><strong>適切な $Q_\theta$</strong>：物理的にあり得る $C_d$ のドリフト率から逆算する。「$C_d$ は 1000 step で $0.01$ 程度しか変わらない」なら $\sqrt{Q_\theta}\approx 0.01/\sqrt{1000}\approx 3\times10^{-4}/\text{step}$。これが追従と安定の妥協点。</li>
+    </ul>
+    <p>VRF (A3) が $\lambda$ を NIS で適応させたのと同様に、$\mathbf{Q}_\theta$ もイノベーション統計から適応推定できる（adaptive Kalman filter, Mehra <a href="#ref8" class="cite">8</a>）。状態とパラメータの同時推定を <strong>EKF 族の枠組みで整理した解説</strong>は、姿勢推定の文脈で <a href="../state-estimation/#ekf-family" style="color:var(--accent);">tools/state-estimation §1.3（Adaptive / Dual EKF）</a> にもまとめてある。</p>
 
     <h4>派生形<span class="en">Variants</span></h4>
     <ul>
@@ -1566,6 +1675,80 @@ MathJax = {
       <div class="callout-label">Insight · 実験設計の勘所</div>
       <p>1 → 2 でほぼ同等の精度が出れば、<strong>もう RLS 化は完了</strong>。3 → 4 に進む前に、まず <strong>(1) 特徴量設計</strong> と <strong>(2) スケール正規化</strong> を再検証すべき。
       VRF やカーネル化は「特徴量設計が尽きた後」に投入するのが鉄則 ── 順番を逆にすると複雑な実装で精度を取り戻すコスパの悪い学習になる。</p>
+    </div>
+
+    <h3 id="sim-demo">4.3 ライブ比較デモ ── 忘却の軸を切り出す<span class="en">Live Demo · The Forgetting Axis</span></h3>
+    <p>表で並べた評価軸は、実際に走らせて<strong>誤差・パラメータ追従・共分散の動き</strong>を眼で見ないと肌感が掴めない。
+    ここでは本資料の中心テーマ ── <strong>「$\lambda = 1$ を基本にし、忘却は保険」</strong> ── を最小構成で体験できるよう、
+    <strong>忘却の軸だけ</strong>を切り出した 3 手法の同時比較を用意した。raw / normalized や特徴量設計の軸はあえて固定してある。</p>
+
+    <p>共通の同定問題：残差を $d=3$ 次の線形回帰 $e_k = \boldsymbol{\phi}_k^\top\boldsymbol{\theta}^\star_k + \varepsilon_k$、
+    $\boldsymbol{\phi}_k = [1,\;u_{1,k},\;u_{2,k}]$ で学習する。仕掛けは 2 つ：</p>
+    <ul>
+      <li><strong>パラメータのステップ変化</strong>（$k=150$ で $u_1$ の係数が $+1.2 \to -0.4$ に急変）── 非定常への<strong>追従</strong>を試す。</li>
+      <li><strong>低励起ウィンドウ</strong>（$k \in [210,260]$ で $u_1, u_2$ の振幅をほぼゼロに）── 励起が消えたとき、忘却が引き起こす<strong>共分散ワインドアップ</strong>を試す。</li>
+    </ul>
+
+    <div class="sim-panel">
+      <div class="sim-head">
+        <div>
+          <div class="sim-title">Standard RLS (λ=1) / Forgetting RLS / NIS-triggered VRF-RLS</div>
+          <div class="sim-meta">e_k = φₖᵀθ*ₖ + ε · step@k=150 · low-excitation k∈[210,260]</div>
+        </div>
+        <div id="sim-status" style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--ink-soft);">idle</div>
+      </div>
+
+      <div class="sim-controls">
+        <button class="sim-btn" id="run-btn">▸ Run 300 steps</button>
+        <button class="sim-btn alt" id="step-btn">▸ Step</button>
+        <button class="sim-btn alt" id="reset-btn">↺ Reset</button>
+        <label>Meas σ <input type="range" id="sv" min="0.02" max="0.5" step="0.02" value="0.1"><span class="val-readout" id="sv-val">0.10</span></label>
+        <label>固定忘却 λ <input type="range" id="lam" min="0.90" max="1.00" step="0.005" value="0.95"><span class="val-readout" id="lam-val">0.950</span></label>
+        <label>VRF λ_min <input type="range" id="lmin" min="0.85" max="1.00" step="0.005" value="0.90"><span class="val-readout" id="lmin-val">0.900</span></label>
+      </div>
+
+      <div class="chart-row" style="grid-template-columns:1fr;">
+        <div>
+          <div class="chart-title">θ₂ (u₁ の係数) ── 真値 (灰・ステップ) と 3 手法の推定</div>
+          <canvas id="theta-canvas" class="chart-canvas"></canvas>
+        </div>
+      </div>
+
+      <div class="chart-row">
+        <div>
+          <div class="chart-title">1-step 予測誤差 |eₖ| ── 追従の速さ</div>
+          <canvas id="err-canvas" class="chart-canvas"></canvas>
+        </div>
+        <div>
+          <div class="chart-title">tr(P) 共分散トレース (log) ── ワインドアップ</div>
+          <canvas id="cov-canvas" class="chart-canvas"></canvas>
+        </div>
+      </div>
+
+      <table style="margin-top:18px;">
+        <thead><tr><th>手法</th><th class="num">全体 RMSE</th><th class="num">ステップ後 RMSE<br><span style="font-weight:400;font-size:11px;">k∈[150,175]</span></th><th class="num">低励起後 tr(P)<br><span style="font-weight:400;font-size:11px;">windup 指標</span></th></tr></thead>
+        <tbody id="stat-tbody">
+          <tr><td><span style="color:#336b6b;">■</span> RLS (λ=1)</td><td class="num" id="rms-r1">—</td><td class="num" id="tr-r1">—</td><td class="num" id="cov-r1">—</td></tr>
+          <tr><td><span style="color:#b91c1c;">■</span> Forgetting (λ&lt;1)</td><td class="num" id="rms-rf">—</td><td class="num" id="tr-rf">—</td><td class="num" id="cov-rf">—</td></tr>
+          <tr><td><span style="color:#b08d3c;">■</span> VRF (NIS-triggered)</td><td class="num" id="rms-vr">—</td><td class="num" id="tr-vr">—</td><td class="num" id="cov-vr">—</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h4>4.3.1 観察ポイント<span class="en">What to Look For</span></h4>
+    <ul>
+      <li><strong>ステップ (k=150) 直後</strong>：$\lambda=1$（teal）は過去全データを等しく記憶しているため、係数の急変に<strong>鈍く</strong>、新しい真値に寄るのが遅い。固定忘却（red）は古いデータを指数的に捨てるので<strong>速く追従</strong>する。VRF（gold）は NIS の急増を検知した時だけ $\lambda$ を $\lambda_{\min}$ に落とし、ステップ直後だけ素早く忘却して追いつく。</li>
+      <li><strong>低励起ウィンドウ (k∈[210,260])</strong>：$\boldsymbol{\phi}$ がほぼ動かず情報が入らない区間。固定忘却は「入力がなくても古い情報を捨て続ける」ので $\mathrm{tr}(\mathbf{P})$ が<strong>指数的に発散</strong>（ワインドアップ）し、ノイズに過敏になって係数がふらつく。$\lambda=1$ は $\mathbf{P}$ がほぼ凍結して安定。VRF は NIS が静かな間 $\lambda=1$ に戻るので、<strong>ワインドアップを起こさない</strong>。</li>
+      <li><strong>右下 tr(P) (log軸)</strong>：固定忘却の赤線が低励起区間で跳ね上がるのが windup の正体。これが「過剰忘却の危険」を一目で示す。</li>
+      <li><strong>$\lambda$ を 1.00 に近づける</strong>と固定忘却は RLS(λ=1) に一致し、ステップ追従は遅くなるが windup は消える。<strong>0.90 付近</strong>まで下げると追従は速くなるが windup が激しくなる ── このトレードオフこそが VRF を使う動機。</li>
+    </ul>
+
+    <div class="callout theorem">
+      <div class="callout-label">▶ デモが示す第一原理</div>
+      <p>固定忘却 $\lambda$ には「速い追従」と「低励起での安定」を両立する単一の正解値が<strong>存在しない</strong>。
+      VRF は「<strong>普段は $\lambda=1$、ミスマッチを NIS で検知した時だけ忘却</strong>」という条件分岐でこの二律背反を回避する ──
+      これが §5 の判断フローで VRF を<em>保険</em>として位置づける理由そのもの。なお本デモは NIS の移動平均と固定しきい値による簡易 VRF であり、
+      実装上は Fortescue ら <a href="#ref5" class="cite">5</a> や Paleologu ら <a href="#ref6" class="cite">6</a> の情報量ベース可変忘却がより洗練されている。</p>
     </div>
 
   </div>
@@ -1913,6 +2096,302 @@ MathJax = {
     </p>
   </div>
 </footer>
+
+<script>
+"use strict";
+// =====================================================
+// Online identification demo — Standard RLS (λ=1) / Forgetting RLS / NIS-triggered VRF-RLS
+// Common problem: 3-dim linear regression of a residual
+//   e_k = φ_k^T θ*_k + ε_k,   φ_k = [1, u1_k, u2_k]
+// Two stress tests:
+//   (1) parameter step at k=150  (coeff of u1 jumps +1.2 → -0.4)
+//   (2) low-excitation window k∈[210,260]  (u1,u2 amplitude ≈ 0)  → forgetting windup
+// =====================================================
+
+const D = 3;
+const STEP_AT = 150;
+const LOWEX = [210, 260];
+const TOTAL = 300;
+const VRF_THRESH = 4.0;   // NIS_ma trigger level
+const VRF_ALPHA = 0.15;   // EWMA factor for NIS_ma
+
+const SIM = {
+  k: 0,
+  sv: 0.10,        // measurement σ
+  lamFixed: 0.95,  // fixed forgetting λ
+  lamMin: 0.90,    // VRF λ_min
+  running: false, stop: false,
+  hist: { t: [], thTrue: [], r1: [], rf: [], vr: [],
+          eR1: [], eRf: [], eVr: [], cR1: [], cRf: [], cVr: [], lamVr: [] },
+};
+const COL = { true: "#5a6a83", r1: "#336b6b", rf: "#b91c1c", vr: "#b08d3c" };
+
+// ----- helpers
+function randn() {
+  const u = Math.max(1e-12, Math.random()), v = Math.random();
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+}
+function dot(a, b) { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[i]; return s; }
+function matVec(P, v) {                     // P (d×d) · v
+  const out = new Array(D).fill(0);
+  for (let i = 0; i < D; i++) { let s = 0; for (let j = 0; j < D; j++) s += P[i][j] * v[j]; out[i] = s; }
+  return out;
+}
+function eye(scale) {
+  const P = [];
+  for (let i = 0; i < D; i++) { P.push(new Array(D).fill(0)); P[i][i] = scale; }
+  return P;
+}
+function trace(P) { let s = 0; for (let i = 0; i < D; i++) s += P[i][i]; return s; }
+
+// ----- ground truth
+function thetaTrue(k) {
+  // [bias, coeff(u1), coeff(u2)]
+  const c1 = k >= STEP_AT ? -0.4 : 1.2;     // the parameter that steps
+  return [0.5, c1, -0.8];
+}
+function excite(k) {
+  const inLow = k >= LOWEX[0] && k <= LOWEX[1];
+  const amp = inLow ? 0.04 : 1.0;
+  const u1 = amp * (Math.sin(0.10 * k + 0.5) + 0.4 * Math.sin(0.27 * k));
+  const u2 = amp * (Math.cos(0.063 * k) + 0.3 * randn());
+  return [1, u1, u2];
+}
+
+// ----- one RLS update (exponential forgetting). Returns a-priori error e.
+//   λ used = lam. P, theta mutated in place.
+function rlsUpdate(state, phi, y, lam) {
+  const Pphi = matVec(state.P, phi);          // P φ
+  const e = y - dot(phi, state.theta);        // a-priori (1-step) error
+  const denom = lam + dot(phi, Pphi);
+  const K = Pphi.map(x => x / denom);          // gain
+  for (let i = 0; i < D; i++) state.theta[i] += K[i] * e;
+  // P ← (P − K (Pφ)^T) / λ
+  for (let i = 0; i < D; i++)
+    for (let j = 0; j < D; j++)
+      state.P[i][j] = (state.P[i][j] - K[i] * Pphi[j]) / lam;
+  return e;
+}
+
+let R1, RF, VR;   // three estimators
+function reset() {
+  SIM.k = 0;
+  R1 = { theta: new Array(D).fill(0), P: eye(100) };
+  RF = { theta: new Array(D).fill(0), P: eye(100) };
+  VR = { theta: new Array(D).fill(0), P: eye(100), nisMa: 1.0, lam: 1.0 };
+  SIM.hist = { t: [], thTrue: [], r1: [], rf: [], vr: [],
+               eR1: [], eRf: [], eVr: [], cR1: [], cRf: [], cVr: [], lamVr: [] };
+  updateStats(); draw();
+}
+
+function step1() {
+  SIM.k += 1;
+  const k = SIM.k;
+  const th = thetaTrue(k);
+  const phi = excite(k);
+  const R = SIM.sv * SIM.sv;
+  const y = dot(phi, th) + SIM.sv * randn();
+
+  // --- Standard RLS (λ = 1)
+  const e1 = rlsUpdate(R1, phi, y, 1.0);
+  // --- Fixed forgetting RLS
+  const ef = rlsUpdate(RF, phi, y, SIM.lamFixed);
+  // --- VRF: compute NIS on a-priori innovation, decide λ, then update
+  const PphiV = matVec(VR.P, phi);
+  const Sv = R + dot(phi, PphiV);
+  const evPre = y - dot(phi, VR.theta);
+  const nis = (evPre * evPre) / Sv;
+  VR.nisMa = (1 - VRF_ALPHA) * VR.nisMa + VRF_ALPHA * nis;
+  VR.lam = VR.nisMa > VRF_THRESH ? SIM.lamMin : 1.0;
+  const ev = rlsUpdate(VR, phi, y, VR.lam);
+
+  const H = SIM.hist;
+  H.t.push(k);
+  H.thTrue.push(th[1]);                 // track the stepping coefficient
+  H.r1.push(R1.theta[1]); H.rf.push(RF.theta[1]); H.vr.push(VR.theta[1]);
+  H.eR1.push(Math.abs(e1)); H.eRf.push(Math.abs(ef)); H.eVr.push(Math.abs(ev));
+  H.cR1.push(trace(R1.P)); H.cRf.push(trace(RF.P)); H.cVr.push(trace(VR.P));
+  H.lamVr.push(VR.lam);
+}
+
+// ----- Stats
+function rmsRange(arr, truth, lo, hi) {
+  let s = 0, n = 0;
+  for (let i = 0; i < arr.length; i++) {
+    const t = i + 1;                    // step index (1-based)
+    if (t < lo || t > hi) continue;
+    const e = arr[i] - truth[i]; s += e * e; n++;
+  }
+  return n ? Math.sqrt(s / n) : NaN;
+}
+function fmt(v, dp) { return (v === undefined || isNaN(v)) ? "—" : v.toFixed(dp === undefined ? 3 : dp); }
+function updateStats() {
+  const H = SIM.hist;
+  const set = (id, v) => { document.getElementById(id).textContent = v; };
+  if (H.t.length === 0) {
+    ["r1","rf","vr"].forEach(m => { set("rms-"+m,"—"); set("tr-"+m,"—"); set("cov-"+m,"—"); });
+    return;
+  }
+  for (const [m, key, cov] of [["r1","r1","cR1"],["rf","rf","cRf"],["vr","vr","cVr"]]) {
+    const overall = rmsRange(H[key], H.thTrue, 1, TOTAL);
+    const transient = rmsRange(H[key], H.thTrue, STEP_AT, STEP_AT + 25);
+    // covariance trace at/after the low-excitation window
+    let covv = NaN;
+    for (let i = H.t.length - 1; i >= 0; i--) { if (H.t[i] >= LOWEX[1]) covv = H[cov][i]; else break; }
+    if (isNaN(covv)) covv = H[cov][H[cov].length - 1];
+    set("rms-"+m, fmt(overall));
+    set("tr-"+m, fmt(transient));
+    set("cov-"+m, covv >= 1000 ? covv.toExponential(1) : fmt(covv, 1));
+  }
+}
+
+// ----- Drawing
+function ensureCanvas(cvs) {
+  const dpr = window.devicePixelRatio || 1;
+  const W = cvs.clientWidth, H = cvs.clientHeight;
+  if (W < 10 || H < 10) return null;
+  cvs.width = W * dpr; cvs.height = H * dpr;
+  const ctx = cvs.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  return { ctx, W, H };
+}
+function drawFrame(ctx, W, H, pad) {
+  ctx.strokeStyle = "#b8a988"; ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(pad.l, pad.t); ctx.lineTo(pad.l, H - pad.b); ctx.lineTo(W - pad.r, H - pad.b);
+  ctx.stroke();
+}
+function markRegions(ctx, X, pad, W, H) {
+  // step line
+  ctx.strokeStyle = "rgba(90,106,131,0.5)"; ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
+  ctx.beginPath(); ctx.moveTo(X(STEP_AT), pad.t); ctx.lineTo(X(STEP_AT), H - pad.b); ctx.stroke();
+  ctx.setLineDash([]);
+  // low-excitation band
+  ctx.fillStyle = "rgba(176,141,60,0.10)";
+  const x0 = X(LOWEX[0]), x1 = X(LOWEX[1]);
+  ctx.fillRect(x0, pad.t, x1 - x0, H - pad.t - pad.b);
+}
+function drawTheta() {
+  const cvs = document.getElementById("theta-canvas");
+  const info = ensureCanvas(cvs); if (!info) return;
+  const { ctx, W, H } = info;
+  ctx.fillStyle = "#faf6ec"; ctx.fillRect(0, 0, W, H);
+  const pad = { l: 50, r: 12, t: 14, b: 26 };
+  const innerW = W - pad.l - pad.r, innerH = H - pad.t - pad.b;
+  const h = SIM.hist;
+  if (h.t.length < 2) { drawFrame(ctx, W, H, pad); return; }
+  let yMin = Math.min(...h.thTrue, ...h.r1, ...h.rf, ...h.vr);
+  let yMax = Math.max(...h.thTrue, ...h.r1, ...h.rf, ...h.vr);
+  const padY = Math.max(0.3, (yMax - yMin) * 0.08); yMin -= padY; yMax += padY;
+  const tMin = 1, tMax = TOTAL;
+  const X = t => pad.l + ((t - tMin) / (tMax - tMin)) * innerW;
+  const Y = v => pad.t + (1 - (v - yMin) / (yMax - yMin)) * innerH;
+  ctx.strokeStyle = "rgba(184,169,136,0.4)"; ctx.fillStyle = "#2a3a55";
+  ctx.font = "10px 'JetBrains Mono', monospace"; ctx.textAlign = "right";
+  for (let i = 0; i <= 4; i++) { const v = yMin + (i / 4) * (yMax - yMin); const y = Y(v);
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W - pad.r, y); ctx.stroke();
+    ctx.fillText(v.toFixed(1), pad.l - 4, y + 3); }
+  markRegions(ctx, X, pad, W, H);
+  drawFrame(ctx, W, H, pad);
+  // truth (step)
+  ctx.strokeStyle = COL.true; ctx.lineWidth = 2.2; ctx.beginPath();
+  for (let i = 0; i < h.t.length; i++) { const px = X(h.t[i]), py = Y(h.thTrue[i]); i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+  ctx.stroke();
+  for (const [k, col] of [["r1", COL.r1], ["rf", COL.rf], ["vr", COL.vr]]) {
+    ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.beginPath();
+    for (let i = 0; i < h.t.length; i++) { const px = X(h.t[i]), py = Y(h[k][i]); i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+    ctx.stroke();
+  }
+  // legend
+  ctx.font = "10px 'JetBrains Mono', monospace"; ctx.textAlign = "left"; let lx = pad.l + 6;
+  for (const [lbl, col] of [["truth", COL.true], ["λ=1", COL.r1], ["λ<1", COL.rf], ["VRF", COL.vr]]) {
+    ctx.fillStyle = col; ctx.fillRect(lx, pad.t + 4, 10, 3);
+    ctx.fillStyle = "#14243d"; ctx.fillText(lbl, lx + 14, pad.t + 8);
+    lx += 14 + ctx.measureText(lbl).width + 14;
+  }
+}
+function drawLines(canvasId, keys, opts) {
+  const cvs = document.getElementById(canvasId);
+  const info = ensureCanvas(cvs); if (!info) return;
+  const { ctx, W, H } = info;
+  ctx.fillStyle = "#faf6ec"; ctx.fillRect(0, 0, W, H);
+  const pad = { l: 50, r: 12, t: 14, b: 26 };
+  const innerW = W - pad.l - pad.r, innerH = H - pad.t - pad.b;
+  const h = SIM.hist;
+  if (h.t.length < 2) { drawFrame(ctx, W, H, pad); return; }
+  const log = !!opts.log;
+  const tf = v => log ? Math.log10(Math.max(v, 1e-6)) : v;
+  let yMax = -Infinity, yMin = log ? Infinity : 0;
+  for (const [k] of keys) for (const raw of h[k]) { const v = tf(raw); if (v > yMax) yMax = v; if (log && v < yMin) yMin = v; }
+  if (!log) { yMin = 0; yMax = Math.max(yMax * 1.1, 1e-3); }
+  else { yMin = Math.floor(yMin); yMax = Math.ceil(yMax + 0.001); if (yMax - yMin < 1) yMax = yMin + 1; }
+  const tMin = 1, tMax = TOTAL;
+  const X = t => pad.l + ((t - tMin) / (tMax - tMin)) * innerW;
+  const Y = v => pad.t + (1 - (tf(v) - yMin) / (yMax - yMin)) * innerH;
+  ctx.strokeStyle = "rgba(184,169,136,0.4)"; ctx.fillStyle = "#2a3a55";
+  ctx.font = "10px 'JetBrains Mono', monospace"; ctx.textAlign = "right";
+  for (let i = 0; i <= 4; i++) {
+    const vv = yMin + (i / 4) * (yMax - yMin); const y = pad.t + (1 - (vv - yMin) / (yMax - yMin)) * innerH;
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W - pad.r, y); ctx.stroke();
+    ctx.fillText(log ? "1e" + Math.round(vv) : vv.toFixed(2), pad.l - 4, y + 3);
+  }
+  markRegions(ctx, X, pad, W, H);
+  drawFrame(ctx, W, H, pad);
+  for (const [k, col] of keys) {
+    ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.beginPath();
+    for (let i = 0; i < h.t.length; i++) { const px = X(h.t[i]), py = Y(h[k][i]); i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+    ctx.stroke();
+  }
+}
+function draw() {
+  drawTheta();
+  drawLines("err-canvas", [["eR1", COL.r1], ["eRf", COL.rf], ["eVr", COL.vr]], { log: false });
+  drawLines("cov-canvas", [["cR1", COL.r1], ["cRf", COL.rf], ["cVr", COL.vr]], { log: true });
+}
+
+// ----- UI
+function readSliders() {
+  SIM.sv = parseFloat(document.getElementById("sv").value);
+  SIM.lamFixed = parseFloat(document.getElementById("lam").value);
+  SIM.lamMin = parseFloat(document.getElementById("lmin").value);
+  document.getElementById("sv-val").textContent = SIM.sv.toFixed(2);
+  document.getElementById("lam-val").textContent = SIM.lamFixed.toFixed(3);
+  document.getElementById("lmin-val").textContent = SIM.lamMin.toFixed(3);
+}
+async function runMany() {
+  if (SIM.running) return;
+  SIM.running = true; SIM.stop = false;
+  document.getElementById("run-btn").disabled = true;
+  document.getElementById("step-btn").disabled = true;
+  const status = document.getElementById("sim-status");
+  reset();
+  for (let i = 0; i < TOTAL && !SIM.stop; i++) {
+    step1();
+    if (i % 5 === 0) { updateStats(); draw(); status.textContent = `step ${SIM.k}`; await new Promise(r => setTimeout(r, 16)); }
+  }
+  updateStats(); draw();
+  status.textContent = `done · ${SIM.k} steps`;
+  SIM.running = false;
+  document.getElementById("run-btn").disabled = false;
+  document.getElementById("step-btn").disabled = false;
+}
+window.addEventListener("DOMContentLoaded", () => {
+  document.getElementById("run-btn").addEventListener("click", runMany);
+  document.getElementById("step-btn").addEventListener("click", () => {
+    if (SIM.k >= TOTAL) return;
+    step1(); updateStats(); draw(); document.getElementById("sim-status").textContent = `step ${SIM.k}`;
+  });
+  document.getElementById("reset-btn").addEventListener("click", () => {
+    SIM.stop = true; readSliders(); reset(); document.getElementById("sim-status").textContent = "idle";
+  });
+  for (const id of ["sv","lam","lmin"]) document.getElementById(id).addEventListener("input", () => { readSliders(); reset(); });
+  readSliders(); reset();
+  requestAnimationFrame(draw);
+  let timer;
+  window.addEventListener("resize", () => { clearTimeout(timer); timer = setTimeout(draw, 150); });
+});
+</script>
 
 </body>
 </html>
