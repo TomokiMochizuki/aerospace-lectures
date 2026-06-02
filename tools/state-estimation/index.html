@@ -418,6 +418,44 @@ MathJax = {
       </tbody>
     </table>
     <p>各々が異なるサンプル戦略で「Jacobian を回避」する。 PF は <strong>多峰分布</strong>も扱えて格段に強力だが計算量が桁違い。</p>
+
+    <h3 id="ekf-family">1.3 まず EKF 族で粘る ── Adaptive / Dual EKF<span class="en">Staying in the EKF Family</span></h3>
+    <p>UKF / PF へ飛ぶのは「<strong>線形化そのもの</strong>が壊れている」場合の処方箋だった。 一方、現場の発散の多くは線形化ではなく <strong>(a) ノイズ統計 $\mathbf{Q}, \mathbf{R}$ が未知・時変</strong>、 あるいは <strong>(b) ダイナミクスのパラメータ $\boldsymbol{\theta}$ が未知</strong>に起因する。 この 2 つは EKF の枠組みを保ったまま <strong>Adaptive EKF</strong> / <strong>Dual EKF</strong> で対処できることが多い ── サンプル戦略へ移る前の現実的な第一手。</p>
+
+    <h4>1.3.1 Adaptive EKF ── ノイズ統計をオンライン推定<span class="en">Adaptive EKF</span></h4>
+    <p>$\mathbf{R}$ を過大にとればフィルタは鈍く、 過小にとれば過信して発散する。 真の値が不明・時変なら、 <strong>innovation $\boldsymbol{\nu}_k = \mathbf{y}_k - \mathbf{h}(\hat{\mathbf{x}}_{k|k-1})$ の標本共分散</strong>から $\mathbf{R}$（と $\mathbf{Q}$）を逐次推定する ── これが Adaptive EKF (AEKF)。 窓幅 $N$ の移動平均（innovation-based adaptive estimation, IAE）：</p>
+    <div class="eq">
+      $$\hat{\mathbf{C}}_{\nu,k} = \frac{1}{N}\sum_{i=k-N+1}^{k}\boldsymbol{\nu}_i\boldsymbol{\nu}_i^\top,\qquad
+        \hat{\mathbf{R}}_k = \hat{\mathbf{C}}_{\nu,k} - \mathbf{H}_k\mathbf{P}_{k|k-1}\mathbf{H}_k^\top$$
+      <span class="eqlabel">(1.3)</span>
+    </div>
+    <p>理論上、 フィルタが consistent なら $\mathbb{E}[\boldsymbol{\nu}_k\boldsymbol{\nu}_k^\top] = \mathbf{S}_k = \mathbf{H}_k\mathbf{P}_{k|k-1}\mathbf{H}_k^\top + \mathbf{R}$ なので、 観測された innovation 共分散が予測 $\mathbf{S}_k$ から系統的にずれていれば $\mathbf{Q}, \mathbf{R}$ を修正する。 代表的実装は <strong>Sage–Husa</strong>（指数忘却で $\mathbf{Q}, \mathbf{R}$ を同時推定）や <strong>covariance-matching</strong>。 健全性は <strong>NIS</strong> $\boldsymbol{\nu}_k^\top\mathbf{S}_k^{-1}\boldsymbol{\nu}_k$ が $\chi^2$ 分布に収まるかで監視する。</p>
+    <div class="callout warn">
+      <div class="callout-label">▲ 注意</div>
+      <p>$\mathbf{Q}$ と $\mathbf{R}$ を <strong>同時に</strong>適応させると可観測性が崩れて両者を一意に切り分けられない。 どちらか一方を固定する、 forgetting factor を弱める、 $\hat{\mathbf{R}}$ の正定値性を毎ステップ強制する、 などの安定化がほぼ必須。</p>
+    </div>
+
+    <h4>1.3.2 Dual EKF ── 状態とパラメータを別フィルタで<span class="en">Dual EKF</span></h4>
+    <p>未知パラメータ $\boldsymbol{\theta}$（質量特性、 抗力係数、 慣性モーメント等）も同時に推定したい場合、 素直には状態と連結した拡張状態 $\boldsymbol{\xi} = [\mathbf{x};\boldsymbol{\theta}]$ を 1 本の EKF で回す（<strong>Joint / Augmented-state EKF</strong>）。 しかし次元増加 + $\mathbf{x}$–$\boldsymbol{\theta}$ 間の強い相関で、 数値的に不安定化しやすい。</p>
+    <p><strong>Dual EKF</strong> は代わりに <strong>2 本の EKF</strong> を並走させ、 各ステップで互いの最新推定を「既知の外生量」として扱いながら交互更新する：</p>
+    <div class="eq">
+      $$\underbrace{\hat{\mathbf{x}}_k = \text{EKF}_x\bigl(\hat{\mathbf{x}}_{k-1};\,\hat{\boldsymbol{\theta}}_{k-1}\bigr)}_{\text{状態フィルタ：}\boldsymbol{\theta}\text{を固定}}
+        \qquad
+        \underbrace{\hat{\boldsymbol{\theta}}_k = \text{EKF}_\theta\bigl(\hat{\boldsymbol{\theta}}_{k-1};\,\hat{\mathbf{x}}_{k}\bigr)}_{\text{パラメータフィルタ：}\mathbf{x}\text{を固定}}$$
+      <span class="eqlabel">(1.4)</span>
+    </div>
+    <p>共分散をブロック分離するため $Q_\theta$ の影響が状態側へ直接漏れず、 安定化することがある。 トレードオフは下表：</p>
+    <table>
+      <thead><tr><th></th><th>Joint (拡張状態) EKF</th><th>Dual EKF</th></tr></thead>
+      <tbody>
+        <tr><td>共分散</td><td>$(n_x+d)$ 次の <strong>結合</strong> $\mathbf{P}$</td><td>$\mathbf{P}_x$ と $\mathbf{P}_\theta$ を<strong>分離</strong></td></tr>
+        <tr><td>$\mathbf{x}$–$\boldsymbol{\theta}$ 相関</td><td>明示的に保持（正確だが不安定化も）</td><td>無視（安定だが最適性は失う）</td></tr>
+        <tr><td>計算量</td><td class="num">$O((n_x+d)^3)$</td><td class="num">$O(n_x^3) + O(d^3)$</td></tr>
+        <tr><td>実装</td><td>1 本だが Jacobian に $\partial\mathbf{f}/\partial\boldsymbol{\theta}$ 必要</td><td>2 本だが各々小さい</td></tr>
+      </tbody>
+    </table>
+    <p>状態とパラメータの同時推定（adaptive observer / DNN-EKF / KalmanNet を含む）の詳細は、 オンライン同定の文脈で
+    <a href="../online-identification/#algo-adaptive" style="color:var(--accent);">tools/online-identification §3.8</a> に整理してある。</p>
   </div>
 </section>
 
