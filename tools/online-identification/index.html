@@ -1679,21 +1679,24 @@ MathJax = {
 
     <h3 id="sim-demo">4.3 ライブ比較デモ ── 忘却の軸を切り出す<span class="en">Live Demo · The Forgetting Axis</span></h3>
     <p>表で並べた評価軸は、実際に走らせて<strong>誤差・パラメータ追従・共分散の動き</strong>を眼で見ないと肌感が掴めない。
-    ここでは本資料の中心テーマ ── <strong>「$\lambda = 1$ を基本にし、忘却は保険」</strong> ── を最小構成で体験できるよう、
-    <strong>忘却の軸だけ</strong>を切り出した 3 手法の同時比較を用意した。raw / normalized や特徴量設計の軸はあえて固定してある。</p>
+    ここでは本資料の中心テーマ ── <strong>「$\lambda = 1$ を基本にし、忘却は保険」</strong> ── を、
+    <strong>身近な題材＝バッテリ内部抵抗のオンライン推定</strong>で体験できるようにした。3 手法（標準 RLS・固定忘却 RLS・VRF-RLS）を同じ電流プロファイルで同時に走らせ、<strong>忘却の軸だけ</strong>を比較する。</p>
 
-    <p>共通の同定問題：残差を $d=3$ 次の線形回帰 $e_k = \boldsymbol{\phi}_k^\top\boldsymbol{\theta}^\star_k + \varepsilon_k$、
-    $\boldsymbol{\phi}_k = [1,\;u_{1,k},\;u_{2,k}]$ で学習する。仕掛けは 2 つ：</p>
+    <p>題材は<strong>オームの法則</strong>そのもの。セルの端子電圧降下を、定数オフセット $V_\text{off}$ と内部抵抗 $R$ の線形モデルで表し、流れる電流 $I_k$ を入力として $R$ を逐次推定する：</p>
+    <div class="eq">
+      $$y_k = V_{\text{off}} + R_k\,I_k + \varepsilon_k,\qquad \boldsymbol{\theta} = [\,V_{\text{off}},\;R\,],\quad \boldsymbol{\phi}_k = [\,1,\;I_k\,]$$
+    </div>
+    <p>負荷が変動して電流が流れている間は $R$ がよく観測されるが、現実のバッテリ運用には次の 2 つが必ず起きる：</p>
     <ul>
-      <li><strong>パラメータのステップ変化</strong>（$k=150$ で $u_1$ の係数が $+1.2 \to -0.4$ に急変）── 非定常への<strong>追従</strong>を試す。</li>
-      <li><strong>低励起ウィンドウ</strong>（$k \in [210,260]$ で $u_1, u_2$ の振幅をほぼゼロに）── 励起が消えたとき、忘却が引き起こす<strong>共分散ワインドアップ</strong>を試す。</li>
+      <li><strong>劣化イベント（パラメータのステップ変化）</strong>：$k=150$ で内部抵抗が $0.5 \to 0.9\,\Omega$ に急増（接触劣化・温度変化・経年）── 非定常への<strong>追従</strong>を試す。</li>
+      <li><strong>休止区間（低励起ウィンドウ）</strong>：$k \in [210,260]$ で負荷が切れ電流 $I_k \approx 0$ に。$\boldsymbol{\phi}$ の $R$ 方向が励起されず $R$ が一時的に<strong>観測不能</strong>になる ── このとき忘却が引き起こす<strong>共分散ワインドアップ</strong>を試す。</li>
     </ul>
 
     <div class="sim-panel">
       <div class="sim-head">
         <div>
-          <div class="sim-title">Standard RLS (λ=1) / Forgetting RLS / NIS-triggered VRF-RLS</div>
-          <div class="sim-meta">e_k = φₖᵀθ*ₖ + ε · step@k=150 · low-excitation k∈[210,260]</div>
+          <div class="sim-title">バッテリ内部抵抗 R̂ の推定 ── RLS(λ=1) / Forgetting / VRF</div>
+          <div class="sim-meta">V = V_off + R·I + ε · R 劣化@k=150 · 休止(I≈0) k∈[210,260]</div>
         </div>
         <div id="sim-status" style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--ink-soft);">idle</div>
       </div>
@@ -1702,14 +1705,14 @@ MathJax = {
         <button class="sim-btn" id="run-btn">▸ Run 300 steps</button>
         <button class="sim-btn alt" id="step-btn">▸ Step</button>
         <button class="sim-btn alt" id="reset-btn">↺ Reset</button>
-        <label>Meas σ <input type="range" id="sv" min="0.02" max="0.5" step="0.02" value="0.1"><span class="val-readout" id="sv-val">0.10</span></label>
+        <label>電圧ノイズ σ [V] <input type="range" id="sv" min="0.02" max="0.5" step="0.02" value="0.1"><span class="val-readout" id="sv-val">0.10</span></label>
         <label>固定忘却 λ <input type="range" id="lam" min="0.90" max="1.00" step="0.005" value="0.95"><span class="val-readout" id="lam-val">0.950</span></label>
         <label>VRF λ_min <input type="range" id="lmin" min="0.85" max="1.00" step="0.005" value="0.90"><span class="val-readout" id="lmin-val">0.900</span></label>
       </div>
 
       <div class="chart-row" style="grid-template-columns:1fr;">
         <div>
-          <div class="chart-title">θ₂ (u₁ の係数) ── 真値 (灰・ステップ) と 3 手法の推定</div>
+          <div class="chart-title">推定内部抵抗 R̂ [Ω] ── 真値 (灰・劣化ステップ) と 3 手法の推定</div>
           <canvas id="theta-canvas" class="chart-canvas"></canvas>
         </div>
       </div>
@@ -1737,10 +1740,10 @@ MathJax = {
 
     <h4>4.3.1 観察ポイント<span class="en">What to Look For</span></h4>
     <ul>
-      <li><strong>ステップ (k=150) 直後</strong>：$\lambda=1$（teal）は過去全データを等しく記憶しているため、係数の急変に<strong>鈍く</strong>、新しい真値に寄るのが遅い。固定忘却（red）は古いデータを指数的に捨てるので<strong>速く追従</strong>する。VRF（gold）は NIS の急増を検知した時だけ $\lambda$ を $\lambda_{\min}$ に落とし、ステップ直後だけ素早く忘却して追いつく。</li>
-      <li><strong>低励起ウィンドウ (k∈[210,260])</strong>：$\boldsymbol{\phi}$ がほぼ動かず情報が入らない区間。固定忘却は「入力がなくても古い情報を捨て続ける」ので $\mathrm{tr}(\mathbf{P})$ が<strong>指数的に発散</strong>（ワインドアップ）し、ノイズに過敏になって係数がふらつく。$\lambda=1$ は $\mathbf{P}$ がほぼ凍結して安定。VRF は NIS が静かな間 $\lambda=1$ に戻るので、<strong>ワインドアップを起こさない</strong>。</li>
-      <li><strong>右下 tr(P) (log軸)</strong>：固定忘却の赤線が低励起区間で跳ね上がるのが windup の正体。これが「過剰忘却の危険」を一目で示す。</li>
-      <li><strong>$\lambda$ を 1.00 に近づける</strong>と固定忘却は RLS(λ=1) に一致し、ステップ追従は遅くなるが windup は消える。<strong>0.90 付近</strong>まで下げると追従は速くなるが windup が激しくなる ── このトレードオフこそが VRF を使う動機。</li>
+      <li><strong>劣化イベント (k=150) 直後</strong>：$\lambda=1$（teal）は過去の電流・電圧データを等しく記憶しているため、$R$ の急増に<strong>鈍く</strong>、新しい抵抗値に寄るのが遅い（古い健全時のデータに引っ張られる）。固定忘却（red）は古いデータを指数的に捨てるので<strong>速く追従</strong>する。VRF（gold）は NIS の急増で「モデルが合わなくなった」と検知した時だけ $\lambda$ を $\lambda_{\min}$ に落とし、劣化直後だけ素早く忘却して追いつく。</li>
+      <li><strong>休止区間 (k∈[210,260])</strong>：電流 $I_k\approx 0$ で $R\cdot I$ 項に情報が乗らず、$R$ が観測できない区間。固定忘却は「電流が流れていなくても古い情報を捨て続ける」ので $R$ の共分散 $\mathrm{tr}(\mathbf{P})$ が<strong>指数的に発散</strong>（ワインドアップ）し、わずかな電圧ノイズを拾って $\hat R$ が大きくふらつく。$\lambda=1$ は $\mathbf{P}$ がほぼ凍結して<strong>安定</strong>（休止中は何も学ばないが暴れもしない）。VRF は NIS が静かな間 $\lambda=1$ に戻るので、ワインドアップを起こさない。</li>
+      <li><strong>右下 tr(P) (log軸)</strong>：固定忘却の赤線が休止区間で跳ね上がるのが windup の正体。「電流が流れていないのに抵抗推定を更新し続ける」危険を一目で示す。なお $V_\text{off}$ 方向（定数項）は常に励起されるので、暴れるのは $R$ 方向だけ。</li>
+      <li><strong>$\lambda$ を 1.00 に近づける</strong>と固定忘却は RLS(λ=1) に一致し、劣化追従は遅くなるが windup は消える。<strong>0.90 付近</strong>まで下げると追従は速くなるが休止区間の windup が激しくなる ── このトレードオフこそが VRF を使う動機。</li>
     </ul>
 
     <div class="callout theorem">
@@ -2101,14 +2104,14 @@ MathJax = {
 "use strict";
 // =====================================================
 // Online identification demo — Standard RLS (λ=1) / Forgetting RLS / NIS-triggered VRF-RLS
-// Common problem: 3-dim linear regression of a residual
-//   e_k = φ_k^T θ*_k + ε_k,   φ_k = [1, u1_k, u2_k]
+// Relatable problem: battery internal-resistance estimation via Ohm's law
+//   y_k = V_off + R_k * I_k + ε_k,   θ = [V_off, R],   φ_k = [1, I_k]
 // Two stress tests:
-//   (1) parameter step at k=150  (coeff of u1 jumps +1.2 → -0.4)
-//   (2) low-excitation window k∈[210,260]  (u1,u2 amplitude ≈ 0)  → forgetting windup
+//   (1) aging step at k=150  (R jumps 0.5 → 0.9 Ω)            → tracking
+//   (2) rest window k∈[210,260]  (current I ≈ 0)              → forgetting windup on R
 // =====================================================
 
-const D = 3;
+const D = 2;
 const STEP_AT = 150;
 const LOWEX = [210, 260];
 const TOTAL = 300;
@@ -2146,16 +2149,16 @@ function trace(P) { let s = 0; for (let i = 0; i < D; i++) s += P[i][i]; return 
 
 // ----- ground truth
 function thetaTrue(k) {
-  // [bias, coeff(u1), coeff(u2)]
-  const c1 = k >= STEP_AT ? -0.4 : 1.2;     // the parameter that steps
-  return [0.5, c1, -0.8];
+  // θ = [V_off (V), R (Ω)] ; R jumps at the aging event
+  const R = k >= STEP_AT ? 0.9 : 0.5;       // internal resistance steps up (degradation)
+  return [0.2, R];
 }
 function excite(k) {
-  const inLow = k >= LOWEX[0] && k <= LOWEX[1];
-  const amp = inLow ? 0.04 : 1.0;
-  const u1 = amp * (Math.sin(0.10 * k + 0.5) + 0.4 * Math.sin(0.27 * k));
-  const u2 = amp * (Math.cos(0.063 * k) + 0.3 * randn());
-  return [1, u1, u2];
+  // regressor φ = [1, I_k] ; bidirectional (charge/discharge) current, exactly 0 during rest
+  const inRest = k >= LOWEX[0] && k <= LOWEX[1];
+  if (inRest) return [1, 0.0];
+  const I = 1.5 * Math.sin(0.10 * k + 0.5) + 0.6 * Math.sin(0.27 * k); // zero-mean current [A] → V_off/R well separated
+  return [1, I];
 }
 
 // ----- one RLS update (exponential forgetting). Returns a-priori error e.
