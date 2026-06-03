@@ -456,6 +456,83 @@ MathJax = {
     </table>
     <p>状態とパラメータの同時推定（adaptive observer / DNN-EKF / KalmanNet を含む）の詳細は、 オンライン同定の文脈で
     <a href="../online-identification/#algo-adaptive" style="color:var(--accent);">tools/online-identification §3.8</a> に整理してある。</p>
+
+    <h3 id="ekf-family-demo">1.4 ライブ比較デモ ── EKF / Adaptive / Dual<span class="en">Live Demo · Adaptive &amp; Dual EKF</span></h3>
+    <p>Adaptive EKF と Dual EKF は「何が未知か」が違うので、<strong>2 つのシナリオを切り替えて</strong>それぞれの効きどころを見る。
+    題材は身近な <strong>室温の保温モデル</strong>：ヒータ入力 $u_k$ で温まり、保温率 $a$（断熱の良さ）で冷める 1 次系</p>
+    <div class="eq">
+      $$x_{k+1} = a_k\,x_k + b\,u_k + w_k,\qquad y_k = x_k + v_k,\quad v_k\sim\mathcal{N}(0, R_{\text{true}})$$
+    </div>
+    <p>状態 $x$ は外気温からの温度差、保温率 $a\in(0,1)$ が<strong>未知パラメータ</strong>、温度計ノイズ $R_{\text{true}}$ が<strong>未知の観測ノイズ</strong>。3 つの推定器を同時に走らせる：</p>
+    <ul>
+      <li><strong>EKF</strong>（赤）── $a$ も $R$ も固定（仮定値のまま）。比較のベースライン。</li>
+      <li><strong>Adaptive EKF</strong>（teal）── $a$ は固定だが、$R$ をイノベーション統計からオンライン推定。</li>
+      <li><strong>Dual EKF</strong>（金）── 状態フィルタと<strong>パラメータフィルタ（$a$ 用）</strong>を並走させ、$a$ も推定。$R$ も適応。</li>
+    </ul>
+
+    <div class="sim-panel">
+      <div class="sim-head">
+        <div>
+          <div class="sim-title">EKF / Adaptive EKF / Dual EKF · 室温保温モデル</div>
+          <div class="sim-meta">x_{k+1} = a·x_k + b·u_k + w · y = x + v</div>
+        </div>
+        <div id="ad-status" style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--ink-soft);">idle</div>
+      </div>
+
+      <div class="sim-controls">
+        <button class="sim-btn" id="ad-scn-noise">① ノイズ R が未知</button>
+        <button class="sim-btn alt" id="ad-scn-param">② パラメータ a が未知・変化</button>
+      </div>
+
+      <div class="sim-controls">
+        <button class="sim-btn" id="ad-run-btn">▸ Run 300 steps</button>
+        <button class="sim-btn alt" id="ad-step-btn">▸ Step</button>
+        <button class="sim-btn alt" id="ad-reset-btn">↺ Reset</button>
+        <label>真 σ_v <input type="range" id="ad-sv" min="0.2" max="1.0" step="0.05" value="0.5"><span class="val-readout" id="ad-sv-val">0.50</span></label>
+        <label>仮定 σ_v <input type="range" id="ad-asig" min="0.1" max="1.0" step="0.05" value="0.2"><span class="val-readout" id="ad-asig-val">0.20</span></label>
+        <label>Dual Q_a <input type="range" id="ad-qa" min="0.0001" max="0.002" step="0.0001" value="0.0004"><span class="val-readout" id="ad-qa-val">0.0004</span></label>
+      </div>
+
+      <div class="chart-row" style="grid-template-columns:1fr;">
+        <div>
+          <div class="chart-title">保温率 â ── 真値 (灰) / EKF・Adaptive (固定) / Dual (追従)</div>
+          <canvas id="ad-param-canvas" class="chart-canvas"></canvas>
+        </div>
+      </div>
+
+      <div class="chart-row">
+        <div>
+          <div class="chart-title">NIS (整合性) ── 目標 ≈ 1</div>
+          <canvas id="ad-nis-canvas" class="chart-canvas"></canvas>
+        </div>
+        <div>
+          <div class="chart-title">推定観測ノイズ R̂ ── 真 R は破線</div>
+          <canvas id="ad-r-canvas" class="chart-canvas"></canvas>
+        </div>
+      </div>
+
+      <table style="margin-top:18px;">
+        <thead><tr><th>手法</th><th class="num">状態 RMSE</th><th class="num">パラメータ<br><span style="font-weight:400;font-size:11px;">RMSE (a)</span></th><th class="num">平均 NIS<br><span style="font-weight:400;font-size:11px;">≈1 が健全</span></th><th class="num">最終 R̂</th></tr></thead>
+        <tbody>
+          <tr><td><span style="color:#b91c1c;">■</span> EKF</td><td class="num" id="ad-sr-ekf">—</td><td class="num" id="ad-pr-ekf">—</td><td class="num" id="ad-ni-ekf">—</td><td class="num" id="ad-rh-ekf">—</td></tr>
+          <tr><td><span style="color:#336b6b;">■</span> Adaptive EKF</td><td class="num" id="ad-sr-aek">—</td><td class="num" id="ad-pr-aek">—</td><td class="num" id="ad-ni-aek">—</td><td class="num" id="ad-rh-aek">—</td></tr>
+          <tr><td><span style="color:#b08d3c;">■</span> Dual EKF</td><td class="num" id="ad-sr-dek">—</td><td class="num" id="ad-pr-dek">—</td><td class="num" id="ad-ni-dek">—</td><td class="num" id="ad-rh-dek">—</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h4>観察ポイント<span class="en">What to Look For</span></h4>
+    <ul>
+      <li><strong>シナリオ① ノイズ R が未知</strong>（保温率 $a$ は一定・既知）：真の温度計ノイズ（$\sigma_v=0.5$）に対しフィルタは小さすぎる $R$（$\sigma=0.2$）を仮定している。<strong>EKF</strong> は <strong>NIS が 1 から大きく外れ</strong>（過信）、信頼区間が実態と合わない。<strong>Adaptive / Dual</strong> はイノベーションから $\hat R$ を真値へ引き上げ、<strong>NIS ≈ 1</strong>（整合）に戻す ── これが Adaptive EKF の効きどころ。</li>
+      <li><strong>シナリオ② パラメータ a が未知・変化</strong>（$R$ はほぼ正しい）：保温率が途中で $0.92\to0.78$ にドリフト（窓が開いて熱が逃げる）。<strong>EKF・Adaptive</strong> は $a$ を固定値のまま使うので<strong>状態推定がバイアス</strong>。<strong>Dual</strong> だけが $\hat a$ をドリフトに追従させ、状態 RMSE を最小化する ── これが Dual EKF の効きどころ。</li>
+      <li><strong>Adaptive の落とし穴（シナリオ②で顕著）</strong>：$a$ が間違っているのに $R$ だけ適応させると、<strong>モデル誤差（バイアス）を観測ノイズと取り違えて $\hat R$ が膨れ上がる</strong>（R̂ パネルで teal が真値を大きく超える）。すると観測を信用しなくなり状態推定はかえって悪化。<strong>「ノイズ適応はパラメータ誤りを救えない ── そこは Dual の仕事」</strong>という教訓が見える。</li>
+    </ul>
+
+    <div class="callout theorem">
+      <div class="callout-label">▶ デモが示すこと</div>
+      <p><strong>Adaptive EKF は「不確かさの較正」</strong>（$R$ を合わせて NIS≈1）、<strong>Dual EKF は「バイアスの除去」</strong>（未知パラメータ $a$ を当てる）と、<strong>守備範囲が違う</strong>。
+      両方が未知なら両方の機構が要る（Dual は内部で $R$ も適応）。なお本デモの $\hat R$ 適応は innovation-matching の簡易版、Dual は状態／パラメータを交互更新する標準形（Wan &amp; Nelson）。</p>
+    </div>
   </div>
 </section>
 
@@ -1232,6 +1309,224 @@ window.addEventListener("DOMContentLoaded", () => {
   let timer;
   window.addEventListener("resize", () => { clearTimeout(timer); timer = setTimeout(draw, 150); });
 });
+</script>
+
+<script>
+// =====================================================
+// Adaptive / Dual EKF demo — room-temperature retention model
+//   x_{k+1} = a_k x_k + b u_k + w ,  y = x + v ,  v~N(0, Rtrue)
+// Two scenarios:
+//   "noise" — a known & constant, Rtrue misspecified  → Adaptive EKF shines
+//   "param" — a unknown & drifting, R ~ correct        → Dual EKF shines
+// Three estimators: EKF (fixed a, fixed R) / Adaptive EKF (fixed a, adaptive R) / Dual EKF (a + R)
+// Wrapped in an IIFE so its globals don't collide with the Part-5 demo script above.
+// =====================================================
+(function () {
+"use strict";
+const TOTAL = 300, b = 1.0, Q = 0.02, BETA = 0.04, RLO = 0.01, RHI = 6.0, NI_A = 0.06;
+const COL = { true: "#5a6a83", ekf: "#b91c1c", aek: "#336b6b", dek: "#b08d3c", fix: "#94795a" };
+
+const AD = {
+  k: 0, scenario: "noise",
+  svTrue: 0.5, aSig: 0.2, Qa: 0.0004,
+  running: false, stop: false,
+  H: null,
+};
+
+function randn() { const u = Math.max(1e-12, Math.random()), v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+function uIn(k) { return 1.0 + 0.8 * Math.sin(0.05 * k); }
+function aFix() { return AD.scenario === "noise" ? 0.90 : 0.92; }
+function aTrue(k) {
+  if (AD.scenario === "noise") return 0.90;
+  if (k < 100) return 0.92; if (k > 180) return 0.78;
+  return 0.92 + (0.78 - 0.92) * (k - 100) / 80;     // gradual drift
+}
+const clampR = r => Math.min(RHI, Math.max(RLO, r));
+
+let EKF, AEK, DEK, xTrue;
+function freshHist() {
+  return { t: [], aT: [], aFix: [], aD: [],
+           niE: [], niA: [], niD: [], rE: [], rA: [], rD: [],
+           sumSE: { e: 0, a: 0, d: 0 }, sumPE: { e: 0, a: 0, d: 0 }, sumNI: { e: 0, a: 0, d: 0 }, n: 0,
+           niMaE: 1, niMaA: 1, niMaD: 1 };
+}
+function reset() {
+  AD.k = 0;
+  xTrue = AD.scenario === "noise" ? 6 : 5;
+  const R0 = AD.aSig * AD.aSig, a0 = aFix();
+  EKF = { x: 0, P: 1, R: R0 };
+  AEK = { x: 0, P: 1, R: R0 };
+  DEK = { x: 0, P: 1, a: a0, Pa: 0.02, R: R0 };
+  AD.H = freshHist();
+  updateStats(); draw();
+}
+
+function step1() {
+  AD.k += 1; const k = AD.k;
+  const a = aTrue(k), a0 = aFix();
+  xTrue = a * xTrue + b * uIn(k - 1) + Math.sqrt(Q) * randn();
+  const y = xTrue + AD.svTrue * randn();
+  // --- EKF (fixed a, fixed R)
+  let niE;
+  { const xm = a0 * EKF.x + b * uIn(k - 1); const Pm = a0 * a0 * EKF.P + Q;
+    const e = y - xm; const S = Pm + EKF.R; const K = Pm / S; EKF.x = xm + K * e; EKF.P = (1 - K) * Pm; niE = e * e / S; }
+  // --- Adaptive EKF (fixed a, adaptive R)
+  let niA;
+  { const xm = a0 * AEK.x + b * uIn(k - 1); const Pm = a0 * a0 * AEK.P + Q;
+    const e = y - xm; const S = Pm + AEK.R; const K = Pm / S; AEK.x = xm + K * e; AEK.P = (1 - K) * Pm;
+    AEK.R = clampR((1 - BETA) * AEK.R + BETA * (e * e - Pm)); niA = e * e / (Pm + AEK.R); }
+  // --- Dual EKF (parameter filter for a, then state filter; adaptive R)
+  let niD;
+  { const am = DEK.a, Pam = DEK.Pa + AD.Qa, Ha = DEK.x;          // param filter: regressor = previous state estimate
+    const yha = am * DEK.x + b * uIn(k - 1); const ea = y - yha;
+    const Sa = Ha * Ha * Pam + DEK.R; const Ka = Pam * Ha / Sa;
+    DEK.a = am + Ka * ea; DEK.Pa = (1 - Ka * Ha) * Pam;
+    const xm = DEK.a * DEK.x + b * uIn(k - 1); const Pm = DEK.a * DEK.a * DEK.P + Q;   // state filter
+    const e = y - xm; const S = Pm + DEK.R; const K = Pm / S; DEK.x = xm + K * e; DEK.P = (1 - K) * Pm;
+    DEK.R = clampR((1 - BETA) * DEK.R + BETA * (e * e - Pm)); niD = e * e / (Pm + DEK.R); }
+
+  const H = AD.H;
+  H.niMaE = (1 - NI_A) * H.niMaE + NI_A * niE;
+  H.niMaA = (1 - NI_A) * H.niMaA + NI_A * niA;
+  H.niMaD = (1 - NI_A) * H.niMaD + NI_A * niD;
+  H.t.push(k); H.aT.push(a); H.aFix.push(a0); H.aD.push(DEK.a);
+  H.niE.push(H.niMaE); H.niA.push(H.niMaA); H.niD.push(H.niMaD);
+  H.rE.push(EKF.R); H.rA.push(AEK.R); H.rD.push(DEK.R);
+  H.sumSE.e += (EKF.x - xTrue) ** 2; H.sumSE.a += (AEK.x - xTrue) ** 2; H.sumSE.d += (DEK.x - xTrue) ** 2;
+  H.sumPE.e += (a0 - a) ** 2; H.sumPE.a += (a0 - a) ** 2; H.sumPE.d += (DEK.a - a) ** 2;
+  H.sumNI.e += niE; H.sumNI.a += niA; H.sumNI.d += niD; H.n += 1;
+}
+
+function updateStats() {
+  const H = AD.H, set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+  if (!H || H.n === 0) {
+    ["ekf", "aek", "dek"].forEach(m => { set("ad-sr-" + m, "—"); set("ad-pr-" + m, "—"); set("ad-ni-" + m, "—"); set("ad-rh-" + m, "—"); });
+    return;
+  }
+  const rms = v => Math.sqrt(v / H.n);
+  const rows = [["ekf", "e", EKF.R], ["aek", "a", AEK.R], ["dek", "d", DEK.R]];
+  for (const [m, key, R] of rows) {
+    set("ad-sr-" + m, rms(H.sumSE[key]).toFixed(2));
+    set("ad-pr-" + m, rms(H.sumPE[key]).toFixed(3));
+    set("ad-ni-" + m, (H.sumNI[key] / H.n).toFixed(2));
+    set("ad-rh-" + m, R.toFixed(3));
+  }
+}
+
+// ----- drawing
+function ensureCanvas(cvs) {
+  const dpr = window.devicePixelRatio || 1; const W = cvs.clientWidth, Hh = cvs.clientHeight;
+  if (W < 10 || Hh < 10) return null;
+  cvs.width = W * dpr; cvs.height = Hh * dpr;
+  const ctx = cvs.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, Hh);
+  return { ctx, W, H: Hh };
+}
+function frame(ctx, W, H, pad) {
+  ctx.strokeStyle = "#b8a988"; ctx.lineWidth = 1.2; ctx.beginPath();
+  ctx.moveTo(pad.l, pad.t); ctx.lineTo(pad.l, H - pad.b); ctx.lineTo(W - pad.r, H - pad.b); ctx.stroke();
+}
+function drawChart(canvasId, series, opts) {
+  const cvs = document.getElementById(canvasId); if (!cvs) return;
+  const info = ensureCanvas(cvs); if (!info) return;
+  const { ctx, W, H } = info;
+  ctx.fillStyle = "#faf6ec"; ctx.fillRect(0, 0, W, H);
+  const pad = { l: 48, r: 12, t: 14, b: 24 }, innerW = W - pad.l - pad.r, innerH = H - pad.t - pad.b;
+  const Hd = AD.H; if (!Hd || Hd.t.length < 2) { frame(ctx, W, H, pad); return; }
+  let yMin = Infinity, yMax = -Infinity;
+  for (const s of series) for (const v of Hd[s.key]) { if (v < yMin) yMin = v; if (v > yMax) yMax = v; }
+  if (opts.ref !== undefined) { yMin = Math.min(yMin, opts.ref); yMax = Math.max(yMax, opts.ref); }
+  if (opts.yMin !== undefined) yMin = opts.yMin;
+  if (opts.yMax !== undefined) yMax = Math.min(yMax, opts.yMax);
+  const padY = Math.max(1e-3, (yMax - yMin) * 0.08); yMin -= padY; yMax += padY;
+  const X = t => pad.l + ((t - 1) / (TOTAL - 1)) * innerW;
+  const Y = v => pad.t + (1 - (Math.min(Math.max(v, yMin), yMax) - yMin) / (yMax - yMin)) * innerH;
+  ctx.strokeStyle = "rgba(184,169,136,0.4)"; ctx.fillStyle = "#2a3a55";
+  ctx.font = "10px 'JetBrains Mono', monospace"; ctx.textAlign = "right";
+  for (let i = 0; i <= 4; i++) { const v = yMin + (i / 4) * (yMax - yMin); const y = Y(v);
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W - pad.r, y); ctx.stroke(); ctx.fillText(v.toFixed(2), pad.l - 4, y + 3); }
+  // scenario markers (param drift window 100..180)
+  if (AD.scenario === "param") {
+    ctx.fillStyle = "rgba(176,141,60,0.10)"; ctx.fillRect(X(100), pad.t, X(180) - X(100), innerH);
+  }
+  frame(ctx, W, H, pad);
+  if (opts.ref !== undefined) { // reference (true) line, dashed
+    ctx.strokeStyle = opts.refCol || COL.true; ctx.lineWidth = 1.4; ctx.setLineDash([5, 4]);
+    ctx.beginPath(); ctx.moveTo(pad.l, Y(opts.ref)); ctx.lineTo(W - pad.r, Y(opts.ref)); ctx.stroke(); ctx.setLineDash([]);
+  }
+  for (const s of series) {
+    ctx.strokeStyle = s.col; ctx.lineWidth = s.w || 1.5;
+    if (s.dash) ctx.setLineDash(s.dash); else ctx.setLineDash([]);
+    ctx.beginPath();
+    for (let i = 0; i < Hd.t.length; i++) { const px = X(Hd.t[i]), py = Y(Hd[s.key][i]); i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+    ctx.stroke(); ctx.setLineDash([]);
+  }
+  // legend
+  ctx.font = "10px 'JetBrains Mono', monospace"; ctx.textAlign = "left"; let lx = pad.l + 6;
+  for (const s of (opts.legend || [])) {
+    ctx.strokeStyle = s.col; ctx.lineWidth = 2; if (s.dash) ctx.setLineDash(s.dash);
+    ctx.beginPath(); ctx.moveTo(lx, pad.t + 6); ctx.lineTo(lx + 12, pad.t + 6); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = "#14243d"; ctx.fillText(s.lbl, lx + 16, pad.t + 9);
+    lx += 16 + ctx.measureText(s.lbl).width + 14;
+  }
+}
+function draw() {
+  drawChart("ad-param-canvas",
+    [{ key: "aT", col: COL.true, w: 2.2 }, { key: "aFix", col: COL.fix, dash: [5, 4] }, { key: "aD", col: COL.dek, w: 1.7 }],
+    { legend: [{ lbl: "true a", col: COL.true }, { lbl: "EKF/Adaptive(固定)", col: COL.fix, dash: [5, 4] }, { lbl: "Dual â", col: COL.dek }] });
+  drawChart("ad-nis-canvas",
+    [{ key: "niE", col: COL.ekf }, { key: "niA", col: COL.aek }, { key: "niD", col: COL.dek }],
+    { ref: 1.0, refCol: "#5a6a83", yMin: 0, yMax: 12,
+      legend: [{ lbl: "EKF", col: COL.ekf }, { lbl: "Adaptive", col: COL.aek }, { lbl: "Dual", col: COL.dek }, { lbl: "target=1", col: COL.true, dash: [5, 4] }] });
+  drawChart("ad-r-canvas",
+    [{ key: "rE", col: COL.ekf }, { key: "rA", col: COL.aek }, { key: "rD", col: COL.dek }],
+    { ref: AD.svTrue * AD.svTrue, refCol: "#5a6a83", yMin: 0,
+      legend: [{ lbl: "EKF", col: COL.ekf }, { lbl: "Adaptive", col: COL.aek }, { lbl: "Dual", col: COL.dek }, { lbl: "true R", col: COL.true, dash: [5, 4] }] });
+}
+
+// ----- UI
+function readSliders() {
+  AD.svTrue = parseFloat(document.getElementById("ad-sv").value);
+  AD.aSig = parseFloat(document.getElementById("ad-asig").value);
+  AD.Qa = parseFloat(document.getElementById("ad-qa").value);
+  document.getElementById("ad-sv-val").textContent = AD.svTrue.toFixed(2);
+  document.getElementById("ad-asig-val").textContent = AD.aSig.toFixed(2);
+  document.getElementById("ad-qa-val").textContent = AD.Qa.toFixed(4);
+}
+function setScenario(scn) {
+  AD.scenario = scn; AD.stop = true;
+  document.getElementById("ad-scn-noise").className = "sim-btn" + (scn === "noise" ? "" : " alt");
+  document.getElementById("ad-scn-param").className = "sim-btn" + (scn === "param" ? "" : " alt");
+  reset(); document.getElementById("ad-status").textContent = "idle · " + (scn === "noise" ? "① noise" : "② param");
+}
+async function runMany() {
+  if (AD.running) return;
+  AD.running = true; AD.stop = false;
+  const rb = document.getElementById("ad-run-btn"), sb = document.getElementById("ad-step-btn");
+  rb.disabled = true; sb.disabled = true;
+  const status = document.getElementById("ad-status");
+  reset();
+  for (let i = 0; i < TOTAL && !AD.stop; i++) {
+    step1();
+    if (i % 5 === 0) { updateStats(); draw(); status.textContent = "step " + AD.k; await new Promise(r => setTimeout(r, 16)); }
+  }
+  updateStats(); draw(); status.textContent = "done · " + AD.k + " steps";
+  AD.running = false; rb.disabled = false; sb.disabled = false;
+}
+window.addEventListener("DOMContentLoaded", () => {
+  document.getElementById("ad-scn-noise").addEventListener("click", () => setScenario("noise"));
+  document.getElementById("ad-scn-param").addEventListener("click", () => setScenario("param"));
+  document.getElementById("ad-run-btn").addEventListener("click", runMany);
+  document.getElementById("ad-step-btn").addEventListener("click", () => {
+    if (AD.k >= TOTAL) return; step1(); updateStats(); draw(); document.getElementById("ad-status").textContent = "step " + AD.k;
+  });
+  document.getElementById("ad-reset-btn").addEventListener("click", () => { AD.stop = true; readSliders(); reset(); document.getElementById("ad-status").textContent = "idle"; });
+  for (const id of ["ad-sv", "ad-asig", "ad-qa"]) document.getElementById(id).addEventListener("input", () => { readSliders(); reset(); });
+  readSliders(); reset();
+  requestAnimationFrame(draw);
+  let timer;
+  window.addEventListener("resize", () => { clearTimeout(timer); timer = setTimeout(draw, 150); });
+});
+})();
 </script>
 
 </body>
