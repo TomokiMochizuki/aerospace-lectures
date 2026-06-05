@@ -1,154 +1,47 @@
 <!doctype html>
 <html lang="ja">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="robots" content="noindex, nofollow">
-  <title>PRML 第3章 線形回帰モデル | 推論 TAG</title>
-  <meta name="description" content="PRML 第3章「線形回帰モデル」の輪読用サマリー。線形基底関数、最尤推定、正則化、バイアス-バリアンス分解、ベイズ線形回帰、エビデンス近似を概観します。">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;700&family=JetBrains+Mono:wght@400;600&family=Noto+Serif+JP:wght@400;600;700&display=swap" rel="stylesheet">
-  <script>
-    window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$','$$'], ['\\[','\\]']] }, svg: { fontCache: 'global' } };
-  </script>
-  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
-  <style>
-    :root { --navy:#0a1628; --navy2:#17294a; --paper:#faf6ec; --paper2:#f1e9d4; --ink:#1b1b1b; --muted:#5a5144; --accent:#7c3aed; --rule:#c9b896; }
-    * { box-sizing: border-box; }
-    html { scroll-behavior: smooth; }
-    body { margin:0; font-family:'Noto Serif JP', serif; color:var(--ink); background:var(--paper); line-height:1.85; }
-    .wrap { max-width:1120px; margin:0 auto; padding:48px 28px 96px; }
-    .back { display:inline-block; margin-bottom:32px; padding:6px 12px; border:1px solid var(--accent); color:var(--accent); text-decoration:none; font-family:'JetBrains Mono', monospace; font-size:.78rem; }
-    .back:hover { background:var(--accent); color:var(--paper); }
-    header { padding:56px 0 48px; border-bottom:1px solid var(--rule); }
-    .eyebrow { font-family:'JetBrains Mono', monospace; color:var(--accent); letter-spacing:.24em; text-transform:uppercase; font-size:.78rem; margin-bottom:20px; }
-    h1 { font-family:'Cormorant Garamond','Noto Serif JP',serif; font-size:clamp(2.4rem,5vw,4.4rem); line-height:1.08; color:var(--navy); margin:.1em 0 .25em; }
-    .lead { max-width:780px; color:var(--muted); font-size:1.02rem; }
-    nav { position:sticky; top:0; z-index:1; margin:0 -28px 56px; padding:12px 28px; background:rgba(250,246,236,.94); border-bottom:1px solid var(--rule); display:flex; flex-wrap:wrap; gap:10px; }
-    nav a { color:var(--navy2); text-decoration:none; font-family:'JetBrains Mono',monospace; font-size:.78rem; padding:4px 8px; border:1px solid transparent; }
-    nav a:hover { border-color:var(--accent); color:var(--accent); }
-    section { margin:64px 0; }
-    h2 { color:var(--navy); font-size:1.65rem; border-bottom:1px solid var(--rule); padding-bottom:.35em; margin-bottom:20px; }
-    h3 { color:var(--navy2); font-size:1.12rem; margin-top:28px; }
-    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:18px; }
-    .card { background:var(--paper2); border:1px solid var(--rule); padding:22px; border-radius:6px; }
-    .tag { font-family:'JetBrains Mono',monospace; font-size:.72rem; letter-spacing:.14em; color:var(--accent); text-transform:uppercase; }
-    .formula { overflow-x:auto; background:#fffaf0; border:1px solid var(--rule); border-radius:6px; padding:14px 18px; margin:18px 0; }
-    ul { padding-left:1.3em; }
-    li { margin:.45em 0; }
-    table { width:100%; border-collapse:collapse; background:#fffaf0; margin:18px 0; }
-    th,td { border:1px solid var(--rule); padding:12px; vertical-align:top; }
-    th { color:var(--navy); background:var(--paper2); }
-    .note { border-left:4px solid var(--accent); background:#fffaf0; padding:14px 18px; color:var(--muted); }
-    footer { margin-top:80px; padding-top:24px; border-top:1px solid var(--rule); color:var(--muted); font-family:'JetBrains Mono',monospace; font-size:.76rem; }
-    @media (max-width:720px){ .wrap{padding:32px 20px 72px;} nav{position:static;margin:0 -20px 40px;padding:12px 20px;} }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>PRML 第3章 TAG 輪読ノート</title>
+<meta name="description" content="推論 TAG 用の PRML 第3章『線形回帰モデル』輪読ノート。線形基底関数モデル、最尤推定、正則化、バイアス-バリアンス分解、ベイズ線形回帰、エビデンス近似を解説。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;500;700&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script>MathJax={tex:{inlineMath:[["$","$"],["\\(","\\)"]],displayMath:[["$$","$$"],["\\[","\\]"]]},svg:{fontCache:"global"}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+<style>
+:root{--ink:#14243d;--soft:#2a3a55;--paper:#f4ede0;--warm:#ebe2cf;--deep:#ddd0b3;--rule:#b8a988;--acc:#7c3aed;--gold:#b08d3c;--warn:#b45309;--good:#047857}*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:74px}body{margin:0;font-family:'Noto Serif JP',serif;color:var(--ink);background:var(--paper);line-height:1.9;background-image:radial-gradient(circle at 18% 12%,rgba(124,58,237,.06),transparent 36%),radial-gradient(circle at 82% 76%,rgba(176,141,60,.07),transparent 40%)}.topbar{position:fixed;inset:0 0 auto 0;z-index:5;background:rgba(244,237,224,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--rule);padding:12px 28px;display:flex;justify-content:space-between;gap:20px}.brand{font-family:'Playfair Display',serif;font-style:italic;font-size:18px}.kind{font:10px 'JetBrains Mono',monospace;border:1px solid var(--acc);color:var(--acc);padding:2px 7px;margin-left:10px;letter-spacing:.14em}.topbar nav{display:flex;gap:13px;flex-wrap:wrap}.topbar a{color:var(--soft);text-decoration:none;font-size:13px}.topbar a:hover{color:var(--acc)}.back{border:1px solid var(--acc);color:var(--acc)!important;padding:3px 10px;font-family:'JetBrains Mono',monospace}.hero{max-width:1240px;margin:0 auto;padding:120px 54px 58px;display:grid;grid-template-columns:1.22fr .78fr;gap:44px}.meta,.label,.toc-eyebrow{font-family:'JetBrains Mono',monospace;color:var(--acc);letter-spacing:.18em;text-transform:uppercase;font-size:11px}h1{font-family:'Playfair Display','Noto Serif JP',serif;font-size:clamp(42px,6vw,70px);line-height:1.04;margin:18px 0}.em{color:var(--acc);font-style:italic}.jp{display:block;font-family:'Noto Serif JP',serif;font-size:18px;color:var(--soft);font-weight:500;margin-top:12px}.lede{color:var(--soft);font-size:16px}.card{background:rgba(235,226,207,.8);border:1px solid var(--rule);padding:22px}.toc{max-width:1240px;margin:0 auto 38px;padding:22px 54px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}.toc-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px 18px}.toc a{color:var(--ink);text-decoration:none;border-left:2px solid transparent;padding-left:10px;font-size:14px}.toc a:hover{border-left-color:var(--acc);color:var(--acc)}.part{max-width:1040px;margin:0 auto;padding:60px 54px;border-top:1px solid var(--rule)}.part-header{display:flex;gap:26px;align-items:baseline;margin-bottom:26px}.num{font-family:'Playfair Display',serif;font-size:82px;line-height:1;color:var(--deep);font-weight:700;min-width:74px}h2{font-family:'Playfair Display','Noto Serif JP',serif;font-size:32px;margin:0}.en{font-family:'Playfair Display',serif;font-style:italic;color:var(--acc);font-size:17px}.content p{font-size:15px}.lead{font-size:16px!important;color:var(--soft)}h3{font-size:20px;margin:30px 0 12px;border-bottom:1px solid var(--rule);padding-bottom:5px}.math{background:rgba(255,255,255,.38);border-left:3px solid var(--acc);padding:14px 16px;margin:16px 0;overflow-x:auto}.note,.problem,.solution,.warning,.mini{border:1px solid var(--rule);background:rgba(235,226,207,.78);padding:16px 18px;margin:18px 0}.problem{border-left:4px solid var(--acc)}.solution{border-left:4px solid var(--good)}.warning{border-left:4px solid var(--warn)}.mini{border-left:4px solid var(--gold)}table{width:100%;border-collapse:collapse;margin:16px 0 22px;font-size:14px;background:rgba(255,255,255,.24)}th,td{border:1px solid var(--rule);padding:9px 11px;vertical-align:top}th{background:rgba(124,58,237,.08)}.footer{max-width:1040px;margin:30px auto 70px;padding:24px 54px;border-top:1px solid var(--rule);color:var(--soft);font-size:13px}@media(max-width:850px){.topbar{position:static;display:block}.topbar nav{margin-top:8px}.hero{display:block;padding:50px 24px}.toc,.part,.footer{padding-left:24px;padding-right:24px}.toc-grid{grid-template-columns:1fr}.part-header{display:block}.num{font-size:60px}}
+</style>
 </head>
 <body>
-<div class="wrap">
-  <a class="back" href="../">← TAG Inference Home</a>
-  <header>
-    <div class="eyebrow">PRML · Chapter 3 · Linear Models for Regression</div>
-    <h1>線形回帰モデル</h1>
-    <p class="lead">第3章は、入力そのものには非線形な基底関数を使いながら、パラメータに関して線形な回帰モデルを扱う章です。最小二乗法を確率モデルとして読み替え、正則化・逐次学習・バイアス-バリアンス分解を経て、ベイズ線形回帰とエビデンス近似へ進みます。</p>
-  </header>
+<div class="topbar"><div class="brand"><strong>PRML</strong> · Chapter 3 <span class="kind">TAG draft</span></div><nav><a class="back" href="../">← TAG Inference</a><a href="#basis">基底関数</a><a href="#ml">最尤</a><a href="#regularization">正則化</a><a href="#bias-variance">分解</a><a href="#bayes">ベイズ</a><a href="#evidence">エビデンス</a></nav></div>
 
-  <nav>
-    <a href="#map">章の地図</a><a href="#basis">3.1 基底関数</a><a href="#ml">最尤推定</a><a href="#regularization">正則化</a><a href="#bias">3.2 分解</a><a href="#bayes">3.3 ベイズ</a><a href="#evidence">3.4-3.5 エビデンス</a><a href="#limits">3.6 限界</a>
-  </nav>
+<section class="hero"><div><div class="meta">Inference TAG · Pattern Recognition and Machine Learning</div><h1>PRML <span class="em">Chapter 3</span><span class="jp">第3章「線形回帰モデル」を読むための輪読ノート暫定案</span></h1><p class="lede">第3章は、入力には非線形な基底関数を使いながら、パラメータに関しては線形な回帰モデルを扱う章である。最小二乗法を確率モデルとして読み替え、正則化、バイアス-バリアンス分解、ベイズ線形回帰、エビデンス近似へ進む。</p></div><aside class="card"><h3>このページで見ること</h3><ul><li>線形基底関数モデルと設計行列の記法。</li><li>ガウスノイズ仮定から最小二乗法が出る流れ。</li><li>正則化とガウス事前分布の対応。</li><li>ベイズ線形回帰の事後分布と予測分布。</li><li>エビデンス近似によるモデル比較とハイパーパラメータ推定。</li></ul></aside></section>
 
-  <section id="map">
-    <h2>この章でつながる流れ</h2>
-    <div class="grid">
-      <div class="card"><div class="tag">model</div><h3>固定基底関数で回帰する</h3><p>$y(\mathbf{x},\mathbf{w})=\mathbf{w}^{T}\boldsymbol{\phi}(\mathbf{x})$ と置く。入力 $\mathbf{x}$ には非線形でも、重み $\mathbf{w}$ には線形なので解析しやすい。</p></div>
-      <div class="card"><div class="tag">likelihood</div><h3>最小二乗を確率で解釈する</h3><p>ガウスノイズを仮定すると、二乗和誤差の最小化は尤度最大化に一致する。幾何学的には、目標ベクトルを基底関数で張られる部分空間へ射影する。</p></div>
-      <div class="card"><div class="tag">bayes</div><h3>重みの不確実性を持つ</h3><p>重みにガウス事前分布を置くと、事後分布と予測分布もガウスになる。予測分散は観測ノイズだけでなく、パラメータ不確実性も含む。</p></div>
-      <div class="card"><div class="tag">model selection</div><h3>モデルを比較する</h3><p>エビデンス $p(\mathbf{t}|\mathcal{M})$ は、データ適合度とモデル複雑さを自然に折り合わせる。正則化係数もデータから推定できる。</p></div>
-    </div>
-  </section>
+<section class="toc"><div class="toc-eyebrow">contents</div><div class="toc-grid"><a href="#overview">00 全体像</a><a href="#notation">N 記法</a><a href="#basis">01 線形基底関数</a><a href="#ml">02 最尤推定</a><a href="#regularization">03 正則化</a><a href="#bias-variance">04 バイアス・バリアンス</a><a href="#bayes">05 ベイズ線形回帰</a><a href="#evidence">06 エビデンス</a><a href="#limits">07 固定基底の限界</a><a href="#checkpoints">EX 確認事項</a></div></section>
 
-  <section id="basis">
-    <h2>3.1 線形基底関数モデル</h2>
-    <p>線形回帰モデルは、基底関数 $\phi_j(\mathbf{x})$ の線形結合で出力を表す。</p>
-    <div class="formula">$$ y(\mathbf{x},\mathbf{w})=w_0+\sum_{j=1}^{M-1}w_j\phi_j(\mathbf{x})=\mathbf{w}^{T}\boldsymbol{\phi}(\mathbf{x}) $$</div>
-    <p>$\phi_0(\mathbf{x})=1$ とすればバイアス項も同じベクトル表記に含められる。多項式基底、ガウス基底、シグモイド基底などを選べるが、基底を固定している限り、学習対象は重みだけである。</p>
-    <table><thead><tr><th>観点</th><th>ポイント</th></tr></thead><tbody>
-      <tr><td>「線形」の意味</td><td>入力 $\mathbf{x}$ に関して線形とは限らない。重み $\mathbf{w}$ に関して線形であることが重要。</td></tr>
-      <tr><td>設計行列</td><td>$\Phi_{nj}=\phi_j(\mathbf{x}_n)$ と置くと、データ全体の予測は $\mathbf{y}=\Phi\mathbf{w}$ と書ける。</td></tr>
-      <tr><td>多次元出力</td><td>出力が複数次元なら重みを行列 $\mathbf{W}$ に拡張し、各出力を並列に扱う。</td></tr>
-    </tbody></table>
-  </section>
+<section class="part" id="overview"><div class="part-header"><div class="num">00</div><div><h2>第3章の全体像</h2><div class="en">Linear models as a bridge to Bayesian learning</div></div></div><div class="content"><p class="lead">第3章の中心は、回帰問題を「基底関数で特徴を作り、重みを推定する問題」として整理することである。</p><table><tr><th>節</th><th>役割</th><th>押さえる観点</th></tr><tr><td>3.1</td><td>線形基底関数モデルを導入し、最尤推定と正則化を扱う。</td><td>$y(\mathbf{x},\mathbf{w})$、設計行列 $\Phi$、最小二乗、リッジ回帰</td></tr><tr><td>3.2</td><td>汎化誤差をバイアスとバリアンスに分解する。</td><td>モデルの硬さ・柔らかさ、正則化の直感</td></tr><tr><td>3.3</td><td>重みを点ではなく分布として推定する。</td><td>事前分布、事後分布、予測分布、逐次更新</td></tr><tr><td>3.4-3.5</td><td>モデルとハイパーパラメータをエビデンスで選ぶ。</td><td>Occam factor、$\alpha,eta$、有効パラメータ数 $\gamma$</td></tr><tr><td>3.6</td><td>固定基底関数モデルの限界を見る。</td><td>次元の呪い、カーネル法・ニューラルネットワークへの接続</td></tr></table><div class="mini"><div class="label">reading point</div><p>第3章は、第1章の曲線フィッティングを一般の入力ベクトルに拡張し、第2章のガウス分布を使って「点推定」から「分布としての推定」へ移る章として読むと見通しがよい。</p></div></div></section>
 
-  <section id="ml">
-    <h2>3.1.1 最尤推定と最小二乗法</h2>
-    <p>目標値がモデル出力の周りに独立なガウスノイズで分布すると仮定する。</p>
-    <div class="formula">$$ p(t|\mathbf{x},\mathbf{w},\beta)=\mathcal{N}(t|y(\mathbf{x},\mathbf{w}),\beta^{-1}) $$</div>
-    <p>このとき負の対数尤度は定数を除いて二乗和誤差に比例するため、最尤推定は最小二乗解になる。</p>
-    <div class="formula">$$ \mathbf{w}_{\mathrm{ML}}=(\Phi^T\Phi)^{-1}\Phi^T\mathbf{t} $$</div>
-    <p>これは Moore-Penrose 擬似逆行列を使った解 $\mathbf{w}_{\mathrm{ML}}=\Phi^\dagger\mathbf{t}$ とも書ける。幾何学的には、$\mathbf{t}$ を $\Phi$ の列空間へ直交射影している。</p>
-    <h3>逐次学習</h3>
-    <p>データが一つずつ来る場合は、誤差関数の勾配を用いた確率的勾配降下で更新できる。</p>
-    <div class="formula">$$ \mathbf{w}^{(\tau+1)}=\mathbf{w}^{(\tau)}-\eta\nabla E_n $$</div>
-  </section>
+<section class="part" id="notation"><div class="part-header"><div class="num">N</div><div><h2>このページの記法</h2><div class="en">Notation guide</div></div></div><div class="content"><table><tr><th>対象</th><th>記法</th><th>意味</th></tr><tr><td>入力</td><td>$\mathbf{x}$</td><td>一般には $D$ 次元の入力ベクトル。</td></tr><tr><td>目標値</td><td>$t$、訓練目標全体は $\mathbf{t}$</td><td>ノイズを含む観測値。</td></tr><tr><td>基底関数</td><td>$\phi_j(\mathbf{x})$</td><td>入力を特徴へ写す固定された関数。</td></tr><tr><td>基底ベクトル</td><td>$\boldsymbol{\phi}(\mathbf{x})$</td><td>$\phi_0(\mathbf{x})=1$ を含めた特徴ベクトル。</td></tr><tr><td>設計行列</td><td>$\Phi$</td><td>第 $n,j$ 成分が $\phi_j(\mathbf{x}_n)$ の行列。</td></tr><tr><td>ノイズ精度</td><td>$\beta$</td><td>観測ノイズ分散の逆数。</td></tr><tr><td>重み事前分布の精度</td><td>$\alpha$</td><td>重みをどれだけ 0 の近くに置くかを決める。</td></tr></table></div></section>
 
-  <section id="regularization">
-    <h2>3.1.4 正則化最小二乗法</h2>
-    <p>過学習を抑えるため、誤差関数に重みの大きさへの罰則を加える。</p>
-    <div class="formula">$$ E(\mathbf{w})=\frac{1}{2}\sum_{n=1}^{N}\{y(\mathbf{x}_n,\mathbf{w})-t_n\}^2+\frac{\lambda}{2}\mathbf{w}^{T}\mathbf{w} $$</div>
-    <p>これはリッジ回帰に対応し、解は次の形になる。</p>
-    <div class="formula">$$ \mathbf{w}=(\lambda I+\Phi^T\Phi)^{-1}\Phi^T\mathbf{t} $$</div>
-    <p class="note">正則化は「重みを小さくする」だけではなく、モデルの実効的な自由度を下げる操作として理解できる。後のエビデンス近似では、この強さをデータから推定する。</p>
-  </section>
+<section class="part" id="basis"><div class="part-header"><div class="num">01</div><div><h2>線形基底関数モデル</h2><div class="en">Linear basis function models</div></div></div><div class="content"><p>回帰関数を、固定された基底関数の線形結合として表す。</p><div class="math">$$y(\mathbf{x},\mathbf{w})=w_0+\sum_{j=1}^{M-1}w_j\phi_j(\mathbf{x})=\mathbf{w}^{T}\boldsymbol{\phi}(\mathbf{x})$$</div><p>ここで「線形」とは入力 $\mathbf{x}$ に関して線形という意味ではなく、重み $\mathbf{w}$ に関して線形という意味である。したがって、基底関数に多項式、ガウス基底、シグモイド基底などを選ぶことで、入力に対しては非線形な関数を表せる。</p><div class="note"><div class="label">design matrix</div><p>訓練入力 $\mathbf{x}_1,\ldots,\mathbf{x}_N$ に対して $\Phi_{nj}=\phi_j(\mathbf{x}_n)$ と置けば、データ全体の予測は $\mathbf{y}=\Phi\mathbf{w}$ と書ける。</p></div></div></section>
 
-  <section id="bias">
-    <h2>3.2 バイアス-バリアンス分解</h2>
-    <p>二乗損失の期待値は、平均的な予測のずれであるバイアス、データ集合による予測の揺らぎであるバリアンス、そして削れないノイズに分けられる。</p>
-    <div class="formula">$$ \mathbb{E}[\{y(\mathbf{x})-t\}^2] = \text{bias}^2 + \text{variance} + \text{noise} $$</div>
-    <p>柔軟すぎるモデルはバイアスを下げるがバリアンスを増やし、単純すぎるモデルは逆にバイアスが大きくなる。この分解は正則化やモデル選択を理解するための重要な直感を与える。</p>
-  </section>
+<section class="part" id="ml"><div class="part-header"><div class="num">02</div><div><h2>最尤推定と最小二乗法</h2><div class="en">Maximum likelihood and least squares</div></div></div><div class="content"><p>目標値がモデル出力の周りに独立なガウスノイズで分布すると仮定する。</p><div class="math">$$p(t|\mathbf{x},\mathbf{w},\beta)=\mathcal{N}(t|y(\mathbf{x},\mathbf{w}),\beta^{-1})$$</div><p>この仮定の下では、負の対数尤度は定数を除いて二乗和誤差に比例する。したがって尤度最大化は最小二乗法に一致する。</p><div class="math">$$\mathbf{w}_{\mathrm{ML}}=(\Phi^T\Phi)^{-1}\Phi^T\mathbf{t}=\Phi^{\dagger}\mathbf{t}$$</div><p>幾何学的には、目標ベクトル $\mathbf{t}$ を、設計行列 $\Phi$ の列ベクトルが張る空間に射影していると解釈できる。</p><h3>逐次学習</h3><p>データを一つずつ受け取る場合は、個々のデータ点に対する誤差の勾配で重みを更新する確率的勾配降下が使える。</p><div class="math">$$\mathbf{w}^{(\tau+1)}=\mathbf{w}^{(\tau)}-\eta\nabla E_n$$</div></div></section>
 
-  <section id="bayes">
-    <h2>3.3 ベイズ線形回帰</h2>
-    <p>重み $\mathbf{w}$ にガウス事前分布を置く。</p>
-    <div class="formula">$$ p(\mathbf{w})=\mathcal{N}(\mathbf{w}|\mathbf{0},\alpha^{-1}I) $$</div>
-    <p>尤度もガウスなので、事後分布もガウスになる。</p>
-    <div class="formula">$$ p(\mathbf{w}|\mathbf{t})=\mathcal{N}(\mathbf{w}|\mathbf{m}_N,\mathbf{S}_N) $$</div>
-    <div class="formula">$$ \mathbf{S}_N^{-1}=\alpha I+\beta\Phi^T\Phi, \qquad \mathbf{m}_N=\beta\mathbf{S}_N\Phi^T\mathbf{t} $$</div>
-    <p>新しい入力 $\mathbf{x}$ に対する予測分布は、重みを一点に決めず、事後分布全体で平均することで得られる。</p>
-    <div class="formula">$$ p(t|\mathbf{x},\mathbf{t},\alpha,\beta)=\mathcal{N}(t|\mathbf{m}_N^T\boldsymbol{\phi}(\mathbf{x}),\sigma_N^2(\mathbf{x})) $$</div>
-    <div class="formula">$$ \sigma_N^2(\mathbf{x})=\beta^{-1}+\boldsymbol{\phi}(\mathbf{x})^T\mathbf{S}_N\boldsymbol{\phi}(\mathbf{x}) $$</div>
-    <p>第1項は観測ノイズ、第2項は重みの不確実性に由来する。データが少ない領域では第2項が大きくなり、予測の不確実性として表れる。</p>
-  </section>
+<section class="part" id="regularization"><div class="part-header"><div class="num">03</div><div><h2>正則化最小二乗法</h2><div class="en">Regularized least squares</div></div></div><div class="content"><p>柔軟な基底関数モデルでは過学習が起こりうる。そこで、二乗和誤差に重みの大きさへの罰則を加える。</p><div class="math">$$E(\mathbf{w})=\frac{1}{2}\sum_{n=1}^{N}\{y(\mathbf{x}_n,\mathbf{w})-t_n\}^2+\frac{\lambda}{2}\mathbf{w}^T\mathbf{w}$$</div><p>このときの解はリッジ回帰の形になる。</p><div class="math">$$\mathbf{w}=(\lambda I+\Phi^T\Phi)^{-1}\Phi^T\mathbf{t}$$</div><div class="mini"><div class="label">Bayesian view</div><p>$\mathbf{w}$ に平均 0 のガウス事前分布を置くと、正則化付き最小二乗法は MAP 推定として解釈できる。正則化係数は、尤度の精度 $\beta$ と事前分布の精度 $\alpha$ の比に対応する。</p></div></div></section>
 
-  <section id="evidence">
-    <h2>3.4 ベイズモデル比較 / 3.5 エビデンス近似</h2>
-    <p>モデル比較では、パラメータを周辺化したエビデンスを使う。</p>
-    <div class="formula">$$ p(\mathbf{t}|\mathcal{M})=\int p(\mathbf{t}|\mathbf{w},\mathcal{M})p(\mathbf{w}|\mathcal{M})\,d\mathbf{w} $$</div>
-    <p>エビデンスは、よくデータを説明するモデルを好む一方で、広いパラメータ空間を無駄に持つモデルには自動的にペナルティを与える。この効果は Occam factor として理解できる。</p>
-    <p>線形回帰では、超パラメータ $\alpha$ と $\beta$ をエビデンス最大化で推定できる。有効パラメータ数 $\gamma$ は、各重み方向がデータによってどれだけ決まったかを表す。</p>
-    <div class="formula">$$ \gamma=\sum_i \frac{\lambda_i}{\alpha+\lambda_i} $$</div>
-    <p>$\lambda_i$ は $\beta\Phi^T\Phi$ の固有値である。$\lambda_i \gg \alpha$ の方向はよく決まり、$\lambda_i \ll \alpha$ の方向は事前分布に抑えられる。</p>
-  </section>
+<section class="part" id="bias-variance"><div class="part-header"><div class="num">04</div><div><h2>バイアス-バリアンス分解</h2><div class="en">Bias-variance decomposition</div></div></div><div class="content"><p>二乗損失の期待値は、平均的な予測のずれ、データ集合による予測の揺らぎ、削れないノイズに分けられる。</p><div class="math">$$\mathbb{E}[\{y(\mathbf{x})-t\}^2]=\text{bias}^2+\text{variance}+\text{noise}$$</div><table><tr><th>項</th><th>意味</th><th>モデルを複雑にしたとき</th></tr><tr><td>bias</td><td>平均予測が真の関数からどれだけずれるか。</td><td>下がりやすい。</td></tr><tr><td>variance</td><td>訓練データの取り方で予測がどれだけ揺れるか。</td><td>上がりやすい。</td></tr><tr><td>noise</td><td>観測そのものに含まれる不可避のばらつき。</td><td>モデルでは消せない。</td></tr></table><p>正則化は、モデルの実効的な自由度を下げることで、バリアンスを抑える働きを持つ。</p></div></section>
 
-  <section id="limits">
-    <h2>3.6 固定された基底関数の限界</h2>
-    <p>固定基底関数モデルは解析的に扱いやすいが、入力次元が高いと必要な基底数が急増する。局所基底を格子状に置く方法は、次元の呪いに弱い。</p>
-    <p>この限界を越える方向として、後続章で扱うカーネル法やニューラルネットワークが現れる。第3章は、その準備として「線形モデルを確率的・ベイズ的に扱う標準形」を与える章である。</p>
-  </section>
+<section class="part" id="bayes"><div class="part-header"><div class="num">05</div><div><h2>ベイズ線形回帰</h2><div class="en">Bayesian linear regression</div></div></div><div class="content"><p>重みにガウス事前分布を置く。</p><div class="math">$$p(\mathbf{w})=\mathcal{N}(\mathbf{w}|\mathbf{0},\alpha^{-1}I)$$</div><p>尤度もガウスであるため、事後分布もガウスになる。</p><div class="math">$$p(\mathbf{w}|\mathbf{t})=\mathcal{N}(\mathbf{w}|\mathbf{m}_N,\mathbf{S}_N)$$</div><div class="math">$$\mathbf{S}_N^{-1}=\alpha I+\beta\Phi^T\Phi,\qquad \mathbf{m}_N=\beta\mathbf{S}_N\Phi^T\mathbf{t}$$</div><p>新しい入力 $\mathbf{x}$ に対する予測では、重みを一点に決めず、事後分布全体で平均する。</p><div class="math">$$p(t|\mathbf{x},\mathbf{t},\alpha,\beta)=\mathcal{N}(t|\mathbf{m}_N^T\boldsymbol{\phi}(\mathbf{x}),\sigma_N^2(\mathbf{x}))$$</div><div class="math">$$\sigma_N^2(\mathbf{x})=\beta^{-1}+\boldsymbol{\phi}(\mathbf{x})^T\mathbf{S}_N\boldsymbol{\phi}(\mathbf{x})$$</div><div class="note"><div class="label">uncertainty</div><p>予測分散の第1項は観測ノイズ、第2項は重みの不確実性に由来する。データが少ない領域では、第2項が大きくなる。</p></div></div></section>
 
-  <section>
-    <h2>輪読時のチェックポイント</h2>
-    <ul>
-      <li>「入力に非線形、パラメータに線形」という言い方を説明できるか。</li>
-      <li>最小二乗法がガウスノイズ仮定の最尤推定になる理由を追えるか。</li>
-      <li>正則化項がガウス事前分布に対応することを説明できるか。</li>
-      <li>ベイズ予測分布の分散に、観測ノイズとパラメータ不確実性の2項があることを理解しているか。</li>
-      <li>エビデンスがモデル複雑さをどのように罰するかを直感的に説明できるか。</li>
-    </ul>
-  </section>
+<section class="part" id="evidence"><div class="part-header"><div class="num">06</div><div><h2>ベイズモデル比較とエビデンス近似</h2><div class="en">Evidence approximation</div></div></div><div class="content"><p>モデル比較では、パラメータを周辺化したエビデンスを使う。</p><div class="math">$$p(\mathbf{t}|\mathcal{M})=\int p(\mathbf{t}|\mathbf{w},\mathcal{M})p(\mathbf{w}|\mathcal{M})\,d\mathbf{w}$$</div><p>エビデンスは、データへの適合度を高くするだけでなく、無駄に広いパラメータ空間を持つモデルを自動的に罰する。この複雑さへの罰則は Occam factor として理解できる。</p><p>線形回帰では、超パラメータ $\alpha$ と $\beta$ をエビデンス最大化で推定できる。有効パラメータ数 $\gamma$ は、各重み方向がデータによってどれだけ決まったかを表す。</p><div class="math">$$\gamma=\sum_i\frac{\lambda_i}{\alpha+\lambda_i}$$</div><p>$\lambda_i$ は $\beta\Phi^T\Phi$ の固有値である。$\lambda_i\gg\alpha$ の方向はデータでよく決まり、$\lambda_i\ll\alpha$ の方向は事前分布に抑えられる。</p></div></section>
 
-  <footer>PRML Chapter 3 summary for TAG Inference · single HTML page</footer>
-</div>
+<section class="part" id="limits"><div class="part-header"><div class="num">07</div><div><h2>固定された基底関数の限界</h2><div class="en">Limitations of fixed basis functions</div></div></div><div class="content"><p>固定基底関数モデルは解析的に扱いやすいが、入力次元が高いと必要な基底数が急増する。局所基底を格子状に置く方法は、次元の呪いに弱い。</p><p>この限界を越える方向として、後続章で扱うカーネル法やニューラルネットワークが現れる。第3章は、その準備として「線形モデルを確率的・ベイズ的に扱う標準形」を与える章である。</p></div></section>
+
+<section class="part" id="checkpoints"><div class="part-header"><div class="num">EX</div><div><h2>輪読時の確認事項</h2><div class="en">Discussion checkpoints</div></div></div><div class="content"><div class="problem"><div class="label">checklist</div><ul><li>「入力に非線形、パラメータに線形」という言い方を説明できるか。</li><li>最小二乗法がガウスノイズ仮定の最尤推定になる理由を追えるか。</li><li>正則化項がガウス事前分布に対応することを説明できるか。</li><li>ベイズ予測分布の分散に、観測ノイズとパラメータ不確実性の2項があることを理解しているか。</li><li>エビデンスがモデル複雑さをどのように罰するかを直感的に説明できるか。</li></ul></div></div></section>
+
+<div class="footer">PRML Chapter 3 · Linear Models for Regression · TAG Inference draft</div>
 </body>
 </html>
