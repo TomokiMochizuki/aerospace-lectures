@@ -1,0 +1,1068 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>PRML 第2章 2.3.4まで TAG 輪読ノート</title>
+<meta name="description" content="PRML 第2章 2.3.4までの輪読ノート。二値変数、ベータ分布、多値変数、ディリクレ分布、ガウス分布、条件付き・周辺ガウス分布、Schur補行列、ガウス変数に対するベイズの定理、最尤推定を結論から整理。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;500;700&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script>
+MathJax={
+  tex:{
+    inlineMath:[["$","$"],["\\(","\\)"]],
+    displayMath:[["$$","$$"],["\\[","\\]"]],
+    macros:{
+      Bern:"\\operatorname{Bern}",
+      Bin:"\\operatorname{Bin}",
+      Beta:"\\operatorname{Beta}",
+      Dir:"\\operatorname{Dir}",
+      Mult:"\\operatorname{Mult}",
+      Tr:"\\operatorname{Tr}",
+      diag:"\\operatorname{diag}",
+      cov:"\\operatorname{cov}",
+      var:"\\operatorname{var}"
+    }
+  },
+  svg:{fontCache:"global"}
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+<style>
+:root{--ink:#14243d;--soft:#2a3a55;--paper:#f4ede0;--warm:#ebe2cf;--deep:#ddd0b3;--rule:#b8a988;--acc:#7c3aed;--gold:#b08d3c;--warn:#b45309;--good:#047857;--muted:#6b7280}*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;font-family:'Noto Serif JP',serif;color:var(--ink);background:var(--paper);line-height:1.88;background-image:radial-gradient(circle at 18% 12%,rgba(124,58,237,.06),transparent 36%),radial-gradient(circle at 82% 76%,rgba(176,141,60,.07),transparent 40%)}.topbar{position:fixed;inset:0 0 auto 0;z-index:5;background:rgba(244,237,224,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--rule);padding:12px 28px;display:flex;justify-content:space-between;gap:20px}.brand{font-family:'Playfair Display',serif;font-style:italic;font-size:18px;white-space:nowrap}.kind{font:10px 'JetBrains Mono',monospace;border:1px solid var(--acc);color:var(--acc);padding:2px 7px;margin-left:10px;letter-spacing:.14em}.topbar nav{display:flex;gap:13px;flex-wrap:wrap}.topbar a{color:var(--soft);text-decoration:none;font-size:13px}.topbar a:hover{color:var(--acc)}.back{border:1px solid var(--acc);color:var(--acc)!important;padding:3px 10px;font-family:'JetBrains Mono',monospace}.hero{max-width:1240px;margin:0 auto;padding:120px 54px 58px;display:grid;grid-template-columns:1.25fr .75fr;gap:44px}.meta,.label,.toc-eyebrow{font-family:'JetBrains Mono',monospace;color:var(--acc);letter-spacing:.18em;text-transform:uppercase;font-size:11px}h1{font-family:'Playfair Display','Noto Serif JP',serif;font-size:clamp(40px,6vw,70px);line-height:1.04;margin:18px 0}.em{color:var(--acc);font-style:italic}.jp{display:block;font-family:'Noto Serif JP',serif;font-size:18px;color:var(--soft);font-weight:500;margin-top:12px}.lede{color:var(--soft);font-size:16px}.card{background:rgba(235,226,207,.82);border:1px solid var(--rule);padding:22px}.card h3{margin-top:0}.toc{max-width:1240px;margin:0 auto 38px;padding:22px 54px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}.toc-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px 18px}.toc a{color:var(--ink);text-decoration:none;border-left:2px solid transparent;padding-left:10px;font-size:14px}.toc a:hover{border-left-color:var(--acc);color:var(--acc)}.part{max-width:1040px;margin:0 auto;padding:58px 54px;border-top:1px solid var(--rule)}.part-header{display:flex;gap:26px;align-items:baseline;margin-bottom:24px}.num{font-family:'Playfair Display',serif;font-size:82px;line-height:1;color:var(--deep);font-weight:700;min-width:78px}h2{font-family:'Playfair Display','Noto Serif JP',serif;font-size:32px;margin:0}.en{font-family:'Playfair Display',serif;font-style:italic;color:var(--acc);font-size:17px}.content p{font-size:15px}.lead{font-size:16px!important;color:var(--soft)}h3{font-size:20px;margin:30px 0 12px;border-bottom:1px solid var(--rule);padding-bottom:5px}.math{background:rgba(255,255,255,.42);border-left:3px solid var(--acc);padding:14px 16px;margin:16px 0;overflow-x:auto}.note,.problem,.solution,.warning,.mini,.result,.exercise{border:1px solid var(--rule);background:rgba(235,226,207,.78);padding:16px 18px;margin:18px 0}.result{border-left:5px solid var(--acc);background:rgba(255,255,255,.36)}.exercise{border-left:5px solid var(--gold);background:rgba(255,255,255,.34)}.problem{border-left:5px solid var(--acc);background:rgba(255,255,255,.32)}.solution{border-left:5px solid var(--good)}.warning{border-left:5px solid var(--warn)}.mini{border-left:5px solid var(--gold)}.result-title{font-family:'JetBrains Mono',monospace;color:var(--acc);letter-spacing:.12em;text-transform:uppercase;font-size:11px;margin-bottom:6px}.eqtag{font-family:'JetBrains Mono',monospace;color:var(--muted);font-size:12px}.proof{border:1px solid var(--rule);background:rgba(255,255,255,.28);margin:16px 0;padding:0}.proof>summary{cursor:pointer;list-style:none;padding:11px 14px;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--acc);letter-spacing:.1em}.proof>summary::-webkit-details-marker{display:none}.proof>summary::before{content:'+';display:inline-block;width:18px;color:var(--gold);font-weight:700}.proof[open]>summary::before{content:'−'}.proof-body{padding:0 16px 16px;border-top:1px solid var(--rule)}.controls{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.controls button{font-family:'JetBrains Mono',monospace;font-size:12px;border:1px solid var(--acc);color:var(--acc);background:transparent;padding:6px 12px;cursor:pointer}.controls button:hover{background:rgba(124,58,237,.1)}table{width:100%;border-collapse:collapse;margin:16px 0 22px;font-size:14px;background:rgba(255,255,255,.24)}th,td{border:1px solid var(--rule);padding:9px 11px;vertical-align:top}th{background:rgba(124,58,237,.08)}ul{padding-left:1.35em}.footer{max-width:1040px;margin:30px auto 70px;padding:24px 54px;border-top:1px solid var(--rule);color:var(--soft);font-size:13px}.proof-body h4{font-size:16px;margin:20px 0 8px;color:var(--soft);border:0;padding:0}.proof-body p{font-size:14.5px}code{font-family:'JetBrains Mono',monospace}@media(max-width:850px){.topbar{position:static;display:block}.topbar nav{margin-top:8px}.hero{display:block;padding:50px 24px}.toc,.part,.footer{padding-left:24px;padding-right:24px}.toc-grid{grid-template-columns:1fr}.part-header{display:block}.num{font-size:60px}.brand{white-space:normal}}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="brand"><strong>PRML</strong> · Chapter 2 <span class="kind">TAG draft</span></div><nav><a class="back" href="../">← TAG Inference</a><a href="#binary">二値</a><a href="#multi">多値</a><a href="#gaussian">ガウス</a><a href="#schur">Schur</a><a href="#conditional">条件付き</a><a href="#bayes-gaussian">ベイズ</a><a href="#mle-gaussian">最尤</a></nav></div>
+<section class="hero"><div><div class="meta">Inference TAG · Pattern Recognition and Machine Learning</div><h1>PRML <span class="em">Chapter 2</span><span class="jp">第2章 2.3.4 までの輪読ノート</span></h1><p class="lede">第2章は、密度推定のための基本分布を並べる章である。このノートでは、二値変数、多値変数、ガウス分布を「結論 → 必要な証明」の順に整理する。証明・式変形はデフォルトで折りたたみ、読み進めるときは結論だけを先に追えるようにした。証明パートは途中式を省かず、式の形が変わる理由を追えるようにした。</p><div class="controls"><button id="open-all">証明をすべて開く</button><button id="close-all">証明をすべて閉じる</button></div></div><aside class="card"><h3>作成方針</h3><ul><li>教科書の記号をできるだけ維持する。</li><li>途中式は、平方完成・対角化・Schur補行列・最尤推定の微分に絞る。</li><li>演習 2.13, 2.14, 2.32 の解答を、本文の対応箇所に挿入する。</li><li>ガウス分布の座標変換は、指定通り $\Sigma=U^T\diag(\lambda_1,\ldots,\lambda_D)U$ から始める。</li></ul></aside></section>
+<section class="toc"><div class="toc-eyebrow">contents</div><div class="toc-grid"><a href="#overview">00 全体像</a><a href="#notation">N 記法</a><a href="#binary">01 二値変数</a><a href="#beta">02 ベータ分布</a><a href="#multi">03 多値変数</a><a href="#gaussian">04 ガウス分布</a><a href="#schur">05 Schur補行列</a><a href="#conditional">06 条件付きガウス</a><a href="#marginal">07 周辺ガウス</a><a href="#bayes-gaussian">08 ガウス変数のベイズ</a><a href="#mle-gaussian">09 ガウスの最尤推定</a></div></section>
+
+<section class="part" id="overview"><div class="part-header"><div class="num">00</div><div><h2>第2章の全体像</h2><div class="en">Density estimation and conjugacy</div></div></div><div class="content"><p class="lead">観測値 $x_1,\ldots,x_N$ から確率変数 $x$ の分布 $p(x)$ をモデル化する問題が密度推定である。第2章では、まず少数のパラメータで形が決まるパラメトリック分布を扱う。</p><table><tr><th>節</th><th>結論</th><th>読むときの焦点</th></tr><tr><td>2.1 二値変数</td><td>ベルヌーイ分布と二項分布。最尤推定では $\mu_{\rm ML}=m/N$。</td><td>十分統計量と過学習の出方。</td></tr><tr><td>2.1.1 ベータ分布</td><td>ベルヌーイ・二項分布の共役事前分布。観測後は $a,b$ を観測数だけ増やす。</td><td>「事前の有効観測数」という解釈。</td></tr><tr><td>2.2 多値変数</td><td>1-of-$K$ 表現と多項分布。最尤推定は $\mu_k^{\rm ML}=m_k/N$。</td><td>制約 $\sum_k\mu_k=1$ の扱い。</td></tr><tr><td>2.2.1 ディリクレ分布</td><td>多項分布の共役事前分布。観測後は $\alpha_k\mapsto\alpha_k+m_k$。</td><td>ベータ分布の多変量版として見る。</td></tr><tr><td>2.3 ガウス分布</td><td>二次形式、共分散、精度行列、条件付き分布、周辺分布がすべて閉じた形で扱える。</td><td>対角化と平方完成。</td></tr><tr><td>2.3.4 ガウスの最尤推定</td><td>$\mu_{\rm ML}$ は標本平均、$\Sigma_{\rm ML}$ は $1/N$ で割った標本共分散。</td><td>共分散の最尤推定は不偏でない。</td></tr></table></div></section>
+
+<section class="part" id="notation"><div class="part-header"><div class="num">N</div><div><h2>このページの記法</h2><div class="en">Notation used below</div></div></div><div class="content"><table><tr><th>記号</th><th>意味</th></tr><tr><td>$x\in\{0,1\}$</td><td>二値変数。$x=1$ の確率を $\mu$ とする。</td></tr><tr><td>$m,l,N$</td><td>$m$ は $x=1$ の観測数、$l=N-m$ は $x=0$ の観測数。</td></tr><tr><td>$\mathbf{x}=(x_1,\ldots,x_K)^T$</td><td>多値変数の 1-of-$K$ 表現。どれか1成分だけが1。</td></tr><tr><td>$\boldsymbol{\mu}=(\mu_1,\ldots,\mu_K)^T$</td><td>多項分布のパラメータ。$\sum_k\mu_k=1$。</td></tr><tr><td>$\alpha_0$</td><td>ディリクレ分布で $\alpha_0=\sum_k\alpha_k$。</td></tr><tr><td>$x,\mu,\Sigma,\Lambda$</td><td>多変量ガウス分布の変数、平均、共分散、精度行列。$\Lambda=\Sigma^{-1}$。</td></tr><tr><td>$x_a,x_b$</td><td>ベクトル $x$ を2つの部分ベクトルに分割したもの。</td></tr><tr><td>$A,b,L,\Lambda$</td><td>線形ガウスモデル $p(x)=\mathcal{N}(x|\mu,\Lambda^{-1})$, $p(y|x)=\mathcal{N}(y|Ax+b,L^{-1})$ で使う教科書の記号。</td></tr></table></div></section>
+
+<section class="part" id="binary"><div class="part-header"><div class="num">01</div><div><h2>二値変数</h2><div class="en">Bernoulli and binomial distributions</div></div></div><div class="content"><p class="lead">$x\in\{0,1\}$ の分布は、$x=1$ の確率 $\mu$ だけで決まる。</p><div class="result"><div class="result-title">conclusion · Bernoulli</div><p>ベルヌーイ分布は</p><div class="math">$$\operatorname{Bern}(x|\mu)=\mu^x(1-\mu)^{1-x}$$</div><p>であり、平均と分散は</p><div class="math">$$\mathbb{E}[x]=\mu,\qquad \operatorname{var}[x]=\mu(1-\mu).$$</div></div><div class="result"><div class="result-title">conclusion · maximum likelihood</div><p>独立な観測値 $x_1,\ldots,x_N$ に対する尤度は</p><div class="math">$$p(\mathcal{D}|\mu)=\prod_{n=1}^N \mu^{x_n}(1-\mu)^{1-x_n}.$$</div><p>最尤推定解は、$x=1$ の観測割合である。</p><div class="math">$$\mu_{\rm ML}=\frac{1}{N}\sum_{n=1}^N x_n=\frac{m}{N}.$$</div></div><details class="proof"><summary>証明・式変形を開く：ベルヌーイ分布の最尤推定</summary><div class="proof-body"><p>まず、独立な観測値 $x_1,\ldots,x_N$ に対する尤度を積の形で書く。</p>
+<div class="math">$$
+\begin{aligned}
+p(\mathcal{D}|\mu)
+&=\prod_{n=1}^N \mu^{x_n}(1-\mu)^{1-x_n}\\
+&=\mu^{\sum_{n=1}^N x_n}(1-\mu)^{\sum_{n=1}^N(1-x_n)}.
+\end{aligned}
+$$</div>
+<p>$m=\sum_{n=1}^N x_n$、$N-m=\sum_{n=1}^N(1-x_n)$ なので、同じ尤度は</p>
+<div class="math">$$p(\mathcal{D}|\mu)=\mu^m(1-\mu)^{N-m}$$</div>
+<p>と書ける。積のまま微分するより、対数を取って和に直す方が簡単である。</p>
+<div class="math">$$
+\begin{aligned}
+\ln p(\mathcal{D}|\mu)
+&=\sum_{n=1}^N\{x_n\ln\mu+(1-x_n)\ln(1-\mu)\}\\
+&=m\ln\mu+(N-m)\ln(1-\mu).
+\end{aligned}
+$$</div>
+<p>これを $\mu$ で微分する。第1項は $m/\mu$、第2項は連鎖律により $-(N-m)/(1-\mu)$ になる。</p>
+<div class="math">$$
+\frac{\partial}{\partial\mu}\ln p(\mathcal{D}|\mu)
+=\frac{m}{\mu}-\frac{N-m}{1-\mu}.
+$$</div>
+<p>停留条件は</p>
+<div class="math">$$
+\frac{m}{\mu}-\frac{N-m}{1-\mu}=0.
+$$</div>
+<p>分母を払うために両辺に $\mu(1-\mu)$ を掛ける。</p>
+<div class="math">$$
+\begin{aligned}
+0
+&=m(1-\mu)-(N-m)\mu\\
+&=m-m\mu-N\mu+m\mu\\
+&=m-N\mu.
+\end{aligned}
+$$</div>
+<p>したがって</p>
+<div class="math">$$N\mu=m\quad\Longrightarrow\quad \mu_{\rm ML}=\frac{m}{N}=\frac{1}{N}\sum_{n=1}^Nx_n.$$</div>
+<p>これが最大であることも確認できる。二階微分は</p>
+<div class="math">$$
+\frac{\partial^2}{\partial\mu^2}\ln p(\mathcal{D}|\mu)
+=-\frac{m}{\mu^2}-\frac{N-m}{(1-\mu)^2}\le 0
+$$</div>
+<p>であり、$0<\mu<1$ では対数尤度は下に凸ではなく上に凸、すなわち停留点は最大点である。</p>
+<h4>平均と分散の確認</h4>
+<p>ベルヌーイ分布では $x$ は $0$ または $1$ だけを取る。したがって</p>
+<div class="math">$$
+\mathbb{E}[x]=0\cdot p(x=0)+1\cdot p(x=1)=\mu.
+$$</div>
+<p>また $x^2=x$ なので、</p>
+<div class="math">$$
+\mathbb{E}[x^2]=\mathbb{E}[x]=\mu.
+$$</div>
+<p>分散の定義 $\operatorname{var}[x]=\mathbb{E}[x^2]-\mathbb{E}[x]^2$ に代入すると、</p>
+<div class="math">$$
+\operatorname{var}[x]=\mu-\mu^2=\mu(1-\mu).
+$$</div></div></details><div class="result"><div class="result-title">conclusion · binomial</div><p>$N$ 回の試行で $x=1$ が $m$ 回出る確率は二項分布</p><div class="math">$$\operatorname{Bin}(m|N,\mu)=\binom{N}{m}\mu^m(1-\mu)^{N-m}$$</div><p>で表される。平均と分散は</p><div class="math">$$\mathbb{E}[m]=N\mu,\qquad \operatorname{var}[m]=N\mu(1-\mu).$$</div></div><p>最尤推定は小標本では極端な推定を出しやすい。例えば3回投げて3回表なら $\mu_{\rm ML}=1$ になり、次も必ず表という過学習的な予測になる。この問題を和らげるために、次のベータ事前分布を導入する。</p></div></section>
+
+<section class="part" id="beta"><div class="part-header"><div class="num">02</div><div><h2>ベータ分布</h2><div class="en">Conjugate prior for Bernoulli</div></div></div><div class="content"><p class="lead">ベータ分布は、ベルヌーイ分布・二項分布のパラメータ $\mu$ に対する共役事前分布である。</p><div class="result"><div class="result-title">conclusion · beta prior</div><div class="math">$$\operatorname{Beta}(\mu|a,b)=\frac{\Gamma(a+b)}{\Gamma(a)\Gamma(b)}\mu^{a-1}(1-\mu)^{b-1}.$$</div><p>平均と分散は</p><div class="math">$$\mathbb{E}[\mu]=\frac{a}{a+b},\qquad \operatorname{var}[\mu]=\frac{ab}{(a+b)^2(a+b+1)}.$$</div><p>$a,b$ は、それぞれ $x=1$ と $x=0$ の有効観測数として読める。</p></div><div class="result"><div class="result-title">conclusion · posterior update</div><p>$x=1$ が $m$ 回、$x=0$ が $l$ 回観測された後の事後分布は</p><div class="math">$$p(\mu|m,l,a,b)=\operatorname{Beta}(\mu|m+a,l+b).$$</div><p>次に $x=1$ が出る予測確率は、事後平均</p><div class="math">$$p(x=1|\mathcal{D})=\mathbb{E}[\mu|\mathcal{D}]=\frac{m+a}{m+l+a+b}$$</div><p>である。</p></div><details class="proof"><summary>証明・式変形を開く：共役性と予測確率</summary><div class="proof-body"><p>$x=1$ が $m$ 回、$x=0$ が $l$ 回観測されたとする。二項尤度は組合せ係数を含めれば</p>
+<div class="math">$$
+\operatorname{Bin}(m|m+l,\mu)=\binom{m+l}{m}\mu^m(1-\mu)^l.
+$$</div>
+<p>ただし、$\mu$ の事後分布の形だけを見るときは、組合せ係数 $\binom{m+l}{m}$ は $\mu$ に依存しないので正規化定数に吸収できる。</p>
+<div class="math">$$p(\mathcal{D}|\mu)\propto \mu^m(1-\mu)^l.$$</div>
+<p>ベータ事前分布を掛ける。</p>
+<div class="math">$$
+\begin{aligned}
+p(\mu|\mathcal{D},a,b)
+&\propto p(\mathcal{D}|\mu)p(\mu|a,b)\\
+&\propto \mu^m(1-\mu)^l\,\mu^{a-1}(1-\mu)^{b-1}\\
+&=\mu^{m+a-1}(1-\mu)^{l+b-1}.
+\end{aligned}
+$$</div>
+<p>これはベータ分布の核そのものである。正規化まで書けば、</p>
+<div class="math">$$
+\int_0^1 \mu^{m+a-1}(1-\mu)^{l+b-1}\,d\mu
+=\frac{\Gamma(m+a)\Gamma(l+b)}{\Gamma(m+l+a+b)}.
+$$</div>
+<p>したがって、事後分布は</p>
+<div class="math">$$
+p(\mu|\mathcal{D},a,b)
+=\frac{\Gamma(m+l+a+b)}{\Gamma(m+a)\Gamma(l+b)}\mu^{m+a-1}(1-\mu)^{l+b-1}
+=\operatorname{Beta}(\mu|m+a,l+b).
+$$</div>
+<h4>予測確率</h4>
+<p>次の1回で $x=1$ が出る確率は、未知の $\mu$ を事後分布で平均したものになる。</p>
+<div class="math">$$
+\begin{aligned}
+p(x=1|\mathcal{D})
+&=\int_0^1 p(x=1|\mu)p(\mu|\mathcal{D})\,d\mu\\
+&=\int_0^1 \mu\,\operatorname{Beta}(\mu|m+a,l+b)\,d\mu.
+\end{aligned}
+$$</div>
+<p>ベータ分布の平均をそのまま使ってもよいが、比で確認すると次のようになる。</p>
+<div class="math">$$
+\begin{aligned}
+\int_0^1 \mu\,\operatorname{Beta}(\mu|m+a,l+b)\,d\mu
+&=\frac{\Gamma(m+l+a+b)}{\Gamma(m+a)\Gamma(l+b)}
+\int_0^1\mu^{m+a}(1-\mu)^{l+b-1}\,d\mu\\
+&=\frac{\Gamma(m+l+a+b)}{\Gamma(m+a)\Gamma(l+b)}
+\frac{\Gamma(m+a+1)\Gamma(l+b)}{\Gamma(m+l+a+b+1)}\\
+&=\frac{\Gamma(m+a+1)}{\Gamma(m+a)}\frac{\Gamma(m+l+a+b)}{\Gamma(m+l+a+b+1)}\\
+&=\frac{m+a}{m+l+a+b}.
+\end{aligned}
+$$</div></div></details><div class="mini"><div class="label">reading point</div><p>共役事前分布を使うと、観測後の分布が同じ族に残る。ベルヌーイの場合は「$a,b$ を観測数だけ足す」だけで更新できる。</p></div></div></section>
+
+<section class="part" id="multi"><div class="part-header"><div class="num">03</div><div><h2>多値変数とディリクレ分布</h2><div class="en">Multinomial and Dirichlet</div></div></div><div class="content"><p class="lead">$K$ 個の状態のどれか1つを取る変数は、1-of-$K$ 表現で扱う。</p><div class="result"><div class="result-title">conclusion · categorical variable</div><p>$\mathbf{x}=(x_1,\ldots,x_K)^T$ は $\sum_kx_k=1$ を満たし、1つの成分だけが1である。このとき</p><div class="math">$$p(\mathbf{x}|\boldsymbol{\mu})=\prod_{k=1}^K\mu_k^{x_k},\qquad \sum_{k=1}^K\mu_k=1.$$</div><p>平均は</p><div class="math">$$\mathbb{E}[\mathbf{x}|\boldsymbol{\mu}]=\boldsymbol{\mu}.$$</div></div><div class="result"><div class="result-title">conclusion · multinomial MLE</div><p>$m_k=\sum_n x_{nk}$ とすると、尤度は</p><div class="math">$$p(\mathcal{D}|\boldsymbol{\mu})=\prod_{k=1}^K\mu_k^{m_k}.$$</div><p>制約 $\sum_k\mu_k=1$ の下での最尤推定解は</p><div class="math">$$\mu_k^{\rm ML}=\frac{m_k}{N}.$$</div></div><details class="proof"><summary>証明・式変形を開く：ラグランジュ乗数による最尤推定</summary><div class="proof-body"><p>1-of-$K$ 表現では、1個の観測 $\mathbf{x}_n$ の確率は</p>
+<div class="math">$$p(\mathbf{x}_n|\boldsymbol{\mu})=\prod_{k=1}^K\mu_k^{x_{nk}}.$$</div>
+<p>独立な $N$ 個の観測に対する尤度は</p>
+<div class="math">$$
+\begin{aligned}
+p(\mathcal{D}|\boldsymbol{\mu})
+&=\prod_{n=1}^N\prod_{k=1}^K\mu_k^{x_{nk}}\\
+&=\prod_{k=1}^K\mu_k^{\sum_{n=1}^N x_{nk}}\\
+&=\prod_{k=1}^K\mu_k^{m_k}.
+\end{aligned}
+$$</div>
+<p>対数尤度は</p>
+<div class="math">$$\ln p(\mathcal{D}|\boldsymbol{\mu})=\sum_{k=1}^K m_k\ln\mu_k.$$</div>
+<p>ただし、$\mu_k$ には制約 $\sum_k\mu_k=1$ がある。そのため、ラグランジュ乗数を使って</p>
+<div class="math">$$
+\mathcal{L}(\boldsymbol{\mu},\lambda)
+=\sum_{k=1}^Km_k\ln\mu_k+\lambda\left(\sum_{k=1}^K\mu_k-1\right)
+$$</div>
+<p>を最大化する。$\mu_k$ で偏微分すると</p>
+<div class="math">$$
+\frac{\partial \mathcal{L}}{\partial \mu_k}=\frac{m_k}{\mu_k}+\lambda.
+$$</div>
+<p>停留条件 $\partial\mathcal{L}/\partial\mu_k=0$ から</p>
+<div class="math">$$
+\frac{m_k}{\mu_k}+\lambda=0
+\quad\Longrightarrow\quad
+\mu_k=-\frac{m_k}{\lambda}.
+$$</div>
+<p>これを制約に代入する。</p>
+<div class="math">$$
+\begin{aligned}
+1
+&=\sum_{k=1}^K\mu_k\\
+&=\sum_{k=1}^K\left(-\frac{m_k}{\lambda}\right)\\
+&=-\frac{1}{\lambda}\sum_{k=1}^K m_k.
+\end{aligned}
+$$</div>
+<p>各観測は必ず1つのカテゴリに入るので、$\sum_km_k=N$。したがって</p>
+<div class="math">$$1=-\frac{N}{\lambda}\quad\Longrightarrow\quad\lambda=-N.$$</div>
+<p>よって</p>
+<div class="math">$$\mu_k^{\rm ML}=\frac{m_k}{N}.$$</div>
+<p>$m_k=0$ のカテゴリではこの式は $\mu_k^{\rm ML}=0$ を与える。これは境界上の解であり、観測されなかったカテゴリの確率を最尤推定が0にしてしまうことを意味する。</p></div></details><div class="result"><div class="result-title">conclusion · Dirichlet prior</div><p>多項分布の共役事前分布はディリクレ分布</p><div class="math">$$\operatorname{Dir}(\boldsymbol{\mu}|\boldsymbol{\alpha})=\frac{\Gamma(\alpha_0)}{\Gamma(\alpha_1)\cdots\Gamma(\alpha_K)}\prod_{k=1}^K\mu_k^{\alpha_k-1},\qquad \alpha_0=\sum_{k=1}^K\alpha_k.$$</div><p>観測後の事後分布は</p><div class="math">$$p(\boldsymbol{\mu}|\mathcal{D},\boldsymbol{\alpha})=\operatorname{Dir}(\boldsymbol{\mu}|\alpha_1+m_1,\ldots,\alpha_K+m_K).$$</div><p>各成分の平均は</p><div class="math">$$\mathbb{E}[\mu_k]=\frac{\alpha_k}{\alpha_0}.$$</div></div><details class="proof"><summary>証明・式変形を開く：ディリクレ分布の共役性</summary><div class="proof-body"><p>多項分布の尤度は</p>
+<div class="math">$$p(\mathcal{D}|\boldsymbol{\mu})=\prod_{k=1}^K\mu_k^{m_k}.$$</div>
+<p>ディリクレ事前分布は</p>
+<div class="math">$$p(\boldsymbol{\mu}|\boldsymbol{\alpha})\propto\prod_{k=1}^K\mu_k^{\alpha_k-1}.$$</div>
+<p>ベイズの定理で両者を掛ける。</p>
+<div class="math">$$
+\begin{aligned}
+p(\boldsymbol{\mu}|\mathcal{D},\boldsymbol{\alpha})
+&\propto p(\mathcal{D}|\boldsymbol{\mu})p(\boldsymbol{\mu}|\boldsymbol{\alpha})\\
+&\propto \prod_{k=1}^K\mu_k^{m_k}\prod_{k=1}^K\mu_k^{\alpha_k-1}\\
+&=\prod_{k=1}^K\mu_k^{m_k+\alpha_k-1}.
+\end{aligned}
+$$</div>
+<p>これはディリクレ分布と同じ形である。正規化定数まで書くと</p>
+<div class="math">$$
+p(\boldsymbol{\mu}|\mathcal{D},\boldsymbol{\alpha})
+=\frac{\Gamma(\alpha_0+N)}{\prod_{k=1}^K\Gamma(\alpha_k+m_k)}
+\prod_{k=1}^K\mu_k^{\alpha_k+m_k-1},
+$$</div>
+<p>すなわち</p>
+<div class="math">$$p(\boldsymbol{\mu}|\mathcal{D},\boldsymbol{\alpha})=
+\operatorname{Dir}(\boldsymbol{\mu}|\alpha_1+m_1,\ldots,\alpha_K+m_K).$$</div>
+<h4>事後平均と予測確率</h4>
+<p>ディリクレ分布の平均は $\mathbb{E}[\mu_k]=\alpha_k/\alpha_0$。観測後は $\alpha_k$ が $\alpha_k+m_k$、$\alpha_0$ が $\alpha_0+N$ に置き換わるので、</p>
+<div class="math">$$
+\mathbb{E}[\mu_k|\mathcal{D}]=\frac{\alpha_k+m_k}{\alpha_0+N}.
+$$</div>
+<p>比で確認すると、$\mu_j$ の期待値は</p>
+<div class="math">$$
+\begin{aligned}
+\mathbb{E}[\mu_j]
+&=\frac{\Gamma(\alpha_0)}{\prod_k\Gamma(\alpha_k)}
+\int \mu_j\prod_{k=1}^K\mu_k^{\alpha_k-1}\,d\boldsymbol{\mu}\\
+&=\frac{\Gamma(\alpha_0)}{\prod_k\Gamma(\alpha_k)}
+\int \mu_j^{\alpha_j}\prod_{k\ne j}\mu_k^{\alpha_k-1}\,d\boldsymbol{\mu}\\
+&=\frac{\Gamma(\alpha_0)}{\prod_k\Gamma(\alpha_k)}
+\frac{\Gamma(\alpha_j+1)\prod_{k\ne j}\Gamma(\alpha_k)}{\Gamma(\alpha_0+1)}\\
+&=\frac{\alpha_j}{\alpha_0}.
+\end{aligned}
+$$</div>
+<p>したがって、次の観測がカテゴリ $k$ になる予測確率も $\dfrac{\alpha_k+m_k}{\alpha_0+N}$ である。</p></div></details></div></section>
+
+<section class="part" id="gaussian"><div class="part-header"><div class="num">04</div><div><h2>ガウス分布</h2><div class="en">Quadratic form and normalization</div></div></div><div class="content"><p class="lead">ガウス分布は、指数部が二次形式になっているため、線形変換・周辺化・条件付け・ベイズ更新がすべて解析的に扱える。</p><div class="result"><div class="result-title">conclusion · univariate and multivariate Gaussian</div><p>1変数ガウス分布は</p><div class="math">$$\mathcal{N}(x|\mu,\sigma^2)=\frac{1}{(2\pi\sigma^2)^{1/2}}\exp\left\{-\frac{1}{2\sigma^2}(x-\mu)^2\right\}.$$</div><p>$D$ 次元ガウス分布は</p><div class="math">$$\mathcal{N}(x|\mu,\Sigma)=\frac{1}{(2\pi)^{D/2}|\Sigma|^{1/2}}\exp\left\{-\frac12(x-\mu)^T\Sigma^{-1}(x-\mu)\right\}.$$</div></div><h3>座標変換で見るガウス分布</h3><div class="result"><div class="result-title">conclusion · diagonalization first</div><p>対角化を知っている前提で、共分散行列を</p><div class="math">$$\Sigma=U^T\operatorname{diag}(\lambda_1,\ldots,\lambda_D)U$$</div><p>と書く。すると</p><div class="math">$$\Delta^2=(x-\mu)^TU^T\operatorname{diag}\left(\frac1{\lambda_1},\ldots,\frac1{\lambda_D}\right)U(x-\mu).$$</div><p>ここで $y=U(x-\mu)$ とすれば、</p><div class="math">$$\Delta^2=\sum_{i=1}^D\frac{y_i^2}{\lambda_i}.$$</div><p>したがって、ガウス分布の等密度面は、各主軸方向の広がりが $\lambda_i^{1/2}$ に比例する楕円体である。</p></div><details class="proof"><summary>証明・式変形を開く：正規化定数と二次形式の読み方</summary><div class="proof-body"><p>指定の流れに沿って、まず共分散行列を</p>
+<div class="math">$$\Sigma=U^T\operatorname{diag}(\lambda_1,\ldots,\lambda_D)U$$</div>
+<p>と対角化する。$U$ は直交行列なので $U^TU=UU^T=I$ である。逆行列は</p>
+<div class="math">$$
+\Sigma^{-1}=U^T\operatorname{diag}\left(\frac1{\lambda_1},\ldots,\frac1{\lambda_D}\right)U
+$$</div>
+<p>である。実際に掛けると、</p>
+<div class="math">$$
+\begin{aligned}
+\Sigma\Sigma^{-1}
+&=U^T\operatorname{diag}(\lambda_1,\ldots,\lambda_D)UU^T
+\operatorname{diag}\left(\frac1{\lambda_1},\ldots,\frac1{\lambda_D}\right)U\\
+&=U^T\operatorname{diag}(\lambda_1,\ldots,\lambda_D)
+\operatorname{diag}\left(\frac1{\lambda_1},\ldots,\frac1{\lambda_D}\right)U\\
+&=U^TIU=I.
+\end{aligned}
+$$</div>
+<p>したがって二次形式は</p>
+<div class="math">$$
+\Delta^2=(x-\mu)^TU^T\operatorname{diag}\left(\frac1{\lambda_1},\ldots,\frac1{\lambda_D}\right)U(x-\mu).
+$$</div>
+<p>ここで $y=U(x-\mu)$ とおくと、$y_i$ は主軸方向の座標であり、</p>
+<div class="math">$$
+\Delta^2=y^T\operatorname{diag}\left(\frac1{\lambda_1},\ldots,\frac1{\lambda_D}\right)y
+=\sum_{i=1}^D\frac{y_i^2}{\lambda_i}.
+$$</div>
+<h4>ヤコビアンと行列式</h4>
+<p>$x=\mu+U^Ty$ であり、直交行列の行列式は $|U|=\pm1$ なので、</p>
+<div class="math">$$
+\left|\frac{\partial x}{\partial y}\right|=|U^T|=|U|=1.
+$$</div>
+<p>したがって体積要素は $dx=dy$ と見てよい。行列式は</p>
+<div class="math">$$
+\begin{aligned}
+|\Sigma|
+&=|U^T|\,\left|\operatorname{diag}(\lambda_1,\ldots,\lambda_D)\right|\,|U|\\
+&=|U|^2\prod_{i=1}^D\lambda_i\\
+&=\prod_{i=1}^D\lambda_i.
+\end{aligned}
+$$</div>
+<h4>正規化定数</h4>
+<p>正規化を確認する。変数変換後の積分は</p>
+<div class="math">$$
+\begin{aligned}
+&\int \exp\left\{-\frac12(x-\mu)^T\Sigma^{-1}(x-\mu)\right\}\,dx\\
+&\quad=\int \exp\left\{-\frac12\sum_{i=1}^D\frac{y_i^2}{\lambda_i}\right\}\,dy\\
+&\quad=\prod_{i=1}^D\int_{-\infty}^{\infty}\exp\left\{-\frac{y_i^2}{2\lambda_i}\right\}\,dy_i.
+\end{aligned}
+$$</div>
+<p>各1次元積分で $z_i=y_i/\sqrt{\lambda_i}$ と置くと $dy_i=\sqrt{\lambda_i}\,dz_i$ だから、</p>
+<div class="math">$$
+\int_{-\infty}^{\infty}\exp\left\{-\frac{y_i^2}{2\lambda_i}\right\}\,dy_i
+=\sqrt{\lambda_i}\int_{-\infty}^{\infty}e^{-z_i^2/2}\,dz_i
+=(2\pi\lambda_i)^{1/2}.
+$$</div>
+<p>よって全体の積分は</p>
+<div class="math">$$
+\prod_{i=1}^D(2\pi\lambda_i)^{1/2}
+=(2\pi)^{D/2}\left(\prod_{i=1}^D\lambda_i\right)^{1/2}
+=(2\pi)^{D/2}|\Sigma|^{1/2}.
+$$</div>
+<p>この逆数が多変量ガウス分布の正規化定数である。</p></div></details><div class="exercise"><div class="label">Exercise 2.13 · ガウス分布間の KL ダイバージェンス</div><div class="problem"><div class="result-title">problem</div><p><strong>問題。</strong> 2つの多変量ガウス分布</p><div class="math">$$p(x)=\mathcal{N}(x|\mu,\Sigma),\qquad q(x)=\mathcal{N}(x|m,L)$$</div><p>の間のカルバック–ライブラーダイバージェンス</p><div class="math">$$\operatorname{KL}(p\|q)=\int p(x)\ln\frac{p(x)}{q(x)}\,dx$$</div><p>を求める。</p></div><p><strong>答え。</strong> $p(x)=\mathcal{N}(x|\mu,\Sigma)$、$q(x)=\mathcal{N}(x|m,L)$ とすると、</p><div class="math">$$\operatorname{KL}(p\|q)=\frac12\left\{\ln\frac{|L|}{|\Sigma|}-D+\operatorname{Tr}(L^{-1}\Sigma)+(m-\mu)^TL^{-1}(m-\mu)\right\}.$$</div><details class="proof"><summary>証明・式変形を開く：対数比を期待値に入れる</summary><div class="proof-body"><p>定義から出発する。</p>
+<div class="math">$$
+\operatorname{KL}(p\|q)=\int p(x)\ln\frac{p(x)}{q(x)}\,dx
+=\mathbb{E}_p[\ln p(x)-\ln q(x)].
+$$</div>
+<p>2つの対数密度を書き下す。</p>
+<div class="math">$$
+\ln p(x)=-\frac{D}{2}\ln(2\pi)-\frac12\ln|\Sigma|-
+\frac12(x-\mu)^T\Sigma^{-1}(x-\mu),
+$$</div>
+<div class="math">$$
+\ln q(x)=-\frac{D}{2}\ln(2\pi)-\frac12\ln|L|-
+\frac12(x-m)^TL^{-1}(x-m).
+$$</div>
+<p>差を取ると、$-D\ln(2\pi)/2$ は打ち消える。</p>
+<div class="math">$$
+\ln p(x)-\ln q(x)
+=\frac12\ln\frac{|L|}{|\Sigma|}
+-\frac12(x-\mu)^T\Sigma^{-1}(x-\mu)
++\frac12(x-m)^TL^{-1}(x-m).
+$$</div>
+<p>これを $p(x)=\mathcal{N}(x|\mu,\Sigma)$ の下で期待値に入れる。</p>
+<div class="math">$$
+\operatorname{KL}(p\|q)
+=\frac12\ln\frac{|L|}{|\Sigma|}
+-\frac12\mathbb{E}_p[(x-\mu)^T\Sigma^{-1}(x-\mu)]
++\frac12\mathbb{E}_p[(x-m)^TL^{-1}(x-m)].
+$$</div>
+<h4>$p$ 自身の二次形式</h4>
+<p>スカラー $a^TBa$ はトレースで $\operatorname{Tr}(Baa^T)$ と書ける。したがって</p>
+<div class="math">$$
+\begin{aligned}
+\mathbb{E}_p[(x-\mu)^T\Sigma^{-1}(x-\mu)]
+&=\mathbb{E}_p\left[\operatorname{Tr}\{\Sigma^{-1}(x-\mu)(x-\mu)^T\}\right]\\
+&=\operatorname{Tr}\left\{\Sigma^{-1}\mathbb{E}_p[(x-\mu)(x-\mu)^T]\right\}\\
+&=\operatorname{Tr}(\Sigma^{-1}\Sigma)\\
+&=\operatorname{Tr}(I)\\
+&=D.
+\end{aligned}
+$$</div>
+<h4>$q$ 側の二次形式</h4>
+<p>$x-m=(x-\mu)+(\mu-m)$ と展開する。</p>
+<div class="math">$$
+\begin{aligned}
+&(x-m)^TL^{-1}(x-m)\\
+&=\{(x-\mu)+(\mu-m)\}^TL^{-1}\{(x-\mu)+(\mu-m)\}\\
+&=(x-\mu)^TL^{-1}(x-\mu)
++2(x-\mu)^TL^{-1}(\mu-m)
++(\mu-m)^TL^{-1}(\mu-m).
+\end{aligned}
+$$</div>
+<p>$\mathbb{E}_p[x-\mu]=0$ なので交差項の期待値は0。よって</p>
+<div class="math">$$
+\begin{aligned}
+\mathbb{E}_p[(x-m)^TL^{-1}(x-m)]
+&=\operatorname{Tr}\{L^{-1}\mathbb{E}_p[(x-\mu)(x-\mu)^T]\}
++(\mu-m)^TL^{-1}(\mu-m)\\
+&=\operatorname{Tr}(L^{-1}\Sigma)+(m-\mu)^TL^{-1}(m-\mu).
+\end{aligned}
+$$</div>
+<p>最後の二次形式では符号を反転しても同じ値である。以上を集めると</p>
+<div class="math">$$
+\operatorname{KL}(p\|q)=\frac12\left\{\ln\frac{|L|}{|\Sigma|}-D+\operatorname{Tr}(L^{-1}\Sigma)+(m-\mu)^TL^{-1}(m-\mu)\right\}.
+$$</div></div></details></div><div class="exercise"><div class="label">Exercise 2.14 · 共分散固定でエントロピー最大の分布</div><div class="problem"><div class="result-title">problem</div><p><strong>問題。</strong> 共分散が与えられているとき、エントロピーを最大にする多変量分布がガウス分布であることを示す。具体的には、分布 $p(x)$ に対して</p><div class="math">$$H[x]=-\int p(x)\ln p(x)\,dx$$</div><p>を考え、次の制約</p><div class="math">$$\int p(x)\,dx=1,\qquad \int p(x)x\,dx=\mu,\qquad \int p(x)(x-\mu)(x-\mu)^T\,dx=\Sigma$$</div><p>の下で $H[x]$ を変分最大化する。ラグランジュ乗数を用いて、最大化分布が $\mathcal{N}(x|\mu,\Sigma)$ になることを確認する。</p></div><p><strong>答え。</strong> 正規化、平均 $\mu$、共分散 $\Sigma$ を固定した連続分布の中で、微分エントロピー</p><div class="math">$$H[x]=-\int p(x)\ln p(x)\,dx$$</div><p>を最大にするのは $\mathcal{N}(x|\mu,\Sigma)$ である。</p><details class="proof"><summary>証明・式変形を開く：変分法とラグランジュ乗数</summary><div class="proof-body"><p>正規化、平均、共分散を固定したまま、</p>
+<div class="math">$$H[x]=-
+\int p(x)\ln p(x)\,dx$$</div>
+<p>を最大化する。制約を含めた汎関数を</p>
+<div class="math">$$
+\begin{aligned}
+\mathcal{J}[p]
+=&-\int p(x)\ln p(x)\,dx
++\lambda_0\left(\int p(x)\,dx-1\right)\\
+&+\lambda^T\left(\int p(x)x\,dx-\mu\right)\\
+&-\frac12\operatorname{Tr}\left\{\Lambda\left(\int p(x)(x-\mu)(x-\mu)^T\,dx-\Sigma\right)\right\}
+\end{aligned}
+$$</div>
+<p>と置く。ここで $\lambda_0,\lambda,\Lambda$ は制約に対応するラグランジュ乗数である。</p>
+<h4>変分微分</h4>
+<p>$p(x)$ を $p(x)+\epsilon\eta(x)$ に変え、$\epsilon$ の1次の項だけを見る。エントロピー項は</p>
+<div class="math">$$
+\left.\frac{d}{d\epsilon}\left[-\int (p+\epsilon\eta)\ln(p+\epsilon\eta)\,dx\right]\right|_{\epsilon=0}
+=-\int \eta(x)\{\ln p(x)+1\}\,dx.
+$$</div>
+<p>正規化制約、平均制約、共分散制約から出る1次の項はそれぞれ</p>
+<div class="math">$$
+\lambda_0\int\eta(x)\,dx,
+\qquad
+\lambda^T\int\eta(x)x\,dx,
+$$</div>
+<div class="math">$$
+-\frac12\operatorname{Tr}\left\{\Lambda\int\eta(x)(x-\mu)(x-\mu)^T\,dx\right\}
+=-\frac12\int\eta(x)(x-\mu)^T\Lambda(x-\mu)\,dx.
+$$</div>
+<p>任意の $\eta(x)$ について1次の変化が0になるためには、積分の中身が0でなければならない。</p>
+<div class="math">$$
+-(\ln p(x)+1)+\lambda_0+\lambda^Tx-\frac12(x-\mu)^T\Lambda(x-\mu)=0.
+$$</div>
+<p>したがって</p>
+<div class="math">$$
+\ln p(x)=\lambda_0-1+\lambda^Tx-\frac12(x-\mu)^T\Lambda(x-\mu),
+$$</div>
+<p>すなわち</p>
+<div class="math">$$
+p(x)\propto\exp\left\{\lambda^Tx-\frac12(x-\mu)^T\Lambda(x-\mu)\right\}.
+$$</div>
+<h4>線形項を平方完成する</h4>
+<p>指数部の $x$ 依存部分を平方完成する。</p>
+<div class="math">$$
+\begin{aligned}
+&\lambda^Tx-\frac12(x-\mu)^T\Lambda(x-\mu)\\
+&=-\frac12\{x-\mu-\Lambda^{-1}\lambda\}^T\Lambda\{x-\mu-\Lambda^{-1}\lambda\}
++\lambda^T\mu+\frac12\lambda^T\Lambda^{-1}\lambda.
+\end{aligned}
+$$</div>
+<p>最後の2項は $x$ に依存しないので正規化定数に吸収できる。したがって、この停留解は平均 $\mu+\Lambda^{-1}\lambda$、共分散 $\Lambda^{-1}$ のガウス分布の形である。</p>
+<p>平均制約は平均が $\mu$ であることを要求するため、</p>
+<div class="math">$$\mu+\Lambda^{-1}\lambda=\mu\quad\Longrightarrow\quad \lambda=0.$$</div>
+<p>共分散制約は</p>
+<div class="math">$$\Lambda^{-1}=\Sigma\quad\Longrightarrow\quad\Lambda=\Sigma^{-1}.$$</div>
+<p>よって停留解は</p>
+<div class="math">$$
+p(x)=\frac{1}{(2\pi)^{D/2}|\Sigma|^{1/2}}
+\exp\left\{-\frac12(x-\mu)^T\Sigma^{-1}(x-\mu)\right\}
+=\mathcal{N}(x|\mu,\Sigma).
+$$</div>
+<h4>最大であることの確認</h4>
+<p>同じ平均・共分散を持つ任意の分布 $p(x)$ と、$q(x)=\mathcal{N}(x|\mu,\Sigma)$ を比べる。KL ダイバージェンスの非負性より</p>
+<div class="math">$$\operatorname{KL}(p\|q)=\int p(x)\ln\frac{p(x)}{q(x)}\,dx\ge0.$$</div>
+<p>左辺を展開する。</p>
+<div class="math">$$
+\operatorname{KL}(p\|q)=\int p(x)
+\ln p(x)\,dx-
+\int p(x)\ln q(x)\,dx
+=-H[p]-\int p(x)\ln q(x)\,dx.
+$$</div>
+<p>$q$ の対数は</p>
+<div class="math">$$
+\ln q(x)=-\frac{D}{2}\ln(2\pi)-\frac12\ln|\Sigma|-\frac12(x-\mu)^T\Sigma^{-1}(x-\mu).
+$$</div>
+<p>$p$ は平均 $\mu$、共分散 $\Sigma$ を持つので、</p>
+<div class="math">$$
+\mathbb{E}_p[(x-\mu)^T\Sigma^{-1}(x-\mu)]
+=\operatorname{Tr}(\Sigma^{-1}\Sigma)=D.
+$$</div>
+<p>したがって</p>
+<div class="math">$$
+-\int p(x)\ln q(x)\,dx
+=\frac{D}{2}\ln(2\pi)+\frac12\ln|\Sigma|+\frac{D}{2}
+=\frac12\ln\{(2\pi e)^D|\Sigma|\}.
+$$</div>
+<p>これは $q$ のエントロピー $H[q]$ である。よって</p>
+<div class="math">$$
+\operatorname{KL}(p\|q)=H[q]-H[p]\ge0
+\quad\Longrightarrow\quad
+H[p]\le H[q].
+$$</div>
+<p>等号は $p=q$ のときだけなので、ガウス分布がエントロピーを最大にする。</p></div></details></div></div></section>
+
+
+<section class="part" id="schur"><div class="part-header"><div class="num">05</div><div><h2>Schur補行列</h2><div class="en">Block inverse before Gaussian conditioning</div></div></div><div class="content"><p class="lead">条件付きガウス分布と周辺ガウス分布では、分割した共分散行列と精度行列を行き来する。そこで必要になるのが Schur 補行列である。</p><div class="result"><div class="result-title">conclusion · Schur complement</div><p>ブロック行列</p><div class="math">$$M=\begin{pmatrix}A&B\\ C&D\end{pmatrix}$$</div><p>で $D$ が正則なら、$D$ に関する Schur 補行列を</p><div class="math">$$M_D=A-BD^{-1}C$$</div><p>とおく。このとき、$M_D$ も正則なら</p><div class="math">$$M^{-1}=\begin{pmatrix}M_D^{-1}&-M_D^{-1}BD^{-1}\\ -D^{-1}CM_D^{-1}&D^{-1}+D^{-1}CM_D^{-1}BD^{-1}\end{pmatrix}.$$</div><p>逆に $A$ が正則なら、$A$ に関する Schur 補行列</p><div class="math">$$M_A=D-CA^{-1}B$$</div><p>を使って</p><div class="math">$$M^{-1}=\begin{pmatrix}A^{-1}+A^{-1}BM_A^{-1}CA^{-1}&-A^{-1}BM_A^{-1}\\ -M_A^{-1}CA^{-1}&M_A^{-1}\end{pmatrix}.$$</div></div><details class="proof"><summary>証明・式変形を開く：ブロック三角分解から逆行列を読む</summary><div class="proof-body"><h4>$D$ が正則な場合</h4>
+<p>$D$ が正則な場合、$D$ に関する Schur 補行列を $M_D=A-BD^{-1}C$ とする。次のブロック三角分解を確認する。</p>
+<div class="math">$$
+\begin{pmatrix}A&B\\ C&D\end{pmatrix}
+=\begin{pmatrix}I&BD^{-1}\\0&I\end{pmatrix}
+\begin{pmatrix}M_D&0\\0&D\end{pmatrix}
+\begin{pmatrix}I&0\\D^{-1}C&I\end{pmatrix}.
+$$</div>
+<p>まず右の2つを掛ける。</p>
+<div class="math">$$
+\begin{aligned}
+\begin{pmatrix}M_D&0\\0&D\end{pmatrix}
+\begin{pmatrix}I&0\\D^{-1}C&I\end{pmatrix}
+&=\begin{pmatrix}M_D&0\\DD^{-1}C&D\end{pmatrix}\\
+&=\begin{pmatrix}M_D&0\\C&D\end{pmatrix}.
+\end{aligned}
+$$</div>
+<p>これに左から最初の因子を掛ける。</p>
+<div class="math">$$
+\begin{aligned}
+\begin{pmatrix}I&BD^{-1}\\0&I\end{pmatrix}
+\begin{pmatrix}M_D&0\\C&D\end{pmatrix}
+&=\begin{pmatrix}M_D+BD^{-1}C&BD^{-1}D\\C&D\end{pmatrix}\\
+&=\begin{pmatrix}A-BD^{-1}C+BD^{-1}C&B\\C&D\end{pmatrix}\\
+&=\begin{pmatrix}A&B\\C&D\end{pmatrix}.
+\end{aligned}
+$$</div>
+<p>したがって、逆行列は各因子の逆行列を逆順に掛ければよい。</p>
+<div class="math">$$
+\begin{aligned}
+M^{-1}
+&=\begin{pmatrix}I&0\\-D^{-1}C&I\end{pmatrix}
+\begin{pmatrix}M_D^{-1}&0\\0&D^{-1}\end{pmatrix}
+\begin{pmatrix}I&-BD^{-1}\\0&I\end{pmatrix}.
+\end{aligned}
+$$</div>
+<p>左の2つを先に掛ける。</p>
+<div class="math">$$
+\begin{pmatrix}I&0\\-D^{-1}C&I\end{pmatrix}
+\begin{pmatrix}M_D^{-1}&0\\0&D^{-1}\end{pmatrix}
+=\begin{pmatrix}M_D^{-1}&0\\-D^{-1}CM_D^{-1}&D^{-1}\end{pmatrix}.
+$$</div>
+<p>さらに右の因子を掛ける。</p>
+<div class="math">$$
+\begin{aligned}
+M^{-1}
+&=\begin{pmatrix}M_D^{-1}&0\\-D^{-1}CM_D^{-1}&D^{-1}\end{pmatrix}
+\begin{pmatrix}I&-BD^{-1}\\0&I\end{pmatrix}\\
+&=\begin{pmatrix}
+M_D^{-1}&-M_D^{-1}BD^{-1}\\
+-D^{-1}CM_D^{-1}&D^{-1}+D^{-1}CM_D^{-1}BD^{-1}
+\end{pmatrix}.
+\end{aligned}
+$$</div>
+<h4>$A$ が正則な場合</h4>
+<p>$A$ が正則な場合は、$M_A=D-CA^{-1}B$ として</p>
+<div class="math">$$
+\begin{pmatrix}A&B\\ C&D\end{pmatrix}
+=\begin{pmatrix}I&0\\CA^{-1}&I\end{pmatrix}
+\begin{pmatrix}A&0\\0&M_A\end{pmatrix}
+\begin{pmatrix}I&A^{-1}B\\0&I\end{pmatrix}.
+$$</div>
+<p>同じように逆順に逆行列を掛ける。</p>
+<div class="math">$$
+M^{-1}
+=\begin{pmatrix}I&-A^{-1}B\\0&I\end{pmatrix}
+\begin{pmatrix}A^{-1}&0\\0&M_A^{-1}\end{pmatrix}
+\begin{pmatrix}I&0\\-CA^{-1}&I\end{pmatrix}.
+$$</div>
+<p>まず左の2つを掛ける。</p>
+<div class="math">$$
+\begin{pmatrix}I&-A^{-1}B\\0&I\end{pmatrix}
+\begin{pmatrix}A^{-1}&0\\0&M_A^{-1}\end{pmatrix}
+=\begin{pmatrix}A^{-1}&-A^{-1}BM_A^{-1}\\0&M_A^{-1}\end{pmatrix}.
+$$</div>
+<p>最後に右の因子を掛けると、</p>
+<div class="math">$$
+\begin{aligned}
+M^{-1}
+&=\begin{pmatrix}A^{-1}&-A^{-1}BM_A^{-1}\\0&M_A^{-1}\end{pmatrix}
+\begin{pmatrix}I&0\\-CA^{-1}&I\end{pmatrix}\\
+&=\begin{pmatrix}
+A^{-1}+A^{-1}BM_A^{-1}CA^{-1}&-A^{-1}BM_A^{-1}\\
+-M_A^{-1}CA^{-1}&M_A^{-1}
+\end{pmatrix}.
+\end{aligned}
+$$</div></div></details><div class="result"><div class="result-title">conclusion · why it matters here</div><p>ガウス分布で</p><div class="math">$$\Sigma=\begin{pmatrix}\Sigma_{aa}&\Sigma_{ab}\\\Sigma_{ba}&\Sigma_{bb}\end{pmatrix},\qquad \Lambda=\Sigma^{-1}=\begin{pmatrix}\Lambda_{aa}&\Lambda_{ab}\\\Lambda_{ba}&\Lambda_{bb}\end{pmatrix}$$</div><p>と分割すると、条件付き分布で出る共分散は</p><div class="math">$$\Lambda_{aa}^{-1}=\Sigma_{aa}-\Sigma_{ab}\Sigma_{bb}^{-1}\Sigma_{ba}.$$</div><p>右辺は、$\Sigma_{bb}$ に関する Schur 補行列である。また平均の係数は</p><div class="math">$$-\Lambda_{aa}^{-1}\Lambda_{ab}=\Sigma_{ab}\Sigma_{bb}^{-1}.$$</div><p>したがって、条件付きガウス分布は「精度で見ると簡潔」、周辺ガウス分布は「共分散で見ると簡潔」と読める。</p></div><details class="proof"><summary>証明・式変形を開く：条件付きガウス分布で使う2つの恒等式</summary><div class="proof-body"><p>$\Lambda=\Sigma^{-1}$ なので、$\Sigma$ をブロック行列</p>
+<div class="math">$$
+\Sigma=\begin{pmatrix}\Sigma_{aa}&\Sigma_{ab}\\\Sigma_{ba}&\Sigma_{bb}\end{pmatrix}
+$$</div>
+<p>と見て、$D=\Sigma_{bb}$ 側の Schur 補行列公式を適用する。$\Sigma_{bb}$ に関する Schur 補行列は</p>
+<div class="math">$$M_D=\Sigma_{aa}-\Sigma_{ab}\Sigma_{bb}^{-1}\Sigma_{ba}.$$</div>
+<p>逆行列公式の左上ブロックは</p>
+<div class="math">$$\Lambda_{aa}=M_D^{-1}=(\Sigma_{aa}-\Sigma_{ab}\Sigma_{bb}^{-1}\Sigma_{ba})^{-1}.$$</div>
+<p>したがって両辺を逆にして</p>
+<div class="math">$$
+\Lambda_{aa}^{-1}=\Sigma_{aa}-\Sigma_{ab}\Sigma_{bb}^{-1}\Sigma_{ba}.
+$$</div>
+<p>次に、同じ逆行列公式の右上ブロックを見る。右上ブロックは</p>
+<div class="math">$$
+\Lambda_{ab}=-M_D^{-1}\Sigma_{ab}\Sigma_{bb}^{-1}.
+$$</div>
+<p>先ほど $M_D^{-1}=\Lambda_{aa}$ だったので、</p>
+<div class="math">$$
+\Lambda_{ab}=-\Lambda_{aa}\Sigma_{ab}\Sigma_{bb}^{-1}.
+$$</div>
+<p>この式の左から $-\Lambda_{aa}^{-1}$ を掛ける。</p>
+<div class="math">$$
+\begin{aligned}
+-\Lambda_{aa}^{-1}\Lambda_{ab}
+&=-\Lambda_{aa}^{-1}\{-\Lambda_{aa}\Sigma_{ab}\Sigma_{bb}^{-1}\}\\
+&=\Lambda_{aa}^{-1}\Lambda_{aa}\Sigma_{ab}\Sigma_{bb}^{-1}\\
+&=\Sigma_{ab}\Sigma_{bb}^{-1}.
+\end{aligned}
+$$</div>
+<p>この2つの恒等式が、条件付きガウス分布の共分散と平均の係数を、精度行列表示から共分散行列表示へ戻すときに使われる。</p></div></details><div class="mini"><div class="label">Woodbury link</div><p>同じブロック逆行列公式から、後で演習 2.32 で使う Woodbury 行列反転公式も出る。</p><div class="math">$$(A+BDC)^{-1}=A^{-1}-A^{-1}B(D^{-1}+CA^{-1}B)^{-1}CA^{-1}.$$</div></div></div></section>
+
+<section class="part" id="conditional"><div class="part-header"><div class="num">06</div><div><h2>条件付きガウス分布</h2><div class="en">Conditioning by completing the square</div></div></div><div class="content"><p class="lead">同時ガウス分布を $x=(x_a,x_b)$ に分けると、条件付き分布 $p(x_a|x_b)$ もガウス分布になる。</p><div class="result"><div class="result-title">conclusion · conditional Gaussian</div><p>精度行列 $\Lambda=\Sigma^{-1}$ を</p><div class="math">$$\Lambda=\begin{pmatrix}\Lambda_{aa}&\Lambda_{ab}\\\Lambda_{ba}&\Lambda_{bb}\end{pmatrix}$$</div><p>と分割すると、</p><div class="math">$$p(x_a|x_b)=\mathcal{N}(x_a|\mu_{a|b},\Lambda_{aa}^{-1})$$</div><p>であり、平均は</p><div class="math">$$\mu_{a|b}=\mu_a-\Lambda_{aa}^{-1}\Lambda_{ab}(x_b-\mu_b).$$</div><p>共分散で書けば</p><div class="math">$$\mu_{a|b}=\mu_a+\Sigma_{ab}\Sigma_{bb}^{-1}(x_b-\mu_b),\qquad \Sigma_{a|b}=\Sigma_{aa}-\Sigma_{ab}\Sigma_{bb}^{-1}\Sigma_{ba}.$$</div></div><details class="proof"><summary>証明・式変形を開く：平方完成を明示する</summary><div class="proof-body"><p>条件付き分布 $p(x_a|x_b)$ では $x_b$ は固定値として扱う。したがって、同時分布の指数部</p>
+<div class="math">$$-\frac12(x-\mu)^T\Lambda(x-\mu)$$</div>
+<p>のうち、$x_a$ に依存する部分だけを整理すればよい。</p>
+<p>ブロックに分けて二次形式を展開する。</p>
+<div class="math">$$
+\begin{aligned}
+(x-\mu)^T\Lambda(x-\mu)
+=&(x_a-\mu_a)^T\Lambda_{aa}(x_a-\mu_a)\\
+&+(x_a-\mu_a)^T\Lambda_{ab}(x_b-\mu_b)\\
+&+(x_b-\mu_b)^T\Lambda_{ba}(x_a-\mu_a)\\
+&+(x_b-\mu_b)^T\Lambda_{bb}(x_b-\mu_b).
+\end{aligned}
+$$</div>
+<p>$\Lambda$ は対称行列なので $\Lambda_{ba}=\Lambda_{ab}^T$。したがって2つの交差項は同じスカラーになり、</p>
+<div class="math">$$
+(x_a-\mu_a)^T\Lambda_{ab}(x_b-\mu_b)
+=(x_b-\mu_b)^T\Lambda_{ba}(x_a-\mu_a).
+$$</div>
+<p>よって</p>
+<div class="math">$$
+\begin{aligned}
+(x-\mu)^T\Lambda(x-\mu)
+=&(x_a-\mu_a)^T\Lambda_{aa}(x_a-\mu_a)\\
+&+2(x_a-\mu_a)^T\Lambda_{ab}(x_b-\mu_b)\\
+&+(x_b-\mu_b)^T\Lambda_{bb}(x_b-\mu_b).
+\end{aligned}
+$$</div>
+<p>最後の項は $x_a$ に依存しないので、条件付き分布の正規化定数に吸収できる。残りを指数部に入れる。</p>
+<div class="math">$$
+-\frac12(x_a-\mu_a)^T\Lambda_{aa}(x_a-\mu_a)
+-(x_a-\mu_a)^T\Lambda_{ab}(x_b-\mu_b)+\text{const}.
+$$</div>
+<h4>$x_a$ の二次項と一次項に分ける</h4>
+<p>まず第1項を展開する。</p>
+<div class="math">$$
+\begin{aligned}
+-\frac12(x_a-\mu_a)^T\Lambda_{aa}(x_a-\mu_a)
+=&-\frac12x_a^T\Lambda_{aa}x_a+x_a^T\Lambda_{aa}\mu_a\\
+&-\frac12\mu_a^T\Lambda_{aa}\mu_a.
+\end{aligned}
+$$</div>
+<p>第2項は</p>
+<div class="math">$$
+-(x_a-\mu_a)^T\Lambda_{ab}(x_b-\mu_b)
+=-x_a^T\Lambda_{ab}(x_b-\mu_b)+\mu_a^T\Lambda_{ab}(x_b-\mu_b).
+$$</div>
+<p>$x_a$ に依存しない項をまとめて定数に吸収すると、$x_a$ 依存部分は</p>
+<div class="math">$$
+-\frac12x_a^T\Lambda_{aa}x_a
++x_a^T\{\Lambda_{aa}\mu_a-\Lambda_{ab}(x_b-\mu_b)\}+\text{const}.
+$$</div>
+<h4>ガウス分布の標準形と比較する</h4>
+<p>精度行列が $\Lambda_{aa}$、平均が $\mu_{a|b}$ のガウス分布なら、指数部は</p>
+<div class="math">$$
+-\frac12(x_a-\mu_{a|b})^T\Lambda_{aa}(x_a-\mu_{a|b}).
+$$</div>
+<p>これを展開すると</p>
+<div class="math">$$
+-\frac12x_a^T\Lambda_{aa}x_a+x_a^T\Lambda_{aa}\mu_{a|b}+\text{const}.
+$$</div>
+<p>二次項はすでに一致している。一次項を比較すれば</p>
+<div class="math">$$
+\Lambda_{aa}\mu_{a|b}=\Lambda_{aa}\mu_a-\Lambda_{ab}(x_b-\mu_b).
+$$</div>
+<p>左から $\Lambda_{aa}^{-1}$ を掛ける。</p>
+<div class="math">$$
+\begin{aligned}
+\mu_{a|b}
+&=\mu_a-\Lambda_{aa}^{-1}\Lambda_{ab}(x_b-\mu_b).
+\end{aligned}
+$$</div>
+<p>したがって</p>
+<div class="math">$$
+p(x_a|x_b)=\mathcal{N}(x_a|\mu_{a|b},\Lambda_{aa}^{-1}).
+$$</div>
+<h4>共分散表示へ戻す</h4>
+<p>前節の Schur 補行列の恒等式</p>
+<div class="math">$$
+\Lambda_{aa}^{-1}=\Sigma_{aa}-\Sigma_{ab}\Sigma_{bb}^{-1}\Sigma_{ba},
+\qquad
+-\Lambda_{aa}^{-1}\Lambda_{ab}=\Sigma_{ab}\Sigma_{bb}^{-1}
+$$</div>
+<p>を使えば、</p>
+<div class="math">$$
+\mu_{a|b}=\mu_a+
+\Sigma_{ab}\Sigma_{bb}^{-1}(x_b-\mu_b),
+$$</div>
+<div class="math">$$
+\Sigma_{a|b}=\Sigma_{aa}-\Sigma_{ab}\Sigma_{bb}^{-1}\Sigma_{ba}
+$$</div>
+<p>が得られる。</p></div></details></div></section>
+
+<section class="part" id="marginal"><div class="part-header"><div class="num">07</div><div><h2>周辺ガウス分布</h2><div class="en">Marginalization by completing the square</div></div></div><div class="content"><p class="lead">同時ガウス分布の一部の変数を積分消去しても、残る変数の分布はガウス分布になる。</p><div class="result"><div class="result-title">conclusion · marginal Gaussian</div><p>$x=(x_a,x_b)$、</p><div class="math">$$\mu=\begin{pmatrix}\mu_a\\\mu_b\end{pmatrix},\qquad \Sigma=\begin{pmatrix}\Sigma_{aa}&\Sigma_{ab}\\\Sigma_{ba}&\Sigma_{bb}\end{pmatrix}$$</div><p>と分割すると、周辺分布は</p><div class="math">$$p(x_a)=\int p(x_a,x_b)\,dx_b=\mathcal{N}(x_a|\mu_a,\Sigma_{aa}).$$</div></div><details class="proof"><summary>証明・式変形を開く：$x_b$ を平方完成して積分する</summary><div class="proof-body"><p>周辺分布 $p(x_a)$ は</p>
+<div class="math">$$p(x_a)=\int p(x_a,x_b)\,dx_b$$</div>
+<p>である。積分する変数は $x_b$ なので、指数部を $x_b$ について平方完成する。</p>
+<p>同時ガウス分布の二次形式を精度行列で展開する。</p>
+<div class="math">$$
+\begin{aligned}
+(x-\mu)^T\Lambda(x-\mu)
+=&(x_a-\mu_a)^T\Lambda_{aa}(x_a-\mu_a)\\
+&+2(x_b-\mu_b)^T\Lambda_{ba}(x_a-\mu_a)\\
+&+(x_b-\mu_b)^T\Lambda_{bb}(x_b-\mu_b).
+\end{aligned}
+$$</div>
+<p>したがって、全体の二次形式は</p>
+<div class="math">$$
+\begin{aligned}
+(x-\mu)^T\Lambda(x-\mu)
+=&\left\{(x_b-\mu_b)+\Lambda_{bb}^{-1}\Lambda_{ba}(x_a-\mu_a)\right\}^T
+\Lambda_{bb}
+\left\{(x_b-\mu_b)+\Lambda_{bb}^{-1}\Lambda_{ba}(x_a-\mu_a)\right\}\\
+&+(x_a-\mu_a)^T\left(\Lambda_{aa}-\Lambda_{ab}\Lambda_{bb}^{-1}\Lambda_{ba}\right)(x_a-\mu_a).
+\end{aligned}
+$$</div>
+<h4>$x_b$ を積分する</h4>
+<p>最初の項は $x_b$ についてのガウス積分であり、$x_a$ に依存しない定数になる。したがって、$x_a$ に残る指数部は</p>
+<div class="math">$$
+-\frac12(x_a-\mu_a)^T
+\left(\Lambda_{aa}-\Lambda_{ab}\Lambda_{bb}^{-1}\Lambda_{ba}\right)
+(x_a-\mu_a).
+$$</div>
+<p>ここで、ブロック行列 $\Lambda=\Sigma^{-1}$ を逆に見れば、$\Sigma=\Lambda^{-1}$ の左上ブロックは</p>
+<div class="math">$$
+\Sigma_{aa}=\left(\Lambda_{aa}-\Lambda_{ab}\Lambda_{bb}^{-1}\Lambda_{ba}\right)^{-1}.
+$$</div>
+<p>したがって</p>
+<div class="math">$$
+\Lambda_{aa}-\Lambda_{ab}\Lambda_{bb}^{-1}\Lambda_{ba}=\Sigma_{aa}^{-1}.
+$$</div>
+<p>よって指数部は</p>
+<div class="math">$$
+-\frac12(x_a-\mu_a)^T\Sigma_{aa}^{-1}(x_a-\mu_a)
+$$</div>
+<p>になり、周辺分布の平均は $\mu_a$、共分散は $\Sigma_{aa}$ である。</p>
+<h4>正規化定数も確認する</h4>
+<p>元の正規化定数は $(2\pi)^{-D/2}|\Lambda|^{1/2}$ と書ける。$x_b$ の平方完成部分を積分すると、$\Lambda_{bb}$ を精度行列とするガウス積分により因子 $(2\pi)^{D_b/2}|\Lambda_{bb}|^{-1/2}$ が出る。</p>
+<p>また Schur 補行列の行列式公式より</p>
+<div class="math">$$
+|\Lambda|=|\Lambda_{bb}|\,|\Lambda_{aa}-\Lambda_{ab}\Lambda_{bb}^{-1}\Lambda_{ba}|.
+$$</div>
+<p>したがって積分後の正規化定数は</p>
+<div class="math">$$
+(2\pi)^{-D_a/2}|\Lambda_{aa}-\Lambda_{ab}\Lambda_{bb}^{-1}\Lambda_{ba}|^{1/2}
+=(2\pi)^{-D_a/2}|\Sigma_{aa}|^{-1/2}.
+$$</div>
+<p>これで $p(x_a)=\mathcal{N}(x_a|\mu_a,\Sigma_{aa})$ が正規化定数まで含めて得られる。</p></div></details></div></section>
+
+<section class="part" id="bayes-gaussian"><div class="part-header"><div class="num">08</div><div><h2>ガウス変数に対するベイズの定理</h2><div class="en">Linear Gaussian Bayes rule</div></div></div><div class="content"><p class="lead">ガウス事前分布と線形ガウス尤度を掛けると、事後分布もガウス分布になる。</p><div class="result"><div class="result-title">conclusion · linear Gaussian model</div><p>次の周辺分布と条件付き分布を考える。</p><div class="math">$$p(x)=\mathcal{N}(x|\mu,\Lambda^{-1}),\qquad p(y|x)=\mathcal{N}(y|Ax+b,L^{-1}).$$</div><p>このとき、$y$ の周辺分布は</p><div class="math">$$p(y)=\mathcal{N}(y|A\mu+b,L^{-1}+A\Lambda^{-1}A^T).$$</div><p>また、$y$ が与えられた後の $x$ の条件付き分布は</p><div class="math">$$p(x|y)=\mathcal{N}\left(x\middle|\Sigma\{A^TL(y-b)+\Lambda\mu\},\Sigma\right),\qquad \Sigma=(\Lambda+A^TLA)^{-1}.$$</div></div><details class="proof"><summary>証明・式変形を開く：事後分布 $p(x|y)$ の平方完成</summary><div class="proof-body"><p>ベイズの定理より</p>
+<div class="math">$$p(x|y)=\frac{p(y|x)p(x)}{p(y)}\propto p(y|x)p(x).$$</div>
+<p>$p(y)$ は $x$ に依存しないので、$x$ の関数としての形を見るときは正規化定数に吸収できる。</p>
+<p>事前分布と尤度の対数を足す。</p>
+<div class="math">$$
+\ln p(x|y)=-\frac12(x-\mu)^T\Lambda(x-\mu)-\frac12(y-Ax-b)^TL(y-Ax-b)+\text{const}.
+$$</div>
+<h4>事前分布の二次形式を展開する</h4>
+<div class="math">$$
+\begin{aligned}
+(x-\mu)^T\Lambda(x-\mu)
+&=x^T\Lambda x-x^T\Lambda\mu-\mu^T\Lambda x+\mu^T\Lambda\mu\\
+&=x^T\Lambda x-2x^T\Lambda\mu+\mu^T\Lambda\mu,
+\end{aligned}
+$$</div>
+<p>ここで $\Lambda$ は対称行列なので $x^T\Lambda\mu=\mu^T\Lambda x$ を使った。</p>
+<h4>尤度の二次形式を展開する</h4>
+<p>$y-Ax-b=(y-b)-Ax$ と書くと、</p>
+<div class="math">$$
+\begin{aligned}
+(y-Ax-b)^TL(y-Ax-b)
+&=\{(y-b)-Ax\}^TL\{(y-b)-Ax\}\\
+&=(y-b)^TL(y-b)-2x^TA^TL(y-b)+x^TA^TLAx.
+\end{aligned}
+$$</div>
+<p>これらを対数事後分布に戻し、$x$ に依存しない定数項を落とす。</p>
+<div class="math">$$
+\begin{aligned}
+\ln p(x|y)
+=&-\frac12x^T\Lambda x+x^T\Lambda\mu
+-\frac12x^TA^TLAx+x^TA^TL(y-b)+\text{const}\\
+=&-\frac12x^T(\Lambda+A^TLA)x
++x^T\{A^TL(y-b)+\Lambda\mu\}+\text{const}.
+\end{aligned}
+$$</div>
+<h4>平方完成する</h4>
+<p>本文の結論に合わせて</p>
+<div class="math">$$\Sigma=(\Lambda+A^TLA)^{-1}$$</div>
+<p>とする。このとき $\Sigma^{-1}=\Lambda+A^TLA$。ガウス分布の指数部は</p>
+<div class="math">$$
+-\frac12(x-\mathbb{E}[x|y])^T\Sigma^{-1}(x-\mathbb{E}[x|y])
+$$</div>
+<p>であり、展開すると</p>
+<div class="math">$$
+-\frac12x^T\Sigma^{-1}x+x^T\Sigma^{-1}\mathbb{E}[x|y]+\text{const}.
+$$</div>
+<p>これを先ほどの式と比較する。二次項は一致しているので、一次項から</p>
+<div class="math">$$
+\Sigma^{-1}\mathbb{E}[x|y]=A^TL(y-b)+\Lambda\mu.
+$$</div>
+<p>左から $\Sigma$ を掛けると、</p>
+<div class="math">$$
+\mathbb{E}[x|y]=\Sigma\{A^TL(y-b)+\Lambda\mu\}.
+$$</div>
+<p>したがって事後分布は</p>
+<div class="math">$$
+p(x|y)=\mathcal{N}\left(x\middle|\Sigma\{A^TL(y-b)+\Lambda\mu\},\Sigma\right),
+\qquad
+\Sigma=(\Lambda+A^TLA)^{-1}.
+$$</div></div></details><div class="exercise"><div class="label">Exercise 2.32 · $x$ を積分消去して $p(y)$ を直接求める</div><div class="problem"><div class="result-title">problem</div><p><strong>問題。</strong> 線形ガウスモデル</p><div class="math">$$p(x)=\mathcal{N}(x|\mu,\Lambda^{-1}),\qquad p(y|x)=\mathcal{N}(y|Ax+b,L^{-1})$$</div><p>で定義される同時分布 $p(x,y)=p(y|x)p(x)$ を考える。同時分布の指数部分の二次形式を平方完成し、$x$ を積分消去して周辺分布 $p(y)$ の平均と共分散を求める。必要に応じて Woodbury 行列反転公式を用い、本文で得た</p><div class="math">$$\mathbb{E}[y]=A\mu+b,\qquad \operatorname{cov}[y]=L^{-1}+A\Lambda^{-1}A^T$$</div><p>と一致することを確認する。</p></div><p><strong>答え。</strong> $p(x)=\mathcal{N}(x|\mu,\Lambda^{-1})$ と $p(y|x)=\mathcal{N}(y|Ax+b,L^{-1})$ から、$x$ を平方完成で積分すると</p><div class="math">$$p(y)=\mathcal{N}(y|A\mu+b,L^{-1}+A\Lambda^{-1}A^T).$$</div><details class="proof"><summary>証明・式変形を開く：Woodbury 公式まで明示する</summary><div class="proof-body"><p>求めたいのは</p>
+<div class="math">$$p(y)=\int p(y|x)p(x)\,dx$$</div>
+<p>である。指数部だけを見ると、積分対象は</p>
+<div class="math">$$
+\exp\left[-\frac12\{(x-\mu)^T\Lambda(x-\mu)+(y-Ax-b)^TL(y-Ax-b)\}\right].
+$$</div>
+<p>$y-Ax-b$ を $x-\mu$ を使って書き直す。</p>
+<div class="math">$$
+\begin{aligned}
+y-Ax-b
+&=y-A\{\mu+(x-\mu)\}-b\\
+&=(y-A\mu-b)-A(x-\mu).
+\end{aligned}
+$$</div>
+<p>これを二次形式へ代入する。</p>
+<div class="math">$$
+\begin{aligned}
+&(x-\mu)^T\Lambda(x-\mu)+\{y-Ax-b\}^TL\{y-Ax-b\}\\
+=&(x-\mu)^T\Lambda(x-\mu)\\
+&+\{(y-A\mu-b)-A(x-\mu)\}^TL\{(y-A\mu-b)-A(x-\mu)\}\\
+=&(x-\mu)^T\Lambda(x-\mu)\\
+&+(y-A\mu-b)^TL(y-A\mu-b)\\
+&-2(x-\mu)^TA^TL(y-A\mu-b)\\
+&+(x-\mu)^TA^TLA(x-\mu)\\
+=&(x-\mu)^T(\Lambda+A^TLA)(x-\mu)\\
+&-2(x-\mu)^TA^TL(y-A\mu-b)\\
+&+(y-A\mu-b)^TL(y-A\mu-b).
+\end{aligned}
+$$</div>
+<p>ここで</p>
+<div class="math">$$\Sigma=(\Lambda+A^TLA)^{-1}$$</div>
+<p>とする。$x-\mu$ について平方完成すると、</p>
+<div class="math">$$
+\begin{aligned}
+&(x-\mu)^T(\Lambda+A^TLA)(x-\mu)-2(x-\mu)^TA^TL(y-A\mu-b)\\
+=&\left\{(x-\mu)-\Sigma A^TL(y-A\mu-b)\right\}^T\Sigma^{-1}
+\left\{(x-\mu)-\Sigma A^TL(y-A\mu-b)\right\}\\
+&-(y-A\mu-b)^TLA\Sigma A^TL(y-A\mu-b).
+\end{aligned}
+$$</div>
+<p>したがって、全体は</p>
+<div class="math">$$
+\begin{aligned}
+=&\left\{(x-\mu)-\Sigma A^TL(y-A\mu-b)\right\}^T\Sigma^{-1}
+\left\{(x-\mu)-\Sigma A^TL(y-A\mu-b)\right\}\\
+&+(y-A\mu-b)^T\{L-LA\Sigma A^TL\}(y-A\mu-b).
+\end{aligned}
+$$</div>
+<h4>$x$ を積分する</h4>
+<p>最初の項は $x$ に関するガウス積分なので、$y$ に依存しない正規化因子へ吸収される。$y$ に残る指数部は</p>
+<div class="math">$$
+-\frac12(y-A\mu-b)^T\{L-LA\Sigma A^TL\}(y-A\mu-b).
+$$</div>
+<p>したがって、$y$ の精度行列は</p>
+<div class="math">$$L-LA(\Lambda+A^TLA)^{-1}A^TL.$$</div>
+<h4>Woodbury 公式で共分散表示に戻す</h4>
+<p>Woodbury 行列反転公式</p>
+<div class="math">$$
+(C+UBV)^{-1}=C^{-1}-C^{-1}U(B^{-1}+VC^{-1}U)^{-1}VC^{-1}
+$$</div>
+<p>に</p>
+<div class="math">$$C=L^{-1},\qquad U=A,
+\qquad B=\Lambda^{-1},
+\qquad V=A^T$$</div>
+<p>を代入する。すると</p>
+<div class="math">$$
+\begin{aligned}
+(L^{-1}+A\Lambda^{-1}A^T)^{-1}
+&=L-LA(\Lambda+A^TLA)^{-1}A^TL.
+\end{aligned}
+$$</div>
+<p>よって、先ほど得た精度行列は</p>
+<div class="math">$$
+(L^{-1}+A\Lambda^{-1}A^T)^{-1}
+$$</div>
+<p>であり、$y$ の共分散は</p>
+<div class="math">$$L^{-1}+A\Lambda^{-1}A^T$$</div>
+<p>である。</p>
+<h4>正規化定数</h4>
+<p>$x$ の積分で出る因子は $(2\pi)^{D_x/2}|\Sigma|^{1/2}$。元の2つのガウス分布の正規化定数と合わせると、$y$ に関する定数は</p>
+<div class="math">$$
+(2\pi)^{-D_y/2}|\Lambda|^{1/2}|L|^{1/2}|\Lambda+A^TLA|^{-1/2}.
+$$</div>
+<p>行列式補題より</p>
+<div class="math">$$
+|L^{-1}+A\Lambda^{-1}A^T|
+=|L^{-1}|\,|\Lambda+A^TLA|\,|\Lambda^{-1}|.
+$$</div>
+<p>これを逆平方根にすると</p>
+<div class="math">$$
+|L^{-1}+A\Lambda^{-1}A^T|^{-1/2}
+=|L|^{1/2}|\Lambda|^{1/2}|\Lambda+A^TLA|^{-1/2}.
+$$</div>
+<p>したがって正規化定数も、共分散 $L^{-1}+A\Lambda^{-1}A^T$ を持つガウス分布の形に一致する。結論として</p>
+<div class="math">$$
+p(y)=\mathcal{N}(y|A\mu+b,L^{-1}+A\Lambda^{-1}A^T).
+$$</div></div></details></div></div></section>
+
+<section class="part" id="mle-gaussian"><div class="part-header"><div class="num">09</div><div><h2>ガウス分布の最尤推定</h2><div class="en">MLE for mean and covariance</div></div></div><div class="content"><p class="lead">多変量ガウス分布から独立に得られたデータ $x_1,\ldots,x_N$ があるとき、平均と共分散を尤度最大化で推定する。</p><div class="result"><div class="result-title">conclusion · Gaussian MLE</div><p>対数尤度は</p><div class="math">$$\ln p(X|\mu,\Sigma)=-\frac{ND}{2}\ln(2\pi)-\frac{N}{2}\ln|\Sigma|-\frac12\sum_{n=1}^N(x_n-\mu)^T\Sigma^{-1}(x_n-\mu).$$</div><p>最尤推定解は</p><div class="math">$$\mu_{\rm ML}=\frac1N\sum_{n=1}^N x_n,$$</div><div class="math">$$\Sigma_{\rm ML}=\frac1N\sum_{n=1}^N(x_n-\mu_{\rm ML})(x_n-\mu_{\rm ML})^T.$$</div></div><details class="proof"><summary>証明・式変形を開く：平均と共分散の最尤解</summary><div class="proof-body"><p>独立な観測 $x_1,\ldots,x_N$ に対する対数尤度は</p>
+<div class="math">$$
+\ln p(X|\mu,\Sigma)=-\frac{ND}{2}\ln(2\pi)-\frac{N}{2}\ln|\Sigma|-\frac12\sum_{n=1}^N(x_n-\mu)^T\Sigma^{-1}(x_n-\mu).
+$$</div>
+<h4>平均 $\mu$ の微分</h4>
+<p>$\mu$ に依存するのは最後の項だけである。1つの $n$ について二次形式を展開する。</p>
+<div class="math">$$
+\begin{aligned}
+(x_n-\mu)^T\Sigma^{-1}(x_n-\mu)
+&=x_n^T\Sigma^{-1}x_n-x_n^T\Sigma^{-1}\mu-\mu^T\Sigma^{-1}x_n+\mu^T\Sigma^{-1}\mu\\
+&=x_n^T\Sigma^{-1}x_n-2\mu^T\Sigma^{-1}x_n+\mu^T\Sigma^{-1}\mu.
+\end{aligned}
+$$</div>
+<p>ここで $\Sigma^{-1}$ は対称行列である。$\mu$ で微分すると、</p>
+<div class="math">$$
+\frac{\partial}{\partial\mu}(x_n-\mu)^T\Sigma^{-1}(x_n-\mu)
+=-2\Sigma^{-1}x_n+2\Sigma^{-1}\mu
+=-2\Sigma^{-1}(x_n-\mu).
+$$</div>
+<p>対数尤度には $-1/2$ が掛かっているので、</p>
+<div class="math">$$
+\frac{\partial}{\partial\mu}\ln p(X|\mu,\Sigma)
+=\sum_{n=1}^N\Sigma^{-1}(x_n-\mu).
+$$</div>
+<p>これを0とおく。</p>
+<div class="math">$$
+\sum_{n=1}^N\Sigma^{-1}(x_n-\mu)=0.
+$$</div>
+<p>左から $\Sigma$ を掛けると、</p>
+<div class="math">$$
+\sum_{n=1}^N(x_n-\mu)=0.
+$$</div>
+<p>したがって</p>
+<div class="math">$$
+\sum_{n=1}^Nx_n-N\mu=0
+\quad\Longrightarrow\quad
+\mu_{\rm ML}=\frac1N\sum_{n=1}^Nx_n.
+$$</div>
+<h4>共分散 $\Sigma$ の微分</h4>
+<p>共分散については、精度行列 $\Lambda=\Sigma^{-1}$ を使うと式が直線的になる。$\ln|\Sigma|=-\ln|\Lambda|$ なので、対数尤度は</p>
+<div class="math">$$
+\ln p(X|\mu,\Lambda)
+=-\frac{ND}{2}\ln(2\pi)+\frac{N}{2}\ln|\Lambda|-\frac12\sum_{n=1}^N(x_n-\mu)^T\Lambda(x_n-\mu).
+$$</div>
+<p>二次形式をトレースで書く。</p>
+<div class="math">$$
+(x_n-\mu)^T\Lambda(x_n-\mu)
+=\operatorname{Tr}\{\Lambda(x_n-\mu)(x_n-\mu)^T\}.
+$$</div>
+<p>したがって</p>
+<div class="math">$$
+\ln p(X|\mu,\Lambda)
+=\text{const}+\frac{N}{2}\ln|\Lambda|
+-\frac12\operatorname{Tr}\left\{\Lambda\sum_{n=1}^N(x_n-\mu)(x_n-\mu)^T\right\}.
+$$</div>
+<p>行列微分の基本公式</p>
+<div class="math">$$
+\frac{\partial}{\partial\Lambda}\ln|\Lambda|=\Lambda^{-1},
+\qquad
+\frac{\partial}{\partial\Lambda}\operatorname{Tr}(\Lambda A)=A
+$$</div>
+<p>を使うと、停留条件は</p>
+<div class="math">$$
+\frac{N}{2}\Lambda^{-1}
+-\frac12\sum_{n=1}^N(x_n-\mu)(x_n-\mu)^T=0.
+$$</div>
+<p>両辺を2倍して整理すると、</p>
+<div class="math">$$
+N\Lambda^{-1}=\sum_{n=1}^N(x_n-\mu)(x_n-\mu)^T.
+$$</div>
+<p>$\Lambda^{-1}=\Sigma$ なので、</p>
+<div class="math">$$
+\Sigma=\frac1N\sum_{n=1}^N(x_n-\mu)(x_n-\mu)^T.
+$$</div>
+<p>最後に、同時最大化では平均に最尤解を代入するため、</p>
+<div class="math">$$
+\Sigma_{\rm ML}=\frac1N\sum_{n=1}^N(x_n-\mu_{\rm ML})(x_n-\mu_{\rm ML})^T.
+$$</div></div></details><div class="result"><div class="result-title">conclusion · bias of covariance MLE</div><p>平均の最尤推定量は不偏だが、共分散の最尤推定量は不偏でない。</p><div class="math">$$\mathbb{E}[\mu_{\rm ML}]=\mu,
+\qquad
+\mathbb{E}[\Sigma_{\rm ML}]=\frac{N-1}{N}\Sigma.$$</div><p>不偏推定量にするには、$N$ ではなく $N-1$ で割る。</p><div class="math">$$\widehat{\Sigma}=\frac{1}{N-1}\sum_{n=1}^N(x_n-\mu_{\rm ML})(x_n-\mu_{\rm ML})^T.$$</div></div><details class="proof"><summary>証明・式変形を開く：なぜ $N$ で割ると小さくなるか</summary><div class="proof-body"><p>まず平均の最尤推定量の期待値を確認する。</p>
+<div class="math">$$
+\mu_{\rm ML}=\frac1N\sum_{n=1}^N x_n.
+$$</div>
+<p>各 $x_n$ は平均 $\mu$ を持つので、</p>
+<div class="math">$$
+\mathbb{E}[\mu_{\rm ML}]
+=\frac1N\sum_{n=1}^N\mathbb{E}[x_n]
+=\frac1N\sum_{n=1}^N\mu
+=\mu.
+$$</div>
+<p>したがって平均推定量は不偏である。</p>
+<h4>$\mu_{\rm ML}$ の共分散</h4>
+<p>次に $\mu_{\rm ML}$ のばらつきを計算する。</p>
+<div class="math">$$
+\mu_{\rm ML}-\mu
+=\frac1N\sum_{n=1}^N(x_n-\mu).
+$$</div>
+<p>よって</p>
+<div class="math">$$
+\begin{aligned}
+\mathbb{E}\{(\mu_{\rm ML}-\mu)(\mu_{\rm ML}-\mu)^T\}
+&=\mathbb{E}\left[\left\{\frac1N\sum_{n=1}^N(x_n-\mu)\right\}
+\left\{\frac1N\sum_{m=1}^N(x_m-\mu)\right\}^T\right]\\
+&=\frac1{N^2}\sum_{n=1}^N\sum_{m=1}^N
+\mathbb{E}\{(x_n-\mu)(x_m-\mu)^T\}.
+\end{aligned}
+$$</div>
+<p>$n\ne m$ では独立性により交差項の期待値は0、$n=m$ では期待値は $\Sigma$。したがって</p>
+<div class="math">$$
+\mathbb{E}\{(\mu_{\rm ML}-\mu)(\mu_{\rm ML}-\mu)^T\}
+=\frac1{N^2}\cdot N\Sigma
+=\frac1N\Sigma.
+$$</div>
+<h4>標本共分散の和を真の平均まわりに分解する</h4>
+<p>共分散の最尤推定量の分子を展開する。まず</p>
+<div class="math">$$
+x_n-\mu_{\rm ML}=(x_n-\mu)-(\mu_{\rm ML}-\mu).
+$$</div>
+<p>したがって</p>
+<div class="math">$$
+\begin{aligned}
+&\sum_{n=1}^N(x_n-\mu_{\rm ML})(x_n-\mu_{\rm ML})^T\\
+=&\sum_{n=1}^N\{(x_n-\mu)-(\mu_{\rm ML}-\mu)\}
+\{(x_n-\mu)-(\mu_{\rm ML}-\mu)\}^T\\
+=&\sum_{n=1}^N(x_n-\mu)(x_n-\mu)^T\\
+&-\sum_{n=1}^N(x_n-\mu)(\mu_{\rm ML}-\mu)^T\\
+&-\sum_{n=1}^N(\mu_{\rm ML}-\mu)(x_n-\mu)^T\\
+&+\sum_{n=1}^N(\mu_{\rm ML}-\mu)(\mu_{\rm ML}-\mu)^T.
+\end{aligned}
+$$</div>
+<p>ここで</p>
+<div class="math">$$
+\sum_{n=1}^N(x_n-\mu)=N(\mu_{\rm ML}-\mu)
+$$</div>
+<p>なので、2つの交差項はそれぞれ</p>
+<div class="math">$$
+\sum_{n=1}^N(x_n-\mu)(\mu_{\rm ML}-\mu)^T
+=N(\mu_{\rm ML}-\mu)(\mu_{\rm ML}-\mu)^T,
+$$</div>
+<div class="math">$$
+\sum_{n=1}^N(\mu_{\rm ML}-\mu)(x_n-\mu)^T
+=N(\mu_{\rm ML}-\mu)(\mu_{\rm ML}-\mu)^T.
+$$</div>
+<p>最後の項は同じ行列を $N$ 回足すので、</p>
+<div class="math">$$
+\sum_{n=1}^N(\mu_{\rm ML}-\mu)(\mu_{\rm ML}-\mu)^T
+=N(\mu_{\rm ML}-\mu)(\mu_{\rm ML}-\mu)^T.
+$$</div>
+<p>したがって全体は</p>
+<div class="math">$$
+\sum_{n=1}^N(x_n-\mu_{\rm ML})(x_n-\mu_{\rm ML})^T
+=\sum_{n=1}^N(x_n-\mu)(x_n-\mu)^T
+-N(\mu_{\rm ML}-\mu)(\mu_{\rm ML}-\mu)^T.
+$$</div>
+<h4>期待値を取る</h4>
+<p>第一項の期待値は</p>
+<div class="math">$$
+\mathbb{E}\left[\sum_{n=1}^N(x_n-\mu)(x_n-\mu)^T\right]=\sum_{n=1}^N\Sigma=N\Sigma.
+$$</div>
+<p>第二項の期待値は、先ほど求めた $\mu_{\rm ML}$ の共分散を使って</p>
+<div class="math">$$
+\mathbb{E}\left[N(\mu_{\rm ML}-\mu)(\mu_{\rm ML}-\mu)^T\right]
+=N\cdot\frac1N\Sigma=\Sigma.
+$$</div>
+<p>よって</p>
+<div class="math">$$
+\mathbb{E}\left[\sum_{n=1}^N(x_n-\mu_{\rm ML})(x_n-\mu_{\rm ML})^T\right]
+=N\Sigma-\Sigma=(N-1)\Sigma.
+$$</div>
+<p>最尤推定量はこの和を $N$ で割るので、</p>
+<div class="math">$$
+\mathbb{E}[\Sigma_{\rm ML}]
+=\frac1N(N-1)\Sigma
+=\frac{N-1}{N}\Sigma.
+$$</div>
+<p>したがって、$N$ で割る最尤推定量は系統的に小さい。$N-1$ で割れば</p>
+<div class="math">$$
+\widehat{\Sigma}=\frac1{N-1}\sum_{n=1}^N(x_n-\mu_{\rm ML})(x_n-\mu_{\rm ML})^T
+$$</div>
+<p>となり、不偏推定量になる。</p></div></details><div class="mini"><div class="label">reading point</div><p>2.3.4 までの結論は、「ガウス分布は二次形式であり、二次形式は平方完成で制御できる」という一点に集約できる。条件付き分布、周辺分布、ベイズ更新、最尤推定はすべてこの構造の応用である。</p></div></div></section>
+
+<footer class="footer"><p>Draft for Inference TAG. Source reference: Christopher M. Bishop, <em>Pattern Recognition and Machine Learning</em>, Chapter 2, through Section 2.3.4. This page is a study note and paraphrases the relevant content; exercise statements are summarized rather than reproduced verbatim.</p><p><a href="../">Back to TAG Inference</a></p></footer>
+<script>
+(function(){
+  function setAll(open){document.querySelectorAll('details.proof').forEach(function(d){d.open=open;});}
+  var openBtn=document.getElementById('open-all');
+  var closeBtn=document.getElementById('close-all');
+  if(openBtn) openBtn.addEventListener('click',function(){setAll(true);});
+  if(closeBtn) closeBtn.addEventListener('click',function(){setAll(false);});
+})();
+</script>
+</body>
+</html>
