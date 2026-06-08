@@ -932,6 +932,7 @@ MathJax = {
     <a href="#algo-kernel"><span class="toc-num">3.6</span><span class="toc-text">Kernel RLS (KRLS-ALD)</span></a>
     <a href="#algo-lastlayer"><span class="toc-num">3.7</span><span class="toc-text">Fixed Backbone + Last-Layer RLS</span></a>
     <a href="#algo-adaptive"><span class="toc-num">3.8</span><span class="toc-text">Adaptive Observer / DNN-EKF</span></a>
+    <a href="#algo-adaptive-demo"><span class="toc-num">3.8.1</span><span class="toc-text">ライブ比較デモ (EKF 族 / DNN-EKF)</span></a>
     <a href="#part-eval"><span class="toc-num">4</span><span class="toc-text">評価観点・実験セット</span></a>
     <a href="#sim-demo"><span class="toc-num">4.3</span><span class="toc-text">ライブ比較デモ (RLS / VRF)</span></a>
     <a href="#part-decide"><span class="toc-num">5</span><span class="toc-text">判断フロー・まとめ</span></a>
@@ -1607,6 +1608,83 @@ MathJax = {
       <div class="callout-label">Caveat · 識別性と PE 条件</div>
       <p>状態とパラメータを同時推定するには<strong>persistence of excitation (PE)</strong> 条件 ── 入力と状態軌道が「すべての方向で励振される」 ── が必要。
       静止飛行や定常巡航のように軌道情報が乏しい場合、$\boldsymbol{\theta}$ が観測から分離できず、<strong>$P_\theta$ が縮まらない</strong>。診断には Jacobian の特異値や<strong>FIM (Fisher Information Matrix)</strong> 解析が有効。</p>
+    </div>
+
+    <h4 id="algo-adaptive-demo">3.8.1 ライブ比較デモ ── 抗力係数を当てると推定が良くなる<span class="en">Live Demo · Estimating the Parameter Sharpens the State</span></h4>
+    <p>上の式 (3.2) を、本文の数値例そのまま ── <strong>未知の抗力係数 $\theta$ をもつ縦運動</strong>で走らせる。推力／抵抗の差で加速する 1 次元の速度モデルを、ノイズ付きの速度計だけで観測する：</p>
+    <div class="eq">
+      $$v_{k+1} = v_k + \mathrm{d}t\,(u_k - \theta_k\,v_k^2) + w_k,\qquad y_k = v_k + \nu_k,\quad \nu_k\sim\mathcal N(0,\sigma_v^2)$$
+    </div>
+    <p>$\theta$（抗力／質量）は最初 $0.030$ で<strong>較正済み</strong>だが、$k=150$ で<strong>$0.080$ に急増</strong>する（積載増・空力形態変化・パラシュート部分展開などを想定）。同じ軌道・同じ観測列に対して 4 つの推定器を同時に走らせ、<strong>「パラメータを動的に推定すると状態推定がどれだけ鋭くなるか」</strong>を見る：</p>
+    <ul>
+      <li><strong><span style="color:#b91c1c;">固定θ EKF</span></strong>（baseline）── $\theta=0.030$ に固定。<strong>推定しない</strong>とどうなるか。状態 $v$ のみの 1 次元 EKF。</li>
+      <li><strong><span style="color:#336b6b;">拡張状態 EKF (A9)</span></strong> ── $\boldsymbol{\xi}=[v,\theta]$ を<strong>同時推定</strong>。式 (3.3) の結合 Jacobian $\partial f/\partial\theta=-\mathrm{d}t\,v^2$ で残差を $\theta$ へ流す。</li>
+      <li><strong><span style="color:#b08d3c;">Dual EKF</span></strong> ── 状態フィルタ（$\theta$ 既知扱い）と、推定加速度から $\theta$ を当てる線形フィルタ（$z_k=u_k-\hat a_k=\theta\,\hat v_{k-1}^2+\text{noise}$）を分離して回す。</li>
+      <li><strong><span style="color:#7a4fb0;">DNN-EKF</span></strong> ── 抗力項の<strong>関数形 $\theta v^2$ を知らず</strong>、小さな NN $g(v;\mathbf W)$（1–5–1, tanh）で表現。重み $\mathbf W$ を拡張状態に積み、Jacobian は解析微分（autograd 相当）で計算。<strong>モデルを知らずに抗力曲線そのものを学習</strong>する。</li>
+    </ul>
+
+    <div class="sim-panel">
+      <div class="sim-head">
+        <div>
+          <div class="sim-title">抗力係数 θ の同時推定 ── 固定θ / 拡張状態 / Dual / DNN-EKF</div>
+          <div class="sim-meta">v̇ = u − θ·v² · θ 較正0.030 → 急増0.080 @k=150 · 速度計のみ観測</div>
+        </div>
+        <div id="ao-status" style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--ink-soft);">idle</div>
+      </div>
+
+      <div class="sim-controls">
+        <button class="sim-btn" id="ao-run-btn">▸ Run 320 steps</button>
+        <button class="sim-btn alt" id="ao-step-btn">▸ Step</button>
+        <button class="sim-btn alt" id="ao-reset-btn">↺ Reset</button>
+        <label>速度計ノイズ σ_v <input type="range" id="ao-sv" min="0.05" max="0.40" step="0.01" value="0.15"><span class="val-readout" id="ao-sv-val">0.15</span></label>
+        <label>√Q_θ (追従ノブ) <input type="range" id="ao-qth" min="0.001" max="0.008" step="0.0005" value="0.003"><span class="val-readout" id="ao-qth-val">0.0030</span></label>
+        <label>√Q_W (DNN) <input type="range" id="ao-qw" min="0.002" max="0.012" step="0.001" value="0.006"><span class="val-readout" id="ao-qw-val">0.006</span></label>
+      </div>
+
+      <div class="chart-row" style="grid-template-columns:1fr;">
+        <div>
+          <div class="chart-title">速度推定誤差 |v̂ − v| （指数移動平均） ── 主役：θ を当てるほど誤差が縮む</div>
+          <canvas id="ao-err-canvas" class="chart-canvas"></canvas>
+        </div>
+      </div>
+
+      <div class="chart-row">
+        <div>
+          <div class="chart-title">抗力係数 θ̂ の追従 ── 真値(灰・@150 で急増) / 拡張状態 / Dual</div>
+          <canvas id="ao-theta-canvas" class="chart-canvas"></canvas>
+        </div>
+        <div>
+          <div class="chart-title">学習された抗力曲線 g(v) [vs 速度] ── DNN-EKF は関数形を知らずに復元</div>
+          <canvas id="ao-drag-canvas" class="chart-canvas"></canvas>
+        </div>
+      </div>
+
+      <table style="margin-top:18px;">
+        <thead><tr><th>手法</th><th class="num">速度 RMSE<br><span style="font-weight:400;font-size:11px;">k&gt;30</span></th><th class="num">最終 θ̂<br><span style="font-weight:400;font-size:11px;">真値 0.080</span></th><th class="num">定常 NIS<br><span style="font-weight:400;font-size:11px;">k&gt;200 · 整合なら ≈1</span></th></tr></thead>
+        <tbody>
+          <tr><td><span style="color:#b91c1c;">■</span> 固定θ EKF</td><td class="num" id="ao-rm-fix">—</td><td class="num" id="ao-th-fix">—</td><td class="num" id="ao-ni-fix">—</td></tr>
+          <tr><td><span style="color:#336b6b;">■</span> 拡張状態 EKF</td><td class="num" id="ao-rm-aug">—</td><td class="num" id="ao-th-aug">—</td><td class="num" id="ao-ni-aug">—</td></tr>
+          <tr><td><span style="color:#b08d3c;">■</span> Dual EKF</td><td class="num" id="ao-rm-dual">—</td><td class="num" id="ao-th-dual">—</td><td class="num" id="ao-ni-dual">—</td></tr>
+          <tr><td><span style="color:#7a4fb0;">■</span> DNN-EKF</td><td class="num" id="ao-rm-dnn">—</td><td class="num" id="ao-th-dnn">—</td><td class="num" id="ao-ni-dnn">—</td></tr>
+        </tbody>
+      </table>
+      <p style="font-size:11px;color:var(--ink-soft);margin-top:8px;">* DNN-EKF は $\theta$ を陽に持たないため、最終 θ̂ 欄は $v=10$ での実効係数 $g(10)/10^2$ を表示（学習した抗力曲線の局所的な傾き）。</p>
+    </div>
+
+    <h4>3.8.2 観察ポイント<span class="en">What to Look For</span></h4>
+    <ul>
+      <li><strong>$k=150$ の急増直後</strong>：<span style="color:#b91c1c;">固定θ EKF</span> は $\theta=0.030$ のまま「抗力が小さい」と信じて $v$ を<strong>過大予測</strong>し続ける。状態のみの 1 次元フィルタは過信（$P$ が小さい）なので測定で十分補正できず、<strong>速度誤差が居座り NIS が跳ね上がる</strong>（イノベーションが白くない＝モデルが間違っている兆候）。これが「推定しない」コスト。</li>
+      <li><strong>拡張状態・Dual</strong>：残差を $\theta$ 方向へ流すので $\hat\theta$ が数十ステップで $0.030\to0.080$ へ<strong>再収束</strong>し、速度誤差が baseline の数分の一に縮み、<strong>定常 NIS が ≈1 に戻る</strong>（イノベーションが白くなる＝モデルが合った証拠）。<strong>拡張状態 EKF</strong> は状態–パラメータの相互共分散をフルに保つため最も鋭い。<strong>Dual</strong> は両フィルタを分離するぶん、状態フィルタへ $\theta$ の不確かさ $(\partial f/\partial\theta)^2 P_\theta$ を注入して<strong>過信を防がないと NIS が悪化</strong>する（本デモはこれを入れている）── 分離の代償と対処がそのまま見える。</li>
+      <li><strong><span style="color:#7a4fb0;">DNN-EKF</span></strong>：右下のパネルで、<strong>抗力の関数形 $\theta v^2$ を一切与えていない</strong>のに、NN が学習した $g(v)$（紫）が真の曲線（灰）に重なっていく。励振された速度域（おおむね $v\lesssim 14$）では一致し、その先は<strong>データが無く平坦</strong>になる ── まさに上の <em>PE 条件</em> の caveat が眼に見える形。</li>
+      <li><strong>$\sqrt{Q_\theta}$ を動かす</strong>と追従と安定のトレードオフが体感できる：大きくすると急増への追従は速いが定常で $\hat\theta$ がガタつき、小さくすると滑らかだが追従が遅れる ── 本文「$Q_\theta$ をどう選ぶか」の数値例を実際に触って確かめられる。</li>
+    </ul>
+
+    <div class="callout theorem">
+      <div class="callout-label">▶ デモが示す第一原理</div>
+      <p>ダイナミクスのパラメータが未知・時変なら、<strong>それを状態に積んで一緒に推定する</strong>だけで状態推定そのものが鋭くなる。
+      「固定して当てずっぽう」（固定θ EKF）が NIS を破綻させるのに対し、拡張状態 EKF・Dual EKF は残差を $\theta$ へ還流して整合性を回復する。
+      さらに DNN-EKF は<strong>関数形すら未知でも</strong>、十分励振された範囲で抗力曲線を学習してしまう ── これが §1 で「まず EKF 族で粘る」と述べた所以であり、
+      姿勢推定での同型の議論は <a href="../state-estimation/#ekf-family" style="color:var(--accent);">state-estimation §1.3–1.4</a> のライブデモにもある。</p>
     </div>
 
     <p class="ref-line">
@@ -2394,6 +2472,238 @@ window.addEventListener("DOMContentLoaded", () => {
   let timer;
   window.addEventListener("resize", () => { clearTimeout(timer); timer = setTimeout(draw, 150); });
 });
+</script>
+
+<script>
+// =====================================================
+// §3.8 Adaptive Observer / DNN-EKF live demo  (IIFE; ids prefixed "ao-")
+//   System:  v_{k+1} = v_k + dt(u_k - theta v_k^2) + w ,   y = v + N(0,sv^2)
+//   theta: 0.030 (calibrated) -> 0.080 step at k=150  (load/aero change)
+//   Four estimators sharing the SAME trajectory & measurements:
+//     FIX  fixed-theta EKF (theta=0.030)         — "don't estimate" baseline
+//     AUG  augmented-state EKF [v, theta]         — A9, joint estimation
+//     DUAL state EKF + decoupled linear KF for theta (z = u - implied_accel)
+//     DNN  EKF with NN drag model g(v;W), weights W augmented (1-5-1 tanh)
+//   Validated headlessly in Node before embedding.
+// =====================================================
+(function () {
+"use strict";
+const dt = 0.1, TOTAL = 320, STEP = 150;
+const Qx = 0.01, VSCALE = 12, HID = 5, NW = 3 * HID + 1, DUAL_RZ = 0.6, DUAL_QFLOOR = 0.06;
+const NIS_FROM = 200;   // average NIS over the settled region k>NIS_FROM (after the step transient)
+const THETA0_FIX = 0.030, THETA_PRIOR = 0.030, STEP_TO = 0.080;
+const DRAG_VMIN = 2, DRAG_VMAX = 16;
+const COL = { tru: "#5a6a83", fix: "#b91c1c", aug: "#336b6b", dual: "#b08d3c", dnn: "#7a4fb0" };
+
+const AO = { k: 0, sv: 0.15, sqQth: 0.003, sqQw: 0.006, running: false, stop: false };
+
+function randn() { const u = Math.max(1e-12, Math.random()), v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+function uIn(k) { return 6 + 4 * Math.sin(0.05 * k) + 2 * Math.sin(0.13 * k + 0.7); }
+function thetaTrue(k) { return k >= STEP ? STEP_TO : 0.030; }
+
+// ---- dense linear algebra ----
+function zeros(n) { return new Array(n).fill(0); }
+function eye(n, s) { const M = []; for (let i = 0; i < n; i++) { M.push(zeros(n)); M[i][i] = s; } return M; }
+function matVec(M, v) { const n = M.length, o = zeros(n); for (let i = 0; i < n; i++) { let s = 0; for (let j = 0; j < n; j++) s += M[i][j] * v[j]; o[i] = s; } return o; }
+function matMul(A, B) { const n = A.length, m = B[0].length, p = B.length, C = []; for (let i = 0; i < n; i++) { C.push(zeros(m)); for (let k = 0; k < p; k++) { const a = A[i][k]; if (a === 0) continue; for (let j = 0; j < m; j++) C[i][j] += a * B[k][j]; } } return C; }
+function transpose(A) { const n = A.length, m = A[0].length, T = []; for (let j = 0; j < m; j++) { T.push(zeros(n)); for (let i = 0; i < n; i++) T[j][i] = A[i][j]; } return T; }
+// scalar-measurement EKF update; x,P mutated in place; H = row vector. returns {e,S}
+function ekfScalarUpdate(x, P, Hrow, y, hx, R) {
+  const n = x.length, PHt = matVec(P, Hrow);
+  let S = R; for (let i = 0; i < n; i++) S += Hrow[i] * PHt[i];
+  const K = PHt.map(v => v / S), e = y - hx;
+  for (let i = 0; i < n; i++) x[i] += K[i] * e;
+  const newP = [];
+  for (let i = 0; i < n; i++) { newP.push(zeros(n)); for (let j = 0; j < n; j++) newP[i][j] = P[i][j] - K[i] * PHt[j]; }
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) P[i][j] = 0.5 * (newP[i][j] + newP[j][i]);
+  return { e, S };
+}
+// ---- tiny NN drag model g(v;W); W = [W1(H), b1(H), W2(H), b2] ----
+function nnForward(v, W) {
+  const s = v / VSCALE, a = zeros(HID), d = zeros(HID); let g = W[3 * HID];
+  for (let j = 0; j < HID; j++) { const t = Math.tanh(W[j] * s + W[HID + j]); a[j] = t; d[j] = 1 - t * t; g += W[2 * HID + j] * t; }
+  return { g, a, d, s };
+}
+function nnGrad(v, W) {
+  const { g, a, d, s } = nnForward(v, W), grad = zeros(NW); let dgdv = 0;
+  for (let j = 0; j < HID; j++) { const w2 = W[2 * HID + j]; grad[j] = w2 * d[j] * s; grad[HID + j] = w2 * d[j]; grad[2 * HID + j] = a[j]; dgdv += w2 * d[j] * W[j]; }
+  grad[3 * HID] = 1; dgdv /= VSCALE;
+  return { g, grad, dgdv };
+}
+
+let vTrue, FIX, AUG, DUAL, DNN, H;
+function freshHist() {
+  return { t: [], thT: [], thA: [], thD: [],
+           eF: [], eA: [], eD: [], eN: [], rF: 0, rA: 0, rD: 0, rN: 0,
+           sF: 0, sA: 0, sD: 0, sN: 0, nF: 0, nA: 0, nD: 0, nN: 0, n: 0, nis: 0 };
+}
+function reset() {
+  AO.k = 0; vTrue = 4.0;
+  FIX = { x: [4.0], P: eye(1, 1.0) };
+  AUG = { x: [4.0, THETA_PRIOR], P: eye(2, 1.0) }; AUG.P[1][1] = 0.01;
+  DUAL = { x: [4.0], P: eye(1, 1.0), th: THETA_PRIOR, Pth: 0.01 };
+  const dnnX = zeros(1 + NW); dnnX[0] = 4.0;
+  for (let j = 0; j < HID; j++) { dnnX[1 + j] = (Math.random() - 0.5) * 1.2; dnnX[1 + HID + j] = (Math.random() - 0.5) * 0.6; dnnX[1 + 2 * HID + j] = (Math.random() - 0.5) * 0.3; }
+  DNN = { x: dnnX, P: eye(1 + NW, 0.5) }; DNN.P[0][0] = 1.0;
+  H = freshHist();
+  updateStats(); draw();
+}
+function step1() {
+  AO.k += 1; const k = AO.k;
+  const sv = AO.sv, R = sv * sv, Qth = AO.sqQth * AO.sqQth, Qw = AO.sqQw * AO.sqQw;
+  const u = uIn(k - 1), th = thetaTrue(k);
+  vTrue = vTrue + dt * (u - th * vTrue * vTrue) + Math.sqrt(Qx) * randn();
+  const y = vTrue + sv * randn();
+  const EW = 0.08;
+  const settled = k > NIS_FROM;
+  // FIX
+  { const v = FIX.x[0], vm = v + dt * (u - THETA0_FIX * v * v), F = 1 - dt * 2 * THETA0_FIX * v;
+    FIX.P[0][0] = F * F * FIX.P[0][0] + Qx;
+    const r = ekfScalarUpdate(FIX.x, FIX.P, [1], y, vm, R); if (settled) H.nF += r.e * r.e / r.S; }
+  // AUG
+  { const v = AUG.x[0], theta = AUG.x[1], vm = v + dt * (u - theta * v * v);
+    const Fk = [[1 - dt * 2 * theta * v, -dt * v * v], [0, 1]];
+    AUG.P = matMul(matMul(Fk, AUG.P), transpose(Fk)); AUG.P[0][0] += Qx; AUG.P[1][1] += Qth;
+    AUG.x[0] = vm;
+    const r = ekfScalarUpdate(AUG.x, AUG.P, [1, 0], y, vm, R); if (settled) H.nA += r.e * r.e / r.S; }
+  // DUAL (state EKF first — with parameter-uncertainty injection — then a decoupled linear KF for theta)
+  { const vprev = DUAL.x[0], theta = DUAL.th, vm = vprev + dt * (u - theta * vprev * vprev), F = 1 - dt * 2 * theta * vprev;
+    const Qinj = (dt * vprev * vprev) ** 2 * DUAL.Pth;          // propagate theta uncertainty into the state cov
+    DUAL.P[0][0] = F * F * DUAL.P[0][0] + Math.max(Qx + Qinj, DUAL_QFLOOR);  // keep the state filter responsive
+    const r = ekfScalarUpdate(DUAL.x, DUAL.P, [1], y, vm, R); if (settled) H.nD += r.e * r.e / r.S;
+    // parameter filter: implied accel a=(v_k-v_{k-1})/dt -> pseudo-measurement z = u - a = theta*phi + noise
+    const aMeas = (DUAL.x[0] - vprev) / dt, z = u - aMeas, phi = vprev * vprev;
+    const Pthm = DUAL.Pth + Qth, Sz = phi * phi * Pthm + DUAL_RZ, Kth = Pthm * phi / Sz;
+    DUAL.th += Kth * (z - phi * DUAL.th); DUAL.th = Math.min(0.25, Math.max(0, DUAL.th));
+    DUAL.Pth = (1 - Kth * phi) * Pthm; }
+  // DNN (augmented [v, W])
+  { const v = DNN.x[0], W = DNN.x.slice(1), { g, grad, dgdv } = nnGrad(v, W), vm = v + dt * (u - g), n = 1 + NW;
+    const Fk = eye(n, 1); Fk[0][0] = 1 - dt * dgdv; for (let j = 0; j < NW; j++) Fk[0][1 + j] = -dt * grad[j];
+    DNN.P = matMul(matMul(Fk, DNN.P), transpose(Fk)); DNN.P[0][0] += Qx; for (let j = 0; j < NW; j++) DNN.P[1 + j][1 + j] += Qw;
+    DNN.x[0] = vm;
+    const Hrow = zeros(n); Hrow[0] = 1;
+    const r = ekfScalarUpdate(DNN.x, DNN.P, Hrow, y, vm, R); if (settled) H.nN += r.e * r.e / r.S; }
+
+  H.rF = (1 - EW) * H.rF + EW * Math.abs(FIX.x[0] - vTrue);
+  H.rA = (1 - EW) * H.rA + EW * Math.abs(AUG.x[0] - vTrue);
+  H.rD = (1 - EW) * H.rD + EW * Math.abs(DUAL.x[0] - vTrue);
+  H.rN = (1 - EW) * H.rN + EW * Math.abs(DNN.x[0] - vTrue);
+  H.t.push(k); H.thT.push(th); H.thA.push(AUG.x[1]); H.thD.push(DUAL.th);
+  H.eF.push(H.rF); H.eA.push(H.rA); H.eD.push(H.rD); H.eN.push(H.rN);
+  if (k > 30) { H.sF += (FIX.x[0] - vTrue) ** 2; H.sA += (AUG.x[0] - vTrue) ** 2; H.sD += (DUAL.x[0] - vTrue) ** 2; H.sN += (DNN.x[0] - vTrue) ** 2; H.n++; }
+}
+
+function dnnEffTheta() { const W = DNN.x.slice(1), vr = 10; return nnForward(vr, W).g / (vr * vr); }
+function updateStats() {
+  const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+  if (!H || H.n === 0) { ["fix", "aug", "dual", "dnn"].forEach(m => { set("ao-rm-" + m, "—"); set("ao-th-" + m, "—"); set("ao-ni-" + m, "—"); }); return; }
+  const rms = s => Math.sqrt(s / H.n), kk = AO.k, nN = kk - NIS_FROM;
+  set("ao-rm-fix", rms(H.sF).toFixed(3)); set("ao-rm-aug", rms(H.sA).toFixed(3)); set("ao-rm-dual", rms(H.sD).toFixed(3)); set("ao-rm-dnn", rms(H.sN).toFixed(3));
+  set("ao-th-fix", THETA0_FIX.toFixed(3)); set("ao-th-aug", AUG.x[1].toFixed(3)); set("ao-th-dual", DUAL.th.toFixed(3)); set("ao-th-dnn", dnnEffTheta().toFixed(3) + "*");
+  const ni = s => nN > 0 ? (s / nN).toFixed(2) : "—";
+  set("ao-ni-fix", ni(H.nF)); set("ao-ni-aug", ni(H.nA)); set("ao-ni-dual", ni(H.nD)); set("ao-ni-dnn", ni(H.nN));
+}
+
+// ---- drawing ----
+function ensureCanvas(cvs) {
+  const dpr = window.devicePixelRatio || 1, W = cvs.clientWidth, Hh = cvs.clientHeight;
+  if (W < 10 || Hh < 10) return null;
+  cvs.width = W * dpr; cvs.height = Hh * dpr;
+  const ctx = cvs.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, Hh);
+  ctx.fillStyle = "#faf6ec"; ctx.fillRect(0, 0, W, Hh);
+  return { ctx, W, H: Hh };
+}
+function frame(ctx, W, Hh, pad) { ctx.strokeStyle = "#b8a988"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(pad.l, pad.t); ctx.lineTo(pad.l, Hh - pad.b); ctx.lineTo(W - pad.r, Hh - pad.b); ctx.stroke(); }
+function gridY(ctx, W, pad, innerH, yMin, yMax, fmt) {
+  ctx.strokeStyle = "rgba(184,169,136,0.4)"; ctx.fillStyle = "#2a3a55"; ctx.font = "10px 'JetBrains Mono', monospace"; ctx.textAlign = "right";
+  for (let i = 0; i <= 4; i++) { const v = yMin + (i / 4) * (yMax - yMin), y = pad.t + (1 - i / 4) * innerH;
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W - pad.r, y); ctx.stroke(); ctx.fillText(fmt(v), pad.l - 4, y + 3); }
+}
+function legend(ctx, pad, items) {
+  ctx.font = "10px 'JetBrains Mono', monospace"; ctx.textAlign = "left"; let lx = pad.l + 6;
+  for (const s of items) { ctx.strokeStyle = s.col; ctx.lineWidth = 2; ctx.setLineDash(s.dash || []);
+    ctx.beginPath(); ctx.moveTo(lx, pad.t + 6); ctx.lineTo(lx + 12, pad.t + 6); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = "#14243d"; ctx.fillText(s.lbl, lx + 16, pad.t + 9); lx += 16 + ctx.measureText(s.lbl).width + 12; }
+}
+// time-series chart over k in [1,TOTAL]
+function drawTime(canvasId, series, opts) {
+  const cvs = document.getElementById(canvasId); if (!cvs) return; const info = ensureCanvas(cvs); if (!info) return;
+  const { ctx, W, H: Hh } = info, pad = { l: 50, r: 12, t: 16, b: 24 }, innerW = W - pad.l - pad.r, innerH = Hh - pad.t - pad.b;
+  if (!H || H.t.length < 2) { frame(ctx, W, Hh, pad); return; }
+  let yMin = Infinity, yMax = -Infinity;
+  for (const s of series) for (const v of H[s.key]) { if (v < yMin) yMin = v; if (v > yMax) yMax = v; }
+  if (opts.yMin !== undefined) yMin = opts.yMin; if (opts.yMax !== undefined) yMax = opts.yMax;
+  const padY = Math.max(1e-3, (yMax - yMin) * 0.08); yMin -= padY; yMax += padY;
+  const X = t => pad.l + ((t - 1) / (TOTAL - 1)) * innerW, Y = v => pad.t + (1 - (Math.min(Math.max(v, yMin), yMax) - yMin) / (yMax - yMin)) * innerH;
+  gridY(ctx, W, pad, innerH, yMin, yMax, opts.fmt || (v => v.toFixed(2)));
+  // step marker
+  ctx.strokeStyle = "rgba(90,106,131,0.5)"; ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
+  ctx.beginPath(); ctx.moveTo(X(STEP), pad.t); ctx.lineTo(X(STEP), Hh - pad.b); ctx.stroke(); ctx.setLineDash([]);
+  frame(ctx, W, Hh, pad);
+  for (const s of series) { ctx.strokeStyle = s.col; ctx.lineWidth = s.w || 1.5; ctx.setLineDash(s.dash || []); ctx.beginPath();
+    for (let i = 0; i < H.t.length; i++) { const px = X(H.t[i]), py = Y(H[s.key][i]); i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+    ctx.stroke(); ctx.setLineDash([]); }
+  legend(ctx, pad, opts.legend || []);
+}
+// drag curve g(v) over v
+function drawDrag() {
+  const cvs = document.getElementById("ao-drag-canvas"); if (!cvs) return; const info = ensureCanvas(cvs); if (!info) return;
+  const { ctx, W, H: Hh } = info, pad = { l: 44, r: 12, t: 16, b: 26 }, innerW = W - pad.l - pad.r, innerH = Hh - pad.t - pad.b;
+  const thNow = thetaTrue(AO.k || TOTAL), Wnn = DNN ? DNN.x.slice(1) : null;
+  const vs = [], tru = [], aug = [], dnn = [];
+  for (let v = DRAG_VMIN; v <= DRAG_VMAX; v += 0.5) { vs.push(v); tru.push(thNow * v * v); aug.push((AUG ? AUG.x[1] : 0) * v * v); dnn.push(Wnn ? nnForward(v, Wnn).g : 0); }
+  let yMax = 0; for (const a of [tru, aug, dnn]) for (const v of a) if (v > yMax) yMax = v;
+  yMax = Math.max(yMax * 1.1, 1); const yMin = Math.min(0, ...dnn) - 0.5;
+  const X = v => pad.l + ((v - DRAG_VMIN) / (DRAG_VMAX - DRAG_VMIN)) * innerW, Y = v => pad.t + (1 - (v - yMin) / (yMax - yMin)) * innerH;
+  gridY(ctx, W, pad, innerH, yMin, yMax, v => v.toFixed(0));
+  // x-axis ticks (v)
+  ctx.fillStyle = "#2a3a55"; ctx.font = "10px 'JetBrains Mono', monospace"; ctx.textAlign = "center";
+  for (let v = DRAG_VMIN; v <= DRAG_VMAX; v += 4) ctx.fillText("v=" + v, X(v), Hh - pad.b + 13);
+  frame(ctx, W, Hh, pad);
+  const plot = (arr, col, w, dash) => { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.setLineDash(dash || []); ctx.beginPath();
+    for (let i = 0; i < vs.length; i++) { const px = X(vs[i]), py = Y(arr[i]); i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); } ctx.stroke(); ctx.setLineDash([]); };
+  plot(tru, COL.tru, 2.4, [6, 4]); plot(aug, COL.aug, 1.6); plot(dnn, COL.dnn, 2.0);
+  legend(ctx, pad, [{ lbl: "true θv²", col: COL.tru, dash: [6, 4] }, { lbl: "拡張 θ̂v²", col: COL.aug }, { lbl: "DNN g(v)", col: COL.dnn }]);
+}
+function draw() {
+  drawTime("ao-err-canvas",
+    [{ key: "eF", col: COL.fix, w: 1.8 }, { key: "eA", col: COL.aug, w: 1.6 }, { key: "eD", col: COL.dual, w: 1.6 }, { key: "eN", col: COL.dnn, w: 1.6 }],
+    { yMin: 0, fmt: v => v.toFixed(2),
+      legend: [{ lbl: "固定θ", col: COL.fix }, { lbl: "拡張状態", col: COL.aug }, { lbl: "Dual", col: COL.dual }, { lbl: "DNN", col: COL.dnn }] });
+  drawTime("ao-theta-canvas",
+    [{ key: "thT", col: COL.tru, w: 2.4 }, { key: "thA", col: COL.aug, w: 1.7 }, { key: "thD", col: COL.dual, w: 1.7 }],
+    { yMin: 0.02, yMax: 0.095, fmt: v => v.toFixed(3),
+      legend: [{ lbl: "true θ", col: COL.tru }, { lbl: "拡張状態", col: COL.aug }, { lbl: "Dual", col: COL.dual }] });
+  drawDrag();
+}
+
+// ---- UI ----
+function readSliders() {
+  AO.sv = parseFloat(document.getElementById("ao-sv").value);
+  AO.sqQth = parseFloat(document.getElementById("ao-qth").value);
+  AO.sqQw = parseFloat(document.getElementById("ao-qw").value);
+  document.getElementById("ao-sv-val").textContent = AO.sv.toFixed(2);
+  document.getElementById("ao-qth-val").textContent = AO.sqQth.toFixed(4);
+  document.getElementById("ao-qw-val").textContent = AO.sqQw.toFixed(3);
+}
+async function runMany() {
+  if (AO.running) return; AO.running = true; AO.stop = false;
+  const rb = document.getElementById("ao-run-btn"), sb = document.getElementById("ao-step-btn"), st = document.getElementById("ao-status");
+  rb.disabled = true; sb.disabled = true; reset();
+  for (let i = 0; i < TOTAL && !AO.stop; i++) { step1(); if (i % 5 === 0) { updateStats(); draw(); st.textContent = "step " + AO.k; await new Promise(r => setTimeout(r, 16)); } }
+  updateStats(); draw(); st.textContent = "done · " + AO.k + " steps"; AO.running = false; rb.disabled = false; sb.disabled = false;
+}
+window.addEventListener("DOMContentLoaded", () => {
+  if (!document.getElementById("ao-run-btn")) return;
+  document.getElementById("ao-run-btn").addEventListener("click", runMany);
+  document.getElementById("ao-step-btn").addEventListener("click", () => { if (AO.k >= TOTAL) return; step1(); updateStats(); draw(); document.getElementById("ao-status").textContent = "step " + AO.k; });
+  document.getElementById("ao-reset-btn").addEventListener("click", () => { AO.stop = true; readSliders(); reset(); document.getElementById("ao-status").textContent = "idle"; });
+  for (const id of ["ao-sv", "ao-qth", "ao-qw"]) document.getElementById(id).addEventListener("input", () => { readSliders(); reset(); });
+  readSliders(); reset();
+  requestAnimationFrame(draw);
+  let timer; window.addEventListener("resize", () => { clearTimeout(timer); timer = setTimeout(draw, 150); });
+});
+})();
 </script>
 
 </body>
