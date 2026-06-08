@@ -42,7 +42,7 @@
 | **Sliding Mode と H∞（ロバスト制御）** | モデル不確かさ・持続外乱に構造的に強い 2 古典 — Sliding Mode (Utkin 1977) と H∞ (Doyle/Glover/Khargonekar/Francis 1989) — を 1D 姿勢制御ライブデモで比較 | [`tools/robust-control/`](./tools/robust-control/) |
 | **消散性理論（Dissipativity）** | 状態方程式・観測方程式 → Lyapunov 関数 → LMI（Lyapunov 不等式）→ L2 ゲイン → 有界実補題を前提知識として積み上げ、すべてを束ねる消散不等式 $\dot V \le s(w,z)$ へ。相平面・L2 ゲイン・貯蔵タンクの 3 ライブデモ付き | [`tools/dissipativity/`](./tools/dissipativity/) |
 | **編隊飛行衛星 (HCW → ROE)** | HCW (Hill 1878 / Clohessy &amp; Wiltshire 1960) を根に、TH/YA・SS/Sabatini (J2)・D'Amico ROE までを Hill frame ライブシミュレーション＋自然編隊プリセット付きで整理 | [`tools/formation-flying/`](./tools/formation-flying/) |
-| **推論 TAG 資料集** | 推論 TAG 用の輪読資料ハブ。現在は **PRML 第1章** ノート（多項式曲線フィッティング・確率・期待値・分散・共分散・ベイズ推論・ガウス分布・情報量、指定演習 1.1 / 1.2 / 1.10 / 1.18 / 1.27 / 1.35）と、過学習・正則化・ガウス分布のインタラクティブ JS デモ | [`tools/tag-inference/`](./tools/tag-inference/) |
+| **推論 TAG 資料集** | 推論 TAG 用の輪読資料ハブ。章ごとにマスターページ（全体像）を置き、その下に詳しさ違いの版・担当別ページを並べる構成。PRML **第1章**（演習中心の要約版＋通読・図解の詳説版）／**第2章**（図解マスター＋証明つき詳細版 §2.3.4 まで）／**第3章**（線形回帰のまとめ）を収録し、過学習・正則化・ガウス分布などのインタラクティブ JS デモを併設 | [`tools/tag-inference/`](./tools/tag-inference/) |
 
 ---
 
@@ -96,8 +96,12 @@
     ├── dissipativity/index.html          # 消散性理論
     ├── formation-flying/index.html       # 編隊飛行衛星
     └── tag-inference/
-        ├── index.html                    # 推論 TAG 入口
-        └── prml-ch1/index.html           # PRML 第1章 輪読ノート（ライブデモ付）
+        ├── index.html                    # 推論 TAG 入口（章ごとに整理）
+        ├── prml-ch1/index.html           # PRML 第1章 要約版（演習中心）
+        ├── prml-ch1-okada/index.html     # PRML 第1章 詳説版（通読・図解, okada）
+        ├── prml-ch2/index.html           # PRML 第2章 マスター（図解・全節）
+        ├── prml-ch2-kake/index.html      # PRML 第2章 詳細版（§2.3.4 まで, kake）
+        └── prml-ch3/index.html           # PRML 第3章（線形回帰のまとめ）
 ```
 
 新しい講義を追加するときは:
@@ -119,7 +123,7 @@ python -m http.server 8000
 # → http://localhost:8000 を開く
 ```
 
-ライブデモ付きのページ（`tools/*` の多く、`tools/tag-inference/prml-ch1/`）は、`file://` で開くと一部の挙動が制限される場合があるため、ローカルサーバ経由を推奨。
+ライブデモ付きのページ（`tools/*` の多く、`tools/tag-inference/` 配下の各章ページ）は、`file://` で開くと一部の挙動が制限される場合があるため、ローカルサーバ経由を推奨。
 
 ---
 
@@ -143,7 +147,7 @@ python -m http.server 8000
 - **空気力学第二（A & B）**：鈴木 宏二郎 教授ほか（東京大学 工学部 航空宇宙工学科）講義資料（2020 年度）。参考 FORTRAN プログラムの著作者は K. Suzuki (GSFS, U-Tokyo)
 - **空気力学第三（圧縮性流体）**：柳澤 潤一郎 准教授ほか（東京大学 工学部 航空宇宙工学科）講義資料（2020 年度）。参考書：松尾一泰『圧縮性流体力学』（オーム社）、佐宗章弘『圧縮性流体力学・衝撃波』（コロナ社）、Liepmann &amp; Roshko, *Elements of Gas Dynamics*
 - **宇宙機制御工学**：Kalman (1960)、Lefferts / Markley / Shuster (1982) MEKF を主な参照軸として再構成
-- **PRML 第1章ノート**：Christopher M. Bishop, *Pattern Recognition and Machine Learning*, Chapter 1 を底本に、輪読用にパラフレーズ・解説したもの。教科書本文の転載ではない
+- **PRML 第1〜3章ノート**：Christopher M. Bishop, *Pattern Recognition and Machine Learning*, Chapter 1–3 を底本に、輪読用にパラフレーズ・解説したもの。教科書本文の転載ではない
 - **解析ツール群**（Online Identification / CDH Memory / TRIAD &amp; QUEST / C2A Core / iLQ Family / State Estimation / Robust Control / Formation Flying / Inference TAG）：個別の論文・教科書への参照は各ページ末尾に明記
 
 本サイトは元の講義資料・参考書の内容を要約・再構成して個人学習用にまとめたものです。著作権は元の講義資料および参考書の著者に帰属します。商用利用や再配布はご遠慮ください。
