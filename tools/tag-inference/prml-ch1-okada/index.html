@@ -1,0 +1,617 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PRML 第1章 — 予測を確率で考える</title>
+<meta name="description" content="PRML 第1章の輪読ノート。曲線フィッティングから確率・決定理論・ベイズ・情報理論までを一本の流れとして、指定演習とともに読む。">
+<script>
+MathJax = {
+  tex: {
+    inlineMath: [['$', '$'], ['\\(', '\\)']],
+    displayMath: [['$$', '$$'], ['\\[', '\\]']],
+    processEscapes: true
+  },
+  svg: { fontCache: 'global' },
+  options: { skipHtmlTags: ['script','noscript','style','textarea','pre','code'] }
+};
+function toggleAnswers(open) {
+  document.querySelectorAll('details.answer').forEach((d) => { d.open = open; });
+}
+window.addEventListener('beforeprint', () => {
+  document.querySelectorAll('details').forEach((d) => { d.open = true; });
+});
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js" async></script>
+<style>
+:root{
+  --bg:#ffffff;
+  --ink:#15181d;
+  --muted:#586071;
+  --faint:#6b7280;
+  --rule:#e5e8ec;
+  --accent:#22538c;
+  --accent-2:#163a63;
+  --tint:#f5f6f8;
+  --maxw:730px;
+}
+
+*{ box-sizing:border-box; }
+html{ scroll-behavior:smooth; }
+
+body{
+  margin:0;
+  color:var(--ink);
+  background:var(--bg);
+  font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic","Noto Sans CJK JP",system-ui,-apple-system,BlinkMacSystemFont,sans-serif;
+  line-height:1.8;
+  font-feature-settings:"palt";
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+}
+
+.wrap{ max-width:var(--maxw); margin:0 auto; padding:0 26px; }
+
+a{ color:var(--accent); text-decoration:none; }
+a:hover{ text-decoration:underline; }
+
+p{ margin:1.05rem 0; }
+ul{ margin:1.05rem 0; padding-left:1.3rem; }
+li{ margin:.35rem 0; }
+strong{ font-weight:700; }
+em{ font-style:normal; font-weight:600; color:var(--accent-2); }
+
+/* ---- masthead ---- */
+.masthead{ padding:78px 0 0; }
+.kicker-top{
+  margin:0 0 .7rem;
+  font-size:.82rem; font-weight:700; letter-spacing:.01em;
+  color:var(--accent);
+}
+h1{
+  margin:0;
+  font-size:clamp(1.9rem,4.4vw,2.55rem);
+  font-weight:600; line-height:1.3; letter-spacing:.01em;
+}
+.lead{
+  margin:1.1rem 0 0; max-width:58ch;
+  color:var(--muted); font-size:1.02rem;
+}
+.controls{ margin:1.6rem 0 0; display:flex; flex-wrap:wrap; gap:.5rem; }
+.controls button{
+  border:1px solid var(--rule); background:transparent; color:var(--muted);
+  font:inherit; font-size:.84rem; padding:.34rem .8rem; border-radius:999px; cursor:pointer;
+}
+.controls button:hover{ border-color:var(--accent); color:var(--accent); }
+
+.rule{ height:1px; background:var(--rule); border:0; margin:2.6rem 0 0; }
+
+/* ---- contents ---- */
+.toc{ margin:2.6rem 0 0; }
+.toc .lbl{
+  margin:0 0 .9rem;
+  font-size:.8rem; font-weight:700; letter-spacing:.01em; color:var(--faint);
+}
+.toc ol{ list-style:none; margin:0; padding:0; }
+.toc li{ display:flex; gap:.85rem; align-items:baseline; margin:.32rem 0; }
+.toc .n{ color:var(--accent); font-size:.86rem; min-width:1.1em; font-variant-numeric:tabular-nums; }
+.toc a{ color:var(--ink); }
+.toc a:hover{ color:var(--accent); }
+
+/* ---- sections ---- */
+main{ padding-bottom:6rem; }
+.chapter{ margin:4.4rem 0 0; }
+.kicker{ margin:0 0 .55rem; font-size:.84rem; color:var(--muted); letter-spacing:.02em; }
+.kicker b{ color:var(--accent); font-weight:700; }
+h2{
+  margin:0 0 1.1rem;
+  font-size:clamp(1.38rem,2.9vw,1.72rem);
+  font-weight:600; line-height:1.4; letter-spacing:.01em;
+}
+h2 .secnum{ color:var(--accent); margin-right:.65rem; font-variant-numeric:tabular-nums; }
+h3{ margin:2.1rem 0 .5rem; font-size:1.06rem; font-weight:600; }
+
+/* ---- math ---- */
+.math{ margin:1.5rem 0; overflow-x:auto; overflow-y:hidden; }
+.math mjx-container{ margin:0 auto !important; }
+
+/* ---- figures ---- */
+figure{ margin:2.2rem 0; text-align:center; }
+figure img{ max-width:100%; height:auto; border-radius:4px; }
+figcaption{ margin-top:.65rem; color:var(--muted); font-size:.9rem; }
+
+/* ---- exercises ---- */
+.exercise{ margin:3rem 0 0; padding-top:2.1rem; border-top:1px solid var(--rule); }
+.ex-label{
+  margin:0 0 .25rem;
+  font-size:.82rem; font-weight:700; letter-spacing:.04em; color:var(--accent);
+}
+.ex-title{ margin:0 0 1rem; font-size:1.12rem; font-weight:600; line-height:1.45; }
+.problem{ margin:1.1rem 0; padding:1.05rem 1.2rem; background:var(--tint); border-radius:8px; }
+.problem .ptag{
+  display:block; margin-bottom:.45rem;
+  font-size:.78rem; font-weight:700; letter-spacing:.02em; color:var(--muted);
+}
+.problem p:first-of-type{ margin-top:0; }
+.problem p:last-child{ margin-bottom:0; }
+.hint{ color:var(--muted); }
+
+/* ---- disclosure ---- */
+details.answer,details.note{ margin:1.3rem 0 0; }
+details.answer>summary,details.note>summary{
+  display:flex; align-items:center; gap:.55rem;
+  cursor:pointer; list-style:none;
+  padding:.55rem 0; border-top:1px solid var(--rule);
+  color:var(--accent); font-weight:600;
+}
+details.note>summary{ font-size:.95rem; }
+summary::-webkit-details-marker{ display:none; }
+details.answer>summary::before,details.note>summary::before{
+  content:""; display:inline-block; width:.48rem; height:.48rem;
+  border-right:2px solid var(--accent); border-bottom:2px solid var(--accent);
+  transform:rotate(-45deg); transition:transform .15s ease;
+}
+details[open]>summary::before{ transform:rotate(45deg); }
+.answer-body,.note-body{ padding:.5rem 0 1rem; }
+.answer-body h3{ margin:1.6rem 0 .4rem; font-size:1rem; color:var(--accent-2); }
+.answer-body h3:first-child{ margin-top:.7rem; }
+
+/* ---- coda ---- */
+.coda{ margin:4.4rem 0 0; padding-top:2.2rem; border-top:1px solid var(--rule); color:var(--muted); }
+
+@media (max-width:600px){
+  .wrap{ padding:0 20px; }
+  .masthead{ padding:52px 0 0; }
+  .chapter{ margin:3.4rem 0 0; }
+}
+
+@media print{
+  body{ background:#fff; }
+  .controls,.toc{ display:none; }
+  .chapter,.exercise,figure,details.answer{ break-inside:avoid; }
+}
+</style>
+</head>
+
+<body>
+<main class="wrap">
+
+  <div class="masthead">
+    <p class="kicker-top">PRML 輪読</p>
+    <h1>第1章 — 予測を確率で考える</h1>
+    <p class="lead">多項式で曲線を当てはめる、という素朴な例を出発点に、機械学習を確率の言葉で読み直していく章。指定演習を、その流れのなかで確認する。</p>
+    <div class="controls">
+      <button type="button" onclick="toggleAnswers(true)">解答をすべて開く</button>
+      <button type="button" onclick="toggleAnswers(false)">すべて閉じる</button>
+    </div>
+    <hr class="rule">
+    <nav class="toc" aria-label="目次">
+      <p class="lbl">目次</p>
+      <ol>
+        <li><span class="n">1</span><a href="#poly">曲線フィッティング</a></li>
+        <li><span class="n">2</span><a href="#prob">確率と期待値</a></li>
+        <li><span class="n">3</span><a href="#decision">決定理論</a></li>
+        <li><span class="n">4</span><a href="#gaussian">ガウス分布と高次元</a></li>
+        <li><span class="n">5</span><a href="#bayes">ベイズ推論</a></li>
+        <li><span class="n">6</span><a href="#info">情報量とエントロピー</a></li>
+      </ol>
+    </nav>
+  </div>
+
+  <section class="chapter" id="poly">
+    <p class="kicker">PRML §1.1 ・ <b>演習 1.1</b></p>
+    <h2><span class="secnum">1</span>曲線フィッティング — 「データに合う」とは何か</h2>
+    <p>入力 $x$ から目標値 $t$ を予測するため、まず多項式モデルを考える。</p>
+    <div class="math">
+      $$y(x,\mathbf{w})=\sum_{j=0}^{M}w_jx^j,\qquad
+      E(\mathbf{w})=\frac12\sum_{n=1}^{N}\{y(x_n,\mathbf{w})-t_n\}^2$$
+    </div>
+    <p>狙いは多項式そのものを学ぶことではなく、モデル・誤差関数・最適化・過学習という、以後の章でも繰り返し出る構造を一番単純な例で見ることにある。要点は三つ。</p>
+    <ul>
+      <li>$x$ に対しては非線形でも、係数 $\mathbf{w}$ に対しては線形。</li>
+      <li>最小二乗は、予測と観測のズレを二乗して足したもの。</li>
+      <li>次数を上げすぎると、訓練データには合うがノイズまで拾う。</li>
+    </ul>
+    <p>訓練誤差だけを見れば複雑なモデルほど有利に見える。しかし本当に欲しいのは未知データにも通用する規則で、観測点を無理やり通る曲線ではない。最小二乗は計算しやすい一方、それだけでは過学習を避けられない——だから後で確率モデルと正則化、そしてベイズ推論が必要になる。</p>
+    <figure>
+      <img src="figs/fig1_overfitting.svg" alt="多項式曲線フィッティングと過学習">
+      <figcaption>次数が高すぎると、ノイズまで説明してしまう。</figcaption>
+    </figure>
+
+    <section class="exercise">
+      <p class="ex-label">演習 1.1</p>
+      <p class="ex-title">二乗和誤差を最小にする正規方程式を導く</p>
+      <div class="problem">
+        <span class="ptag">問題（要約）</span>
+        <p>訓練データ $(x_n,t_n)$、$n=1,\ldots,N$ に対し、$M$ 次多項式 $y(x,\mathbf{w})=\sum_{j=0}^{M}w_jx^j$ と二乗和誤差 $E(\mathbf{w})=\frac12\sum_{n=1}^{N}\{y(x_n,\mathbf{w})-t_n\}^2$ を考える。$E(\mathbf{w})$ を最小にする係数 $\mathbf{w}$ が満たす線形方程式を導け。</p>
+      </div>
+      <p class="hint">やる操作は一つだけ。$E(\mathbf{w})$ を $w_i$ で微分して0に置く。</p>
+      <details class="answer">
+        <summary>解答</summary>
+        <div class="answer-body">
+          <p>$1/2$ は微分で2を消すために付いている。まず</p>
+          <div class="math">
+            $$\frac{\partial y(x_n,\mathbf{w})}{\partial w_i}=x_n^i$$
+          </div>
+          <p>だから、連鎖律より</p>
+          <div class="math">
+            $$\frac{\partial E}{\partial w_i}
+            =\sum_{n=1}^{N}\{y(x_n,\mathbf{w})-t_n\}x_n^i
+            =\sum_{n=1}^{N}\left(\sum_{j=0}^{M}w_jx_n^j-t_n\right)x_n^i=0$$
+          </div>
+          <p>和の順序を $\sum_n\sum_j$ から $\sum_j\sum_n$ に入れ替えて整理すると</p>
+          <div class="math">
+            $$\sum_{j=0}^{M}\left(\sum_{n=1}^{N}x_n^{i+j}\right)w_j
+            =\sum_{n=1}^{N}x_n^it_n$$
+          </div>
+          <p>添字をまとめて、次の正規方程式を得る。</p>
+          <div class="math">
+            $$\boxed{
+            \sum_{j=0}^{M}A_{ij}w_j=T_i,\qquad
+            A_{ij}=\sum_{n=1}^{N}x_n^{i+j},\quad
+            T_i=\sum_{n=1}^{N}x_n^it_n
+            }$$
+          </div>
+        </div>
+      </details>
+    </section>
+  </section>
+
+  <section class="chapter" id="prob">
+    <p class="kicker">PRML §1.2 ・ <b>演習 1.12</b></p>
+    <h2><span class="secnum">2</span>確率と期待値 — 不確実性を計算する文法</h2>
+    <p>曲線フィッティングでは観測値がノイズを含んでいた。そこで第1章は、予測誤差をただのズレではなく、確率的に起こるものとして扱い直す。</p>
+    <div class="math">
+      $$p(X,Y)=p(Y|X)p(X),\qquad p(X)=\sum_Yp(X,Y)$$
+      $$E[f]=\int p(x)f(x)\,dx,\qquad
+      \operatorname{var}[x]=E[x^2]-(E[x])^2$$
+    </div>
+    <p>同時分布 $p(X,Y)$ は2つの量が同時にどう起こるか、条件付き分布 $p(Y|X)$ は $X$ を固定したときの $Y$ の分布、期待値は分布で重みづけた平均。以後の損失もエントロピーも、すべて期待値として読める。大切なのは式を暗記することではなく、どの変数を固定し、どの変数で平均しているかを見ること。たとえば $p(X,Y)=p(Y|X)p(X)$ は「まず $X$ が出て、その条件のもとで $Y$ が出る」と読める。分散の式から、平均 $\mu$・分散 $\sigma^2$ なら $E[x^2]=\mu^2+\sigma^2$ も出る（演習1.12で使う）。</p>
+    <p>なお連続変数では $p(x)$ は確率そのものではなく密度で、確率は区間で積分して得る。この区別は、後の高次元ガウスで効いてくる。</p>
+    <figure>
+      <img src="figs/fig6_mle_bias.svg" alt="分散の最尤推定量のバイアス">
+      <figcaption>標本平均のまわりで測るので、分散の最尤推定（MLE）は小さく偏る。</figcaption>
+    </figure>
+
+    <section class="exercise">
+      <p class="ex-label">演習 1.12</p>
+      <p class="ex-title">ガウス独立サンプルの2次モーメントと、MLE分散のバイアス</p>
+      <div class="problem">
+        <span class="ptag">問題（要約）</span>
+        <p>$x_1,\ldots,x_N$ が平均 $\mu$、分散 $\sigma^2$ のガウス分布から独立に得られたサンプルだとする。まず $E[x_nx_m]$ を $\delta_{nm}$ で表せ。さらに最尤推定量 $\mu_{\rm ML}=\frac1N\sum_n x_n$、$\sigma^2_{\rm ML}=\frac1N\sum_n(x_n-\mu_{\rm ML})^2$ について $E[\mu_{\rm ML}]$ と $E[\sigma^2_{\rm ML}]$ を求め、分散のMLEが不偏でないことを示せ。</p>
+      </div>
+      <details class="answer">
+        <summary>解答</summary>
+        <div class="answer-body">
+          <h3>1. $E[x_nx_m]$ を求める</h3>
+          <p>同じ添字なら同じサンプルなので2次モーメント、違う添字なら独立なので期待値の積になる（$E[x_n^2]=\mu^2+\sigma^2$ は分散の定義 $\sigma^2=E[x^2]-\mu^2$ の移項）。</p>
+          <div class="math">
+            $$n=m:\quad E[x_nx_m]=E[x_n^2]=\mu^2+\sigma^2$$
+            $$n\ne m:\quad E[x_nx_m]=E[x_n]E[x_m]=\mu^2$$
+          </div>
+          <p>この二つを $\delta_{nm}$ でまとめると</p>
+          <div class="math">
+            $$\boxed{E[x_nx_m]=\mu^2+\delta_{nm}\sigma^2}$$
+          </div>
+
+          <h3>2. 平均のMLEは不偏</h3>
+          <div class="math">
+            $$E[\mu_{\rm ML}]
+            =\frac1N\sum_{n=1}^{N}E[x_n]
+            =\mu$$
+          </div>
+
+          <h3>3. 分散のMLEは小さく偏る</h3>
+          <p>まず二乗を展開する。$\frac1N\sum_n x_n=\mu_{\rm ML}$ なので、交差項が $-2\mu_{\rm ML}^2$ にまとまる。</p>
+          <div class="math">
+            $$\sigma^2_{\rm ML}
+            =\frac1N\sum_{n=1}^{N}(x_n-\mu_{\rm ML})^2
+            =\frac1N\sum_{n=1}^{N}x_n^2
+            -2\mu_{\rm ML}\underbrace{\frac1N\sum_n x_n}_{=\,\mu_{\rm ML}}
+            +\mu_{\rm ML}^2
+            =\frac1N\sum_{n=1}^{N}x_n^2-\mu_{\rm ML}^2$$
+          </div>
+          <p>第1項の期待値は $E\!\left[\frac1N\sum_n x_n^2\right]=\mu^2+\sigma^2$。第2項は手順1の結果を使って</p>
+          <div class="math">
+            $$E[\mu_{\rm ML}^2]
+            =\frac{1}{N^2}\sum_{n=1}^{N}\sum_{m=1}^{N}
+            \{\mu^2+\delta_{nm}\sigma^2\}
+            =\mu^2+\frac{\sigma^2}{N}$$
+          </div>
+          <p>二重和では $\mu^2$ が $N^2$ 個、$\delta_{nm}\sigma^2$ は $n=m$ の $N$ 個だけ残るので、$\frac{1}{N^2}(N^2\mu^2+N\sigma^2)=\mu^2+\frac{\sigma^2}{N}$。差を取ると</p>
+          <div class="math">
+            $$\boxed{
+            E[\sigma^2_{\rm ML}]
+            =(\mu^2+\sigma^2)-\left(\mu^2+\frac{\sigma^2}{N}\right)
+            =\frac{N-1}{N}\sigma^2
+            }$$
+          </div>
+          <p>よって $\sigma^2_{\rm ML}$ は不偏ではなく（バイアスがある）、平均的に真の分散より小さい。同じデータから推定した標本平均のまわりで測るぶん、ズレが小さく見えるためである。</p>
+        </div>
+      </details>
+    </section>
+  </section>
+
+  <section class="chapter" id="decision">
+    <p class="kicker">PRML §1.5 ・ <b>演習 1.27</b></p>
+    <h2><span class="secnum">3</span>決定理論 — 分布から予測値を選ぶ</h2>
+    <p>確率モデルが出すのは、基本的には「あり得る値の分布」。しかし実際の予測では、最終的に1つの値を選ぶ必要がある。そこで登場するのが損失関数で、これは「間違え方の痛さ」を数値化する。分布が同じでも、二乗損失か絶対値損失かで最適な予測値は変わる。</p>
+    <div class="math">
+      $$E[L_q]=\iint |y(x)-t|^q p(x,t)\,dx\,dt
+      =\int p(x)\left\{\int |y(x)-t|^q p(t|x)\,dt\right\}dx$$
+    </div>
+    <p>外側の $p(x)$ は「その入力が来る頻度」を表す重み。だから各 $x$ ごとに内側の期待損失を最小にする $y(x)$ を選べばよい。最適な予測はモデルだけでなく、損失の選び方にも依存する。</p>
+    <figure>
+      <img src="figs/fig4_lq_loss.svg" alt="Lq損失の違い">
+      <figcaption>$q=2$ は平均、$q=1$ は中央値、$q\to0$ は最頻値を選ぶ。</figcaption>
+    </figure>
+
+    <section class="exercise">
+      <p class="ex-label">演習 1.27</p>
+      <p class="ex-title">$L_q$ 損失を最小にする回帰関数を調べる</p>
+      <div class="problem">
+        <span class="ptag">問題（要約）</span>
+        <p>回帰問題で損失を $L_q=|y(x)-t|^q$ とし、期待損失 $E[L_q]=\iint |y(x)-t|^q p(x,t)\,dx\,dt$ を最小にする $y(x)$ の性質を調べよ。特に $q=2$、$q=1$、$q\to0$ で、どの代表値が得られるかを説明せよ。</p>
+      </div>
+      <details class="answer">
+        <summary>解答</summary>
+        <div class="answer-body">
+          <h3>1. 各 $x$ ごとの問題に分ける</h3>
+          <p>$p(x,t)=p(t|x)p(x)$ を使うと $E[L_q]=\int p(x)\left\{\int |y(x)-t|^q p(t|x)\,dt\right\}dx$。$p(x)>0$ の領域では、各 $x$ ごとに</p>
+          <div class="math">
+            $$R_q(y|x)=\int |y-t|^q p(t|x)\,dt$$
+          </div>
+          <p>を最小化すればよい。</p>
+
+          <h3>2. 一般の停留条件</h3>
+          <div class="math">
+            $$\frac{\partial R_q}{\partial y}
+            =q\int |y-t|^{q-1}\operatorname{sign}(y-t)p(t|x)\,dt=0$$
+          </div>
+          <p>$\operatorname{sign}$ は $t$ が $y$ より小さい側で $+1$、大きい側で $-1$。左右に分けると、$y$ の両側で「$|y-t|^{q-1}$ で重み付けた確率」が釣り合う条件になる。</p>
+          <div class="math">
+            $$\int_{-\infty}^{y}|y-t|^{q-1}p(t|x)\,dt
+            =
+            \int_{y}^{\infty}|y-t|^{q-1}p(t|x)\,dt$$
+          </div>
+
+          <h3>3. $q=2$ — 条件付き平均</h3>
+          <div class="math">
+            $$\frac{\partial}{\partial y}\int (y-t)^2p(t|x)\,dt
+            =2\int(y-t)p(t|x)\,dt=0$$
+          </div>
+          <p>$\int p(t|x)\,dt=1$ を使うと</p>
+          <div class="math">
+            $$\boxed{y(x)=\int tp(t|x)\,dt=E[t|x]}$$
+          </div>
+
+          <h3>4. $q=1$ — 条件付き中央値</h3>
+          <p>絶対値を $t&lt;y$ と $t&gt;y$ に分け、$R_1(y|x)=\int_{-\infty}^{y}(y-t)p\,dt+\int_{y}^{\infty}(t-y)p\,dt$ を微分する。端点の項は $(y-y)p(y|x)=0$ で消えるので</p>
+          <div class="math">
+            $$\frac{\partial R_1}{\partial y}
+            =\int_{-\infty}^{y}p(t|x)\,dt-\int_{y}^{\infty}p(t|x)\,dt=0$$
+          </div>
+          <div class="math">
+            $$\boxed{
+            \int_{-\infty}^{y(x)}p(t|x)\,dt
+            =\int_{y(x)}^{\infty}p(t|x)\,dt=\frac12
+            }$$
+          </div>
+          <p>左右の確率が等しい点、すなわち $y(x)$ は条件付き中央値。</p>
+
+          <h3>5. $q\to0$ — 条件付き最頻値</h3>
+          <p>$|y-t|^q$ はほぼ1だが、$t=y$ 付近だけ小さくなる。期待損失からは「切れ込み」のぶんだけ引かれ、削れる量は $p(t|x)$ が大きい場所ほど大きい。だから切れ込みを密度最大の位置に置けばよい。</p>
+          <div class="math">
+            $$\boxed{y(x)=\arg\max_t p(t|x)}$$
+          </div>
+          <p>よって $q\to0$ では条件付き最頻値。</p>
+        </div>
+      </details>
+    </section>
+  </section>
+
+  <section class="chapter" id="gaussian">
+    <p class="kicker">PRML §1.2.4 / §1.4 ・ <b>演習 1.20</b></p>
+    <h2><span class="secnum">4</span>ガウス分布と高次元 — 密度と確率質量は違う</h2>
+    <p>ガウス分布は第1章で何度も現れる。観測ノイズ、パラメータの事前分布、近似計算の基本形として使われるため、ここで性質を押さえる。</p>
+    <div class="math">
+      $$p(\mathbf{x})=(2\pi\sigma^2)^{-D/2}
+      \exp\left(-\frac{\|\mathbf{x}\|^2}{2\sigma^2}\right)$$
+    </div>
+    <p>1次元では「平均の近くに多く出る」と考えればだいたいよい。しかし高次元になると、点の密度と、領域に入る確率を分けて考えないと直感を外す。</p>
+    <p>密度そのものは中心 $\mathbf{x}=0$ が最大。しかし「中心からの距離が $r$ くらいの点」がどれだけあるかは、密度だけでは決まらない。距離が $r$ の点は半径 $r$ の球面の上に一斉に乗っているので、その球面の「広さ」も掛けないといけない。</p>
+    <p>そこで半径 $r$・厚さ $\epsilon$ の薄い球殻に入る確率を考える。これは <em>密度 × 球殻の体積</em> で、球殻の体積は <em>表面積 × 厚さ</em>。$D$ 次元で半径 $r$ の球面の表面積は $S_D\,r^{D-1}$ なので、球殻の体積は $S_D\,r^{D-1}\epsilon$ になる。ここで $S_D$ は半径1の球面の表面積で、次元 $D$ だけで決まる定数（演習1.18より $S_D=2\pi^{D/2}/\Gamma(D/2)$）。</p>
+    <p>効いてくるのは $r$ への依存だけ。表面積は $(D-1)$ 次元的な量なので、半径を $r$ 倍すると $r^{D-1}$ 倍に増える。$D$ が大きいほどこの $r^{D-1}$（外側で急増）と密度の $\exp$（外側で減少）が綱引きになり、確率質量のピークが中心からずれる——これが後のベイズ推論で、パラメータ空間の分布を読むときにも効いてくる。</p>
+    <figure>
+      <img src="figs/fig3_highdim_gaussian.svg" alt="高次元ガウスの球殻集中">
+      <figcaption>高次元では、半径方向の体積因子 $r^{D-1}$ が確率質量を外側へ押し出す。</figcaption>
+    </figure>
+    <details class="note">
+      <summary>$S_D=2\pi^{D/2}/\Gamma(D/2)$ はどこから来る？（演習1.18）</summary>
+      <div class="note-body">
+        <p>$D$ 次元のガウス積分を2通りで計算する。直交座標では1次元ガウス積分の積で</p>
+        <div class="math">
+          $$\prod_{i=1}^{D}\int_{-\infty}^{\infty}e^{-x_i^2}\,dx_i=\pi^{D/2}$$
+        </div>
+        <p>同じ積分を極座標で書くと、半径 $r$ の球殻（体積 $S_D r^{D-1}\,dr$）を足し上げる形になる。</p>
+        <div class="math">
+          $$\int_0^{\infty}e^{-r^2}\,S_D r^{D-1}\,dr$$
+        </div>
+        <p>$u=r^2$ と置換すると $\int_0^\infty e^{-u}u^{D/2-1}\,du=\Gamma(D/2)$ が現れ、両辺を等置して</p>
+        <div class="math">
+          $$\frac{S_D}{2}\Gamma(D/2)=\pi^{D/2}
+          \;\Longrightarrow\;
+          S_D=\frac{2\pi^{D/2}}{\Gamma(D/2)}$$
+        </div>
+        <p>$D=2$ で $S_2=2\pi$（円周）、$D=3$ で $S_3=4\pi$（球の表面積）と一致する。</p>
+      </div>
+    </details>
+
+    <section class="exercise">
+      <p class="ex-label">演習 1.20</p>
+      <p class="ex-title">高次元ガウスの確率質量が集中する半径を求める</p>
+      <div class="problem">
+        <span class="ptag">問題（要約）</span>
+        <p>$D$ 次元の等方ガウス分布 $p(\mathbf{x})=(2\pi\sigma^2)^{-D/2}\exp(-\|\mathbf{x}\|^2/2\sigma^2)$ を考える。半径 $r$、厚さ $\epsilon$ の薄い球殻に含まれる確率質量を用いて、半径方向の密度 $p_r(r)$ がどの形に比例するかを求め、その最大点を求めよ。</p>
+      </div>
+      <details class="answer">
+        <summary>解答</summary>
+        <div class="answer-body">
+          <h3>1. 半径 $r$ の球殻を考える</h3>
+          <p>$p(\mathbf{x})$ は距離 $\|\mathbf{x}\|$ だけで決まる（等方的）ので、半径 $r$・厚さ $\epsilon$ の薄い球殻の上では密度はほぼ一定。すると「球殻に入る確率」は <em>密度 × 球殻の体積</em> で近似でき、球殻の体積は <em>表面積 × 厚さ</em> $=S_D r^{D-1}\epsilon$。よって</p>
+          <div class="math">
+            $$p_r(r)\,\epsilon\simeq p(\|\mathbf{x}\|=r)\,S_Dr^{D-1}\epsilon$$
+          </div>
+
+          <h3>2. 半径方向の密度</h3>
+          <p>両辺の $\epsilon$ は共通なので落ちる。$\|\mathbf{x}\|^2=r^2$ を入れ、$r$ に依らない定数（$S_D$ や正規化）を省くと</p>
+          <div class="math">
+            $$p_r(r)\propto r^{D-1}
+            \exp\left(-\frac{r^2}{2\sigma^2}\right)$$
+          </div>
+
+          <h3>3. 最大点を求める</h3>
+          <p>対数を取って微分する。</p>
+          <div class="math">
+            $$\ln p_r(r)=C+(D-1)\ln r-\frac{r^2}{2\sigma^2},\qquad
+            \frac{d}{dr}\ln p_r(r)=\frac{D-1}{r}-\frac{r}{\sigma^2}=0$$
+          </div>
+          <div class="math">
+            $$\boxed{\hat r=\sigma\sqrt{D-1}\simeq\sigma\sqrt D}$$
+          </div>
+          <p>中心は密度最大だが、確率質量は $\sigma\sqrt D$ 付近の球殻に集中する。</p>
+        </div>
+      </details>
+    </section>
+  </section>
+
+  <section class="chapter" id="bayes">
+    <p class="kicker">PRML §1.2.3 / §1.2.5 / §1.2.6</p>
+    <h2><span class="secnum">5</span>ベイズ推論 — 点ではなく分布で推定する</h2>
+    <p>最尤推定はデータに最も合う1つのパラメータを選ぶ。ベイズ推論では、パラメータそのものを不確実な量として扱い、データを見た後の分布を更新する。</p>
+    <div class="math">
+      $$p(\mathbf{w}|\mathcal{D})
+      =\frac{p(\mathcal{D}|\mathbf{w})p(\mathbf{w})}{p(\mathcal{D})}
+      \propto p(\mathcal{D}|\mathbf{w})p(\mathbf{w})$$
+    </div>
+    <p>右辺の $p(\mathcal{D}|\mathbf{w})$ は尤度（この重みなら観測がどれだけ自然か）、$p(\mathbf{w})$ は事前分布（データを見る前の重みの見込み）、左辺の $p(\mathbf{w}|\mathcal{D})$ が事後分布（データを見た後の見込み）である。</p>
+
+    <h3>正則化との接続</h3>
+    <p>ガウスノイズ $p(t|x,\mathbf{w})=\mathcal{N}(t|y(x,\mathbf{w}),\beta^{-1})$ とガウス事前分布 $p(\mathbf{w})=\mathcal{N}(\mathbf{w}|\mathbf{0},\alpha^{-1}\mathbf{I})$ を置く（$\beta$ はノイズの精度＝分散の逆数、$\alpha$ は事前分布の精度）。MAP推定は事後分布を最大にする $\mathbf{w}$ を選ぶが、$\ln$ は単調なので「負の対数事後確率」を最小化するのと同じ。ガウスの $-\ln$ は指数の中身がそのまま出るので、尤度 $\prod_n\mathcal{N}(t_n|y_n,\beta^{-1})$ からは各点 $\frac{\beta}{2}(t_n-y_n)^2$ の和が、事前分布からは $\frac{\alpha}{2}\mathbf{w}^T\mathbf{w}$ が生まれる（いずれも $\mathbf{w}$ に依らない定数を除く）。$\mathbf{w}$ に依る部分だけ残すと</p>
+    <div class="math">
+      $$-\ln p(\mathbf{w}|\mathcal{D})
+      =\frac{\beta}{2}\sum_n\{y(x_n,\mathbf{w})-t_n\}^2
+      +\frac{\alpha}{2}\mathbf{w}^T\mathbf{w}
+      +\text{const}$$
+    </div>
+    <p>第1項は尤度（ガウスノイズ）から、第2項は事前分布から出る。これは正則化付き二乗和誤差そのもので、$\lambda=\alpha/\beta$ に対応する。つまり §1 の最小二乗は「ガウスノイズ下の最尤推定」、正則化は「重みにガウス事前分布を置いたMAP推定」と読める。第1章前半の経験的な工夫が、確率モデルの言葉で説明できるようになる。</p>
+
+    <h3>予測分布</h3>
+    <div class="math">
+      $$p(t|x,\mathcal{D})
+      =\int p(t|x,\mathbf{w})p(\mathbf{w}|\mathcal{D})\,d\mathbf{w}$$
+    </div>
+    <p>1つの重みに決め打ちせず、あり得る重みすべてで平均する。データが少ない領域では、重みの不確実性がそのまま予測の不確実性として残る。重み空間も高次元なので、§4の直感どおり事後分布の確率質量は1点（最尤やMAP）に集中しきらない——だからこそ1点に決め打ちせず、分布全体で平均することが効いてくる。</p>
+    <figure>
+      <img src="figs/fig7_bayes_predictive.svg" alt="ベイズ予測分布">
+      <figcaption>データが少ない領域ほど、予測の帯が広がる。</figcaption>
+    </figure>
+  </section>
+
+  <section class="chapter" id="info">
+    <p class="kicker">PRML §1.6 ・ <b>演習 1.31 / 1.35</b></p>
+    <h2><span class="secnum">6</span>情報量とエントロピー — 分布そのものを測る</h2>
+    <p>ここまでで予測や推定を確率分布で表すようになった。最後に、その分布がどれくらい不確実か、2つの変数がどれくらい情報を共有しているかを測る道具を導入する。まず、ある事象の情報量は起こりにくいほど大きく $h(x)=-\ln p(x)$、その平均がエントロピー $H[x]$ である。</p>
+    <div class="math">
+      $$H[x]=-\int p(x)\ln p(x)\,dx,\qquad
+      \operatorname{KL}(p\|q)=\int p(x)\ln\frac{p(x)}{q(x)}\,dx\ge0$$
+      $$I[x,y]=\operatorname{KL}(p(x,y)\|p(x)p(y))$$
+    </div>
+    <p>エントロピー $H[x]$ は分布の不確実性の平均で、広い分布ほど大きい。KL は2つの分布のずれを測り、非負で、同じ分布なら0。相互情報量 $I[x,y]$ は、同時分布が独立 $p(x)p(y)$ からどれだけずれているか——すなわち依存の強さを測る。</p>
+    <figure>
+      <img src="figs/fig5_binary_entropy.svg" alt="2値エントロピー">
+      <figcaption>エントロピーは分布の不確実性の平均。偏りがないほど大きい。</figcaption>
+    </figure>
+
+    <section class="exercise">
+      <p class="ex-label">演習 1.31</p>
+      <p class="ex-title">同時エントロピーの不等式を示す</p>
+      <div class="problem">
+        <span class="ptag">問題（要約）</span>
+        <p>相互情報量とKLダイバージェンスの非負性を用いて、2つの確率変数 $x,y$ の同時エントロピーが $H[x,y]\le H[x]+H[y]$ を満たすことを示し、等号成立条件を述べよ。</p>
+      </div>
+      <details class="answer">
+        <summary>解答</summary>
+        <div class="answer-body">
+          <h3>1. 相互情報量は非負</h3>
+          <p>相互情報量は、同時分布 $p(x,y)$ と「独立を仮定した分布」$p(x)p(y)$ のあいだのKLダイバージェンスとして定義される。KLは非負なので、そのまま $I[x,y]=\operatorname{KL}(p(x,y)\|p(x)p(y))\ge0$。</p>
+
+          <h3>2. 相互情報量をエントロピーで書き直す</h3>
+          <p>これを実際に展開すると、エントロピーの和差で書ける。KLの定義に入れ、対数を3つに割る。</p>
+          <div class="math">
+            $$I[x,y]=\iint p(x,y)\ln\frac{p(x,y)}{p(x)p(y)}\,dx\,dy
+            =\iint p(x,y)\ln p(x,y)
+            -\iint p(x,y)\ln p(x)
+            -\iint p(x,y)\ln p(y)$$
+          </div>
+          <p>第1項はエントロピーの定義そのもので $-H[x,y]$。第2項は $y$ を先に積分すると $\int p(x,y)\,dy=p(x)$（周辺化）になるので $x$ だけの積分に落ちて $-H[x]$、第3項も同様に $-H[y]$。</p>
+          <div class="math">
+            $$\iint p(x,y)\ln p(x)\,dx\,dy
+            =\int\Big(\int p(x,y)\,dy\Big)\ln p(x)\,dx
+            =\int p(x)\ln p(x)\,dx=-H[x]$$
+          </div>
+          <p>3項を合わせると</p>
+          <div class="math">
+            $$\boxed{I[x,y]=H[x]+H[y]-H[x,y]}$$
+          </div>
+          <p class="hint">※ 条件付きエントロピー（本文 §1.6 で定義）を使う (1.121)・(1.112) の経路でも同じ式が導ける。</p>
+
+          <h3>3. 不等式と等号条件</h3>
+          <p>$I[x,y]\ge0$ とこの関係を合わせると $H[x,y]\le H[x]+H[y]$。</p>
+          <div class="math">
+            $$\boxed{H[x,y]\le H[x]+H[y]}$$
+          </div>
+          <p>等号成立は $I[x,y]=0$ のとき。KLが0になるのは $p(x,y)=p(x)p(y)$、すなわち $x$ と $y$ が独立のときである。</p>
+        </div>
+      </details>
+    </section>
+
+    <section class="exercise">
+      <p class="ex-label">演習 1.35</p>
+      <p class="ex-title">1次元ガウス分布の微分エントロピーを計算する</p>
+      <div class="problem">
+        <span class="ptag">問題（要約）</span>
+        <p>1次元ガウス分布 $p(x)=\mathcal{N}(x|\mu,\sigma^2)$ の微分エントロピー $H[x]=-\int p(x)\ln p(x)\,dx$ を計算せよ。</p>
+      </div>
+      <details class="answer">
+        <summary>解答</summary>
+        <div class="answer-body">
+          <p>ガウス分布の対数は</p>
+          <div class="math">
+            $$\ln p(x)
+            =-\frac12\ln(2\pi\sigma^2)-\frac{(x-\mu)^2}{2\sigma^2}$$
+          </div>
+          <p>エントロピーの定義 $H[x]=-\mathbb{E}[\ln p(x)]$ に代入すると</p>
+          <div class="math">
+            $$H[x]=\frac12\ln(2\pi\sigma^2)
+            +\frac{1}{2\sigma^2}E[(x-\mu)^2]$$
+          </div>
+          <p>ガウスでは $E[(x-\mu)^2]=\sigma^2$ なので第2項は $\frac{1}{2\sigma^2}\cdot\sigma^2=\frac12$。最後は $1=\ln e$ を使って $\ln$ の中に押し込む。</p>
+          <div class="math">
+            $$\boxed{
+            H[x]=\frac12\{1+\ln(2\pi\sigma^2)\}
+            =\frac12\ln(2\pi e\sigma^2)
+            }$$
+          </div>
+          <p>平均 $\mu$ ではなく、広がり $\sigma^2$ だけで不確実性が決まる。</p>
+        </div>
+      </details>
+    </section>
+  </section>
+
+  <p class="coda">第1章を通すと、最小二乗・正則化・損失・エントロピーが、すべて「何を、どの分布で平均し、何を最小化するか」という一つの見方に収まる。式を追うときに毎回この三つを意識すると見通しがよくなり、その読み方は以降の線形モデルやベイズ推論にもそのまま持ち込める。</p>
+
+</main>
+</body>
+</html>
