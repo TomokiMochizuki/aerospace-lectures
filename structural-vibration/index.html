@@ -483,8 +483,8 @@ MathJax = {
 
   /* ===== Interactive demo ===== */
   .demo {
-    margin: 32px 0;
-    padding: 26px 28px;
+    margin: 28px 0;
+    padding: 18px 20px;
     background: #0f1d31;
     border: 1px solid var(--damp);
     border-radius: 3px;
@@ -1079,7 +1079,7 @@ MathJax = {
             <div class="demo-title">レイリー・リッツ法の収束 ── 片持ちはり</div>
             <div class="demo-kicker">Live · Convergence</div>
           </div>
-          <canvas id="rrCanvas" height="240"></canvas>
+          <canvas id="rrCanvas" height="190"></canvas>
           <div class="demo-controls">
             <label>項数 n = <strong id="rrNval" style="color:#cfe0f2;">2</strong>&nbsp;<input id="rrN" type="range" min="1" max="6" step="1" value="2"></label>
             <button id="rrMode1" class="active">1 次モード</button>
@@ -1211,7 +1211,7 @@ MathJax = {
             <div class="demo-title">FEM 梁シミュレータ ── 任意点に荷重 → たわみ・振動</div>
             <div class="demo-kicker">Live · 10 elements</div>
           </div>
-          <canvas id="femCanvas" height="300"></canvas>
+          <canvas id="femCanvas" height="235"></canvas>
           <div class="demo-controls">
             <span class="demo-sub">境界条件</span>
             <button id="femBcCant" class="active">片持ち</button>
@@ -1352,7 +1352,7 @@ MathJax = {
             <div class="demo-title">パルスの反射 ── 固定端 vs 自由端</div>
             <div class="demo-kicker">Live · d'Alembert</div>
           </div>
-          <canvas id="reflectCanvas" height="220"></canvas>
+          <canvas id="reflectCanvas" height="170"></canvas>
           <div class="demo-controls">
             <button id="reflFixed" class="active">固定端 (反転)</button>
             <button id="reflFree">自由端 (非反転)</button>
@@ -1434,7 +1434,7 @@ MathJax = {
             <div class="demo-title">波束 ── 位相速度 vs 群速度</div>
             <div class="demo-kicker">Live · Dispersion</div>
           </div>
-          <canvas id="dispCanvas" height="240"></canvas>
+          <canvas id="dispCanvas" height="185"></canvas>
           <div class="demo-controls">
             <button id="dispPlay" class="active">&#9208; 一時停止</button>
             <label>分散の強さ <input id="dispBeta" type="range" min="0" max="1" step="0.05" value="0.6"></label>
@@ -1512,7 +1512,7 @@ MathJax = {
   const ctx = canvas.getContext('2d');
   let W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
   function resize() {
-    W = canvas.clientWidth; H = 220;
+    W = canvas.clientWidth; H = 170;
     canvas.width = W * dpr; canvas.height = H * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
@@ -1553,7 +1553,7 @@ MathJax = {
   speedEl.oninput  = () => { speed = parseFloat(speedEl.value); };
 
   function X(x) { return margin + x * (W - 2 * margin); }
-  function Y(y) { return H / 2 - y * 56; }
+  function Y(y) { return H / 2 - y * 34; }
 
   let last = null;
   function frame(now) {
@@ -1608,7 +1608,7 @@ MathJax = {
   const ctx = canvas.getContext('2d');
   let W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
   function resize() {
-    W = canvas.clientWidth; H = 240;
+    W = canvas.clientWidth; H = 185;
     canvas.width = W * dpr; canvas.height = H * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
@@ -1623,11 +1623,9 @@ MathJax = {
   betaEl.oninput = () => { betaUI = parseFloat(betaEl.value); updateReadout(); };
 
   function ratio() { return 1 + betaUI; }
-  function updateReadout() { readout.textContent = 'a_g / a_B = ' + ratio().toFixed(2); }
-  updateReadout();
 
   // ---- single Gaussian wave packet: a carrier crest (phase) vs the envelope (group) ----
-  const spanPhys = 18, sigma = 1.8, k0 = 7, Amp = 60, c0 = 4;
+  const spanPhys = 18, sigma = 1.8, k0 = 7, Amp = 50, c0 = 4;
   const vpBase = 1.4;                       // phase speed (phx/sec)
   function vgrp() { return ratio() * vpBase; }   // group speed = ratio * phase
   function Xc(phx) { return (phx / spanPhys) * W; }
@@ -1757,7 +1755,7 @@ function svJacobi(Ain) {
   if (!canvas) return;
   const ctx = canvas.getContext('2d');
   let W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
-  function resize() { W = canvas.clientWidth; H = 240; canvas.width = W * dpr; canvas.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); draw(); }
+  function resize() { W = canvas.clientWidth; H = 190; canvas.width = W * dpr; canvas.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); draw(); }
 
   let n = 2, modeSel = 0;
   const nEl = document.getElementById('rrN'), nVal = document.getElementById('rrNval');
@@ -1803,7 +1801,7 @@ function svJacobi(Ain) {
 
     ctx.clearRect(0, 0, W, H);
     const x0 = 60, x1 = W - 30, base = H / 2;
-    const X = (x) => x0 + x * (x1 - x0), Y = (y) => base - y * 70;
+    const X = (x) => x0 + x * (x1 - x0), Y = (y) => base - y * 58;
     // wall + baseline
     ctx.strokeStyle = '#5a749a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x0, base - 34); ctx.lineTo(x0, base + 34); ctx.stroke();
     ctx.strokeStyle = '#24344f'; ctx.lineWidth = 1; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(x0, base); ctx.lineTo(x1, base); ctx.stroke(); ctx.setLineDash([]);
@@ -1841,12 +1839,12 @@ function svJacobi(Ain) {
   if (!canvas) return;
   const ctx = canvas.getContext('2d');
   let W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
-  function resize() { W = canvas.clientWidth; H = 300; canvas.width = W * dpr; canvas.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
+  function resize() { W = canvas.clientWidth; H = 235; canvas.width = W * dpr; canvas.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
   resize(); window.addEventListener('resize', resize);
 
   const EI = 1, mu = 1, Ltot = 1, nEl = 10, nN = nEl + 1, nD = 2 * nN, Le = Ltot / nEl;
   let bc = 'cantilever', loadX = 0.7, loadMag = 1;
-  const PXSCALE = 150;        // pixels per unit deflection
+  const PXSCALE = 125;        // pixels per unit deflection
   const margin = 56;
 
   // element matrices (constant)
