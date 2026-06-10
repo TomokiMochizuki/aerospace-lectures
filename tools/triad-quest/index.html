@@ -4,8 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex, nofollow">
-<title>TRIAD &amp; QUEST — 人工衛星姿勢決定アルゴリズム比較</title>
-<meta name="description" content="TRIAD、Davenport q-method、QUEST 閉形式、180° 特異点の3対処法（Sequential Rotation, 4×4 eigendecomp, SVD/Markley）の数式・Rust擬似コード・Monte Carlo シミュレーション比較。">
+<title>TRIAD &amp; QUEST &amp; MEKF — 人工衛星姿勢決定アルゴリズム比較</title>
+<meta name="description" content="TRIAD、Davenport q-method、QUEST 閉形式、180° 特異点の3対処法（Sequential Rotation, 4×4 eigendecomp, SVD/Markley）、Star Tracker + Gyro による MEKF の数式・Rust擬似コード・Monte Carlo シミュレーション比較。">
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -910,6 +910,7 @@ MathJax = {
   #part-fixes    { background: var(--paper); }
   #part-live     { background: linear-gradient(180deg, var(--paper) 0%, var(--paper-warm) 100%); }
   #part-sim      { background: var(--paper-warm); }
+  #part-mekf     { background: linear-gradient(180deg, var(--paper-warm) 0%, #efe6d2 100%); }
   #part-decide   { background: var(--paper); }
   #part-refs     { background: var(--paper-warm); }
 
@@ -1032,7 +1033,7 @@ MathJax = {
 
 <!-- ============== TOP NAV ============== -->
 <div class="topbar">
-  <div class="brand"><strong>TRIAD &amp; QUEST</strong><span class="dot">·</span><em>attitude determination</em><span class="kind">Tool</span></div>
+  <div class="brand"><strong>TRIAD &amp; QUEST &amp; MEKF</strong><span class="dot">·</span><em>attitude determination</em><span class="kind">Tool</span></div>
   <nav>
     <a href="../../" class="back-home">← トップへ</a>
     <a href="#hero">序</a>
@@ -1043,7 +1044,7 @@ MathJax = {
     <a href="#part-quest">QUEST</a>
     <a href="#part-fixes">180° 対策</a>
     <a href="#part-live">Live 3D</a>
-    <a href="#part-sim">Monte Carlo</a>
+    <a href="#part-mekf">MEKF</a>
     <a href="#part-refs">参考文献</a>
   </nav>
 </div>
@@ -1064,12 +1065,14 @@ MathJax = {
       そして QUEST が抱える <strong>180° 特異点</strong> の3つの解決法
       ── Sequential Rotation、Direct 4×4 eigendecomposition、SVD (Markley) フォールバック
       ── を、数式・Rust 擬似コード・<strong>ライブ 3D シミュレーション</strong>で横並びに整理する。
+      さらに <strong>Star Tracker + Gyro</strong> を用いた <strong>MEKF (Multiplicative Extended Kalman Filter)</strong> を加え、
+      Wahba 系（スナップショット推定）と Kalman 系（時系列推定＋ジャイロバイアス推定）の違いを並列に確認できる。
       Live 3D では <strong>太陽センサ・磁気センサ・スタートラッカ</strong>を自由に ON/OFF して、不等 σ の現実構成での挙動も確認できる。
     </p>
     <div class="stats">
-      <div class="stat"><div class="num">5</div><div class="lbl">Algorithms</div></div>
+      <div class="stat"><div class="num">6</div><div class="lbl">Algorithms</div></div>
       <div class="stat"><div class="num">180°</div><div class="lbl">Singularity</div></div>
-      <div class="stat"><div class="num">3</div><div class="lbl">Sensor types</div></div>
+      <div class="stat"><div class="num">4</div><div class="lbl">Sensor types</div></div>
     </div>
   </div>
   <div class="hero-right">
@@ -1129,8 +1132,9 @@ MathJax = {
     <a href="#part-quest"><span class="toc-num">4</span><span class="toc-text">QUEST 閉形式と 180° 特異点</span></a>
     <a href="#part-fixes"><span class="toc-num">5</span><span class="toc-text">180° 特異点 — 3 つの対処法</span></a>
     <a href="#part-live"><span class="toc-num">6</span><span class="toc-text">ライブ 3D シミュレーション</span></a>
-    <a href="#part-decide"><span class="toc-num">7</span><span class="toc-text">判断フロー</span></a>
-    <a href="#part-refs"><span class="toc-num">8</span><span class="toc-text">参考文献</span></a>
+    <a href="#part-mekf"><span class="toc-num">7</span><span class="toc-text">MEKF — Star Tracker + Gyro</span></a>
+    <a href="#part-decide"><span class="toc-num">8</span><span class="toc-text">判断フロー</span></a>
+    <a href="#part-refs"><span class="toc-num">9</span><span class="toc-text">参考文献</span></a>
   </div>
 </section>
 
@@ -2129,11 +2133,435 @@ INFO  t=12346.000s  err=0.8421°  q_est=[0.0023,-0.0119,0.7064,0.7078]
   </div>
 </section>
 
+<!-- ============== PART 7: MEKF ============== -->
+<section class="part" id="part-mekf">
+  <div class="part-header">
+    <div class="part-num">7<span class="pp">MEKF</span></div>
+    <div class="part-title">
+      <h2>MEKF — Star Tracker + Gyro</h2>
+      <div class="en">Multiplicative Extended Kalman Filter</div>
+    </div>
+  </div>
 
-<!-- ============== PART 7: DECISION FLOW ============== -->
+  <p class="part-intro">
+    TRIAD/QUEST/SVD はすべて <strong>各時刻のスナップショット推定</strong> である ── 同時刻に観測した複数ベクトルから瞬時に姿勢を解く。
+    一方で実機の姿勢推定システムでは、<strong>ジャイロ (rate gyro)</strong> で角速度を高頻度に積分しつつ、
+    <strong>スタートラッカ (STT)</strong> の低頻度・高精度な姿勢観測で補正する構成が標準である。
+    この時系列融合を SO(3) 上で <strong>クォータニオン正規化制約を破らずに</strong> 実装するのが
+    <strong>MEKF (Multiplicative Extended Kalman Filter)</strong> ── Lefferts/Markley/Shuster <a href="#ref15" class="cite">15</a> による定式化で、
+    現代の人工衛星姿勢決定系 (ADS) のデファクトスタンダードである。
+  </p>
+
+  <div class="content">
+
+    <h3>7.1 なぜ MEKF か<span class="en">Why Multiplicative, Not Additive</span></h3>
+    <p>素朴な拡張カルマン (EKF) で姿勢を扱うと、状態にクォータニオン 4 成分をそのまま含めてしまい、$\|\mathbf{q}\|=1$ という単位制約と PSD 共分散 $\mathbf{P}\in\mathbb{R}^{4\times 4}$ が両立しない (4 次元のフル共分散は単位球面の 3 次元接空間より過剰)。
+    MEKF はこれを <strong>「真姿勢 $\mathbf{q} = \delta\mathbf{q}(\boldsymbol{\alpha}) \otimes \hat{\mathbf{q}}$」</strong>と乗算的に分解し、
+    誤差を 3 次元の <strong>小回転ベクトル $\boldsymbol{\alpha} \in \mathbb{R}^3$</strong> で表す。状態は 3 (姿勢) + 3 (ジャイロバイアス) = <strong>6 次元</strong>。
+    クォータニオン本体 $\hat{\mathbf{q}}$ は <strong>状態ではなく参照軌道</strong>として伝播し、ジャイロ積分で常に正規化された量になる。</p>
+
+    <div class="callout theorem">
+      <div class="callout-label">Theorem · 乗算的誤差の意味</div>
+      <p>真クォータニオン $\mathbf{q}$ と推定 $\hat{\mathbf{q}}$ の関係を $\mathbf{q} = \delta\mathbf{q}\otimes\hat{\mathbf{q}}$ と置き、小角近似 $\delta\mathbf{q} \approx [\boldsymbol{\alpha}/2;\,1]$ を採用すると：</p>
+      <div class="eq">
+        $$\boldsymbol{\alpha} \in \mathbb{R}^3 \;\sim\; \text{機体系での「真姿勢が推定からどれだけ回転している」かを表す小ベクトル}$$
+      </div>
+      <p>$\boldsymbol{\alpha}=\mathbf{0}$ が「推定が真と一致」を意味し、共分散 $\mathbf{P}_{\alpha\alpha}\in\mathbb{R}^{3\times 3}$ は <strong>SO(3) の接空間上の不確かさ</strong>。
+      単位制約は $\hat{\mathbf{q}}$ の正規化と <strong>$\delta\mathbf{q}$ の小角近似 + 後処理リセット</strong>で自動的に保たれる。</p>
+    </div>
+
+    <h3>7.2 状態モデル<span class="en">State &amp; Error State</span></h3>
+
+    <h4>機体運動学 (Body Kinematics)<span class="en">True Quaternion Propagation</span></h4>
+    <p>機体系での真角速度 $\boldsymbol{\omega}\in\mathbb{R}^3$ に対し、クォータニオン微分方程式：</p>
+    <div class="eq">
+      $$\dot{\mathbf{q}} \;=\; \tfrac{1}{2}\,\boldsymbol{\Omega}(\boldsymbol{\omega})\,\mathbf{q}
+      \;=\; \tfrac{1}{2}\begin{bmatrix}\boldsymbol{\omega}\\0\end{bmatrix}\otimes\mathbf{q}, \quad
+      \boldsymbol{\Omega}(\boldsymbol{\omega}) = \begin{bmatrix}-[\boldsymbol{\omega}]_\times & \boldsymbol{\omega}\\ -\boldsymbol{\omega}^\top & 0\end{bmatrix}$$
+      <span class="eqlabel">(7.1)</span>
+    </div>
+
+    <h4>ジャイロモデル (Sensor Model)<span class="en">Rate Gyro with Bias &amp; Noise</span></h4>
+    <p>3軸 MEMS / ファイバオプティック ジャイロの一次モデルは Farrenkopf <a href="#ref16" class="cite">16</a> による：</p>
+    <div class="eq">
+      $$\tilde{\boldsymbol{\omega}} \;=\; \boldsymbol{\omega} \;+\; \boldsymbol{b} \;+\; \boldsymbol{\eta}_v, \qquad
+      \dot{\boldsymbol{b}} \;=\; \boldsymbol{\eta}_u$$
+      <span class="eqlabel">(7.2)</span>
+    </div>
+    <p>ここで $\tilde{\boldsymbol{\omega}}$ は測定角速度、$\boldsymbol{b}$ は <strong>ゆっくり変動するバイアス</strong>、
+    $\boldsymbol{\eta}_v \sim \mathcal{N}(\mathbf{0}, \sigma_v^2\mathbf{I})$ は <strong>Angle Random Walk (ARW)</strong>、
+    $\boldsymbol{\eta}_u \sim \mathcal{N}(\mathbf{0}, \sigma_u^2\mathbf{I})$ は <strong>Rate Random Walk (RRW)</strong>。
+    $\sigma_v\;[\text{rad}/\sqrt{\text{s}}]$ と $\sigma_u\;[\text{rad}/\text{s}\cdot\sqrt{\text{s}}]$ はジャイロのスペック (Allan 分散の Allan plot から読み取る) として与えられる。</p>
+
+    <h4>誤差状態 (Error State)<span class="en">6-D Multiplicative Error State</span></h4>
+    <p>MEKF の追跡対象は次の 6 次元誤差状態：</p>
+    <div class="eq">
+      $$\mathbf{x} \;=\; \begin{bmatrix}\boldsymbol{\alpha}\\ \Delta\boldsymbol{b}\end{bmatrix} \in \mathbb{R}^6, \quad
+      \mathbf{q} = \delta\mathbf{q}(\boldsymbol{\alpha})\otimes\hat{\mathbf{q}}, \quad
+      \boldsymbol{b} = \hat{\boldsymbol{b}} + \Delta\boldsymbol{b}$$
+      <span class="eqlabel">(7.3)</span>
+    </div>
+    <p>$\boldsymbol{\alpha}$: 姿勢誤差 (機体系の3軸小回転ベクトル)、$\Delta\boldsymbol{b}$: バイアス誤差。
+    更新時はこれら 6 成分の Kalman 補正を計算し、その後 $\hat{\mathbf{q}}$ に乗算的にリセットする。</p>
+
+    <h3>7.3 連続時間 誤差ダイナミクス<span class="en">Continuous-Time Error Dynamics</span></h3>
+    <p>(7.1)–(7.3) を線形化すると、誤差状態は次の線形時変系に従う <a href="#ref17" class="cite">17</a>：</p>
+    <div class="eq">
+      $$\dot{\boldsymbol{\alpha}} \;=\; -[\hat{\boldsymbol{\omega}}]_\times\,\boldsymbol{\alpha} \;-\; \Delta\boldsymbol{b} \;-\; \boldsymbol{\eta}_v$$
+      <span class="eqlabel">(7.4a)</span>
+    </div>
+    <div class="eq">
+      $$\Delta\dot{\boldsymbol{b}} \;=\; \boldsymbol{\eta}_u$$
+      <span class="eqlabel">(7.4b)</span>
+    </div>
+    <p>ここで $\hat{\boldsymbol{\omega}} = \tilde{\boldsymbol{\omega}} - \hat{\boldsymbol{b}}$ はバイアス補正済み角速度。これを行列形式で：</p>
+    <div class="eq">
+      $$\dot{\mathbf{x}} \;=\; \mathbf{F}\,\mathbf{x} + \mathbf{G}\,\boldsymbol{\eta}, \quad
+      \mathbf{F} = \begin{bmatrix} -[\hat{\boldsymbol{\omega}}]_\times & -\mathbf{I}_3 \\ \mathbf{0}_{3\times 3} & \mathbf{0}_{3\times 3}\end{bmatrix},\;
+      \mathbf{G} = \begin{bmatrix} -\mathbf{I}_3 & \mathbf{0}_3 \\ \mathbf{0}_3 & \mathbf{I}_3\end{bmatrix}$$
+      <span class="eqlabel">(7.5)</span>
+    </div>
+    <p>プロセスノイズ共分散：</p>
+    <div class="eq">
+      $$\mathbf{Q}_c \;=\; \begin{bmatrix}\sigma_v^2\,\mathbf{I}_3 & \mathbf{0} \\ \mathbf{0} & \sigma_u^2\,\mathbf{I}_3\end{bmatrix}$$
+    </div>
+
+    <h3>7.4 離散化 — 状態遷移と $\mathbf{Q}_d$<span class="en">Discretization (van Loan / Trapezoid)</span></h3>
+
+    <p>標本周期 $\Delta t$ で離散化する。$\Delta t$ が十分小さい (ジャイロは 100 Hz オーダー) ので、簡略形：</p>
+    <div class="eq">
+      $$\boldsymbol{\Phi}_{k} \;\approx\; \mathbf{I}_6 + \mathbf{F}\Delta t \;=\; \begin{bmatrix} \mathbf{I}_3 - [\hat{\boldsymbol{\omega}}]_\times \Delta t & -\mathbf{I}_3\,\Delta t \\ \mathbf{0} & \mathbf{I}_3 \end{bmatrix}$$
+      <span class="eqlabel">(7.6)</span>
+    </div>
+    <p>$\hat{\boldsymbol{\omega}}\,\Delta t$ が小さくない場合 (デタンブリング期等) は厳密形：</p>
+    <div class="eq">
+      $$\boldsymbol{\Phi}_{\alpha\alpha} \;=\; \exp(-[\hat{\boldsymbol{\omega}}]_\times\,\Delta t) \;=\; \mathbf{I}_3 - \frac{\sin\theta}{\theta}[\hat{\boldsymbol{\omega}}]_\times\Delta t + \frac{1-\cos\theta}{\theta^2}([\hat{\boldsymbol{\omega}}]_\times\Delta t)^2$$
+    </div>
+    <p>$\theta = \|\hat{\boldsymbol{\omega}}\|\Delta t$ は1ステップ回転角。プロセスノイズの離散化は Farrell &amp; Barth <a href="#ref18" class="cite">18</a> による台形近似：</p>
+    <div class="eq">
+      $$\mathbf{Q}_d \;\approx\; \begin{bmatrix}
+        \left(\sigma_v^2\Delta t + \tfrac{1}{3}\sigma_u^2 \Delta t^3\right)\mathbf{I}_3 & -\tfrac{1}{2}\sigma_u^2\Delta t^2\,\mathbf{I}_3 \\
+        -\tfrac{1}{2}\sigma_u^2\Delta t^2\,\mathbf{I}_3 & \sigma_u^2\Delta t\,\mathbf{I}_3
+      \end{bmatrix}$$
+      <span class="eqlabel">(7.7)</span>
+    </div>
+    <p>$\Delta t^3$ 項は <strong>姿勢誤差にバイアスランダムウォークが2階積分される</strong> ことを表現。
+    バイアスを推定しないナイーブな EKF はこの項を持たず、長時間で破綻する。</p>
+
+    <h4>Van Loan による厳密離散化<span class="en">Exact Discretization (Van Loan 1978)</span></h4>
+
+    <p>(7.6)/(7.7) はいずれも $\Delta t$ について順序近似（前者 1 次、後者 3 次まで）。
+    $\Delta t$ を大きく取りたい場合（地上ポストプロセス、フィルタ自動チューニング、検証用真値、$\Delta t \gtrsim 0.1\,\text{s}$ 等）には、
+    Van Loan <a href="#ref21" class="cite">21</a> による <strong>$\boldsymbol{\Phi}$ と $\mathbf{Q}_d$ を同時に厳密計算する手法</strong>が標準的。</p>
+
+    <p>核心は <strong>「$2n \times 2n$ のブロック上三角行列を 1 回だけ expm にかける」</strong> こと。連続時間系
+    $\dot{\mathbf{x}} = \mathbf{F}\mathbf{x} + \mathbf{G}\mathbf{w},\;\mathbf{w}\sim\mathcal{N}(\mathbf{0},\mathbf{Q}_c)$ に対し、
+    次の $12\times 12$ 行列を構築する（MEKF では $n=6$）：</p>
+
+    <div class="eq">
+      $$\mathcal{A} \;=\; \begin{bmatrix} -\mathbf{F} & \mathbf{G}\,\mathbf{Q}_c\,\mathbf{G}^\top \\[2pt] \mathbf{0}_{n\times n} & \mathbf{F}^\top \end{bmatrix}\,\Delta t \;\in\; \mathbb{R}^{2n\times 2n}$$
+      <span class="eqlabel">(7.7a)</span>
+    </div>
+
+    <p>その行列指数を計算し、$n\times n$ ブロックに分割：</p>
+
+    <div class="eq">
+      $$e^{\mathcal{A}} \;=\; \begin{bmatrix} \mathbf{M}_{11} & \mathbf{M}_{12} \\[2pt] \mathbf{0} & \mathbf{M}_{22} \end{bmatrix}$$
+      <span class="eqlabel">(7.7b)</span>
+    </div>
+
+    <p>$\mathcal{A}$ の上三角性から $e^{\mathcal{A}}$ も上三角になることが分かる。
+    Van Loan の主結果は、この 4 つのブロックから所望の連続→離散変換量がすべて取り出せる、というもの：</p>
+
+    <div class="eq">
+      $$\boxed{\;\boldsymbol{\Phi} \;=\; \mathbf{M}_{22}^\top, \qquad \mathbf{Q}_d \;=\; \boldsymbol{\Phi}\,\mathbf{M}_{12}\;}$$
+      <span class="eqlabel">(7.7c)</span>
+    </div>
+
+    <p>これらは <strong>定義式</strong></p>
+
+    <div class="eq">
+      $$\boldsymbol{\Phi} \;=\; e^{\mathbf{F}\Delta t}, \qquad \mathbf{Q}_d \;=\; \int_0^{\Delta t} e^{\mathbf{F}\tau}\,\mathbf{G}\,\mathbf{Q}_c\,\mathbf{G}^\top\,e^{\mathbf{F}^\top \tau}\,d\tau$$
+    </div>
+
+    <p>と機械精度の範囲で <strong>厳密に</strong>等しい ── 順序近似ではなく、解析積分そのものを expm で代行している。</p>
+
+    <div class="callout theorem">
+      <div class="callout-label">Sketch · なぜこの行列で正しいか</div>
+      <p>$\mathcal{A}$ のブロック構造から、$e^{\mathcal{A}}$ のブロックは次の常微分方程式の $\tau = \Delta t$ における値：</p>
+      <div class="eq">
+        $$\tfrac{d}{d\tau}\begin{bmatrix} \mathbf{M}_{11}(\tau) & \mathbf{M}_{12}(\tau) \\ \mathbf{0} & \mathbf{M}_{22}(\tau)\end{bmatrix} = \begin{bmatrix} -\mathbf{F} & \mathbf{G}\mathbf{Q}_c\mathbf{G}^\top \\ \mathbf{0} & \mathbf{F}^\top\end{bmatrix}\begin{bmatrix} \mathbf{M}_{11}(\tau) & \mathbf{M}_{12}(\tau) \\ \mathbf{0} & \mathbf{M}_{22}(\tau)\end{bmatrix}$$
+      </div>
+      <p>$\mathbf{M}_{22}(\tau)$ は $\dot{\mathbf{M}}_{22} = \mathbf{F}^\top \mathbf{M}_{22}$ なので $\mathbf{M}_{22}(\Delta t) = e^{\mathbf{F}^\top \Delta t}$ ⇒ $\boldsymbol{\Phi} = \mathbf{M}_{22}^\top$。
+      $\mathbf{M}_{12}(\tau)$ は非斉次線型 ODE で、変数変換 $\mathbf{N}(\tau) = e^{\mathbf{F}\tau}\mathbf{M}_{12}(\tau)$ を入れると
+      $\dot{\mathbf{N}} = e^{\mathbf{F}\tau}\,\mathbf{G}\mathbf{Q}_c\mathbf{G}^\top\,e^{\mathbf{F}^\top \tau}$ になり、積分すれば $\mathbf{N}(\Delta t) = \mathbf{Q}_d \cdot \mathbf{M}_{22}^\top$。
+      整理して $\mathbf{Q}_d = e^{\mathbf{F}\Delta t}\,\mathbf{M}_{12} = \boldsymbol{\Phi}\,\mathbf{M}_{12}$。</p>
+    </div>
+
+    <h4>Van Loan vs 台形近似 — トレードオフ<span class="en">When to Use Which</span></h4>
+
+    <table>
+      <thead>
+        <tr><th>観点</th><th>台形近似 (7.6)/(7.7)</th><th>Van Loan (7.7a)–(7.7c)</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>誤差</td><td>$O(\Delta t^4)$ 程度の打ち切り</td><td class="good">機械精度（expm 自体の数値誤差のみ）</td></tr>
+        <tr><td>計算コスト</td><td class="good">12 個の閉形式スカラ式</td><td>$12\times 12$ 行列指数 1 回（Padé+scaling で ~$10^4$ FLOP）</td></tr>
+        <tr><td>PSD 性保持</td><td>$\mathbf{Q}_d$ の対称性は手書きで保証</td><td class="good">構造的に保証（積分定義そのもの）</td></tr>
+        <tr><td>$\mathbf{F}$ が時変</td><td>毎 tick 式を書き直す必要</td><td class="good">同じコードを再呼び出し</td></tr>
+        <tr><td>$\hat{\omega}\,\Delta t$ 大</td><td>(7.6) の I+FΔt が不正確</td><td class="good">厳密 (Rodrigues 内包)</td></tr>
+        <tr><td>適性</td><td class="good">フライトソフト・100 Hz ジャイロ</td><td>地上解析・チューニング・低レート融合</td></tr>
+      </tbody>
+    </table>
+
+    <p>MEKF の実機実装では、ジャイロ周期が 1〜10 ms と十分小さいので台形近似で困らない ── 本資料 §7.5 以降のコードと §7.12 のライブシミュレーションも台形形式を採用。
+    一方で <strong>STT のみ周期更新の filter design 検証</strong> や <strong>$\sigma_v, \sigma_u$ の最適同定</strong> のように $\mathbf{Q}_d$ の絶対精度が物を言う場面では、
+    Van Loan を「真値」としてフィルタ係数を当てるのが安全。</p>
+
+    <div class="callout tip">
+      <div class="callout-label">Implementation · expm の実装</div>
+      <p>SciPy なら <code>scipy.linalg.expm</code>、Matlab なら <code>expm</code>、C++ なら Eigen の <code>MatrixBase&lt;...&gt;::exp()</code> がそのまま使える。
+      自前実装する場合は <strong>scaling-and-squaring + Padé 近似</strong>（Higham 2005 アルゴリズム）が標準。
+      $n=12$ なら 1 回あたり数十マイクロ秒以下なので、地上ツールでは事実上「タダ」。
+      $\boldsymbol{\Phi}$ と $\mathbf{Q}_d$ を別々に expm すると 2 回かかる上に $\mathbf{Q}_d$ の積分定義を陽に解く必要があり、コードが増える ── Van Loan の魅力は <strong>「1 回の expm で済む」</strong> 点。</p>
+    </div>
+
+    <h3>7.5 予測ステップ<span class="en">Propagation Step</span></h3>
+
+    <p>各ジャイロ標本で次を実行：</p>
+
+    <h4>(P1) 角速度のバイアス補正</h4>
+    <div class="eq">
+      $$\hat{\boldsymbol{\omega}}_k \;=\; \tilde{\boldsymbol{\omega}}_k - \hat{\boldsymbol{b}}_{k-1}$$
+    </div>
+
+    <h4>(P2) クォータニオン伝播 (1次積分・厳密形)</h4>
+    <div class="eq">
+      $$\hat{\mathbf{q}}_k \;=\; \exp\!\left(\tfrac{1}{2}\boldsymbol{\Omega}(\hat{\boldsymbol{\omega}}_k)\,\Delta t\right) \hat{\mathbf{q}}_{k-1}$$
+    </div>
+    <p>軸角表現で書けば、$\boldsymbol{\theta} = \hat{\boldsymbol{\omega}}_k\Delta t$ として：</p>
+    <div class="eq">
+      $$\delta\mathbf{q}_{\text{step}} = \begin{bmatrix}\sin(\|\boldsymbol{\theta}\|/2)\,\boldsymbol{\theta}/\|\boldsymbol{\theta}\| \\ \cos(\|\boldsymbol{\theta}\|/2)\end{bmatrix},\quad
+      \hat{\mathbf{q}}_k = \delta\mathbf{q}_{\text{step}}\otimes\hat{\mathbf{q}}_{k-1}$$
+      <span class="eqlabel">(7.8)</span>
+    </div>
+    <p>正規化 $\hat{\mathbf{q}}_k \leftarrow \hat{\mathbf{q}}_k/\|\hat{\mathbf{q}}_k\|$ を毎ステップ実施 (浮動小数点誤差で単位制約が崩れるのを防ぐ)。</p>
+
+    <h4>(P3) 誤差状態は伝播しても 0 のまま、共分散だけ更新</h4>
+    <div class="eq">
+      $$\hat{\mathbf{x}}_k^- \;=\; \mathbf{0},\qquad
+      \mathbf{P}_k^- \;=\; \boldsymbol{\Phi}_k\,\mathbf{P}_{k-1}^+\,\boldsymbol{\Phi}_k^\top \;+\; \mathbf{Q}_d$$
+      <span class="eqlabel">(7.9)</span>
+    </div>
+    <p><strong>「誤差状態は推定後常にリセットされ 0 になる」</strong>のが MEKF の鍵 ── 線形化が常に最新の参照点で行われる。</p>
+
+    <h3>7.6 観測モデル — Star Tracker<span class="en">Measurement Model</span></h3>
+
+    <p>STT が出力する形式は実装により次の3通り：</p>
+    <ol>
+      <li><strong>クォータニオン出力型</strong>：STT が内部で恒星パターンマッチング+QUEST/SVD を解いて $\mathbf{q}_{\text{stt}}$ を返す。</li>
+      <li><strong>姿勢誤差出力型</strong>：参照姿勢との差 $\delta\boldsymbol{\theta}$ を直接返す。</li>
+      <li><strong>恒星方向ベクトル出力型</strong>：複数の追跡星 $\mathbf{b}_i^{\text{stt}}$ を生で返す (Wahba 系手法と統合可能)。</li>
+    </ol>
+    <p>本資料では <strong>(1) クォータニオン出力型</strong>を採用 ── ほとんどの市販 STT (Sodern HYDRA, Jena-Optronik ASTRO, Ball CT-2020 等) の標準出力。
+    観測モデルは：</p>
+    <div class="eq">
+      $$\mathbf{q}_{\text{stt}} \;=\; \delta\mathbf{q}(\boldsymbol{\nu}_a)\otimes\mathbf{q}, \quad \boldsymbol{\nu}_a \sim \mathcal{N}(\mathbf{0}, \mathbf{R}_a),\;
+      \mathbf{R}_a = \mathrm{diag}(\sigma_{\text{cross}}^2,\,\sigma_{\text{cross}}^2,\,\sigma_{\text{boresight}}^2)$$
+      <span class="eqlabel">(7.10)</span>
+    </div>
+    <p>典型値：<strong>クロスボアサイト誤差 $\sigma_{\text{cross}} \approx 1$ 〜 $5$ arcsec (約 $5\times 10^{-6}$ rad)</strong>、
+    <strong>ボアサイト方向 (光軸まわり) 誤差 $\sigma_{\text{boresight}} \approx 5$ 〜 $30$ arcsec</strong> ── ボア軸まわりは恒星が焦点面で <em>動かない</em> ので決定精度が悪い (3〜10倍)。</p>
+
+    <h4>イノベーション</h4>
+    <p>誤差状態は 6 次元、観測は 3 次元 (姿勢誤差ベクトル)。</p>
+    <div class="eq">
+      $$\mathbf{y}_k \;=\; 2\,(\mathbf{q}_{\text{stt}}\otimes\hat{\mathbf{q}}_k^{-1})_v$$
+      <span class="eqlabel">(7.11)</span>
+    </div>
+    <p>($\cdot)_v$ はクォータニオンのベクトル部抽出。小角下では $\mathbf{y}_k \approx \boldsymbol{\alpha}_{\text{true}} + \boldsymbol{\nu}_a$。
+    観測ヤコビアン $\mathbf{H}$ は：</p>
+    <div class="eq">
+      $$\mathbf{H} \;=\; \begin{bmatrix}\mathbf{I}_3 & \mathbf{0}_{3\times 3}\end{bmatrix},\qquad \mathbf{R} = \mathbf{R}_a$$
+      <span class="eqlabel">(7.12)</span>
+    </div>
+    <p>姿勢誤差 $\boldsymbol{\alpha}$ だけが観測される (バイアスは直接観測できない ── STT は静的姿勢しか見ない)。
+    バイアス推定可観測性は <strong>$\hat{\boldsymbol{\omega}}\neq\mathbf{0}$ かつ姿勢補正が複数回入る</strong> ことで間接的に得られる ── これが「ジャイロが回っていればバイアスは推定できる」直感の数学的根拠。</p>
+
+    <h3>7.7 更新ステップ<span class="en">Update Step</span></h3>
+
+    <h4>(U1) Kalman ゲインとイノベーション共分散</h4>
+    <div class="eq">
+      $$\mathbf{S}_k \;=\; \mathbf{H}\,\mathbf{P}_k^-\,\mathbf{H}^\top + \mathbf{R}, \qquad
+      \mathbf{K}_k \;=\; \mathbf{P}_k^-\,\mathbf{H}^\top\,\mathbf{S}_k^{-1}$$
+      <span class="eqlabel">(7.13)</span>
+    </div>
+
+    <h4>(U2) 誤差状態の推定</h4>
+    <div class="eq">
+      $$\hat{\mathbf{x}}_k^+ \;=\; \mathbf{K}_k\,\mathbf{y}_k \;=\; \begin{bmatrix}\hat{\boldsymbol{\alpha}}^+ \\ \Delta\hat{\boldsymbol{b}}^+\end{bmatrix}$$
+    </div>
+
+    <h4>(U3) 共分散の更新 (Joseph 形式)</h4>
+    <div class="eq">
+      $$\mathbf{P}_k^+ \;=\; (\mathbf{I}_6 - \mathbf{K}_k\mathbf{H})\,\mathbf{P}_k^-\,(\mathbf{I}_6 - \mathbf{K}_k\mathbf{H})^\top \;+\; \mathbf{K}_k\,\mathbf{R}\,\mathbf{K}_k^\top$$
+      <span class="eqlabel">(7.14)</span>
+    </div>
+    <p>素朴形 $\mathbf{P} = (\mathbf{I} - \mathbf{K}\mathbf{H})\mathbf{P}^-$ は数値誤差で対称性 / PSD 性が崩れることがある。<strong>Joseph 形式は両方を保証</strong>するので、長時間運用するフィルタでは必須。</p>
+
+    <h3>7.8 リセット — MEKF の核心<span class="en">Reset Step — the Multiplicative Trick</span></h3>
+
+    <p>更新で得た $\hat{\boldsymbol{\alpha}}^+$ と $\Delta\hat{\boldsymbol{b}}^+$ を <strong>参照軌道に乗算的に注入</strong>し、誤差状態を再びゼロに戻す：</p>
+    <div class="eq">
+      $$\hat{\mathbf{q}}_k^+ \;=\; \delta\mathbf{q}(\hat{\boldsymbol{\alpha}}^+)\otimes\hat{\mathbf{q}}_k^-, \quad
+      \delta\mathbf{q}(\hat{\boldsymbol{\alpha}}^+) = \begin{bmatrix}\hat{\boldsymbol{\alpha}}^+/2 \\ \sqrt{1 - \|\hat{\boldsymbol{\alpha}}^+/2\|^2}\end{bmatrix}$$
+      <span class="eqlabel">(7.15)</span>
+    </div>
+    <div class="eq">
+      $$\hat{\boldsymbol{b}}_k^+ \;=\; \hat{\boldsymbol{b}}_{k-1} + \Delta\hat{\boldsymbol{b}}^+,\qquad
+      \hat{\boldsymbol{\alpha}}^+ \leftarrow \mathbf{0},\;\Delta\hat{\boldsymbol{b}}^+ \leftarrow \mathbf{0}$$
+      <span class="eqlabel">(7.16)</span>
+    </div>
+    <p>$\hat{\boldsymbol{\alpha}}^+$ がリセット後ゼロになるので、次のステップで線形化される点は <strong>常に「現在の最良推定」</strong>。
+    これにより小角近似が永続的に保たれる。$\boldsymbol{\alpha}^+$ が大きい時 ($\geq 30°$等) は安全策として <strong>(7.15) の代わりに厳密な軸角形式</strong>を使う：</p>
+    <div class="eq">
+      $$\delta\mathbf{q}(\boldsymbol{\alpha}) = \begin{bmatrix}\sin(\|\boldsymbol{\alpha}\|/2)\,\boldsymbol{\alpha}/\|\boldsymbol{\alpha}\| \\ \cos(\|\boldsymbol{\alpha}\|/2)\end{bmatrix}$$
+    </div>
+    <p>共分散はリセットでは <strong>そのまま</strong> 引き継ぐ ── $\boldsymbol{\alpha}^+$ がゼロにリセットされても、その不確かさは依然 $\mathbf{P}_k^+$ に符号化されている。</p>
+
+    <div class="callout tip">
+      <div class="callout-label">Insight · なぜ multiplicative が美しいか</div>
+      <p>素朴 EKF：状態に $\mathbf{q}$ そのものを置く → 4 次元のフル共分散 → 単位制約と不整合 → 「正規化を毎ステップ強制」する hack が必要 → 共分散は正規化の補正を反映しない → 推定が偏る。</p>
+      <p>MEKF：状態に <strong>誤差 3 次元だけ</strong>置く → 共分散は 3×3 (もしくは 6×6 でバイアス込み) → 自然に SO(3) の接空間上で確率分布を扱う → クォータニオン本体は参照軌道として常に正規化済み → <strong>制約と共分散が綺麗に分離</strong>。</p>
+    </div>
+
+    <h3>7.9 アルゴリズム全体 — 1 サイクル<span class="en">Full MEKF Cycle in 12 Lines</span></h3>
+
+    <div class="algo" data-algo="mekf">
+      <div class="algo-head">
+        <span><span class="algo-no">A6</span>MEKF — Star Tracker + Gyro</span>
+        <span class="algo-lang">Rust</span>
+        <span class="algo-status idle" data-status>idle</span>
+      </div>
+      <div class="algo-body">
+<span class="ln"><span class="kw">struct</span> <span class="ty">MekfState</span> { q: <span class="ty">Quat</span>, b: <span class="ty">Vec3</span>, p: <span class="ty">Mat6</span> }</span><span class="ln"></span><span class="ln"><span class="kw">fn</span> <span class="fn">mekf_step</span>(st: &amp;<span class="kw">mut</span> <span class="ty">MekfState</span>,</span><span class="ln">             omega_meas: <span class="ty">Vec3</span>, dt: <span class="ty">f64</span>,</span><span class="ln">             sigma_v: <span class="ty">f64</span>, sigma_u: <span class="ty">f64</span>,</span><span class="ln">             q_stt: <span class="ty">Option</span>&lt;(<span class="ty">Quat</span>, <span class="ty">Mat3</span>)&gt;) {</span><span class="ln">    <span class="com">// ===== P1: bias-correct &amp; integrate quaternion =====</span></span><span class="ln">    <span class="kw">let</span> <span class="var">w_hat</span> = omega_meas - st.b;</span><span class="ln">    <span class="kw">let</span> <span class="var">theta</span>  = w_hat * dt;</span><span class="ln">    <span class="kw">let</span> <span class="var">dq</span>     = <span class="ty">Quat</span>::<span class="fn">from_axis_angle</span>(theta);    <span class="com">// exact exp map</span></span><span class="ln">    st.q = (dq * st.q).<span class="fn">normalize</span>();</span><span class="ln">    <span class="com">// ===== P2: propagate covariance (Φ P Φᵀ + Q_d) =====</span></span><span class="ln">    <span class="kw">let</span> <span class="var">phi</span>    = <span class="fn">phi_matrix</span>(w_hat, dt);              <span class="com">// 6x6, eqn (7.6)</span></span><span class="ln">    <span class="kw">let</span> <span class="var">q_d</span>    = <span class="fn">process_noise</span>(sigma_v, sigma_u, dt); <span class="com">// 6x6, eqn (7.7)</span></span><span class="ln">    st.p = phi * st.p * phi.<span class="fn">transpose</span>() + q_d;</span><span class="ln">    <span class="com">// ===== If no STT this tick, just propagate =====</span></span><span class="ln">    <span class="kw">let</span> (<span class="var">qs</span>, <span class="var">r_a</span>) = <span class="kw">match</span> q_stt { <span class="ty">Some</span>(v) =&gt; v, <span class="ty">None</span> =&gt; <span class="kw">return</span> };</span><span class="ln">    <span class="com">// ===== U1: 3-D innovation = 2 (q_stt ⊗ q̂⁻¹).vec =====</span></span><span class="ln">    <span class="kw">let</span> <span class="var">dq_inn</span> = qs * st.q.<span class="fn">conj</span>();</span><span class="ln">    <span class="kw">let</span> <span class="var">y</span>      = <span class="lit">2.0</span> * dq_inn.<span class="fn">vec</span>() * dq_inn.w.<span class="fn">signum</span>();</span><span class="ln">    <span class="com">// ===== U2: H = [I3 0], Kalman gain =====</span></span><span class="ln">    <span class="kw">let</span> <span class="var">p_aa</span>   = st.p.<span class="fn">block</span>(<span class="lit">0</span>,<span class="lit">0</span>,<span class="lit">3</span>,<span class="lit">3</span>);</span><span class="ln">    <span class="kw">let</span> <span class="var">s</span>      = p_aa + r_a;                          <span class="com">// 3x3</span></span><span class="ln">    <span class="kw">let</span> <span class="var">k</span>      = st.p.<span class="fn">cols</span>(<span class="lit">0</span>,<span class="lit">3</span>) * s.<span class="fn">inverse</span>();      <span class="com">// 6x3</span></span><span class="ln">    <span class="kw">let</span> <span class="var">dx</span>     = k * y;                              <span class="com">// 6 (= α; Δb)</span></span><span class="ln">    <span class="com">// ===== U3: Joseph-form covariance update =====</span></span><span class="ln">    <span class="kw">let</span> <span class="var">ikh</span>    = <span class="ty">Mat6</span>::<span class="fn">identity</span>() - k * <span class="fn">h_matrix</span>();</span><span class="ln">    st.p = ikh * st.p * ikh.<span class="fn">transpose</span>() + k * r_a * k.<span class="fn">transpose</span>();</span><span class="ln">    <span class="com">// ===== U4: multiplicative reset of q and additive of b =====</span></span><span class="ln">    <span class="kw">let</span> <span class="var">alpha</span>  = dx.<span class="fn">block</span>(<span class="lit">0</span>,<span class="lit">3</span>);</span><span class="ln">    <span class="kw">let</span> <span class="var">d_b</span>    = dx.<span class="fn">block</span>(<span class="lit">3</span>,<span class="lit">3</span>);</span><span class="ln">    <span class="kw">let</span> <span class="var">dq_r</span>   = <span class="ty">Quat</span>::<span class="fn">from_small_rot</span>(alpha);          <span class="com">// eqn (7.15)</span></span><span class="ln">    st.q = (dq_r * st.q).<span class="fn">normalize</span>();</span><span class="ln">    st.b = st.b + d_b;                                <span class="com">// α &amp; Δb implicitly → 0</span></span><span class="ln" data-ret>    <span class="ret"><span class="com">// State is now fully reset; next call re-linearizes here.</span></span></span><span class="ln">}</span></div>
+      <div class="algo-footer">
+        <span class="left">Cost: $O(1)$ &middot; 1 quat exp + 6×6 matrix triple + 3×3 inverse per STT tick</span>
+        <span class="right" data-result>—</span>
+      </div>
+    </div>
+
+    <h3>7.10 初期化と非同期センサ運用<span class="en">Initialization &amp; Asynchronous Sensors</span></h3>
+    <ul>
+      <li><strong>初期姿勢</strong>：STT の最初の有効観測 $\mathbf{q}_{\text{stt}}^{(0)}$ をそのまま $\hat{\mathbf{q}}_0$ にする (cold start)。STT がまだ捕捉していない場合は TRIAD/QUEST で Sun+Mag からブートストラップする。</li>
+      <li><strong>初期バイアス</strong>：$\hat{\boldsymbol{b}}_0 = \mathbf{0}$ (もしくは打上前キャリブ値)。初期共分散 $\mathbf{P}_0$ は対角で $\mathrm{diag}((10°)^2 \mathbf{I}_3,\,(0.1°/s)^2\mathbf{I}_3)$ 程度。</li>
+      <li><strong>センサ周期</strong>：ジャイロ 100〜400 Hz、STT 1〜10 Hz が典型。<strong>毎ジャイロ標本で predict のみ実行</strong>し、<strong>STT 標本が来た tick だけ update も実行</strong>する。これがアルゴリズム A6 の <code>q_stt: Option&lt;...&gt;</code> の意味。</li>
+      <li><strong>STT 異常値</strong>：イノベーション $\mathbf{y}$ の Mahalanobis 距離 $\mathbf{y}^\top \mathbf{S}^{-1}\mathbf{y}$ が閾値 (典型的に $\chi_3^2(0.999) \approx 16$) を超えたら STT 観測を <strong>棄却</strong>し predict のみ。STT の <em>frame catastrophe</em> (星パターン誤同定) で出る ~$90°$ 異常値を防ぐ。</li>
+    </ul>
+
+    <h3>7.11 Wahba 系との対比<span class="en">MEKF vs Wahba-class Methods</span></h3>
+    <table>
+      <thead>
+        <tr><th>観点</th><th>Wahba 系 (TRIAD/QUEST/SVD)</th><th>MEKF</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>推定対象</td><td>$\mathbf{q}$ (姿勢)</td><td>$\mathbf{q}$ + $\boldsymbol{b}$ (姿勢＋ジャイロバイアス)</td></tr>
+        <tr><td>時系列性</td><td>静的・毎時刻独立</td><td>動的・履歴を統合</td></tr>
+        <tr><td>必須センサ</td><td>方向ベクトル 2 本以上</td><td>ジャイロ + 方向観測 1 つ以上 (STT 1 本でも可)</td></tr>
+        <tr><td>センサ未取得時</td><td>$\mathbf{q}$ 不能</td><td>ジャイロで <strong>慣性航法的に伝播</strong>可能 (バイアス分は誤差増大)</td></tr>
+        <tr><td>計算頻度</td><td>STT/Sun/Mag のサンプル時のみ</td><td>ジャイロ周期 (毎 ms オーダー)</td></tr>
+        <tr><td>180° 特異点</td><td>QUEST 系で問題に</td><td>原理的に無し (機体系の小角誤差で線形化)</td></tr>
+        <tr><td>必要な信号処理</td><td>1 ショット</td><td>共分散・ゲート・リセット ── 実装重い</td></tr>
+        <tr><td>典型精度</td><td>STT 単独で 1〜5 arcsec (瞬時)</td><td>STT + Gyro で <strong>STT 周期間も 1〜5 arcsec キープ</strong>＋バイアス補正</td></tr>
+      </tbody>
+    </table>
+    <p>結論：<strong>Wahba 系は「観測時の姿勢を1ショットで決定」、MEKF は「観測と観測の間も含めて姿勢を継続推定」</strong>。
+    実機 ADS では両方を組合せ、Wahba 系 (QUEST or SVD) で <strong>初期姿勢/失探回復</strong>、MEKF で <strong>定常運用</strong>を担うのが標準構成。
+    本資料の MEKF 実装は更に <strong>「STT が来ない/失探した時にジャイロだけで継続推定する」</strong>挙動を可視化できるよう、下のシミュレーションで STT を任意の周期で間引きできるようにしてある。</p>
+
+    <h3>7.12 ライブシミュレーション<span class="en">Live MEKF Simulation</span></h3>
+
+    <p>真の機体角速度 $\boldsymbol{\omega}_{\text{true}}$ で姿勢を伝播し、ジャイロ <strong>真値 $\boldsymbol{\omega} +$ ARW $\sigma_v +$ バイアス $\boldsymbol{b}$ (RRW $\sigma_u$ で変動)</strong> を 100 Hz で生成。
+    Star Tracker は設定周期 $T_{\text{stt}}$ (デフォルト 1 Hz) で姿勢を $\mathbf{q}_{\text{stt}} = \delta\mathbf{q}(\boldsymbol{\nu}_a)\otimes\mathbf{q}_{\text{true}}$ で出力。
+    MEKF は (P1)–(U4) のサイクルを実時間で走らせ、推定姿勢・推定バイアス・姿勢誤差を表示する。
+    <strong>STT を一時的に OFF</strong> にすると、推定がジャイロのみで伝播し、誤差がゆっくり増大していく様子も確認できる。</p>
+
+    <div class="live-panel">
+      <div class="live-head">
+        <div>
+          <div class="live-title">MEKF · リアルタイム推定</div>
+          <div class="live-meta">truth (white) · MEKF estimate (cyan dashed) · gyro-only path (orange when STT off)</div>
+        </div>
+      </div>
+
+      <div class="live-controls">
+        <button class="sim-btn" id="mekf-start">▶ Start</button>
+        <button class="sim-btn alt" id="mekf-stop">■ Pause</button>
+        <button class="sim-btn alt" id="mekf-reset">↺ Reset</button>
+        <label>ω <input type="range" id="mekf-omega" min="0.05" max="2.0" step="0.05" value="0.3"> <span class="val-readout" id="mekf-omega-val">0.30 r/s</span></label>
+        <label>σ<sub>v</sub> (ARW) <input type="range" id="mekf-sv" min="0.0001" max="0.02" step="0.0001" value="0.002"> <span class="val-readout" id="mekf-sv-val">0.0020</span></label>
+        <label>σ<sub>u</sub> (RRW) <input type="range" id="mekf-su" min="0.00001" max="0.002" step="0.00001" value="0.0002"> <span class="val-readout" id="mekf-su-val">0.0002</span></label>
+        <label>STT σ [arcsec] <input type="range" id="mekf-stt-sigma" min="1" max="60" step="1" value="5"> <span class="val-readout" id="mekf-stt-sigma-val">5″</span></label>
+        <label>STT 周期 [s] <input type="range" id="mekf-stt-rate" min="0.1" max="20" step="0.1" value="1.0"> <span class="val-readout" id="mekf-stt-rate-val">1.0s</span></label>
+        <label>初期バイアス [°/s] <input type="range" id="mekf-bias0" min="0" max="2" step="0.05" value="0.5"> <span class="val-readout" id="mekf-bias0-val">0.50</span></label>
+      </div>
+
+      <div class="sensor-toggles">
+        <span class="sensor-toggles-label">センサ：</span>
+        <label class="sensor-toggle">
+          <input type="checkbox" id="mekf-gyro-on" checked>
+          <span class="sensor-name" style="color:#b08d3c;">● Gyro</span>
+          <span class="sensor-meta">100 Hz · ARW/RRW</span>
+        </label>
+        <label class="sensor-toggle">
+          <input type="checkbox" id="mekf-stt-on" checked>
+          <span class="sensor-name" style="color:#336b6b;">● STT</span>
+          <span class="sensor-meta">姿勢クォータニオン出力</span>
+        </label>
+        <span class="sensor-hint">※ STT OFF で「ジャイロだけ運用」になり、誤差がドリフト。再 ON で 1〜数ステップで再収束する様子が見える。</span>
+      </div>
+
+      <div class="live-grid">
+        <canvas id="mekf-3d" class="live-3d-canvas" width="700" height="420"></canvas>
+        <div class="live-cards" id="mekf-cards"></div>
+      </div>
+
+      <div class="live-chart-row">
+        <div class="live-chart-wrap">
+          <div class="live-chart-title">姿勢角度誤差 履歴 [°] &mdash; MEKF vs. truth (rolling 20 sec)</div>
+          <canvas id="mekf-error-chart" class="live-chart-canvas" width="540" height="180"></canvas>
+        </div>
+        <div class="live-chart-wrap">
+          <div class="live-chart-title">バイアス推定値 履歴 [°/s] &mdash; b̂_x, b̂_y, b̂_z vs. true b (rolling 20 sec)</div>
+          <canvas id="mekf-bias-chart" class="live-chart-canvas" width="540" height="180"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <h3>7.13 観察のすすめ<span class="en">Suggested Experiments</span></h3>
+    <ul>
+      <li><strong>初期収束</strong>：Reset 直後はバイアスが 0 推定で、真バイアスとのずれが姿勢誤差として現れる。STT 観測が数回入ると共分散行列の <em>姿勢-バイアス相関</em>が情報を流し、$\hat{\boldsymbol{b}}$ が真値に収束していく。
+      <strong>$\hat{\boldsymbol{\omega}} \neq \mathbf{0}$ である</strong>ことで可観測性が立つ ── ω スライダーを 0 にすると、バイアスは推定不能のまま姿勢誤差だけ低減する。</li>
+      <li><strong>STT を OFF</strong>：ジャイロ単独で予測し続けると、姿勢誤差がほぼ線形に増大 (ドリフト)。誤差の傾きが <strong>残存バイアス × 時間 + ARW × √時間</strong> で決まる ── 数式どおり。再 ON で 1〜数ステップで収束。</li>
+      <li><strong>STT 周期を伸ばす</strong> (例: 10s 周期)：観測間で姿勢誤差が増えるが、観測時に急降下するスパイク・ノコギリ波形に。STT 周期 vs. ジャイログレードのトレードオフが視覚化される。</li>
+      <li><strong>STT σ を 60 arcsec へ</strong>：観測の重みが落ち、ノコギリの幅 (観測時の急降下幅) が縮む。バイアスが落ち着くまでに時間がかかる。</li>
+      <li><strong>σ_u を上げる</strong>：バイアスのランダムウォークが速くなり、推定が追従しきれず姿勢誤差が定常的に増える。フィルタ Q チューニングを上げ気味にする (現実は手で σ_u を変えるのでなく $\mathbf{Q}_d$ の重みで調整)。</li>
+    </ul>
+
+    <div class="callout tip">
+      <div class="callout-label">Tip · 「観測が無い間も追従する」を体感する</div>
+      <p>STT を ON のまま、STT 周期スライダーを 10〜20 秒へ。STT 観測が来た瞬間に姿勢誤差は arcsec 級まで落ち、観測の谷間ではジャイロの ARW + 残バイアス分で増えていく。
+      これが <strong>「ジャイロが慣性航法を担い、STT が周期的に補正する」</strong> 実機運用の縮図 ── Wahba 系単独では実現できない動作。</p>
+    </div>
+
+  </div>
+</section>
+
+
+<!-- ============== PART 8: DECISION FLOW ============== -->
 <section class="part" id="part-decide">
   <div class="part-header">
-    <div class="part-num">7<span class="pp">Decide</span></div>
+    <div class="part-num">8<span class="pp">Decide</span></div>
     <div class="part-title">
       <h2>判断フロー</h2>
       <div class="en">Method Selection Flowchart</div>
@@ -2187,10 +2615,10 @@ INFO  t=12346.000s  err=0.8421°  q_est=[0.0023,-0.0119,0.7064,0.7078]
   </div>
 </section>
 
-<!-- ============== PART 8: REFERENCES ============== -->
+<!-- ============== PART 9: REFERENCES ============== -->
 <section class="part" id="part-refs">
   <div class="part-header">
-    <div class="part-num">8<span class="pp">References</span></div>
+    <div class="part-num">9<span class="pp">References</span></div>
     <div class="part-title">
       <h2>参考文献</h2>
       <div class="en">References &amp; Further Reading</div>
@@ -2298,6 +2726,51 @@ INFO  t=12346.000s  err=0.8421°  q_est=[0.0023,-0.0119,0.7064,0.7078]
         &ldquo;The optimal TRIAD,&rdquo;
         <em>The Journal of the Astronautical Sciences</em>, vol. 55, no. 2, pp. 245&ndash;257, 2007.
         <br><span style="color:var(--ink-soft);font-size:12.5px;">TRIAD のサブオプ性を解析し、雑音分散に応じてアンカーを最適に混合する拡張。</span>
+      </li>
+    </ol>
+
+    <h3>MEKF · Star Tracker + Gyro<span class="en">Multiplicative EKF for Spacecraft Attitude</span></h3>
+    <ol class="references-list" start="15" style="counter-reset: refn 14;">
+      <li id="ref15">
+        <span class="author">E. J. Lefferts, F. L. Markley, and M. D. Shuster</span>,
+        &ldquo;Kalman filtering for spacecraft attitude estimation,&rdquo;
+        <em>Journal of Guidance, Control, and Dynamics</em>, vol. 5, no. 5, pp. 417&ndash;429, 1982.
+        <br><span style="color:var(--ink-soft);font-size:12.5px;">MEKF の原典。クォータニオン単位制約と Kalman 共分散を両立させる乗算的誤差状態の定式化を確立。本資料 §7 の数学的基礎。</span>
+      </li>
+      <li id="ref16">
+        <span class="author">R. L. Farrenkopf</span>,
+        &ldquo;Analytic steady-state accuracy solutions for two common spacecraft attitude estimators,&rdquo;
+        <em>Journal of Guidance and Control</em>, vol. 1, no. 4, pp. 282&ndash;284, 1978.
+        <br><span style="color:var(--ink-soft);font-size:12.5px;">レートジャイロのバイアス + ARW + RRW モデルと、その下での MEKF 定常精度の解析解。本資料 (7.2) のジャイロモデルの原典。</span>
+      </li>
+      <li id="ref17">
+        <span class="author">F. L. Markley</span>,
+        &ldquo;Attitude error representations for Kalman filtering,&rdquo;
+        <em>Journal of Guidance, Control, and Dynamics</em>, vol. 26, no. 2, pp. 311&ndash;317, 2003.
+        <br><span style="color:var(--ink-soft);font-size:12.5px;">MEKF の誤差状態 (Rodrigues、modified Rodrigues、small-angle quaternion 等) の選択論。本資料 (7.4) の誤差ダイナミクス導出の標準参照。</span>
+      </li>
+      <li id="ref18">
+        <span class="author">J. A. Farrell and M. Barth</span>,
+        <em>The Global Positioning System and Inertial Navigation</em>. McGraw-Hill, 1999.
+        <br><span style="color:var(--ink-soft);font-size:12.5px;">慣性航法の標準教科書。本資料 (7.7) のプロセスノイズ離散化 ($\Delta t^3/3$ 項) の標準導出。</span>
+      </li>
+      <li id="ref19">
+        <span class="author">J. L. Crassidis, F. L. Markley, and Y. Cheng</span>,
+        &ldquo;Survey of nonlinear attitude estimation methods,&rdquo;
+        <em>Journal of Guidance, Control, and Dynamics</em>, vol. 30, no. 1, pp. 12&ndash;28, 2007.
+        <br><span style="color:var(--ink-soft);font-size:12.5px;">MEKF を含む非線形姿勢推定 (UKF、PF、CL filter 等) の包括的サーベイ。MEKF が今でも事実上の標準である理由を整理。</span>
+      </li>
+      <li id="ref20">
+        <span class="author">M. E. Pittelkau</span>,
+        &ldquo;Rotation vector in attitude estimation,&rdquo;
+        <em>Journal of Guidance, Control, and Dynamics</em>, vol. 26, no. 6, pp. 855&ndash;860, 2003.
+        <br><span style="color:var(--ink-soft);font-size:12.5px;">本資料 (7.8) のクォータニオン厳密積分 (Rodrigues exp map) と高 ω 域での誤差解析。</span>
+      </li>
+      <li id="ref21">
+        <span class="author">C. F. Van Loan</span>,
+        &ldquo;Computing integrals involving the matrix exponential,&rdquo;
+        <em>IEEE Transactions on Automatic Control</em>, vol. AC-23, no. 3, pp. 395&ndash;404, 1978.
+        <br><span style="color:var(--ink-soft);font-size:12.5px;">本資料 §7.4 の Van Loan 厳密離散化の原典。$2n\times 2n$ ブロック上三角行列の expm から $\boldsymbol{\Phi}$ と $\mathbf{Q}_d$ を同時に取り出す手法を初めて体系化した古典論文。</span>
       </li>
     </ol>
 
@@ -3953,6 +4426,729 @@ function setupLive() {
   liveStart();
 }
 
+// ============================================================
+// MEKF SIMULATION (Star Tracker + Gyro)
+// ============================================================
+//
+// State:
+//   q_hat   : reference quaternion (passive Hamilton, scalar last)
+//   b_hat   : 3-D gyro bias estimate (rad/s)
+//   P       : 6x6 covariance over [α; Δb]
+//
+// Truth: q_true, b_true (Random walk).
+// Gyro model: ω_meas = ω_true + b_true + η_v
+// Star tracker model: q_stt = δq(ν_a) ⊗ q_true (passive Hamilton),
+//   with ν_a 3-D Gaussian noise of σ_stt.
+//
+// All math here uses the passive Hamilton convention to match the rest of
+// this file (Q.mul, Q.rot, quatToMat, matToQuat).
+
+// 6x6 utilities (dense, small enough that explicit loops are fine).
+function mat6Zero() {
+  const M = new Array(6);
+  for (let i = 0; i < 6; i++) M[i] = [0,0,0,0,0,0];
+  return M;
+}
+function mat6Identity() {
+  const M = mat6Zero();
+  for (let i = 0; i < 6; i++) M[i][i] = 1;
+  return M;
+}
+function mat6Transpose(A) {
+  const T = mat6Zero();
+  for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) T[i][j] = A[j][i];
+  return T;
+}
+function mat6Mul(A, B) {
+  const C = mat6Zero();
+  for (let i = 0; i < 6; i++) {
+    for (let j = 0; j < 6; j++) {
+      let s = 0;
+      for (let k = 0; k < 6; k++) s += A[i][k] * B[k][j];
+      C[i][j] = s;
+    }
+  }
+  return C;
+}
+function mat6Add(A, B) {
+  const C = mat6Zero();
+  for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) C[i][j] = A[i][j] + B[i][j];
+  return C;
+}
+function mat6Sub(A, B) {
+  const C = mat6Zero();
+  for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) C[i][j] = A[i][j] - B[i][j];
+  return C;
+}
+
+// Cross-product matrix [w]× as a 3x3.
+function skew3(w) {
+  return [
+    [    0, -w[2],  w[1]],
+    [ w[2],     0, -w[0]],
+    [-w[1],  w[0],     0],
+  ];
+}
+
+// Build Φ = I + F Δt for the linearized error dynamics (eqn 7.6).
+//   F = [[-[ω̂]×  -I3 ],
+//        [   0     0  ]]
+function mekfPhi(omegaHat, dt) {
+  const Phi = mat6Identity();
+  const W = skew3(omegaHat);
+  // Top-left 3x3: I - [ω̂]× dt
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) {
+    Phi[i][j] = (i === j ? 1 : 0) - W[i][j] * dt;
+  }
+  // Top-right 3x3: -I dt
+  for (let i = 0; i < 3; i++) Phi[i][i + 3] = -dt;
+  // Bottom rows: identity already.
+  return Phi;
+}
+
+// Discrete-time process noise (eqn 7.7).
+function mekfQd(sigmaV, sigmaU, dt) {
+  const Q = mat6Zero();
+  const qaa = sigmaV * sigmaV * dt + (sigmaU * sigmaU * dt * dt * dt) / 3;
+  const qab = -0.5 * sigmaU * sigmaU * dt * dt;
+  const qbb = sigmaU * sigmaU * dt;
+  for (let i = 0; i < 3; i++) {
+    Q[i][i] = qaa;
+    Q[i + 3][i + 3] = qbb;
+    Q[i][i + 3] = qab;
+    Q[i + 3][i] = qab;
+  }
+  return Q;
+}
+
+// Multiplicative quaternion update for a small (or exact) rotation vector α.
+// Exact axis-angle form so it works at large α too.
+function smallRotToQuat(alpha) {
+  const n = Math.sqrt(alpha[0]*alpha[0] + alpha[1]*alpha[1] + alpha[2]*alpha[2]);
+  if (n < 1e-12) return [alpha[0]/2, alpha[1]/2, alpha[2]/2, Math.sqrt(Math.max(0, 1 - (alpha[0]*alpha[0]+alpha[1]*alpha[1]+alpha[2]*alpha[2])/4))];
+  const half = n / 2;
+  const s = Math.sin(half) / n;
+  return [alpha[0]*s, alpha[1]*s, alpha[2]*s, Math.cos(half)];
+}
+
+// 3x3 inverse (uses inv3 already defined above).
+
+// MEKF state container.
+const MEKF = {
+  // Truth
+  qTrue: [0, 0, 0, 1],
+  bTrue: [0, 0, 0],
+  omegaAxis: [0, 0, 1],
+  // Estimator
+  qHat:  [0, 0, 0, 1],
+  bHat:  [0, 0, 0],
+  P:     mat6Identity(),
+  // Sim params
+  running: false,
+  t: 0,
+  lastFrameMs: 0,
+  dtGyro: 0.01,            // 100 Hz gyro
+  omegaMag: 0.3,           // rad/s
+  sigmaV: 0.002,           // ARW [rad/sqrt(s)]
+  sigmaU: 0.0002,          // RRW [rad/s/sqrt(s)]
+  sttSigmaArcsec: 5,       // STT noise per axis, arcsec (1σ)
+  sttPeriod: 1.0,          // STT update period [s]
+  nextSttT: 0,
+  initialBiasDeg: 0.5,     // °/s magnitude for initial truth bias
+  // Sensor toggles
+  gyroOn: true,
+  sttOn:  true,
+  // History
+  hist: {
+    time: [],
+    err: [],     // angular error [deg]
+    bxTrue: [], byTrue: [], bzTrue: [],
+    bxHat: [], byHat: [], bzHat: [],
+  },
+  histMaxSec: 20,
+  // Display
+  lastInnovDeg: NaN,      // last STT innovation (deg) for display
+  sttCount: 0,            // how many STT updates absorbed
+};
+
+function mekfReset() {
+  MEKF.t = 0;
+  MEKF.lastFrameMs = 0;
+  MEKF.nextSttT = 0;
+  MEKF.qTrue = Q.random();
+  // Random rotation axis
+  let ax;
+  do { ax = [Math.random()*2-1, Math.random()*2-1, Math.random()*2-1]; }
+  while (V.nrm(ax) < 0.3);
+  MEKF.omegaAxis = V.norm(ax);
+  // True bias: random direction × magnitude
+  const bmag = MEKF.initialBiasDeg * Math.PI / 180;
+  let ba;
+  do { ba = [Math.random()*2-1, Math.random()*2-1, Math.random()*2-1]; }
+  while (V.nrm(ba) < 0.1);
+  ba = V.norm(ba);
+  MEKF.bTrue = [ba[0]*bmag, ba[1]*bmag, ba[2]*bmag];
+  // Initial estimate: STT-quality random guess if STT on; else slight perturbation
+  MEKF.qHat = Q.normalize(Q.mul(Q.fromAxisAngle([Math.random(), Math.random(), Math.random()], 5 * Math.PI / 180), MEKF.qTrue));
+  MEKF.bHat = [0, 0, 0];
+  // Initial covariance: 10° in attitude, 0.5°/s in bias (each axis)
+  MEKF.P = mat6Identity();
+  const sa0 = (10 * Math.PI / 180);
+  const sb0 = (0.5 * Math.PI / 180);
+  for (let i = 0; i < 3; i++) {
+    MEKF.P[i][i] = sa0 * sa0;
+    MEKF.P[i + 3][i + 3] = sb0 * sb0;
+  }
+  MEKF.hist = {
+    time: [], err: [],
+    bxTrue: [], byTrue: [], bzTrue: [],
+    bxHat: [], byHat: [], bzHat: [],
+  };
+  MEKF.lastInnovDeg = NaN;
+  MEKF.sttCount = 0;
+}
+
+// Substep: propagate truth one dt (gyro tick).
+function mekfPropagateTruth(dt) {
+  // Truth bias does a RRW (η_u)
+  const sUd = MEKF.sigmaU * Math.sqrt(dt);
+  MEKF.bTrue = [
+    MEKF.bTrue[0] + randn() * sUd,
+    MEKF.bTrue[1] + randn() * sUd,
+    MEKF.bTrue[2] + randn() * sUd,
+  ];
+  // True angular velocity
+  const w = [
+    MEKF.omegaAxis[0] * MEKF.omegaMag,
+    MEKF.omegaAxis[1] * MEKF.omegaMag,
+    MEKF.omegaAxis[2] * MEKF.omegaMag,
+  ];
+  const dq = Q.fromAxisAngle(w, V.nrm(w) * dt);
+  MEKF.qTrue = Q.normalize(Q.mul(dq, MEKF.qTrue));
+}
+
+// Substep: build noisy gyro measurement.
+function mekfGyroMeas(dt) {
+  const w = [
+    MEKF.omegaAxis[0] * MEKF.omegaMag,
+    MEKF.omegaAxis[1] * MEKF.omegaMag,
+    MEKF.omegaAxis[2] * MEKF.omegaMag,
+  ];
+  const sVd = MEKF.sigmaV / Math.sqrt(dt);  // ARW PSD → angle rate noise
+  return [
+    w[0] + MEKF.bTrue[0] + randn() * sVd,
+    w[1] + MEKF.bTrue[1] + randn() * sVd,
+    w[2] + MEKF.bTrue[2] + randn() * sVd,
+  ];
+}
+
+// Substep: MEKF predict.
+function mekfPredict(omegaMeas, dt) {
+  const wHat = [omegaMeas[0] - MEKF.bHat[0], omegaMeas[1] - MEKF.bHat[1], omegaMeas[2] - MEKF.bHat[2]];
+  // Integrate quaternion exactly via axis-angle
+  const wnorm = V.nrm(wHat);
+  if (wnorm > 1e-12) {
+    const ang = wnorm * dt;
+    const ax = [wHat[0]/wnorm, wHat[1]/wnorm, wHat[2]/wnorm];
+    const dq = Q.fromAxisAngle(ax, ang);
+    MEKF.qHat = Q.normalize(Q.mul(dq, MEKF.qHat));
+  }
+  // Covariance propagation
+  const Phi = mekfPhi(wHat, dt);
+  const Qd = mekfQd(MEKF.sigmaV, MEKF.sigmaU, dt);
+  MEKF.P = mat6Add(mat6Mul(Phi, mat6Mul(MEKF.P, mat6Transpose(Phi))), Qd);
+}
+
+// Substep: MEKF update with STT quaternion q_stt.
+function mekfUpdate(qStt, sigmaSttRad) {
+  // Innovation y = 2 * vec(q_stt ⊗ q̂⁻¹), with sign-fix on scalar to keep |q_w|>0
+  const dq = Q.mul(qStt, Q.conj(MEKF.qHat));
+  const sgn = dq[3] >= 0 ? 1 : -1;
+  const y = [2 * dq[0] * sgn, 2 * dq[1] * sgn, 2 * dq[2] * sgn];
+
+  // R = sigma^2 * I3 (isotropic approximation; cross/bore split could be added)
+  const R = sigmaSttRad * sigmaSttRad;
+
+  // S = H P Hᵀ + R  (3x3). H = [I3 0]
+  const Paa = [
+    [MEKF.P[0][0] + R, MEKF.P[0][1], MEKF.P[0][2]],
+    [MEKF.P[1][0], MEKF.P[1][1] + R, MEKF.P[1][2]],
+    [MEKF.P[2][0], MEKF.P[2][1], MEKF.P[2][2] + R],
+  ];
+  const Sinv = inv3(Paa);
+  if (Sinv === null) return;
+
+  // K (6x3) = P[:,0:3] * S⁻¹
+  const K = [];
+  for (let i = 0; i < 6; i++) {
+    const row = [0, 0, 0];
+    for (let j = 0; j < 3; j++) {
+      let s = 0;
+      for (let k = 0; k < 3; k++) {
+        const pik = MEKF.P[i][k];
+        s += pik * Sinv[k][j];
+      }
+      row[j] = s;
+    }
+    K.push(row);
+  }
+
+  // dx = K * y  (6)
+  const dx = new Array(6);
+  for (let i = 0; i < 6; i++) {
+    dx[i] = K[i][0] * y[0] + K[i][1] * y[1] + K[i][2] * y[2];
+  }
+
+  // Joseph form: P+ = (I - K H) P (I - K H)ᵀ + K R Kᵀ
+  // KH (6x6) only has nonzero cols 0..2: KH[i][j] = K[i][j] if j<3 else 0
+  const IKH = mat6Identity();
+  for (let i = 0; i < 6; i++) for (let j = 0; j < 3; j++) IKH[i][j] -= K[i][j];
+  // K R Kᵀ (6x6): isotropic R means K R Kᵀ = R * K * Kᵀ
+  const KKt = mat6Zero();
+  for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) {
+    let s = 0;
+    for (let k = 0; k < 3; k++) s += K[i][k] * K[j][k];
+    KKt[i][j] = s * R;
+  }
+  const left = mat6Mul(IKH, mat6Mul(MEKF.P, mat6Transpose(IKH)));
+  MEKF.P = mat6Add(left, KKt);
+
+  // Multiplicative reset for q, additive for b
+  const alpha = [dx[0], dx[1], dx[2]];
+  const dB    = [dx[3], dx[4], dx[5]];
+  const dqR = smallRotToQuat(alpha);
+  MEKF.qHat = Q.normalize(Q.mul(dqR, MEKF.qHat));
+  MEKF.bHat = [MEKF.bHat[0] + dB[0], MEKF.bHat[1] + dB[1], MEKF.bHat[2] + dB[2]];
+
+  MEKF.lastInnovDeg = V.nrm(y) * 180 / Math.PI;
+  MEKF.sttCount += 1;
+}
+
+// One simulation step. We sub-step at the gyro rate even for large dtMs so
+// that high-ω cases stay numerically clean.
+function mekfStep(dtMs) {
+  const totalDt = Math.min(0.25, dtMs / 1000);
+  const gyroDt = MEKF.dtGyro;
+  let remaining = totalDt;
+  while (remaining > 0) {
+    const dt = Math.min(gyroDt, remaining);
+    remaining -= dt;
+    // Always advance truth
+    mekfPropagateTruth(dt);
+    MEKF.t += dt;
+
+    // Gyro path: predict only if gyro is on
+    let omegaMeas = null;
+    if (MEKF.gyroOn) {
+      omegaMeas = mekfGyroMeas(dt);
+      mekfPredict(omegaMeas, dt);
+    } else {
+      // Without gyro, can't propagate q̂ — just freeze. P keeps growing
+      // (no Q_d either, since there's no gyro period). Add a small drift
+      // covariance so the filter doesn't look unrealistically certain.
+      for (let i = 0; i < 3; i++) MEKF.P[i][i] += (1e-2) * dt;
+    }
+
+    // STT update: at most once per scheduled period
+    if (MEKF.sttOn && MEKF.t >= MEKF.nextSttT) {
+      MEKF.nextSttT += MEKF.sttPeriod;
+      const sigRad = MEKF.sttSigmaArcsec * (Math.PI / 180 / 3600);
+      // Build noisy STT quaternion: q_stt = δq(ν) ⊗ q_true
+      const nu = [randn() * sigRad, randn() * sigRad, randn() * sigRad];
+      const dqStt = smallRotToQuat(nu);
+      const qStt = Q.normalize(Q.mul(dqStt, MEKF.qTrue));
+      mekfUpdate(qStt, sigRad);
+    }
+  }
+
+  // Logging once per outer step
+  const errDeg = angErrorDeg(MEKF.qHat, MEKF.qTrue);
+  MEKF.hist.time.push(MEKF.t);
+  MEKF.hist.err.push(errDeg);
+  const RAD_TO_DPS = 180 / Math.PI;
+  MEKF.hist.bxTrue.push(MEKF.bTrue[0] * RAD_TO_DPS);
+  MEKF.hist.byTrue.push(MEKF.bTrue[1] * RAD_TO_DPS);
+  MEKF.hist.bzTrue.push(MEKF.bTrue[2] * RAD_TO_DPS);
+  MEKF.hist.bxHat.push(MEKF.bHat[0] * RAD_TO_DPS);
+  MEKF.hist.byHat.push(MEKF.bHat[1] * RAD_TO_DPS);
+  MEKF.hist.bzHat.push(MEKF.bHat[2] * RAD_TO_DPS);
+  while (MEKF.hist.time.length > 0 && MEKF.t - MEKF.hist.time[0] > MEKF.histMaxSec) {
+    MEKF.hist.time.shift();
+    MEKF.hist.err.shift();
+    MEKF.hist.bxTrue.shift(); MEKF.hist.byTrue.shift(); MEKF.hist.bzTrue.shift();
+    MEKF.hist.bxHat.shift(); MEKF.hist.byHat.shift(); MEKF.hist.bzHat.shift();
+  }
+}
+
+function drawMekf3D() {
+  const cvs = document.getElementById("mekf-3d");
+  if (!cvs) return;
+  const dpr = window.devicePixelRatio || 1;
+  const W = cvs.clientWidth, H = cvs.clientHeight;
+  if (W < 10 || H < 10) return;
+  const ctx = ensureCanvas(cvs, W, H, dpr);
+  ctx.fillStyle = "#1a2438";
+  ctx.fillRect(0, 0, W, H);
+  const cx = W / 2, cy = H / 2 + 20;
+  const scale = Math.min(W, H) * 0.18;
+
+  // Inertial axes
+  const inertAxes = [
+    { v: [1.5, 0, 0], color: "rgba(255,255,255,0.20)", label: "x_i" },
+    { v: [0, 1.5, 0], color: "rgba(255,255,255,0.20)", label: "y_i" },
+    { v: [0, 0, 1.5], color: "rgba(255,255,255,0.20)", label: "z_i" },
+  ];
+  const p0 = project3D([0,0,0], scale, cx, cy);
+  for (const a of inertAxes) {
+    const p1 = project3D(a.v, scale, cx, cy);
+    ctx.strokeStyle = a.color; ctx.lineWidth = 1.2;
+    ctx.setLineDash([2, 4]);
+    ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = "rgba(255,255,255,0.45)";
+    ctx.font = "10px 'JetBrains Mono', monospace";
+    ctx.fillText(a.label, p1[0] + 3, p1[1] - 2);
+  }
+  // Truth cube + axes
+  drawBodyCube(ctx, MEKF.qTrue, scale, cx, cy, {
+    fillFaces: true, faceColor: "rgba(244,237,224,0.07)",
+    edgeColor: "rgba(244,237,224,0.92)", edgeWidth: 1.6,
+  });
+  drawBodyAxes(ctx, MEKF.qTrue, scale, cx, cy, {
+    axisColors: ["#ff6b6b", "#5ad48a", "#82aaff"],
+    axisLen: 1.05, lineWidth: 2.4, dashed: false,
+    showLabels: true, labelPrefix: "",
+  });
+  // MEKF estimate overlay (dashed cyan-ish, or orange when STT off)
+  const overlayColor = MEKF.sttOn ? "#7ad9b8" : "#ffcb6b";
+  drawBodyAxes(ctx, MEKF.qHat, scale, cx, cy, {
+    axisColors: [overlayColor, overlayColor, overlayColor],
+    axisLen: 1.22, lineWidth: 1.8, dashed: true,
+    showLabels: false, labelPrefix: "",
+  });
+
+  // Header text
+  ctx.fillStyle = "rgba(244,237,224,0.78)";
+  ctx.font = "11px 'JetBrains Mono', monospace";
+  ctx.textAlign = "left";
+  ctx.fillText(`ω=${MEKF.omegaMag.toFixed(2)} r/s   σ_v=${MEKF.sigmaV.toFixed(4)}   σ_u=${MEKF.sigmaU.toFixed(5)}   STT σ=${MEKF.sttSigmaArcsec}″   T_stt=${MEKF.sttPeriod.toFixed(1)}s`, 14, 18);
+  const errDeg = angErrorDeg(MEKF.qHat, MEKF.qTrue);
+  const errArc = errDeg * 3600;
+  const errLine = errArc < 600
+    ? `err=${errArc.toFixed(1)}″`
+    : `err=${errDeg.toFixed(3)}°`;
+  ctx.fillText(`t=${MEKF.t.toFixed(1)}s   ${errLine}   STT updates=${MEKF.sttCount}   ${MEKF.sttOn ? "STT ON" : "STT OFF (gyro-only drift)"}`, 14, 34);
+
+  // Legend
+  ctx.fillStyle = "rgba(244,237,224,0.78)";
+  ctx.fillText("solid: truth (R/G/B = x/y/z) · dashed: MEKF estimate", 14, H - 14);
+}
+
+function drawMekfErrorChart() {
+  const cvs = document.getElementById("mekf-error-chart");
+  if (!cvs) return;
+  const dpr = window.devicePixelRatio || 1;
+  const W = cvs.clientWidth, H = cvs.clientHeight;
+  if (W < 10 || H < 10) return;
+  const ctx = ensureCanvas(cvs, W, H, dpr);
+  ctx.fillStyle = "#faf6ec";
+  ctx.fillRect(0, 0, W, H);
+  const padL = 50, padR = 8, padT = 10, padB = 22;
+  const innerW = W - padL - padR;
+  const innerH = H - padT - padB;
+
+  let ymax = 0.01;
+  for (const v of MEKF.hist.err) if (isFinite(v) && v > ymax) ymax = v;
+  ymax = ymax * 1.15;
+  if (ymax < 0.01) ymax = 0.01;
+  // Cap at a sane value so a 90° catastrophic spike doesn't flatten everything else
+  if (ymax > 30) ymax = 30;
+
+  // Grid
+  for (let i = 0; i <= 4; i++) {
+    const y = padT + innerH - (i / 4) * innerH;
+    const val = (i / 4) * ymax;
+    ctx.strokeStyle = "rgba(184,169,136,0.3)";
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + innerW, y); ctx.stroke();
+    ctx.fillStyle = "#2a3a55";
+    ctx.font = "9px 'JetBrains Mono', monospace";
+    ctx.textAlign = "right";
+    const label = val < 0.5 ? (val * 3600).toFixed(0) + "″" : val.toFixed(2) + "°";
+    ctx.fillText(label, padL - 4, y + 3);
+  }
+  ctx.strokeStyle = "#b8a988";
+  ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + innerH);
+  ctx.lineTo(padL + innerW, padT + innerH); ctx.stroke();
+
+  const T_window = MEKF.histMaxSec;
+  const t_end = MEKF.t;
+  const t_start = Math.max(0, t_end - T_window);
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#2a3a55";
+  for (let i = 0; i <= 4; i++) {
+    const x = padL + (i / 4) * innerW;
+    const tval = t_start + (i / 4) * (t_end - t_start);
+    ctx.fillText(tval.toFixed(1) + "s", x, padT + innerH + 12);
+  }
+  // Plot
+  ctx.strokeStyle = "#1f4646";
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  let penDown = false;
+  for (let i = 0; i < MEKF.hist.err.length; i++) {
+    const t = MEKF.hist.time[i];
+    const v = MEKF.hist.err[i];
+    if (!isFinite(v)) { penDown = false; continue; }
+    const x = padL + ((t - t_start) / T_window) * innerW;
+    const y = padT + innerH - Math.min(innerH, (v / ymax) * innerH);
+    if (!penDown) { ctx.moveTo(x, y); penDown = true; }
+    else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+  // Legend
+  ctx.font = "9px 'JetBrains Mono', monospace";
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#1f4646";
+  ctx.fillRect(padL + 8, padT + 4, 9, 8);
+  ctx.fillStyle = "#14243d";
+  ctx.fillText("MEKF angular error (truth vs estimate)", padL + 22, padT + 11);
+}
+
+function drawMekfBiasChart() {
+  const cvs = document.getElementById("mekf-bias-chart");
+  if (!cvs) return;
+  const dpr = window.devicePixelRatio || 1;
+  const W = cvs.clientWidth, H = cvs.clientHeight;
+  if (W < 10 || H < 10) return;
+  const ctx = ensureCanvas(cvs, W, H, dpr);
+  ctx.fillStyle = "#faf6ec";
+  ctx.fillRect(0, 0, W, H);
+  const padL = 50, padR = 8, padT = 18, padB = 22;
+  const innerW = W - padL - padR;
+  const innerH = H - padT - padB;
+
+  // Symmetric range based on max |truth| or |hat|
+  let amax = 0.05;
+  for (const a of [MEKF.hist.bxTrue, MEKF.hist.byTrue, MEKF.hist.bzTrue, MEKF.hist.bxHat, MEKF.hist.byHat, MEKF.hist.bzHat]) {
+    for (const v of a) {
+      const av = Math.abs(v);
+      if (isFinite(av) && av > amax) amax = av;
+    }
+  }
+  amax *= 1.2;
+
+  // Grid (5 ticks: -amax, -amax/2, 0, amax/2, amax)
+  for (let i = 0; i <= 4; i++) {
+    const ratio = i / 4;
+    const y = padT + innerH * (1 - ratio);
+    const val = -amax + ratio * 2 * amax;
+    ctx.strokeStyle = (val === 0) ? "rgba(184,169,136,0.7)" : "rgba(184,169,136,0.3)";
+    ctx.lineWidth = 1;
+    if (val === 0) ctx.setLineDash([3, 2]); else ctx.setLineDash([]);
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + innerW, y); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = "#2a3a55";
+    ctx.font = "9px 'JetBrains Mono', monospace";
+    ctx.textAlign = "right";
+    ctx.fillText(val.toFixed(3), padL - 4, y + 3);
+  }
+  ctx.strokeStyle = "#b8a988";
+  ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + innerH);
+  ctx.lineTo(padL + innerW, padT + innerH); ctx.stroke();
+
+  const T_window = MEKF.histMaxSec;
+  const t_end = MEKF.t;
+  const t_start = Math.max(0, t_end - T_window);
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#2a3a55";
+  for (let i = 0; i <= 4; i++) {
+    const x = padL + (i / 4) * innerW;
+    const tval = t_start + (i / 4) * (t_end - t_start);
+    ctx.fillText(tval.toFixed(1) + "s", x, padT + innerH + 12);
+  }
+
+  // Plot truth (solid) and estimate (dashed) for each axis
+  const truths = [MEKF.hist.bxTrue, MEKF.hist.byTrue, MEKF.hist.bzTrue];
+  const hats   = [MEKF.hist.bxHat,   MEKF.hist.byHat,   MEKF.hist.bzHat];
+  const colors = ["#b91c1c", "#047857", "#82aaff"];
+  const labels = ["b_x", "b_y", "b_z"];
+  const times  = MEKF.hist.time;
+  for (let qi = 0; qi < 3; qi++) {
+    // Truth (solid, lighter)
+    ctx.strokeStyle = colors[qi];
+    ctx.lineWidth = 1.4;
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    for (let i = 0; i < truths[qi].length; i++) {
+      const t = times[i];
+      const v = truths[qi][i];
+      const x = padL + ((t - t_start) / T_window) * innerW;
+      const y = padT + innerH * (1 - (v + amax) / (2 * amax));
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    // Estimate (dashed)
+    ctx.strokeStyle = colors[qi];
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash([5, 3]);
+    ctx.beginPath();
+    for (let i = 0; i < hats[qi].length; i++) {
+      const t = times[i];
+      const v = hats[qi][i];
+      const x = padL + ((t - t_start) / T_window) * innerW;
+      const y = padT + innerH * (1 - (v + amax) / (2 * amax));
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  // Legend (top)
+  ctx.font = "9px 'JetBrains Mono', monospace";
+  ctx.textAlign = "left";
+  let lx = padL + 8;
+  for (let qi = 0; qi < 3; qi++) {
+    ctx.fillStyle = colors[qi];
+    ctx.fillRect(lx, padT - 11, 9, 8);
+    ctx.fillStyle = "#14243d";
+    ctx.fillText(labels[qi] + " (solid=truth, dashed=est)", lx + 12, padT - 5);
+    lx += 200;
+    if (lx + 180 > padL + innerW && qi < 2) { lx = padL + 8; }
+  }
+}
+
+function updateMekfCards() {
+  const wrap = document.getElementById("mekf-cards");
+  if (!wrap) return;
+  if (wrap.dataset.built !== "1") {
+    wrap.innerHTML = "";
+    const items = [
+      { id: "att-err", name: "姿勢誤差 (3D angle)" },
+      { id: "bias-x",  name: "バイアス推定 (x)" },
+      { id: "bias-y",  name: "バイアス推定 (y)" },
+      { id: "bias-z",  name: "バイアス推定 (z)" },
+      { id: "stt-cnt", name: "STT 観測回数" },
+      { id: "innov",   name: "前回イノベーション" },
+    ];
+    for (const it of items) {
+      const div = document.createElement("div");
+      div.className = "live-card";
+      div.dataset.cardId = it.id;
+      div.style.borderLeftColor = "#336b6b";
+      div.innerHTML = '<div class="live-card-name">' + it.name + '</div>' +
+                      '<div class="live-card-err" data-err>—</div>' +
+                      '<div class="live-card-bar"><div data-bar></div></div>' +
+                      '<div class="live-card-q" data-sub>—</div>';
+      wrap.appendChild(div);
+    }
+    wrap.dataset.built = "1";
+  }
+  const errDeg = angErrorDeg(MEKF.qHat, MEKF.qTrue);
+  const errArc = errDeg * 3600;
+  const R2D = 180 / Math.PI;
+
+  function setCard(id, txt, bar, sub, bad) {
+    const div = wrap.querySelector('[data-card-id="' + id + '"]');
+    if (!div) return;
+    div.classList.toggle("bad", !!bad);
+    div.querySelector("[data-err]").textContent = txt;
+    div.querySelector("[data-bar]").style.width = Math.max(0, Math.min(100, bar)) + "%";
+    div.querySelector("[data-bar]").style.background = bad ? "#b91c1c" : "#336b6b";
+    div.querySelector("[data-sub]").innerHTML = sub;
+  }
+
+  const errBar = Math.min(100, (errDeg / 1.0) * 100);
+  const errBad = errDeg > 0.5;
+  const errTxt = errArc < 600 ? errArc.toFixed(1) + "″" : errDeg.toFixed(3) + "°";
+  setCard("att-err", errTxt, errBar, '<span class="pair">α₁: ' + ((Math.abs(2 * Q.mul(MEKF.qHat, Q.conj(MEKF.qTrue))[0])) * R2D).toFixed(3) + '°</span>', errBad);
+
+  const bxT = MEKF.bTrue[0] * R2D, byT = MEKF.bTrue[1] * R2D, bzT = MEKF.bTrue[2] * R2D;
+  const bxH = MEKF.bHat[0]  * R2D, byH = MEKF.bHat[1]  * R2D, bzH = MEKF.bHat[2]  * R2D;
+  setCard("bias-x", bxH.toFixed(4) + "°/s", Math.abs(bxH) * 20,
+    '<span class="pair">truth: ' + bxT.toFixed(4) + '°/s</span><span class="pair">err: ' + (bxH - bxT).toFixed(4) + '°/s</span>',
+    Math.abs(bxH - bxT) > 0.05);
+  setCard("bias-y", byH.toFixed(4) + "°/s", Math.abs(byH) * 20,
+    '<span class="pair">truth: ' + byT.toFixed(4) + '°/s</span><span class="pair">err: ' + (byH - byT).toFixed(4) + '°/s</span>',
+    Math.abs(byH - byT) > 0.05);
+  setCard("bias-z", bzH.toFixed(4) + "°/s", Math.abs(bzH) * 20,
+    '<span class="pair">truth: ' + bzT.toFixed(4) + '°/s</span><span class="pair">err: ' + (bzH - bzT).toFixed(4) + '°/s</span>',
+    Math.abs(bzH - bzT) > 0.05);
+
+  setCard("stt-cnt", String(MEKF.sttCount), Math.min(100, MEKF.sttCount * 2),
+    '<span class="pair">周期: ' + MEKF.sttPeriod.toFixed(1) + 's</span><span class="pair">σ: ' + MEKF.sttSigmaArcsec + '″</span>',
+    false);
+  setCard("innov", isFinite(MEKF.lastInnovDeg) ? (MEKF.lastInnovDeg * 3600).toFixed(1) + "″" : "—",
+    isFinite(MEKF.lastInnovDeg) ? Math.min(100, MEKF.lastInnovDeg * 360) : 0,
+    '<span class="pair">y = 2·vec(q_stt ⊗ q̂⁻¹)</span>',
+    false);
+}
+
+function mekfDrawAll() {
+  drawMekf3D();
+  drawMekfErrorChart();
+  drawMekfBiasChart();
+  updateMekfCards();
+}
+
+function mekfLoop(tsMs) {
+  if (!MEKF.running) return;
+  const dtMs = MEKF.lastFrameMs > 0 ? (tsMs - MEKF.lastFrameMs) : 16;
+  MEKF.lastFrameMs = tsMs;
+  mekfStep(dtMs);
+  mekfDrawAll();
+  requestAnimationFrame(mekfLoop);
+}
+
+function mekfStart() {
+  if (MEKF.running) return;
+  MEKF.running = true;
+  MEKF.lastFrameMs = 0;
+  requestAnimationFrame(mekfLoop);
+}
+function mekfStop() { MEKF.running = false; }
+function mekfResetUI() { mekfReset(); mekfDrawAll(); }
+
+function setupMekf() {
+  mekfReset();
+  const wire = (id, fn) => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener("click", fn);
+  };
+  wire("mekf-start", mekfStart);
+  wire("mekf-stop",  mekfStop);
+  wire("mekf-reset", mekfResetUI);
+
+  function bindSlider(sliderId, valId, format, onChange) {
+    const sl = document.getElementById(sliderId);
+    const vl = document.getElementById(valId);
+    if (!sl || !vl) return;
+    const update = () => {
+      const v = parseFloat(sl.value);
+      onChange(v);
+      vl.textContent = format(v);
+    };
+    sl.addEventListener("input", update);
+    update();
+  }
+  bindSlider("mekf-omega", "mekf-omega-val",     v => v.toFixed(2) + " r/s", v => { MEKF.omegaMag = v; });
+  bindSlider("mekf-sv",    "mekf-sv-val",        v => v.toFixed(4),         v => { MEKF.sigmaV  = v; });
+  bindSlider("mekf-su",    "mekf-su-val",        v => v.toFixed(5),         v => { MEKF.sigmaU  = v; });
+  bindSlider("mekf-stt-sigma", "mekf-stt-sigma-val", v => v.toFixed(0) + "″", v => { MEKF.sttSigmaArcsec = v; });
+  bindSlider("mekf-stt-rate",  "mekf-stt-rate-val",  v => v.toFixed(1) + "s", v => { MEKF.sttPeriod = v; });
+  bindSlider("mekf-bias0", "mekf-bias0-val",     v => v.toFixed(2),         v => { MEKF.initialBiasDeg = v; });
+
+  const gyroCb = document.getElementById("mekf-gyro-on");
+  if (gyroCb) gyroCb.addEventListener("change", () => { MEKF.gyroOn = gyroCb.checked; });
+  const sttCb  = document.getElementById("mekf-stt-on");
+  if (sttCb)  sttCb.addEventListener("change",  () => { MEKF.sttOn  = sttCb.checked; if (MEKF.sttOn) MEKF.nextSttT = MEKF.t; });
+
+  mekfDrawAll();
+  mekfStart();
+}
+
 // ============ Boot ============
 window.addEventListener("DOMContentLoaded", () => {
   // Reset all algo status to idle initially
@@ -3961,17 +5157,20 @@ window.addEventListener("DOMContentLoaded", () => {
     el.classList.add("idle");
   });
 
-  // Resize handling (Live 3D redraws on size change)
+  // Resize handling (Live 3D + MEKF redraw on size change)
   let resizeTimer;
   window.addEventListener("resize", () => {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => {
       if (typeof liveDrawAll === "function") liveDrawAll();
+      if (typeof mekfDrawAll === "function") mekfDrawAll();
     }, 150);
   });
 
   // Setup Live 3D simulation (auto-starts)
   setupLive();
+  // Setup MEKF simulation (auto-starts)
+  setupMekf();
 });
 </script>
 
