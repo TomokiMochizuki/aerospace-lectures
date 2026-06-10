@@ -22,6 +22,7 @@
 | **宇宙機制御工学** (Spacecraft Control Engineering) | DCM/Euler/Quaternion → 剛体ダイナミクス → 環境トルク → 姿勢安定化 4 モード → Kalman Filter → Multiplicative EKF (IRU + Star Sensor) を 7 章で一気通貫 | [`spacecraft-control/`](./spacecraft-control/) |
 | **宇宙工学演習** (Space Engineering Exercises) | 推進系 5 課題（推進効率・ロケット方程式・ペイロード比・断熱火炎温度・ノズル設計・推力係数・ターボポンプ／エンジンサイクル）＋ 静止通信衛星 1 機を ΔV からロケットサイジングまで通す最終課題 | [`space-engineering-exercises/`](./space-engineering-exercises/) |
 | **基礎材料力学** (Foundations of Strength of Materials) | 応力・ひずみ／引張・ねじり・曲げ／Mohr 円と降伏条件／はりのたわみと不静定問題／薄肉・厚肉円管／Euler 座屈／ひずみエネルギー原理・Castigliano の定理 (全 12 章) | [`basic-strength-of-materials/`](./basic-strength-of-materials/) |
+| **構造振動論** (Structural Vibration Theory) | 連続体（はり）の振動の近似解法 ── はりの曲げ振動の運動方程式・ハミルトンの原理／レイリー・リッツ法とモード解析／有限要素法（エルミートはり要素）と、波動 ── 縦波の伝播・エネルギ／波の反射・定常波・固有振動数／曲げ波の分散と群速度（$a_g=2a_B$）。FEM 梁シミュレータ（任意点に荷重 → たわみ／Newmark 自由振動）・Rayleigh-Ritz 収束・波の反射・波束のライブデモ付き | [`structural-vibration/`](./structural-vibration/) |
 
 今後、別の航空宇宙関連講義のノートを順次追加予定。
 
@@ -80,6 +81,7 @@
 ├── spacecraft-control/index.html         # 宇宙機制御工学
 ├── space-engineering-exercises/index.html # 宇宙工学演習
 ├── basic-strength-of-materials/index.html # 基礎材料力学
+├── structural-vibration/index.html       # 構造振動論
 │
 └── tools/
     ├── online-identification/index.html  # オンライン同定手法
@@ -146,6 +148,7 @@ python -m http.server 8000
 - **基礎振動論**：姫野 武洋 教授（東京大学）講義資料（2020 年度）
 - **空気力学第二（A & B）**：鈴木 宏二郎 教授ほか（東京大学 工学部 航空宇宙工学科）講義資料（2020 年度）。参考 FORTRAN プログラムの著作者は K. Suzuki (GSFS, U-Tokyo)
 - **空気力学第三（圧縮性流体）**：柳澤 潤一郎 准教授ほか（東京大学 工学部 航空宇宙工学科）講義資料（2020 年度）。参考書：松尾一泰『圧縮性流体力学』（オーム社）、佐宗章弘『圧縮性流体力学・衝撃波』（コロナ社）、Liepmann &amp; Roshko, *Elements of Gas Dynamics*
+- **構造振動論**：東京大学 工学部 航空宇宙工学科「構造振動論」（2020 年度）講義資料（手書き講義ノート 第 1 章「連続体の振動の近似解法」・第 2 章「波動」）を底本に要約・再構成
 - **宇宙機制御工学**：Kalman (1960)、Lefferts / Markley / Shuster (1982) MEKF を主な参照軸として再構成
 - **PRML 第1〜3章ノート**：Christopher M. Bishop, *Pattern Recognition and Machine Learning*, Chapter 1–3 を底本に、輪読用にパラフレーズ・解説したもの。教科書本文の転載ではない
 - **解析ツール群**（Online Identification / CDH Memory / TRIAD &amp; QUEST / C2A Core / iLQ Family / State Estimation / Robust Control / Formation Flying / Inference TAG）：個別の論文・教科書への参照は各ページ末尾に明記
