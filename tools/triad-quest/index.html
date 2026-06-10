@@ -2248,6 +2248,84 @@ INFO  t=12346.000s  err=0.8421°  q_est=[0.0023,-0.0119,0.7064,0.7078]
     <p>$\Delta t^3$ 項は <strong>姿勢誤差にバイアスランダムウォークが2階積分される</strong> ことを表現。
     バイアスを推定しないナイーブな EKF はこの項を持たず、長時間で破綻する。</p>
 
+    <h4>Van Loan による厳密離散化<span class="en">Exact Discretization (Van Loan 1978)</span></h4>
+
+    <p>(7.6)/(7.7) はいずれも $\Delta t$ について順序近似（前者 1 次、後者 3 次まで）。
+    $\Delta t$ を大きく取りたい場合（地上ポストプロセス、フィルタ自動チューニング、検証用真値、$\Delta t \gtrsim 0.1\,\text{s}$ 等）には、
+    Van Loan <a href="#ref21" class="cite">21</a> による <strong>$\boldsymbol{\Phi}$ と $\mathbf{Q}_d$ を同時に厳密計算する手法</strong>が標準的。</p>
+
+    <p>核心は <strong>「$2n \times 2n$ のブロック上三角行列を 1 回だけ expm にかける」</strong> こと。連続時間系
+    $\dot{\mathbf{x}} = \mathbf{F}\mathbf{x} + \mathbf{G}\mathbf{w},\;\mathbf{w}\sim\mathcal{N}(\mathbf{0},\mathbf{Q}_c)$ に対し、
+    次の $12\times 12$ 行列を構築する（MEKF では $n=6$）：</p>
+
+    <div class="eq">
+      $$\mathcal{A} \;=\; \begin{bmatrix} -\mathbf{F} & \mathbf{G}\,\mathbf{Q}_c\,\mathbf{G}^\top \\[2pt] \mathbf{0}_{n\times n} & \mathbf{F}^\top \end{bmatrix}\,\Delta t \;\in\; \mathbb{R}^{2n\times 2n}$$
+      <span class="eqlabel">(7.7a)</span>
+    </div>
+
+    <p>その行列指数を計算し、$n\times n$ ブロックに分割：</p>
+
+    <div class="eq">
+      $$e^{\mathcal{A}} \;=\; \begin{bmatrix} \mathbf{M}_{11} & \mathbf{M}_{12} \\[2pt] \mathbf{0} & \mathbf{M}_{22} \end{bmatrix}$$
+      <span class="eqlabel">(7.7b)</span>
+    </div>
+
+    <p>$\mathcal{A}$ の上三角性から $e^{\mathcal{A}}$ も上三角になることが分かる。
+    Van Loan の主結果は、この 4 つのブロックから所望の連続→離散変換量がすべて取り出せる、というもの：</p>
+
+    <div class="eq">
+      $$\boxed{\;\boldsymbol{\Phi} \;=\; \mathbf{M}_{22}^\top, \qquad \mathbf{Q}_d \;=\; \boldsymbol{\Phi}\,\mathbf{M}_{12}\;}$$
+      <span class="eqlabel">(7.7c)</span>
+    </div>
+
+    <p>これらは <strong>定義式</strong></p>
+
+    <div class="eq">
+      $$\boldsymbol{\Phi} \;=\; e^{\mathbf{F}\Delta t}, \qquad \mathbf{Q}_d \;=\; \int_0^{\Delta t} e^{\mathbf{F}\tau}\,\mathbf{G}\,\mathbf{Q}_c\,\mathbf{G}^\top\,e^{\mathbf{F}^\top \tau}\,d\tau$$
+    </div>
+
+    <p>と機械精度の範囲で <strong>厳密に</strong>等しい ── 順序近似ではなく、解析積分そのものを expm で代行している。</p>
+
+    <div class="callout theorem">
+      <div class="callout-label">Sketch · なぜこの行列で正しいか</div>
+      <p>$\mathcal{A}$ のブロック構造から、$e^{\mathcal{A}}$ のブロックは次の常微分方程式の $\tau = \Delta t$ における値：</p>
+      <div class="eq">
+        $$\tfrac{d}{d\tau}\begin{bmatrix} \mathbf{M}_{11}(\tau) & \mathbf{M}_{12}(\tau) \\ \mathbf{0} & \mathbf{M}_{22}(\tau)\end{bmatrix} = \begin{bmatrix} -\mathbf{F} & \mathbf{G}\mathbf{Q}_c\mathbf{G}^\top \\ \mathbf{0} & \mathbf{F}^\top\end{bmatrix}\begin{bmatrix} \mathbf{M}_{11}(\tau) & \mathbf{M}_{12}(\tau) \\ \mathbf{0} & \mathbf{M}_{22}(\tau)\end{bmatrix}$$
+      </div>
+      <p>$\mathbf{M}_{22}(\tau)$ は $\dot{\mathbf{M}}_{22} = \mathbf{F}^\top \mathbf{M}_{22}$ なので $\mathbf{M}_{22}(\Delta t) = e^{\mathbf{F}^\top \Delta t}$ ⇒ $\boldsymbol{\Phi} = \mathbf{M}_{22}^\top$。
+      $\mathbf{M}_{12}(\tau)$ は非斉次線型 ODE で、変数変換 $\mathbf{N}(\tau) = e^{\mathbf{F}\tau}\mathbf{M}_{12}(\tau)$ を入れると
+      $\dot{\mathbf{N}} = e^{\mathbf{F}\tau}\,\mathbf{G}\mathbf{Q}_c\mathbf{G}^\top\,e^{\mathbf{F}^\top \tau}$ になり、積分すれば $\mathbf{N}(\Delta t) = \mathbf{Q}_d \cdot \mathbf{M}_{22}^\top$。
+      整理して $\mathbf{Q}_d = e^{\mathbf{F}\Delta t}\,\mathbf{M}_{12} = \boldsymbol{\Phi}\,\mathbf{M}_{12}$。</p>
+    </div>
+
+    <h4>Van Loan vs 台形近似 — トレードオフ<span class="en">When to Use Which</span></h4>
+
+    <table>
+      <thead>
+        <tr><th>観点</th><th>台形近似 (7.6)/(7.7)</th><th>Van Loan (7.7a)–(7.7c)</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>誤差</td><td>$O(\Delta t^4)$ 程度の打ち切り</td><td class="good">機械精度（expm 自体の数値誤差のみ）</td></tr>
+        <tr><td>計算コスト</td><td class="good">12 個の閉形式スカラ式</td><td>$12\times 12$ 行列指数 1 回（Padé+scaling で ~$10^4$ FLOP）</td></tr>
+        <tr><td>PSD 性保持</td><td>$\mathbf{Q}_d$ の対称性は手書きで保証</td><td class="good">構造的に保証（積分定義そのもの）</td></tr>
+        <tr><td>$\mathbf{F}$ が時変</td><td>毎 tick 式を書き直す必要</td><td class="good">同じコードを再呼び出し</td></tr>
+        <tr><td>$\hat{\omega}\,\Delta t$ 大</td><td>(7.6) の I+FΔt が不正確</td><td class="good">厳密 (Rodrigues 内包)</td></tr>
+        <tr><td>適性</td><td class="good">フライトソフト・100 Hz ジャイロ</td><td>地上解析・チューニング・低レート融合</td></tr>
+      </tbody>
+    </table>
+
+    <p>MEKF の実機実装では、ジャイロ周期が 1〜10 ms と十分小さいので台形近似で困らない ── 本資料 §7.5 以降のコードと §7.12 のライブシミュレーションも台形形式を採用。
+    一方で <strong>STT のみ周期更新の filter design 検証</strong> や <strong>$\sigma_v, \sigma_u$ の最適同定</strong> のように $\mathbf{Q}_d$ の絶対精度が物を言う場面では、
+    Van Loan を「真値」としてフィルタ係数を当てるのが安全。</p>
+
+    <div class="callout tip">
+      <div class="callout-label">Implementation · expm の実装</div>
+      <p>SciPy なら <code>scipy.linalg.expm</code>、Matlab なら <code>expm</code>、C++ なら Eigen の <code>MatrixBase&lt;...&gt;::exp()</code> がそのまま使える。
+      自前実装する場合は <strong>scaling-and-squaring + Padé 近似</strong>（Higham 2005 アルゴリズム）が標準。
+      $n=12$ なら 1 回あたり数十マイクロ秒以下なので、地上ツールでは事実上「タダ」。
+      $\boldsymbol{\Phi}$ と $\mathbf{Q}_d$ を別々に expm すると 2 回かかる上に $\mathbf{Q}_d$ の積分定義を陽に解く必要があり、コードが増える ── Van Loan の魅力は <strong>「1 回の expm で済む」</strong> 点。</p>
+    </div>
+
     <h3>7.5 予測ステップ<span class="en">Propagation Step</span></h3>
 
     <p>各ジャイロ標本で次を実行：</p>
@@ -2687,6 +2765,12 @@ INFO  t=12346.000s  err=0.8421°  q_est=[0.0023,-0.0119,0.7064,0.7078]
         &ldquo;Rotation vector in attitude estimation,&rdquo;
         <em>Journal of Guidance, Control, and Dynamics</em>, vol. 26, no. 6, pp. 855&ndash;860, 2003.
         <br><span style="color:var(--ink-soft);font-size:12.5px;">本資料 (7.8) のクォータニオン厳密積分 (Rodrigues exp map) と高 ω 域での誤差解析。</span>
+      </li>
+      <li id="ref21">
+        <span class="author">C. F. Van Loan</span>,
+        &ldquo;Computing integrals involving the matrix exponential,&rdquo;
+        <em>IEEE Transactions on Automatic Control</em>, vol. AC-23, no. 3, pp. 395&ndash;404, 1978.
+        <br><span style="color:var(--ink-soft);font-size:12.5px;">本資料 §7.4 の Van Loan 厳密離散化の原典。$2n\times 2n$ ブロック上三角行列の expm から $\boldsymbol{\Phi}$ と $\mathbf{Q}_d$ を同時に取り出す手法を初めて体系化した古典論文。</span>
       </li>
     </ol>
 
