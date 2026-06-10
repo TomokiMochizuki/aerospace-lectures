@@ -223,7 +223,6 @@ MathJax = {
     font-weight: 500;
   }
   #part-wave .part-num .pp { color: var(--wave); }
-  #part-exer .part-num .pp { color: var(--gold); }
   .part-title h2 {
     font-family: 'Noto Serif JP', serif;
     font-size: 42px;
@@ -255,7 +254,6 @@ MathJax = {
     color: var(--accent);
   }
   #part-wave .part-intro::first-letter { color: var(--wave); }
-  #part-exer .part-intro::first-letter { color: var(--gold); }
 
   /* ===== Chapter Cards ===== */
   .chapters { max-width: 1200px; margin: 0 auto; }
@@ -275,7 +273,6 @@ MathJax = {
   }
   .chapter.approx::before { background: var(--accent); }
   .chapter.wave::before { background: var(--wave); }
-  .chapter.exer::before { background: var(--gold); }
 
   .chapter-head {
     display: grid;
@@ -304,7 +301,6 @@ MathJax = {
     margin-bottom: 8px;
   }
   .chapter.wave .ch-num small { color: var(--wave); }
-  .chapter.exer .ch-num small { color: var(--gold); }
   .ch-title h3 {
     font-family: 'Noto Serif JP', serif;
     font-size: 30px;
@@ -333,7 +329,6 @@ MathJax = {
     line-height: 1.5;
   }
   .chapter.wave .ch-body h4 { border-left-color: var(--wave); }
-  .chapter.exer .ch-body h4 { border-left-color: var(--gold); }
   .ch-body h4 .en {
     font-family: 'Playfair Display', serif;
     font-style: italic;
@@ -535,6 +530,16 @@ MathJax = {
     margin-top: 12px; font-size: 12.5px; line-height: 1.7; color: #9fb3cc;
     font-family: 'Noto Serif JP', serif;
   }
+  /* blue variant — Part I (approximate-methods) demos */
+  .demo.blue .demo-head .demo-kicker { color: var(--accent-soft); }
+  .demo.blue .demo-controls button:hover { border-color: var(--accent-soft); }
+  .demo.blue .demo-controls button.active { background: var(--accent); border-color: var(--accent); color: #06101a; }
+  .demo.blue .demo-controls input[type=range] { accent-color: var(--accent-soft); }
+  .demo.blue .demo-readout { color: var(--accent-soft); }
+  .demo .demo-sub {
+    font-family: 'JetBrains Mono', monospace; font-size: 11px;
+    color: #7f96b3; letter-spacing: 0.04em;
+  }
 
   /* Part divider */
   .part-divider {
@@ -557,13 +562,10 @@ MathJax = {
   }
   #div-wave .ornament { color: var(--wave); }
   #div-wave .ornament::before, #div-wave .ornament::after { background: var(--wave); }
-  #div-exer .ornament { color: var(--gold); }
-  #div-exer .ornament::before, #div-exer .ornament::after { background: var(--gold); }
 
   /* Section background variants */
   #part-approx { background: linear-gradient(180deg, var(--paper) 0%, #efe6d2 100%); }
   #part-wave   { background: var(--paper-warm); }
-  #part-exer   { background: linear-gradient(180deg, var(--paper-warm) 0%, var(--paper) 100%); }
 
   /* TOC */
   .toc {
@@ -595,7 +597,7 @@ MathJax = {
   }
   .toc-grid {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(2, 1fr);
     gap: 36px 60px;
   }
   .toc-col {
@@ -604,7 +606,6 @@ MathJax = {
   }
   .toc-col.c-approx { border-color: var(--accent); }
   .toc-col.c-wave   { border-color: var(--wave); }
-  .toc-col.c-exer   { border-color: var(--gold); }
   .toc-part-label {
     display: flex;
     align-items: baseline;
@@ -621,7 +622,6 @@ MathJax = {
   }
   .toc-col.c-approx .toc-rom { color: var(--accent); }
   .toc-col.c-wave   .toc-rom { color: var(--wave); }
-  .toc-col.c-exer   .toc-rom { color: var(--gold); }
   .toc-part-name {
     font-family: 'JetBrains Mono', monospace;
     font-size: 11px;
@@ -752,7 +752,6 @@ MathJax = {
     <a href="#toc">目次</a>
     <a href="#part-approx">近似解法</a>
     <a href="#part-wave">波動</a>
-    <a href="#part-exer">演習</a>
   </nav>
 </div>
 
@@ -834,7 +833,7 @@ MathJax = {
 <section class="toc" id="toc">
   <div class="toc-header">
     <div class="toc-eyebrow">Contents · 目次</div>
-    <h2 class="toc-title">連続体の近似解法と波動を辿る 8 章</h2>
+    <h2 class="toc-title">連続体の近似解法と波動を辿る 7 章</h2>
   </div>
 
   <div class="toc-grid">
@@ -854,13 +853,6 @@ MathJax = {
         <li><a href="#ch5"><span class="toc-num">2.1</span><span class="toc-text">たて波の伝播とエネルギ</span></a></li>
         <li><a href="#ch6"><span class="toc-num">2.3</span><span class="toc-text">波動の反射と定常波・固有振動数</span></a></li>
         <li><a href="#ch7"><span class="toc-num">2.5</span><span class="toc-text">曲げ波の分散と群速度</span></a></li>
-      </ul>
-    </div>
-
-    <div class="toc-col c-exer">
-      <div class="toc-part-label"><span class="toc-rom">III</span><span class="toc-part-name">演習 · Report</span></div>
-      <ul class="toc-list">
-        <li><a href="#ch8"><span class="toc-num">R</span><span class="toc-text">レポート課題 ── 断面変化はり・波の反射透過</span></a></li>
       </ul>
     </div>
   </div>
@@ -1081,6 +1073,23 @@ MathJax = {
           <div class="diagram-caption"><span class="figno">FIG 1.3-1</span>許容関数 $\phi_1,\phi_2$ と、その重ね合わせで得られる 1 次の近似モード $W_1^*$。</div>
         </div>
 
+        <!-- ===== INTERACTIVE: Rayleigh-Ritz convergence ===== -->
+        <div class="demo blue">
+          <div class="demo-head">
+            <div class="demo-title">レイリー・リッツ法の収束 ── 片持ちはり</div>
+            <div class="demo-kicker">Live · Convergence</div>
+          </div>
+          <canvas id="rrCanvas" height="240"></canvas>
+          <div class="demo-controls">
+            <label>項数 n = <strong id="rrNval" style="color:#cfe0f2;">2</strong>&nbsp;<input id="rrN" type="range" min="1" max="6" step="1" value="2"></label>
+            <button id="rrMode1" class="active">1 次モード</button>
+            <button id="rrMode2">2 次モード</button>
+            <span class="demo-readout" id="rrReadout">&omega;&#8321;* = 3.533 &nbsp;(誤差 +0.5%)</span>
+          </div>
+          <p class="demo-note">許容関数 $\phi_i=x^{i+1}$（$i=1,\dots,n$）を用いて固有値問題 $([k^*]-\omega^2[m^*])\{C\}=0$ をその場で解く（$EI=\mu=l=1$ 正規化）。
+          項数 $n$ を増やすと近似モード（白）が厳密モード（破線）に重なり、固有振動数 $\omega^*$ が理論値（$\omega_1=3.516,\ \omega_2=22.03$）へ<strong>上から収束</strong>する。$n=2$ では $\omega_1$ はほぼ厳密だが $\omega_2$ は大きく外れることが見える。</p>
+        </div>
+
         <h4>モードの直交性とレイリー商 <span class="en">Mode Orthogonality &amp; Rayleigh Quotient</span></h4>
         <p>固有値の異なる 2 つの近似モード $W^{*(i)},W^{*(j)}$ は、<strong>質量・剛性の両方に関して直交</strong>する：</p>
         <div class="eq">
@@ -1195,6 +1204,29 @@ MathJax = {
         </div>
         <p>要素の運動方程式は $M^*\ddot u+K^* u=Q^*+X$（$Q^*$：分布外力の等価節点力、$X$：節点力）。
         各要素の行列を節点でつなぎ合わせ（<strong>アセンブリ</strong>）、境界条件を課せば、構造全体の $[M]\{\ddot u\}+[K]\{u\}=\{F\}$ が組み上がる。あとは &sect;3 と同じモード解析で固有振動・応答が求まる。</p>
+
+        <!-- ===== INTERACTIVE: FEM beam load & vibration ===== -->
+        <div class="demo blue">
+          <div class="demo-head">
+            <div class="demo-title">FEM 梁シミュレータ ── 任意点に荷重 → たわみ・振動</div>
+            <div class="demo-kicker">Live · 10 elements</div>
+          </div>
+          <canvas id="femCanvas" height="300"></canvas>
+          <div class="demo-controls">
+            <span class="demo-sub">境界条件</span>
+            <button id="femBcCant" class="active">片持ち</button>
+            <button id="femBcSimp">単純支持</button>
+            <button id="femBcClmp">両端固定</button>
+            <label>荷重位置 <input id="femPos" type="range" min="0.05" max="0.95" step="0.01" value="0.7"></label>
+            <label>荷重 <input id="femMag" type="range" min="0.2" max="2" step="0.1" value="1"></label>
+            <button id="femPing">弾いて振動 &#9889;</button>
+            <button id="femStatic">静たわみに戻す</button>
+            <span class="demo-readout" id="femReadout">静解析：荷重点たわみ &delta; = 0.114 (PL&sup3;/3EI 換算)</span>
+          </div>
+          <p class="demo-note">10 個のエルミートはり要素から全体行列 $[K],[M]$ を組み立て、その場で連立方程式 $[K]\{u\}=\{F\}$ を解いて<strong>たわみ形</strong>を描く。
+          梁の上を<strong>ドラッグ</strong>するか「荷重位置」スライダで荷重点を動かすと変形がリアルタイムに更新される（片持ちの先端集中荷重なら $\delta=PL^3/3EI$ に一致）。
+          「弾いて振動」を押すと荷重を取り去り、$[M]\{\ddot u\}+[C]\{\dot u\}+[K]\{u\}=0$ を <strong>Newmark-&beta; 法</strong>で時間積分 ── 梁が固有モードで揺れて減衰する様子を見られる。境界条件で変形・固有振動がどう変わるかを比較してみよう。</p>
+        </div>
 
         <div class="two-col">
           <div class="col-card">
@@ -1408,7 +1440,8 @@ MathJax = {
             <label>分散の強さ <input id="dispBeta" type="range" min="0" max="1" step="0.05" value="0.6"></label>
             <span class="demo-readout" id="dispReadout">a_g / a_B = 2.0</span>
           </div>
-          <p class="demo-note">わずかに波長の異なる 2 つの正弦波の和（白）。細い波（搬送波）の山は<strong>位相速度</strong> $a_B$（青&#9651;）で進み、包絡線（緑）は<strong>群速度</strong> $a_g$（緑&#9650;）で進む。曲げ波では $a_g=2a_B$ なので、包絡線が搬送波の山を追い越していく。スライダで分散の強さを変えると両者の差が変化する（最小で非分散・$a_g=a_B$）。</p>
+          <p class="demo-note">わずかに波長の異なる 2 つの正弦波の和（白）。<strong>青丸</strong>は搬送波の 1 つの山に貼り付いており<strong>位相速度</strong> $a_B$ で進む。<strong>緑丸</strong>は包絡線（うなり）の山に貼り付いており<strong>群速度</strong> $a_g$ で進む。
+          薄い軌跡が両者の通った距離を示す ── 同じ時間で緑丸（群）が青丸（位相）より速く進み、包絡線が搬送波の山を次々と<strong>追い越していく</strong>のが分散の効果である。曲げ波では $a_g=2a_B$。スライダを最小にすると非分散（$a_g=a_B$）で両者が一致し、追い越しが消える。</p>
         </div>
 
         <table>
@@ -1424,78 +1457,6 @@ MathJax = {
   </div>
 </section>
 
-<!-- ============== PART III: EXERCISES ============== -->
-<div class="part-divider" id="div-exer"><span class="ornament">Volume Three · 手を動かす</span></div>
-
-<section class="part" id="part-exer">
-  <div class="part-header">
-    <div class="part-num">III<span class="pp">Report</span></div>
-    <div class="part-title">
-      <h2>レポート課題</h2>
-      <div class="en">Report Problems</div>
-    </div>
-  </div>
-
-  <p class="part-intro">
-    本講義のレポート課題は、第 I 部（近似解法）と第 II 部（波動）の橋渡しになっている。
-    課題 1 は一様断面はりの固有モードを許容関数として使う<strong>レイリー・リッツ法の応用</strong>、
-    課題 2 は異種材料の境界での<strong>波の反射・透過</strong>を、応力と速度の連続条件から解く問題である。
-  </p>
-
-  <div class="chapters">
-    <article class="chapter exer" id="ch8">
-      <div class="chapter-head">
-        <div class="ch-num"><small>REPORT</small>R</div>
-        <div class="ch-title">
-          <h3>断面変化はりの曲げ振動・棒の波の反射透過</h3>
-          <div class="en">Tapered Beam &amp; Wave Transmission at an Interface</div>
-        </div>
-      </div>
-      <div class="ch-body">
-
-        <h4>課題 1 ── 断面変化はりの自由振動 <span class="en">Tapered Cantilever / Free Beam</span></h4>
-        <p>高さが $h\to 3h$ へ直線的に変化する両端自由のはり（幅一定の長方形断面、面内曲げのみ）について、
-        <strong>一様断面はりの固有振動モードを許容関数</strong>に用いて、断面変化はりの固有振動数と固有モードを 3 次モードまで求め、高さ $2h$ の一様断面はりと比較する。</p>
-        <div class="callout">
-          <div class="callout-label">数値（必要なら）</div>
-          <p>$\rho=1.6\,\mathrm{g/cm^3}$, $E=150\,\mathrm{GPa}$, $h=3\,\mathrm{mm}$, $l=500\,\mathrm{mm}$。
-          断面 2 次モーメント $I(x)=\frac{b\,H(x)^3}{12}$、線密度 $\mu(x)=\rho\,b\,H(x)$ がともに $x$ の関数になる点がポイント。</p>
-        </div>
-        <p><strong>解き方の指針：</strong></p>
-        <ul>
-          <li>許容関数 $\phi_i(x)$ に、<strong>両端自由・一様断面はり</strong>の固有モード（剛体並進・回転を含む）を採用する。これらは元から自由端の境界条件を満たすので許容関数として適切。</li>
-          <li>断面変化 $H(x)=h(1+2x/l)$ を $EI(x),\ \mu(x)$ に入れ、$k^*_{ij}=\int_0^l EI(x)\phi_i''\phi_j''dx$、$m^*_{ij}=\int_0^l \mu(x)\phi_i\phi_j\,dx$ を<strong>数値積分</strong>で評価する（$x$ 依存のため解析積分は煩雑）。</li>
-          <li>$([k^*]-\omega^2[m^*])\{C\}=0$ を解いて $\omega_1^*,\omega_2^*,\omega_3^*$ と固有モード $W^{*(k)}=\sum_j C_j^{(k)}\phi_j$ を求め、図示する。</li>
-          <li>等価な一様断面（高さ $2h$）の理論固有振動数 $\omega_i=(\lambda_i/l)^2\sqrt{EI/\mu}$ と比較し、断面変化が振動数・モード形に与える影響を考察する。</li>
-        </ul>
-
-        <h4>課題 2 ── 異種棒の境界での反射・透過 <span class="en">Reflection &amp; Transmission</span></h4>
-        <p>材質の異なる 2 本の棒が $x=0$ で接続され、左（$\rho_1,E_1$）から縦波が入射する。境界での反射・透過を求める。</p>
-        <ol>
-          <li><strong>位相速度：</strong> $a_1=\sqrt{E_1/\rho_1},\ a_2=\sqrt{E_2/\rho_2}$。</li>
-          <li><strong>応力と速度の関係：</strong> 前進波 $u=f(x-at)$ では $\sigma=E\,\partial u/\partial x=Ef'$、$v=\partial u/\partial t=-af'$ なので
-            <div class="eq" style="margin:10px 0;">$$\sigma=-\frac{E}{a}v=-\rho a\,v\quad(\text{前進波}),\qquad \sigma=+\rho a\,v\quad(\text{後退波})$$<span class="eqlabel">(R.1)</span></div>
-            $Z=\rho a$ を<strong>音響インピーダンス</strong>と呼ぶ。</li>
-          <li><strong>境界連続条件：</strong> 境界で応力と速度が連続。
-            $\sigma_I+\sigma_R=\sigma_T$, $v_I+v_R=v_T$。</li>
-          <li><strong>反射率・透過率：</strong> (R.1) と連続条件から（$Z_k=\rho_k a_k$）
-            <div class="eq" style="margin:10px 0;">$$\frac{\sigma_R}{\sigma_I}=\frac{Z_2-Z_1}{Z_2+Z_1},\qquad
-              \frac{\sigma_T}{\sigma_I}=\frac{2Z_2}{Z_2+Z_1}$$<span class="eqlabel">(R.2)</span></div></li>
-          <li><strong>数値例：</strong> 左＝アルミ合金（$\rho_1=2.7\,\mathrm{g/cm^3},E_1=70\,\mathrm{GPa}$）、右＝GFRP（$\rho_2=1.8\,\mathrm{g/cm^3},E_2=15\,\mathrm{GPa}$）。
-            $Z_1=\sqrt{\rho_1 E_1}\approx\sqrt{2700\cdot70\times10^9}\approx1.37\times10^7$、$Z_2=\sqrt{\rho_2 E_2}\approx\sqrt{1800\cdot15\times10^9}\approx5.2\times10^6$。
-            よって応力反射率 $\sigma_R/\sigma_I=\dfrac{Z_2-Z_1}{Z_2+Z_1}\approx-0.45$。インピーダンスの低い側へ抜けるため反射波は<strong>符号反転</strong>する。</li>
-        </ol>
-        <div class="callout theorem">
-          <div class="callout-label">橋渡し</div>
-          <p>反射率の式 (R.2) は、&sect;6 で見た「固定端＝反転 / 自由端＝非反転」の一般化である。
-          $Z_2\to\infty$（剛壁）で $\sigma_R/\sigma_I\to+1$・$v_R/v_I\to-1$（速度反転＝固定端）、$Z_2\to0$（自由）で $\sigma_R/\sigma_I\to-1$（応力反転＝自由端）と、両極限が一致する。
-          インピーダンス整合 $Z_1=Z_2$ のとき反射ゼロ・全透過となるのは、超音波探傷や複合材接合の設計で本質的に重要な事実である。</p>
-        </div>
-      </div>
-    </article>
-  </div>
-</section>
-
 <!-- ============== FOOTER ============== -->
 <footer class="site-footer">
   <div class="footer-inner">
@@ -1503,7 +1464,7 @@ MathJax = {
     <div class="footer-rule"></div>
     <div class="footer-mark">Structural Vibration Theory</div>
     <p class="footer-credits">
-      東京大学 工学部 航空宇宙工学科「構造振動論」（2020 年度）の講義資料を基に、内容理解の補助として要約・再構成したものです。手書き講義ノート（第 1 章「連続体の振動の近似解法」・第 2 章「波動」）とレポート課題を底本としています。式番号は本ページ独自に振り直しています。詳細は原資料を参照してください。
+      東京大学 工学部 航空宇宙工学科「構造振動論」（2020 年度）の講義資料を基に、内容理解の補助として要約・再構成したものです。手書き講義ノート（第 1 章「連続体の振動の近似解法」・第 2 章「波動」）を底本としています。式番号は本ページ独自に振り直しています。詳細は原資料を参照してください。
     </p>
     <p class="footer-meta">
       © 2026 Tomoki Mochizuki ·
@@ -1518,7 +1479,7 @@ MathJax = {
    ============================================================ */
 (function () {
   const anchors = ['#hero','#toc','#part-approx','#ch1','#ch2','#ch3','#ch4',
-                   '#part-wave','#ch5','#ch6','#ch7','#part-exer','#ch8'];
+                   '#part-wave','#ch5','#ch6','#ch7'];
   function currentIndex() {
     const y = window.scrollY + 80;
     let idx = 0;
@@ -1665,87 +1626,377 @@ MathJax = {
   function updateReadout() { readout.textContent = 'a_g / a_B = ' + ratio().toFixed(2); }
   updateReadout();
 
-  const k0 = 26, dk = 2.2;
-  const vp = 0.9;
-  function omega(k) { return vp * k0 + ratio() * vp * (k - k0); }
-  function X(x) { return x * W; }
-  function Y(y, base) { return base - y; }
+  // ---- single Gaussian wave packet: a carrier crest (phase) vs the envelope (group) ----
+  const spanPhys = 18, sigma = 1.8, k0 = 7, Amp = 60, c0 = 4;
+  const vpBase = 1.4;                       // phase speed (phx/sec)
+  function vgrp() { return ratio() * vpBase; }   // group speed = ratio * phase
+  function Xc(phx) { return (phx / spanPhys) * W; }
+  function Yc(y, base) { return base - y; }
+  let tp = 0, nFix = 0;
+  function resetPacket() { tp = 0; nFix = Math.round(k0 * c0 / (2 * Math.PI)); }
+  resetPacket();
+  function updateReadout() {
+    readout.textContent = 'a_B = ' + vpBase.toFixed(1) + '   a_g = ' + vgrp().toFixed(1)
+      + '   (a_g/a_B = ' + ratio().toFixed(2) + ')';
+  }
+  updateReadout();
+  betaEl.oninput = () => { betaUI = parseFloat(betaEl.value); updateReadout(); resetPacket(); };
 
   let last = null;
   function frame(now) {
     if (last == null) last = now;
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
-    if (playing) t += dt;
+    if (playing) tp += dt;
+    let cen = c0 + vgrp() * tp;
+    if (cen > spanPhys - 2.5) { resetPacket(); cen = c0; }
+    const w0 = vpBase * k0;
+
     ctx.clearRect(0, 0, W, H);
     const base = H * 0.5;
-
     ctx.strokeStyle = '#24344f'; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(0, base); ctx.lineTo(W, base); ctx.stroke();
 
-    const k1 = k0 - dk, k2 = k0 + dk;
-    const w1 = omega(k1), w2 = omega(k2);
-    const A = 46;
-    const N = 600;
+    const env = (phx) => Math.exp(-((phx - cen) * (phx - cen)) / (2 * sigma * sigma));
 
+    // envelope (green outline, both sides)
+    ctx.strokeStyle = 'rgba(70,150,131,0.85)'; ctx.lineWidth = 1.4;
+    for (const sgn of [1, -1]) {
+      ctx.beginPath();
+      for (let i = 0; i <= 400; i++) {
+        const phx = i / 400 * spanPhys, y = sgn * Amp * env(phx);
+        i ? ctx.lineTo(Xc(phx), Yc(y, base)) : ctx.moveTo(Xc(phx), Yc(y, base));
+      }
+      ctx.stroke();
+    }
+    // carrier-modulated wave (white)
     ctx.strokeStyle = '#eaf2fb'; ctx.lineWidth = 1.8;
     ctx.beginPath();
-    for (let i = 0; i <= N; i++) {
-      const x = i / N, phx = x * 12;
-      const y1 = Math.sin(k1 * phx - w1 * t);
-      const y2 = Math.sin(k2 * phx - w2 * t);
-      const y = A * (y1 + y2) / 2;
-      i ? ctx.lineTo(X(x), Y(y, base)) : ctx.moveTo(X(x), Y(y, base));
+    for (let i = 0; i <= 600; i++) {
+      const phx = i / 600 * spanPhys;
+      const y = Amp * env(phx) * Math.cos(k0 * phx - w0 * tp);
+      i ? ctx.lineTo(Xc(phx), Yc(y, base)) : ctx.moveTo(Xc(phx), Yc(y, base));
     }
     ctx.stroke();
 
-    const dw = (w2 - w1) / 2, kk = (k2 - k1) / 2;
-    let envPeakX = null, envPeakV = -1;
-    ctx.strokeStyle = 'rgba(70,150,131,0.95)'; ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    for (let i = 0; i <= N; i++) {
-      const x = i / N, phx = x * 12;
-      const env = Math.abs(Math.cos(kk * phx - dw * t));
-      const y = A * env;
-      i ? ctx.lineTo(X(x), Y(y, base)) : ctx.moveTo(X(x), Y(y, base));
-      if (env > envPeakV) { envPeakV = env; envPeakX = x; }
+    function dot(phx, y, color, label, up) {
+      const px = Xc(phx), py = Yc(y, base);
+      ctx.strokeStyle = color; ctx.globalAlpha = 0.45; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, up ? 26 : H - 26); ctx.stroke();
+      ctx.globalAlpha = 1; ctx.fillStyle = color;
+      ctx.beginPath(); ctx.arc(px, py, 5, 0, 2 * Math.PI); ctx.fill();
+      ctx.font = '10px JetBrains Mono'; ctx.fillText(label, px + 8, up ? 20 : H - 14);
     }
-    ctx.stroke();
-    ctx.beginPath();
-    for (let i = 0; i <= N; i++) {
-      const x = i / N, phx = x * 12;
-      const env = Math.abs(Math.cos(kk * phx - dw * t));
-      i ? ctx.lineTo(X(x), Y(-A * env, base)) : ctx.moveTo(X(x), Y(-A * env, base));
+    // green = envelope centre (group velocity)
+    dot(cen, Amp, '#46967f', 'a_g (group)', true);
+    // blue = one fixed carrier crest (phase velocity) — rides the wave, sinks into the tail
+    const phxCrest = (2 * Math.PI * nFix + w0 * tp) / k0;
+    if (phxCrest >= 0 && phxCrest <= spanPhys) {
+      const yC = Amp * env(phxCrest) * Math.cos(k0 * phxCrest - w0 * tp);
+      dot(phxCrest, yC, '#5fa8d8', 'a_B (phase)', false);
     }
-    ctx.stroke();
-
-    const w0 = omega(k0);
-    let carrierPeakX = null, bestC = -2;
-    for (let i = 0; i <= N; i++) {
-      const x = i / N, phx = x * 12;
-      const c = Math.sin(k0 * phx - w0 * t);
-      if (c > bestC) { bestC = c; carrierPeakX = x; }
-    }
-
-    function tri(x, color, label, up) {
-      const px = X(x);
-      ctx.fillStyle = color;
-      ctx.beginPath();
-      if (up) { ctx.moveTo(px, base+10); ctx.lineTo(px-7, base+24); ctx.lineTo(px+7, base+24); }
-      else { ctx.moveTo(px, base-10); ctx.lineTo(px-7, base-24); ctx.lineTo(px+7, base-24); }
-      ctx.closePath(); ctx.fill();
-      ctx.font = '10px JetBrains Mono';
-      ctx.fillText(label, px - 20, up ? base+38 : base-28);
-    }
-    if (carrierPeakX != null) tri(carrierPeakX, '#4f8aaf', 'a_B (phase)', false);
-    if (envPeakX != null) tri(envPeakX, '#46967f', 'a_g (group)', true);
 
     ctx.font = '11px JetBrains Mono';
-    ctx.fillStyle = '#eaf2fb'; ctx.fillText('合成波', 12, 18);
-    ctx.fillStyle = '#46967f'; ctx.fillText('包絡線 (群)', 72, 18);
-
+    ctx.fillStyle = '#eaf2fb'; ctx.fillText('波束 (合成波)', 12, 18);
+    ctx.fillStyle = '#46967f'; ctx.fillText('包絡線', 112, 18);
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
+})();
+
+/* ============================================================
+   Shared linear-algebra helpers (Gauss, Cholesky, Jacobi eig)
+   ============================================================ */
+function svGauss(A, b) {
+  const n = b.length, M = A.map((r, i) => r.concat([b[i]]));
+  for (let c = 0; c < n; c++) {
+    let p = c;
+    for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r;
+    const tmp = M[c]; M[c] = M[p]; M[p] = tmp;
+    const pv = M[c][c] || 1e-12;
+    for (let j = c; j <= n; j++) M[c][j] /= pv;
+    for (let r = 0; r < n; r++) { if (r === c) continue; const f = M[r][c]; for (let j = c; j <= n; j++) M[r][j] -= f * M[c][j]; }
+  }
+  return M.map(r => r[n]);
+}
+function svMatVec(A, x) { return A.map(r => r.reduce((s, a, j) => s + a * x[j], 0)); }
+function svChol(M) {
+  const n = M.length, L = Array.from({ length: n }, () => new Array(n).fill(0));
+  for (let i = 0; i < n; i++) for (let j = 0; j <= i; j++) {
+    let s = M[i][j]; for (let k = 0; k < j; k++) s -= L[i][k] * L[j][k];
+    L[i][j] = (i === j) ? Math.sqrt(Math.max(s, 1e-12)) : s / L[j][j];
+  }
+  return L;
+}
+function svFwd(L, b) { const n = b.length, y = new Array(n).fill(0); for (let i = 0; i < n; i++) { let s = b[i]; for (let k = 0; k < i; k++) s -= L[i][k] * y[k]; y[i] = s / L[i][i]; } return y; }
+function svBwdT(L, b) { const n = b.length, x = new Array(n).fill(0); for (let i = n - 1; i >= 0; i--) { let s = b[i]; for (let k = i + 1; k < n; k++) s -= L[k][i] * x[k]; x[i] = s / L[i][i]; } return x; }
+function svJacobi(Ain) {
+  const n = Ain.length, A = Ain.map(r => r.slice());
+  const V = Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => i === j ? 1 : 0));
+  for (let sweep = 0; sweep < 100; sweep++) {
+    let off = 0; for (let p = 0; p < n; p++) for (let q = p + 1; q < n; q++) off += A[p][q] * A[p][q];
+    if (off < 1e-18) break;
+    for (let p = 0; p < n; p++) for (let q = p + 1; q < n; q++) {
+      if (Math.abs(A[p][q]) < 1e-20) continue;
+      const th = (A[q][q] - A[p][p]) / (2 * A[p][q]);
+      const t = Math.sign(th || 1) / (Math.abs(th) + Math.sqrt(th * th + 1));
+      const cc = 1 / Math.sqrt(t * t + 1), ss = t * cc;
+      for (let i = 0; i < n; i++) { const aip = A[i][p], aiq = A[i][q]; A[i][p] = cc * aip - ss * aiq; A[i][q] = ss * aip + cc * aiq; }
+      for (let i = 0; i < n; i++) { const api = A[p][i], aqi = A[q][i]; A[p][i] = cc * api - ss * aqi; A[q][i] = ss * api + cc * aqi; }
+      for (let i = 0; i < n; i++) { const vip = V[i][p], viq = V[i][q]; V[i][p] = cc * vip - ss * viq; V[i][q] = ss * vip + cc * viq; }
+    }
+  }
+  const ev = []; for (let i = 0; i < n; i++) ev.push({ val: A[i][i], vec: V.map(r => r[i]) });
+  ev.sort((a, b) => a.val - b.val); return ev;
+}
+
+/* ============================================================
+   DEMO 3 — Rayleigh–Ritz convergence (cantilever, phi_i = x^(i+1))
+   ============================================================ */
+(function () {
+  const canvas = document.getElementById('rrCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  let W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  function resize() { W = canvas.clientWidth; H = 240; canvas.width = W * dpr; canvas.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); draw(); }
+
+  let n = 2, modeSel = 0;
+  const nEl = document.getElementById('rrN'), nVal = document.getElementById('rrNval');
+  const m1 = document.getElementById('rrMode1'), m2 = document.getElementById('rrMode2');
+  const readout = document.getElementById('rrReadout');
+  const THEORY = [3.5160, 22.0345, 61.697, 120.90];
+
+  // exact cantilever mode shape (l=1)
+  const LAM = [1.875104, 4.694091, 7.854757];
+  function exactMode(k, x) {
+    const b = LAM[k], sg = (Math.cosh(b) + Math.cos(b)) / (Math.sinh(b) + Math.sin(b));
+    return (Math.cosh(b * x) - Math.cos(b * x)) - sg * (Math.sinh(b * x) - Math.sin(b * x));
+  }
+
+  function solve(nn) {
+    const K = Array.from({ length: nn }, () => new Array(nn).fill(0));
+    const M = Array.from({ length: nn }, () => new Array(nn).fill(0));
+    for (let a = 0; a < nn; a++) for (let b = 0; b < nn; b++) {
+      const i = a + 1, j = b + 1;                 // phi = x^(i+1)
+      K[a][b] = (i + 1) * i * (j + 1) * j / (i + j - 1);
+      M[a][b] = 1 / (i + j + 3);
+    }
+    const L = svChol(M);
+    const LinvK = Array.from({ length: nn }, () => new Array(nn).fill(0));
+    for (let c = 0; c < nn; c++) { const col = K.map(r => r[c]); const y = svFwd(L, col); for (let r = 0; r < nn; r++) LinvK[r][c] = y[r]; }
+    const Asym = Array.from({ length: nn }, () => new Array(nn).fill(0));
+    for (let r = 0; r < nn; r++) { const w = svFwd(L, LinvK[r]); for (let c = 0; c < nn; c++) Asym[r][c] = w[c]; }
+    for (let i = 0; i < nn; i++) for (let j = 0; j < nn; j++) { const v = (Asym[i][j] + Asym[j][i]) / 2; Asym[i][j] = v; Asym[j][i] = v; }
+    const ev = svJacobi(Asym);
+    return ev.map(e => { const C = svBwdT(L, e.vec); return { w: Math.sqrt(Math.max(0, e.val)), C }; });
+  }
+  function shape(C, x) { let s = 0; for (let i = 0; i < C.length; i++) s += C[i] * Math.pow(x, i + 2); return s; }
+
+  function draw() {
+    if (!W) return;
+    const res = solve(n);
+    const mi = Math.min(modeSel, n - 1);
+    const md = res[mi];
+    // readout
+    const wth = THEORY[mi], err = (md.w - wth) / wth * 100;
+    readout.innerHTML = '&omega;' + (mi + 1) + '* = ' + md.w.toFixed(3) +
+      ' &nbsp;(理論 ' + wth.toFixed(3) + ', 誤差 ' + (err >= 0 ? '+' : '') + err.toFixed(err > 5 ? 0 : 1) + '%)';
+
+    ctx.clearRect(0, 0, W, H);
+    const x0 = 60, x1 = W - 30, base = H / 2;
+    const X = (x) => x0 + x * (x1 - x0), Y = (y) => base - y * 70;
+    // wall + baseline
+    ctx.strokeStyle = '#5a749a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x0, base - 34); ctx.lineTo(x0, base + 34); ctx.stroke();
+    ctx.strokeStyle = '#24344f'; ctx.lineWidth = 1; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(x0, base); ctx.lineTo(x1, base); ctx.stroke(); ctx.setLineDash([]);
+
+    // normalisation (tip = +1)
+    function norm(f) { let mx = 0; for (let i = 0; i <= 50; i++) { const v = f(i / 50); if (Math.abs(v) > Math.abs(mx)) mx = v; } return mx || 1; }
+    const nApp = norm((x) => shape(md.C, x));
+    const nExa = norm((x) => exactMode(mi, x));
+
+    // exact (dashed gold)
+    ctx.strokeStyle = '#b08d3c'; ctx.lineWidth = 1.6; ctx.setLineDash([5, 4]); ctx.beginPath();
+    for (let i = 0; i <= 200; i++) { const x = i / 200, y = exactMode(mi, x) / nExa; i ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y)); }
+    ctx.stroke(); ctx.setLineDash([]);
+    // approx (white)
+    ctx.strokeStyle = '#eaf2fb'; ctx.lineWidth = 2.4; ctx.beginPath();
+    for (let i = 0; i <= 200; i++) { const x = i / 200, y = shape(md.C, x) / nApp; i ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y)); }
+    ctx.stroke();
+
+    ctx.font = '11px JetBrains Mono';
+    ctx.fillStyle = '#eaf2fb'; ctx.fillText('Rayleigh–Ritz (n=' + n + ')', x0 + 6, 20);
+    ctx.fillStyle = '#b08d3c'; ctx.fillText('厳密モード', x0 + 6, 36);
+  }
+
+  nEl.oninput = () => { n = parseInt(nEl.value); nVal.textContent = n; draw(); };
+  m1.onclick = () => { modeSel = 0; m1.classList.add('active'); m2.classList.remove('active'); draw(); };
+  m2.onclick = () => { modeSel = 1; m2.classList.add('active'); m1.classList.remove('active'); draw(); };
+  resize(); window.addEventListener('resize', resize);
+})();
+
+/* ============================================================
+   DEMO 4 — FEM beam: point load -> deflection, "ping" -> vibration
+   ============================================================ */
+(function () {
+  const canvas = document.getElementById('femCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  let W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  function resize() { W = canvas.clientWidth; H = 300; canvas.width = W * dpr; canvas.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
+  resize(); window.addEventListener('resize', resize);
+
+  const EI = 1, mu = 1, Ltot = 1, nEl = 10, nN = nEl + 1, nD = 2 * nN, Le = Ltot / nEl;
+  let bc = 'cantilever', loadX = 0.7, loadMag = 1;
+  const PXSCALE = 150;        // pixels per unit deflection
+  const margin = 56;
+
+  // element matrices (constant)
+  const kk = EI / (Le * Le * Le), mm = mu * Le / 420;
+  const Ke = [[12 * kk, 6 * Le * kk, -12 * kk, 6 * Le * kk], [6 * Le * kk, 4 * Le * Le * kk, -6 * Le * kk, 2 * Le * Le * kk], [-12 * kk, -6 * Le * kk, 12 * kk, -6 * Le * kk], [6 * Le * kk, 2 * Le * Le * kk, -6 * Le * kk, 4 * Le * Le * kk]];
+  const Me = [[156 * mm, 22 * Le * mm, 54 * mm, -13 * Le * mm], [22 * Le * mm, 4 * Le * Le * mm, 13 * Le * mm, -3 * Le * Le * mm], [54 * mm, 13 * Le * mm, 156 * mm, -22 * Le * mm], [-13 * Le * mm, -3 * Le * Le * mm, -22 * Le * mm, 4 * Le * Le * mm]];
+  function assemble(EMAT) { const G = Array.from({ length: nD }, () => new Array(nD).fill(0)); for (let e = 0; e < nEl; e++) { const mp = [2 * e, 2 * e + 1, 2 * e + 2, 2 * e + 3]; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) G[mp[i]][mp[j]] += EMAT[i][j]; } return G; }
+  const Kg = assemble(Ke), Mg = assemble(Me);
+
+  function fixedSet() {
+    if (bc === 'cantilever') return new Set([0, 1]);
+    if (bc === 'simply') return new Set([0, 2 * (nN - 1)]);
+    return new Set([0, 1, 2 * (nN - 1), 2 * (nN - 1) + 1]); // clamped-clamped
+  }
+  function freeList() { const fx = fixedSet(), fr = []; for (let i = 0; i < nD; i++) if (!fx.has(i)) fr.push(i); return fr; }
+  function loadVec() {
+    const F = new Array(nD).fill(0);
+    const xpos = loadX * Ltot; let e = Math.min(nEl - 1, Math.floor(xpos / Le)); const xi = (xpos - e * Le) / Le;
+    const N1 = 1 - 3 * xi * xi + 2 * xi ** 3, N2 = Le * (xi - 2 * xi * xi + xi ** 3), N3 = 3 * xi * xi - 2 * xi ** 3, N4 = Le * (-xi * xi + xi ** 3);
+    const P = -loadMag; const mp = [2 * e, 2 * e + 1, 2 * e + 2, 2 * e + 3];
+    F[mp[0]] += P * N1; F[mp[1]] += P * N2; F[mp[2]] += P * N3; F[mp[3]] += P * N4;
+    return F;
+  }
+  function staticSolve() {
+    const fr = freeList(), F = loadVec();
+    const A = fr.map(i => fr.map(j => Kg[i][j])), b = fr.map(i => F[i]);
+    const x = svGauss(A, b); const u = new Array(nD).fill(0); fr.forEach((d, idx) => u[d] = x[idx]); return u;
+  }
+
+  // ---- dynamic state (Newmark) ----
+  let animating = false, uFull = new Array(nD).fill(0);
+  let fr = [], Mr = [], Kr = [], Cr = [], Keff = [], u = [], v = [], a = [];
+  const dtSim = 0.02, gN = 0.5, bN = 0.25;
+  const c0 = 1 / (bN * dtSim * dtSim), c2 = 1 / (bN * dtSim), c3 = 1 / (2 * bN) - 1, c6 = dtSim * (1 - gN), c7 = gN * dtSim;
+  function startVib() {
+    fr = freeList();
+    const u0 = staticSolve(); uFull = u0.slice();
+    Mr = fr.map(i => fr.map(j => Mg[i][j]));
+    Kr = fr.map(i => fr.map(j => Kg[i][j]));
+    Cr = Mr.map((r, i) => r.map((mv, j) => 0.5 * mv));          // mass-proportional damping
+    Keff = Kr.map((r, i) => r.map((kv, j) => kv + c0 * Mr[i][j] + (gN / (bN * dtSim)) * Cr[i][j]));
+    u = fr.map(i => u0[i]); v = fr.map(() => 0);
+    a = svGauss(Mr, svMatVec(Kr, u).map((x, i) => -x - svMatVec(Cr, v)[i]));
+    animating = true;
+  }
+  function stepVib() {
+    const t1 = u.map((ui, i) => c0 * ui + c2 * v[i] + c3 * a[i]);
+    const t2 = u.map((ui, i) => (gN / (bN * dtSim)) * ui + (gN / bN - 1) * v[i] + dtSim * (gN / (2 * bN) - 1) * a[i]);
+    const rhs = svMatVec(Mr, t1).map((mv, i) => mv + svMatVec(Cr, t2)[i]);
+    const un = svGauss(Keff, rhs);
+    const an = un.map((x, i) => c0 * (x - u[i]) - c2 * v[i] - c3 * a[i]);
+    const vn = v.map((x, i) => x + c6 * a[i] + c7 * an[i]);
+    u = un; v = vn; a = an;
+    uFull = new Array(nD).fill(0); fr.forEach((d, idx) => uFull[d] = u[idx]);
+  }
+
+  // ---- drawing ----
+  function X(x) { return margin + x * (W - 2 * margin); }
+  function nodeW(i) { return uFull[2 * i]; }
+  function elemDeflect(e, xi) {
+    const w1 = uFull[2 * e], t1 = uFull[2 * e + 1], w2 = uFull[2 * e + 2], t2 = uFull[2 * e + 3];
+    const N1 = 1 - 3 * xi * xi + 2 * xi ** 3, N2 = Le * (xi - 2 * xi * xi + xi ** 3), N3 = 3 * xi * xi - 2 * xi ** 3, N4 = Le * (-xi * xi + xi ** 3);
+    return N1 * w1 + N2 * t1 + N3 * w2 + N4 * t2;
+  }
+  function drawSupport(xfrac, kind) {
+    const px = X(xfrac), py = H * 0.42;
+    ctx.strokeStyle = '#5a749a'; ctx.fillStyle = '#5a749a'; ctx.lineWidth = 2;
+    if (kind === 'clamp') { ctx.beginPath(); ctx.moveTo(px, py - 26); ctx.lineTo(px, py + 26); ctx.stroke();
+      ctx.lineWidth = 0.8; for (let k = -24; k <= 24; k += 8) { ctx.beginPath(); ctx.moveTo(px - 9, py + k); ctx.lineTo(px, py + k + 8); ctx.stroke(); } }
+    else { ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px - 10, py + 16); ctx.lineTo(px + 10, py + 16); ctx.closePath(); ctx.stroke(); }
+  }
+
+  function render() {
+    if (animating) stepVib();
+    else uFull = staticSolve();
+    ctx.clearRect(0, 0, W, H);
+    const baseY = H * 0.42;
+    // undeflected dashed
+    ctx.strokeStyle = '#24344f'; ctx.lineWidth = 1; ctx.setLineDash([5, 5]);
+    ctx.beginPath(); ctx.moveTo(X(0), baseY); ctx.lineTo(X(1), baseY); ctx.stroke(); ctx.setLineDash([]);
+    // supports
+    if (bc === 'cantilever') drawSupport(0, 'clamp');
+    else if (bc === 'simply') { drawSupport(0, 'pin'); drawSupport(1, 'pin'); }
+    else { drawSupport(0, 'clamp'); drawSupport(1, 'clamp'); }
+    // deflected beam
+    ctx.strokeStyle = '#eaf2fb'; ctx.lineWidth = 3; ctx.beginPath();
+    let first = true;
+    for (let e = 0; e < nEl; e++) for (let s = 0; s <= 8; s++) {
+      const xi = s / 8, xg = (e + xi) / nEl, w = elemDeflect(e, xi);
+      const px = X(xg), py = baseY - w * PXSCALE;
+      first ? (ctx.moveTo(px, py), first = false) : ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+    // nodes
+    ctx.fillStyle = '#5fa8d8';
+    for (let i = 0; i < nN; i++) { const px = X(i / nEl), py = baseY - nodeW(i) * PXSCALE; ctx.beginPath(); ctx.arc(px, py, 2.6, 0, 2 * Math.PI); ctx.fill(); }
+    // load arrow (only in static mode)
+    if (!animating) {
+      const px = X(loadX), wAt = elemDeflect(Math.min(nEl - 1, Math.floor(loadX * nEl)), (loadX * nEl) % 1);
+      const tip = baseY - wAt * PXSCALE, len = 26 + loadMag * 16;
+      ctx.strokeStyle = '#c1462b'; ctx.fillStyle = '#c1462b'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(px, tip - len); ctx.lineTo(px, tip - 4); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(px, tip); ctx.lineTo(px - 5, tip - 9); ctx.lineTo(px + 5, tip - 9); ctx.closePath(); ctx.fill();
+      ctx.font = '11px JetBrains Mono'; ctx.fillText('P', px + 8, tip - len + 10);
+    } else {
+      ctx.fillStyle = '#9fb3cc'; ctx.font = '11px JetBrains Mono'; ctx.fillText('自由振動 (Newmark-β)', margin, 22);
+    }
+    requestAnimationFrame(render);
+  }
+
+  function updateStaticReadout() {
+    const u0 = staticSolve();
+    const e = Math.min(nEl - 1, Math.floor(loadX * nEl)), xi = (loadX * nEl) % 1;
+    uFull = u0;
+    const dd = elemDeflect(e, xi);
+    document.getElementById('femReadout').textContent =
+      '静解析：荷重点たわみ δ = ' + Math.abs(dd).toFixed(4) + ' （P=' + loadMag.toFixed(1) + ', ' + bcName() + '）';
+  }
+  function bcName() { return bc === 'cantilever' ? '片持ち' : bc === 'simply' ? '単純支持' : '両端固定'; }
+
+  // controls
+  const bCant = document.getElementById('femBcCant'), bSimp = document.getElementById('femBcSimp'), bClmp = document.getElementById('femBcClmp');
+  const sPos = document.getElementById('femPos'), sMag = document.getElementById('femMag');
+  const bPing = document.getElementById('femPing'), bStat = document.getElementById('femStatic');
+  function setBc(which, el) { bc = which; [bCant, bSimp, bClmp].forEach(b => b.classList.remove('active')); el.classList.add('active'); animating = false; updateStaticReadout(); }
+  bCant.onclick = () => setBc('cantilever', bCant);
+  bSimp.onclick = () => setBc('simply', bSimp);
+  bClmp.onclick = () => setBc('clamped', bClmp);
+  sPos.oninput = () => { loadX = parseFloat(sPos.value); animating = false; updateStaticReadout(); };
+  sMag.oninput = () => { loadMag = parseFloat(sMag.value); animating = false; updateStaticReadout(); };
+  bPing.onclick = () => { startVib(); };
+  bStat.onclick = () => { animating = false; updateStaticReadout(); };
+
+  // drag on canvas to move the load
+  function setFromEvent(ev) {
+    const rect = canvas.getBoundingClientRect();
+    const cx = ((ev.touches ? ev.touches[0].clientX : ev.clientX) - rect.left);
+    let f = (cx - margin) / (W - 2 * margin); f = Math.max(0.05, Math.min(0.95, f));
+    loadX = f; sPos.value = f.toFixed(2); animating = false; updateStaticReadout();
+  }
+  let dragging = false;
+  canvas.addEventListener('mousedown', (e) => { dragging = true; setFromEvent(e); });
+  window.addEventListener('mousemove', (e) => { if (dragging) setFromEvent(e); });
+  window.addEventListener('mouseup', () => { dragging = false; });
+  canvas.addEventListener('touchstart', (e) => { dragging = true; setFromEvent(e); e.preventDefault(); }, { passive: false });
+  canvas.addEventListener('touchmove', (e) => { if (dragging) { setFromEvent(e); e.preventDefault(); } }, { passive: false });
+  canvas.addEventListener('touchend', () => { dragging = false; });
+
+  updateStaticReadout();
+  requestAnimationFrame(render);
 })();
 </script>
 
