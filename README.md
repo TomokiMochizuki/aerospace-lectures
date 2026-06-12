@@ -43,6 +43,7 @@
 | **Sliding Mode と H∞（ロバスト制御）** | モデル不確かさ・持続外乱に構造的に強い 2 古典 — Sliding Mode (Utkin 1977) と H∞ (Doyle/Glover/Khargonekar/Francis 1989) — を 1D 姿勢制御ライブデモで比較 | [`tools/robust-control/`](./tools/robust-control/) |
 | **消散性理論（Dissipativity）** | 状態方程式・観測方程式 → Lyapunov 関数 → LMI（Lyapunov 不等式）→ L2 ゲイン → 有界実補題を前提知識として積み上げ、すべてを束ねる消散不等式 $\dot V \le s(w,z)$ へ。相平面・L2 ゲイン・貯蔵タンクの 3 ライブデモ付き | [`tools/dissipativity/`](./tools/dissipativity/) |
 | **編隊飛行衛星 (HCW → ROE)** | HCW (Hill 1878 / Clohessy &amp; Wiltshire 1960) を根に、TH/YA・SS/Sabatini (J2)・D'Amico ROE までを Hill frame ライブシミュレーション＋自然編隊プリセット付きで整理 | [`tools/formation-flying/`](./tools/formation-flying/) |
+| **CDGNSS（搬送波位相差分相対航法）** | 編隊飛行の主観測 CDGNSS を一気通貫で解説。GNSS 観測方程式（擬似距離・搬送波位相・GRAPHIC）→ Single Difference（衛星時計消去）→ Double Difference（受信機時計消去）→ LAMBDA / MLAMBDA 法（Z 変換無相関化・ILS・縮小楕円体探索・ratio test）。差分ジオメトリ＋誤差バジェット／LAMBDA 探索空間／Float→Fix 逐次推定の 3 ライブデモ付き | [`tools/cdgnss/`](./tools/cdgnss/) |
 | **推論 TAG 資料集** | 推論 TAG 用の輪読資料ハブ。章ごとにマスターページ（全体像）を置き、その下に詳しさ違いの版・担当別ページを並べる構成。PRML **第1章**（演習中心の要約版＋通読・図解の詳説版）／**第2章**（図解マスター＋証明つき詳細版 §2.3.4 まで）／**第3章**（線形回帰のまとめ）を収録し、過学習・正則化・ガウス分布などのインタラクティブ JS デモを併設 | [`tools/tag-inference/`](./tools/tag-inference/) |
 
 ---
@@ -97,6 +98,7 @@
     ├── robust-control/index.html         # Sliding Mode と H∞
     ├── dissipativity/index.html          # 消散性理論
     ├── formation-flying/index.html       # 編隊飛行衛星
+    ├── cdgnss/index.html                 # CDGNSS 相対航法
     └── tag-inference/
         ├── index.html                    # 推論 TAG 入口（章ごとに整理）
         ├── prml-ch1/index.html           # PRML 第1章 要約版（演習中心）

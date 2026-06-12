@@ -1,0 +1,1728 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>CDGNSS ── 搬送波位相差分による高精度相対航法</title>
+<meta name="description" content="Carrier-phase Differential GNSS (CDGNSS) による衛星間相対航法を解説 ── GNSS 観測方程式 (擬似距離・搬送波位相) から Single Difference / Double Difference の誤差消去、LAMBDA 法による整数アンビギュイティ解決、Float→Fix 相対航法フィルタまで。差分ジオメトリ・LAMBDA 探索空間・逐次推定のライブデモ付き。">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400;500;700&family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=JetBrains+Mono:wght@400;500;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+
+<script>
+MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$','$$'],['\\[','\\]']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+
+<style>
+  :root {
+    --ink: #142e3d;
+    --ink-soft: #2a4555;
+    --paper: #f4ede0;
+    --paper-warm: #ebe2cf;
+    --paper-deep: #ddd0b3;
+    --rule: #b8a988;
+    --accent: #2f6e6e;
+    --accent-deep: #1d4e4e;
+    --gold: #b08d3c;
+    --blue: #4a6ea8;
+    --warn: #b45309;
+    --risk: #b91c1c;
+    --good: #047857;
+    --shadow: 0 1px 0 rgba(20,46,61,0.06), 0 8px 30px rgba(20,46,61,0.06);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; scroll-padding-top: 70px; }
+  body {
+    font-family: 'Noto Serif JP', 'Cormorant Garamond', serif;
+    color: var(--ink); background: var(--paper);
+    line-height: 1.85; font-feature-settings: "palt";
+    background-image:
+      radial-gradient(circle at 20% 12%, rgba(47,110,110,0.05) 0, transparent 40%),
+      radial-gradient(circle at 80% 70%, rgba(31,78,78,0.05) 0, transparent 40%),
+      repeating-linear-gradient(0deg, transparent 0, transparent 39px, rgba(184,169,136,0.07) 39px, rgba(184,169,136,0.07) 40px);
+  }
+  .topbar {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    background: rgba(244,237,224,0.94); backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--rule);
+    padding: 14px 32px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .topbar .brand { font-family: 'Playfair Display', serif; font-style: italic; font-size: 18px; color: var(--ink); }
+  .topbar .brand strong { font-weight: 900; font-style: normal; }
+  .topbar .brand .dot { color: var(--accent); margin: 0 6px; }
+  .topbar .brand .kind {
+    font-family: 'JetBrains Mono', monospace; font-style: normal; font-size: 10px;
+    border: 1px solid var(--accent); color: var(--accent);
+    padding: 2px 7px; margin-left: 10px; letter-spacing: 0.18em; text-transform: uppercase;
+  }
+  .topbar nav { display: flex; gap: 16px; font-size: 13px; flex-wrap: wrap; }
+  .topbar nav a {
+    color: var(--ink-soft); text-decoration: none;
+    border-bottom: 1px solid transparent; padding-bottom: 2px;
+    font-family: 'Cormorant Garamond', 'Noto Serif JP', serif;
+    font-weight: 500; letter-spacing: 0.04em;
+  }
+  .topbar nav a:hover { color: var(--accent); border-bottom-color: var(--accent); }
+  .topbar nav a.back-home {
+    border: 1px solid var(--accent); color: var(--accent);
+    padding: 4px 12px; margin-right: 4px;
+    font-family: 'JetBrains Mono', monospace; font-size: 12px;
+  }
+  .topbar nav a.back-home:hover { background: var(--accent); color: var(--paper); }
+
+  .hero {
+    padding: 130px 60px 70px;
+    display: grid; grid-template-columns: 1.4fr 1fr; gap: 60px;
+    align-items: center; max-width: 1400px; margin: 0 auto;
+  }
+  .hero-left .meta {
+    font-family: 'JetBrains Mono', monospace; font-size: 11px;
+    color: var(--accent); letter-spacing: 0.22em; text-transform: uppercase;
+    margin-bottom: 22px;
+  }
+  .hero-left h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 64px; color: var(--ink);
+    line-height: 1.0; font-weight: 900; letter-spacing: -0.025em;
+    margin-bottom: 30px;
+  }
+  .hero-left h1 .em { color: var(--accent); font-style: italic; font-weight: 400; }
+  .hero-left h1 .jp {
+    display: block; margin-top: 12px;
+    font-family: 'Noto Serif JP', serif; font-size: 18px;
+    color: var(--ink-soft); font-weight: 500;
+  }
+  .hero-left .lede { font-size: 16px; color: var(--ink-soft); margin-top: 24px; }
+  .hero-left .lede strong { color: var(--accent-deep); }
+  .hero-left .stats { margin-top: 32px; display: flex; gap: 30px; flex-wrap: wrap; }
+  .hero-left .stat .num {
+    font-family: 'Playfair Display', serif;
+    font-size: 32px; font-weight: 700; color: var(--accent); line-height: 1;
+  }
+  .hero-left .stat .lbl {
+    font-family: 'JetBrains Mono', monospace; font-size: 10px;
+    color: var(--ink-soft); letter-spacing: 0.15em; text-transform: uppercase; margin-top: 6px;
+  }
+  .hero-right svg { width: 100%; height: auto; }
+
+  .toc {
+    max-width: 1400px; margin: 0 auto 60px;
+    padding: 24px 60px;
+    border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule);
+  }
+  .toc-header { display: flex; align-items: baseline; gap: 16px; margin-bottom: 18px; }
+  .toc-eyebrow {
+    font-family: 'JetBrains Mono', monospace; font-size: 11px;
+    color: var(--accent); letter-spacing: 0.22em; text-transform: uppercase;
+  }
+  .toc-title { font-family: 'Noto Serif JP', serif; color: var(--ink); font-size: 22px; }
+  .toc-list-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 24px; }
+  .toc-list-grid a {
+    display: flex; gap: 10px; align-items: baseline;
+    color: var(--ink); text-decoration: none;
+    font-family: 'Noto Serif JP', serif; font-size: 14px;
+    border-left: 2px solid transparent; padding: 6px 0 6px 10px;
+  }
+  .toc-list-grid a:hover { border-left-color: var(--accent); color: var(--accent); }
+  .toc-list-grid .toc-num {
+    font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--accent); min-width: 22px;
+  }
+
+  .part {
+    max-width: 1080px; margin: 0 auto;
+    padding: 80px 60px;
+    border-top: 1px solid var(--rule);
+  }
+  .part-header { display: flex; gap: 36px; align-items: baseline; margin-bottom: 40px; }
+  .part-num {
+    font-family: 'Playfair Display', serif;
+    font-size: 120px; color: var(--paper-deep);
+    line-height: 1; font-weight: 900; position: relative;
+  }
+  .part-num .pp {
+    position: absolute; top: 100%; left: 4px; margin-top: -10px;
+    font-family: 'JetBrains Mono', monospace; font-size: 11px;
+    color: var(--accent); letter-spacing: 0.18em; text-transform: uppercase; white-space: nowrap;
+  }
+  .part-title h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 36px; line-height: 1.2;
+    color: var(--ink); font-weight: 700; letter-spacing: -0.015em;
+  }
+  .part-title .en {
+    font-family: 'Cormorant Garamond', serif; font-style: italic;
+    font-size: 18px; color: var(--accent); margin-top: 6px;
+  }
+  .part-intro { font-size: 16px; color: var(--ink-soft); margin-bottom: 32px; }
+  .content p { margin-bottom: 18px; font-size: 15px; }
+  .content strong { color: var(--accent-deep); font-weight: 600; }
+  .content h3 {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 21px; color: var(--ink);
+    margin: 36px 0 14px;
+    padding-bottom: 6px; border-bottom: 1px solid var(--rule);
+  }
+  .content h3 .en {
+    margin-left: 12px;
+    font-family: 'Cormorant Garamond', serif; font-style: italic;
+    font-size: 14px; color: var(--accent);
+  }
+  .content h4 { font-family: 'Noto Serif JP', serif; font-size: 17px; color: var(--ink-soft); margin: 22px 0 10px; }
+  .content ul, .content ol { padding-left: 24px; margin-bottom: 22px; }
+  .content li { margin-bottom: 8px; font-size: 15px; }
+
+  .eq {
+    background: var(--paper-warm);
+    border-left: 3px solid var(--accent);
+    padding: 16px 60px 14px 22px;
+    margin: 22px 0;
+    font-size: 15px;
+    position: relative;
+    border-radius: 0 2px 2px 0;
+    overflow-x: auto;
+  }
+  .eq .eqlabel {
+    position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
+    font-family: 'JetBrains Mono', monospace; font-size: 11px;
+    color: var(--accent); background: var(--paper-warm); padding-left: 4px;
+  }
+
+  .callout {
+    background: var(--paper-warm);
+    border: 1px solid var(--rule);
+    border-left: 3px solid var(--accent);
+    padding: 18px 24px; margin: 22px 0; font-size: 14.5px;
+  }
+  .callout-label {
+    font-family: 'JetBrains Mono', monospace; font-size: 11px;
+    color: var(--accent); letter-spacing: 0.16em; text-transform: uppercase; margin-bottom: 8px;
+  }
+  .callout.theorem { border-left-color: var(--good); } .callout.theorem .callout-label { color: var(--good); }
+  .callout.tip { border-left-color: var(--gold); } .callout.tip .callout-label { color: var(--gold); }
+  .callout.warn { border-left-color: var(--warn); } .callout.warn .callout-label { color: var(--warn); }
+  .callout.risk { border-left-color: var(--risk); background: rgba(185,28,28,0.04); } .callout.risk .callout-label { color: var(--risk); }
+
+  .content table {
+    width: 100%; border-collapse: collapse;
+    margin: 22px 0; font-size: 14px; background: var(--paper);
+  }
+  .content th, .content td {
+    text-align: left; padding: 12px 14px;
+    border-bottom: 1px solid var(--rule); vertical-align: top;
+  }
+  .content th { background: var(--ink); color: var(--paper); font-weight: 500; }
+  .content tbody tr:nth-child(even) td { background: rgba(184,169,136,0.10); }
+  .content td.num, .content th.num { text-align: center; font-family: 'JetBrains Mono', monospace; }
+  .content td.ok { color: var(--good); font-weight: 600; }
+  .content td.ng { color: var(--risk); }
+
+  .sim-panel {
+    background: var(--paper); border: 1px solid var(--rule);
+    border-radius: 4px; padding: 28px; margin: 28px 0;
+    box-shadow: var(--shadow);
+  }
+  .sim-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 14px; flex-wrap: wrap; gap: 8px; }
+  .sim-title { font-family: 'Playfair Display', serif; font-size: 22px; font-weight: 700; color: var(--ink); }
+  .sim-meta { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--ink-soft); letter-spacing: 0.12em; text-transform: uppercase; }
+  .sim-controls {
+    display: flex; gap: 14px; flex-wrap: wrap; align-items: center; margin: 14px 0 22px;
+    padding: 14px 18px; background: rgba(20,46,61,0.025);
+    border: 1px solid var(--rule); border-radius: 3px;
+  }
+  .sim-controls label { display: flex; align-items: center; gap: 8px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--ink-soft); }
+  .sim-controls input[type="range"] { width: 110px; accent-color: var(--accent); }
+  .sim-btn {
+    font-family: 'JetBrains Mono', monospace; font-size: 12px;
+    padding: 7px 14px;
+    background: var(--accent); color: var(--paper);
+    border: 1px solid var(--accent); cursor: pointer;
+    letter-spacing: 0.08em;
+  }
+  .sim-btn:hover { background: var(--accent-deep); }
+  .sim-btn.alt { background: transparent; color: var(--accent); }
+  .sim-btn.alt:hover { background: var(--accent); color: var(--paper); }
+  .val-readout {
+    font-family: 'JetBrains Mono', monospace; font-size: 12px;
+    color: var(--ink); background: rgba(47,110,110,0.10);
+    padding: 2px 7px; border-radius: 2px;
+    min-width: 48px; text-align: right;
+    border: 1px solid rgba(47,110,110,0.25);
+  }
+  .mode-seg { display: flex; gap: 0; border: 1px solid var(--accent); border-radius: 2px; overflow: hidden; }
+  .mode-seg button {
+    font-family: 'JetBrains Mono', monospace; font-size: 12px;
+    padding: 6px 16px; border: none; cursor: pointer;
+    background: transparent; color: var(--accent); letter-spacing: 0.06em;
+  }
+  .mode-seg button + button { border-left: 1px solid var(--accent); }
+  .mode-seg button.active { background: var(--accent); color: var(--paper); }
+
+  .chart-canvas { background: #faf6ec; width: 100%; height: 300px; display: block; border-radius: 3px; border: 1px solid rgba(184,169,136,0.5); }
+  .chart-canvas.tall { height: 340px; }
+  .chart-row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 22px; }
+  .chart-title { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--ink-soft); letter-spacing: 0.10em; text-transform: uppercase; margin-bottom: 8px; }
+  .readout-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 10px; margin-top: 16px;
+  }
+  .readout-box {
+    border: 1px solid var(--rule); border-radius: 3px;
+    padding: 10px 14px; background: rgba(184,169,136,0.08);
+  }
+  .readout-box .k { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--ink-soft); letter-spacing: 0.12em; text-transform: uppercase; }
+  .readout-box .v { font-family: 'JetBrains Mono', monospace; font-size: 16px; color: var(--accent-deep); margin-top: 4px; }
+  .readout-box .v.small { font-size: 13px; }
+
+  .references { max-width: 1080px; margin: 0 auto; padding: 80px 60px 120px; border-top: 1px solid var(--rule); }
+  .references-list { font-size: 14px; color: var(--ink-soft); }
+  .references-list .ref-item { margin-bottom: 14px; padding-left: 28px; position: relative; }
+  .references-list .ref-num { position: absolute; left: 0; top: 0; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--accent); }
+  .references-list .author { color: var(--ink); font-weight: 500; }
+
+  @media (max-width: 980px) {
+    .hero { grid-template-columns: 1fr; padding: 130px 30px 50px; }
+    .hero-left h1 { font-size: 48px; }
+    .toc, .part, .references { padding-left: 24px; padding-right: 24px; }
+    .toc-list-grid { grid-template-columns: 1fr 1fr; }
+    .chart-row { grid-template-columns: 1fr; }
+    .part-num { font-size: 90px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <strong>Aerospace</strong> Lectures<span class="dot">·</span><span class="kind">Tool</span>
+  </div>
+  <nav>
+    <a href="../../" class="back-home">← home</a>
+    <a href="#part-why">階層</a>
+    <a href="#part-obs">観測方程式</a>
+    <a href="#part-sd">SD</a>
+    <a href="#part-dd">DD</a>
+    <a href="#part-geo">demo</a>
+    <a href="#part-lambda">LAMBDA</a>
+    <a href="#part-filter">filter</a>
+    <a href="#part-refs">refs</a>
+  </nav>
+</div>
+
+<section class="hero">
+  <div class="hero-left">
+    <div class="meta">Tool · Carrier-phase Differential GNSS</div>
+    <h1>
+      Difference twice,<br>
+      <span class="em">fix the integers.</span>
+      <span class="jp">CDGNSS ── 搬送波位相差分による高精度相対航法</span>
+    </h1>
+    <p class="lede">
+      編隊飛行衛星の相対位置を <strong>mm〜cm 級</strong>で知るための主役が <strong>CDGNSS (Carrier-phase Differential GNSS)</strong>。
+      鍵は 2 つ ── ① 2 受信機・2 衛星の観測を引き算する <strong>Single / Double Difference</strong> で共通誤差 (衛星時計・受信機時計・電離圏) を消すこと、
+      ② 残った搬送波位相の <strong>整数アンビギュイティ</strong>を <strong>LAMBDA 法</strong>で整数に固定して、 波長 19 cm のものさしを mm 精度の巻尺に変えること。
+      本ツールはこの 2 つを数式とライブデモで一気通貫に追う。
+    </p>
+    <div class="stats">
+      <div class="stat"><div class="num">mm〜cm</div><div class="lbl">DD + fix の相対精度</div></div>
+      <div class="stat"><div class="num">SD / DD</div><div class="lbl">2 段の差分</div></div>
+      <div class="stat"><div class="num">3</div><div class="lbl">live demos</div></div>
+    </div>
+  </div>
+  <div class="hero-right">
+    <svg viewBox="0 0 540 540" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="hArr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#2f6e6e"/>
+        </marker>
+      </defs>
+      <!-- GNSS satellites -->
+      <g font-family="JetBrains Mono" font-size="11">
+        <g transform="translate(110,80)">
+          <rect x="-14" y="-8" width="28" height="16" fill="#2f6e6e"/>
+          <rect x="-30" y="-5" width="12" height="10" fill="none" stroke="#2f6e6e" stroke-width="1.4"/>
+          <rect x="18" y="-5" width="12" height="10" fill="none" stroke="#2f6e6e" stroke-width="1.4"/>
+          <text x="0" y="-16" text-anchor="middle" fill="#2f6e6e">GPS j</text>
+        </g>
+        <g transform="translate(420,100)">
+          <rect x="-14" y="-8" width="28" height="16" fill="#b08d3c"/>
+          <rect x="-30" y="-5" width="12" height="10" fill="none" stroke="#b08d3c" stroke-width="1.4"/>
+          <rect x="18" y="-5" width="12" height="10" fill="none" stroke="#b08d3c" stroke-width="1.4"/>
+          <text x="0" y="-16" text-anchor="middle" fill="#b08d3c">GPS k</text>
+        </g>
+      </g>
+      <!-- carrier waves from satellites to receivers -->
+      <g stroke-width="1.3" fill="none" opacity="0.85">
+        <path d="M 116 96 q 8 30 -2 60 q -10 30 0 60 q 10 30 0 60 q -8 28 4 56 q 10 26 12 52" stroke="#2f6e6e"/>
+        <path d="M 124 96 q 30 40 70 80 q 40 40 110 96 q 50 40 86 80" stroke="#2f6e6e" stroke-dasharray="5 4"/>
+        <path d="M 414 116 q -30 36 -90 78 q -60 42 -130 96 q -34 26 -52 56" stroke="#b08d3c" stroke-dasharray="5 4"/>
+        <path d="M 422 116 q 4 40 -6 86 q -10 46 0 92 q 8 38 -8 76" stroke="#b08d3c"/>
+      </g>
+      <!-- receivers (formation satellites) -->
+      <g font-family="Cormorant Garamond" font-style="italic" font-size="14">
+        <g transform="translate(128,400)">
+          <rect x="-12" y="-12" width="24" height="24" fill="none" stroke="#142e3d" stroke-width="2"/>
+          <rect x="-34" y="-7" width="16" height="14" fill="none" stroke="#142e3d" stroke-width="1.4"/>
+          <rect x="18" y="-7" width="16" height="14" fill="none" stroke="#142e3d" stroke-width="1.4"/>
+          <text x="0" y="38" text-anchor="middle" fill="#142e3d">Chief A</text>
+        </g>
+        <g transform="translate(408,432)">
+          <rect x="-12" y="-12" width="24" height="24" fill="none" stroke="#4a6ea8" stroke-width="2"/>
+          <rect x="-34" y="-7" width="16" height="14" fill="none" stroke="#4a6ea8" stroke-width="1.4"/>
+          <rect x="18" y="-7" width="16" height="14" fill="none" stroke="#4a6ea8" stroke-width="1.4"/>
+          <text x="0" y="38" text-anchor="middle" fill="#4a6ea8">Deputy B</text>
+        </g>
+      </g>
+      <!-- baseline -->
+      <line x1="152" y1="403" x2="384" y2="429" stroke="#b91c1c" stroke-width="2" marker-end="url(#hArr)"/>
+      <text x="268" y="404" text-anchor="middle" font-family="JetBrains Mono" font-size="11" fill="#b91c1c">baseline b</text>
+      <text x="270" y="505" text-anchor="middle" font-family="Playfair Display" font-style="italic" font-size="15" fill="#142e3d">Two receivers, two satellites — difference twice</text>
+    </svg>
+  </div>
+</section>
+
+<section class="toc" id="toc">
+  <div class="toc-header">
+    <div class="toc-eyebrow">Contents · 目次</div>
+    <div class="toc-title">CDGNSS 相対航法 9 章</div>
+  </div>
+  <div class="toc-list-grid">
+    <a href="#part-why"><span class="toc-num">1</span><span>CDGNSS とは ── 相対測位の精度階層</span></a>
+    <a href="#part-obs"><span class="toc-num">2</span><span>GNSS 観測方程式 ── 擬似距離と搬送波位相</span></a>
+    <a href="#part-sd"><span class="toc-num">3</span><span>Single Difference ── 一重差</span></a>
+    <a href="#part-dd"><span class="toc-num">4</span><span>Double Difference ── 二重差</span></a>
+    <a href="#part-geo"><span class="toc-num">5</span><span>Demo ── 差分ジオメトリと誤差バジェット</span></a>
+    <a href="#part-lambda"><span class="toc-num">6</span><span>LAMBDA 法 ── 整数アンビギュイティ解決</span></a>
+    <a href="#part-search"><span class="toc-num">7</span><span>Demo ── LAMBDA 探索空間</span></a>
+    <a href="#part-filter"><span class="toc-num">8</span><span>相対航法フィルタ ── Float→Fix と EKF</span></a>
+    <a href="#part-refs"><span class="toc-num">9</span><span>参考文献</span></a>
+  </div>
+</section>
+
+<!-- ============== PART 1 ============== -->
+<section class="part" id="part-why">
+  <div class="part-header">
+    <div class="part-num">1<span class="pp">Why</span></div>
+    <div class="part-title">
+      <h2>CDGNSS とは ── 相対測位の精度階層</h2>
+      <div class="en">Where CDGNSS sits in the GNSS accuracy ladder</div>
+    </div>
+  </div>
+  <p class="part-intro">
+    GNSS 測位は 「どの観測量を使うか (擬似距離 / +搬送波位相)」 × 「単独か相対か」 の 2 軸で精度が桁違いに変わる。
+    編隊飛行 (FF) 制御の主観測である CDGNSS は、 <strong>搬送波位相 × 相対</strong>の組合せをオンラインで回す手法 ── 数十 m から cm までの広い精度レンジをカバーする<sup>[1]</sup>。
+  </p>
+  <div class="content">
+    <h3>1.1 観測量 × 単独/相対 のマトリクス<span class="en">The Method Matrix</span></h3>
+    <table>
+      <thead><tr><th>観測量</th><th>単独 (Single)</th><th>相対 (Relative)</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><strong>擬似距離</strong>のみ</td>
+          <td>単独測位 (SPP) ── 数 m〜10 m</td>
+          <td>DGNSS ── sub-m〜m</td>
+        </tr>
+        <tr>
+          <td><strong>擬似距離 + 搬送波位相</strong></td>
+          <td>PPP (Precise Point Positioning) ── cm〜dm、 収束に時間</td>
+          <td>
+            ・Kinematic 測位 (オフライン)<br>
+            ・Static 測位 (オフライン)<br>
+            ・<strong>CDGNSS (オンライン) ── mm〜cm</strong>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      「相対」 にすると精度が上がる理由は単純で、 2 受信機が <strong>同じ GNSS 衛星の同じ信号</strong>を見ているとき、
+      衛星時計誤差・衛星軌道誤差・電離圏遅延といった誤差源は両受信機に <strong>ほぼ共通</strong>に乗る。
+      観測を引き算すれば共通分が消え、 残るのは受信機固有の誤差と幾何情報だけになる。
+      編隊飛行で知りたいのは各機の絶対位置より <strong>相対位置 (baseline)</strong> そのものなので、 この性質と完全に噛み合う。
+    </p>
+
+    <h3>1.2 なぜ搬送波位相か<span class="en">Why Carrier Phase</span></h3>
+    <ul>
+      <li><strong>擬似距離 (code)</strong> ── PRN 符号の相関で測る。 分解能は符号レートで決まり、 C/A (1.023 MHz) で 1〜3 m、 P (10.23 MHz) で 0.1〜0.3 m<sup>[1]</sup></li>
+      <li><strong>搬送波位相 (carrier phase)</strong> ── 搬送波そのものの位相を測る。 精度は波長の 1/100 程度 ── L1 (λ = 19 cm) なら <strong>約 2 mm</strong><sup>[1]</sup></li>
+      <li>ただし搬送波位相には <strong>整数アンビギュイティ $N$</strong> (受信開始時点で波が何周期分先にあるかの未知整数) が乗る ── これを解くのが §6 の LAMBDA 法</li>
+    </ul>
+
+    <div class="callout tip">
+      <div class="callout-label">▶ 位置づけ</div>
+      <p>本ツールは <a href="../formation-flying/" style="color:var(--accent);">編隊飛行衛星 (HCW → ROE)</a> の 「相対軌道をどう測るか」 側の話。
+      力学モデル (HCW/YA/ROE) が時間更新を、 CDGNSS が観測更新を担い、 §8 の EKF で合流する。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============== PART 2 ============== -->
+<section class="part" id="part-obs">
+  <div class="part-header">
+    <div class="part-num">2<span class="pp">Observables</span></div>
+    <div class="part-title">
+      <h2>GNSS 観測方程式 ── 擬似距離と搬送波位相</h2>
+      <div class="en">Pseudorange &amp; Carrier-phase Observation Equations</div>
+    </div>
+  </div>
+  <p class="part-intro">
+    すべての差分手法の出発点は、 受信機 $A$ が GNSS 衛星 $j$ から得る 2 種類の観測量の誤差モデル。
+    記号は文献 [1] に合わせる。
+  </p>
+  <div class="content">
+    <h3>2.1 観測方程式<span class="en">Observation Equations</span></h3>
+    <div class="eq">
+      $$ P_A^j \;=\; \rho_A^j \;+\; c\,(\delta t_A - \delta t^j) \;+\; I_A^j \;+\; T_A^j \;+\; S_P \;+\; \epsilon_P $$
+      <span class="eqlabel">(2.1) 擬似距離</span>
+    </div>
+    <div class="eq">
+      $$ \Phi_A^j \;=\; \rho_A^j \;+\; c\,(\delta t_A - \delta t^j) \;-\; I_A^j \;+\; T_A^j \;+\; \lambda N_A^j \;+\; S_\Phi \;+\; \epsilon_\Phi $$
+      <span class="eqlabel">(2.2) 搬送波位相 (距離単位)</span>
+    </div>
+    <table>
+      <thead><tr><th>記号</th><th>意味</th><th>典型値・性質</th></tr></thead>
+      <tbody>
+        <tr><td class="num">$\rho_A^j = \|\boldsymbol r^j - \boldsymbol r_A\|$</td><td>衛星–受信機の幾何距離</td><td>欲しい情報</td></tr>
+        <tr><td class="num">$\delta t_A$</td><td>受信機時計バイアス</td><td>位置と並ぶ推定パラメータ</td></tr>
+        <tr><td class="num">$\delta t^j$</td><td>GNSS 衛星時計バイアス</td><td>航法メッセージ補正後も ~m 級残差</td></tr>
+        <tr><td class="num">$I_A^j$</td><td>電離圏遅延</td><td>数 m、 周波数の 2 乗に反比例。 <strong>code は +、 phase は −</strong> (符号が逆)</td></tr>
+        <tr><td class="num">$T_A^j$</td><td>対流圏遅延</td><td>数 m (地上)。 <strong>宇宙機同士なら無視できる</strong><sup>[1]</sup></td></tr>
+        <tr><td class="num">$N_A^j$</td><td>搬送波アンビギュイティ</td><td><strong>整数</strong>。 ロック継続中は一定、 cycle slip で跳ぶ</td></tr>
+        <tr><td class="num">$\lambda$</td><td>搬送波波長</td><td>L1: 19.0 cm / L2: 24.4 cm / L5: 25.5 cm</td></tr>
+        <tr><td class="num">$S,\ \epsilon$</td><td>系統バイアス・雑音</td><td>$\epsilon_P$: 0.3〜3 m、 $\epsilon_\Phi$: 1〜3 mm</td></tr>
+      </tbody>
+    </table>
+
+    <p>
+      ポイントは 3 つ。
+      ① code と phase は <strong>同じ幾何距離 $\rho$</strong> を測っているが雑音が 3 桁違う。
+      ② phase には整数 $N$ が乗るので、 そのままでは 「精密だが目盛りの原点が分からないものさし」。
+      ③ 電離圏項の符号が code (+) と phase (−) で逆 ── これを使うのが次の GRAPHIC。
+    </p>
+
+    <h3>2.2 GRAPHIC ── 1 周波での電離圏フリー観測量<span class="en">Group and Phase Ionospheric Correction</span></h3>
+    <p>
+      code と phase を平均すると、 符号が逆の電離圏項が打ち消し合う:
+    </p>
+    <div class="eq">
+      $$ G_A^j \;\equiv\; \tfrac{1}{2}\left(P_A^j + \Phi_A^j\right) \;=\; \rho_A^j + c\,(\delta t_A - \delta t^j) + T_A^j + \tfrac{\lambda}{2} N_A^j + \tfrac{1}{2}\epsilon_P + \cdots $$
+      <span class="eqlabel">(2.3) GRAPHIC</span>
+    </div>
+    <ul>
+      <li><strong>電離圏遅延が消える</strong> ── 1 周波受信機でも電離圏フリー<sup>[1]</sup></li>
+      <li><strong>雑音は半分</strong> ── 支配的な code 雑音が $\epsilon_P/2$ に</li>
+      <li>代償としてアンビギュイティが $\lambda/2$ 単位になり、 整数性の扱いが少し複雑になる (PRISMA では GRAPHIC を擬似距離系の観測として併用<sup>[6]</sup>)</li>
+    </ul>
+
+    <div class="callout warn">
+      <div class="callout-label">▶ 電離圏の他の対処法</div>
+      <p>2 周波受信機なら L1/L2 (または L1/L5) の電離圏フリー線形結合で除去できるが、 結合係数によって白色雑音は増幅される。
+      地上では CLAS / MADOCA などの補強情報も使える<sup>[1]</sup>。 LEO 編隊では §3 で見るように、 基線が短ければ差分でほぼ消えるため 1 周波 + 差分が定番。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============== PART 3 ============== -->
+<section class="part" id="part-sd">
+  <div class="part-header">
+    <div class="part-num">3<span class="pp">Single Diff</span></div>
+    <div class="part-title">
+      <h2>Single Difference ── 一重差</h2>
+      <div class="en">Between-receiver difference: satellite-side errors cancel</div>
+    </div>
+  </div>
+  <p class="part-intro">
+    1 段目の差分。 <strong>同じ衛星 $j$ を見る 2 受信機 $A$ (chief), $B$ (deputy) の観測を引く</strong>。
+    衛星側に由来する誤差 ── 衛星時計・衛星軌道・(短基線なら) 電離圏 ── が消える。
+  </p>
+  <div class="content">
+    <h3>3.1 定義と誤差消去<span class="en">Definition</span></h3>
+    <div class="eq">
+      $$ \Delta(\cdot)_{AB}^j \;\equiv\; (\cdot)_A^j - (\cdot)_B^j $$
+      <span class="eqlabel">(3.1)</span>
+    </div>
+    <p>搬送波位相 (2.2) に適用すると、 $\delta t^j$ が両辺共通なので<strong>厳密に消える</strong>:</p>
+    <div class="eq">
+      $$ \Delta\Phi_{AB}^j \;=\; \underbrace{\rho_A^j - \rho_B^j}_{\text{幾何}} \;+\; c\,\Delta\delta t_{AB} \;-\; \Delta I_{AB}^j \;+\; \lambda\,\Delta N_{AB}^j \;+\; \Delta\epsilon_\Phi $$
+      <span class="eqlabel">(3.2) SD 位相</span>
+    </div>
+    <ul>
+      <li>$\Delta\delta t_{AB} = \delta t_A - \delta t_B$ ── <strong>受信機時計差は残る</strong> (1 個の未知数として推定するか、 §4 の DD でさらに消す)</li>
+      <li>$\Delta N_{AB}^j$ ── SD アンビギュイティ。 <strong>整数性は保たれる</strong> (整数同士の差)</li>
+      <li>$\Delta I_{AB}^j$ ── 2 受信機の視線が電離圏を通る経路の差だけが残る。 衛星間距離が小さいほど経路が重なり、 <strong>基線 &lt; 5 km なら SD 電離圏残差は信号雑音以下 (sub-cm)</strong> になる<sup>[1][6]</sup></li>
+      <li>対流圏 $T$ ── LEO 編隊なら大気の外なのでそもそもゼロ</li>
+    </ul>
+
+    <h3>3.2 幾何項の線形化 ── baseline が現れる<span class="en">Linearization</span></h3>
+    <p>
+      GNSS 衛星までの距離 (~2 万 km) は基線長 (~km) より圧倒的に大きいので、 衛星 $j$ への視線単位ベクトル $\boldsymbol e^j$ は 2 受信機で共通とみなせる (far-field 近似)。
+      基線ベクトルを $\boldsymbol b = \boldsymbol r_B - \boldsymbol r_A$ とすると
+      $\rho_B^j = \|\boldsymbol r^j - \boldsymbol r_A - \boldsymbol b\| \approx \rho_A^j - \boldsymbol e^j\!\cdot\!\boldsymbol b$ なので:
+    </p>
+    <div class="eq">
+      $$ \Delta\Phi_{AB}^j \;\approx\; \boldsymbol e^j\!\cdot\!\boldsymbol b \;+\; c\,\Delta\delta t_{AB} \;+\; \lambda\,\Delta N_{AB}^j \;+\; \Delta\epsilon_\Phi $$
+      <span class="eqlabel">(3.3) SD 線形観測モデル</span>
+    </div>
+    <p>
+      つまり SD 観測は <strong>基線 $\boldsymbol b$ の視線方向への射影 + 時計差 + 整数</strong>。
+      可視衛星 $m$ 機分を並べれば、 未知数 $\boldsymbol b \in \mathbb R^3$, $\Delta\delta t \in \mathbb R$, $\Delta N \in \mathbb Z^m$ に対する観測モデルになる。
+    </p>
+
+    <div class="callout theorem">
+      <div class="callout-label">▶ SD で消えるもの / 残るもの</div>
+      <p><strong>消える</strong>: 衛星時計 $\delta t^j$ (厳密)、 衛星軌道誤差 (ほぼ)、 電離圏・対流圏 (短基線でほぼ)。<br>
+      <strong>残る</strong>: 受信機時計差 $\Delta\delta t_{AB}$、 SD アンビギュイティ $\Delta N^j$、 雑音 (分散は 2 倍: 独立な $\epsilon_A, \epsilon_B$ の差なので $\sigma^2_{\rm SD} = 2\sigma^2$)。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============== PART 4 ============== -->
+<section class="part" id="part-dd">
+  <div class="part-header">
+    <div class="part-num">4<span class="pp">Double Diff</span></div>
+    <div class="part-title">
+      <h2>Double Difference ── 二重差</h2>
+      <div class="en">Between-satellite difference of two SDs: receiver clocks cancel</div>
+    </div>
+  </div>
+  <p class="part-intro">
+    2 段目の差分。 <strong>同じ受信機ペアが同時刻に取った 2 つの SD を、 異なる衛星 $j, k$ について引く</strong><sup>[1]</sup>。
+    SD で唯一残っていた受信機時計差が完全に消え、 観測は 「幾何 + 整数 + 雑音」 だけになる。
+  </p>
+  <div class="content">
+    <h3>4.1 定義と誤差消去<span class="en">Definition</span></h3>
+    <div class="eq">
+      $$ \nabla\Delta(\cdot)_{AB}^{jk} \;\equiv\; \Delta(\cdot)_{AB}^j - \Delta(\cdot)_{AB}^k $$
+      <span class="eqlabel">(4.1)</span>
+    </div>
+    <p>SD 線形モデル (3.3) に適用すると、 $c\,\Delta\delta t_{AB}$ が両 SD に共通なので<strong>厳密に消える</strong>:</p>
+    <div class="eq">
+      $$ \nabla\Delta\Phi_{AB}^{jk} \;=\; (\boldsymbol e^j - \boldsymbol e^k)\!\cdot\!\boldsymbol b \;+\; \lambda\,\nabla\Delta N_{AB}^{jk} \;+\; \nabla\Delta\epsilon_\Phi $$
+      <span class="eqlabel">(4.2) DD 線形観測モデル</span>
+    </div>
+    <div class="eq">
+      $$ \nabla\Delta P_{AB}^{jk} \;=\; (\boldsymbol e^j - \boldsymbol e^k)\!\cdot\!\boldsymbol b \;+\; \nabla\Delta\epsilon_P $$
+      <span class="eqlabel">(4.3) DD 擬似距離</span>
+    </div>
+    <ul>
+      <li>$\nabla\Delta N^{jk} = \Delta N^j - \Delta N^k$ ── DD アンビギュイティ。 <strong>依然として整数</strong> ── これが CDGNSS の生命線</li>
+      <li>未知数は $\boldsymbol b \in \mathbb R^3$ と $\nabla\Delta N \in \mathbb Z^{m-1}$ だけ。 時計はもうどこにもいない</li>
+      <li>可視衛星 $m$ 機から、 基準衛星 (通常は最高仰角) を 1 機選んで <strong>$m-1$ 本の独立な DD</strong> を作る</li>
+    </ul>
+
+    <h3>4.2 DD 雑音の相関 ── タダではない<span class="en">DD Noise Correlation</span></h3>
+    <p>
+      差分は誤差を消す代わりに雑音を増幅・相関させる。 生観測の雑音を i.i.d. $\sigma^2$ とすると SD 雑音は $2\sigma^2$ (独立)。
+      基準衛星 $k$ を共有する DD ベクトル $\boldsymbol y = [\nabla\Delta\Phi^{1k}, \dots, \nabla\Delta\Phi^{(m-1)k}]^\top$ の共分散は:
+    </p>
+    <div class="eq">
+      $$ \mathrm{Cov}(\boldsymbol y) \;=\; 2\sigma^2 \left( I_{m-1} + \boldsymbol 1\,\boldsymbol 1^\top \right) $$
+      <span class="eqlabel">(4.4)</span>
+    </div>
+    <p>
+      対角は $4\sigma^2$ (雑音 2 倍)、 非対角は $2\sigma^2$ ── <strong>基準衛星の雑音が全 DD に共通に乗る</strong>ため。
+      最小二乗・カルマンフィルタでは、 この相関を重み行列 $W = \mathrm{Cov}^{-1}$ として正しく扱う必要がある (対角と思って処理すると過信した共分散が出る)。
+    </p>
+
+    <h3>4.3 SD vs DD ── どちらを使うか<span class="en">SD or DD?</span></h3>
+    <table>
+      <thead><tr><th></th><th>Single Difference</th><th>Double Difference</th></tr></thead>
+      <tbody>
+        <tr><td>衛星時計</td><td class="ok">消える (厳密)</td><td class="ok">消える (厳密)</td></tr>
+        <tr><td>受信機時計差</td><td class="ng">残る → 状態に入れて推定</td><td class="ok">消える (厳密)</td></tr>
+        <tr><td>アンビギュイティ</td><td>SD: 整数 + 時計差と結合しがち</td><td class="ok">DD: 整数性そのまま、 LAMBDA に直結</td></tr>
+        <tr><td>雑音</td><td>$2\sigma^2$, 独立</td><td>$4\sigma^2$, 相関あり (4.4)</td></tr>
+        <tr><td>観測本数 (衛星 $m$ 機)</td><td class="num">$m$</td><td class="num">$m-1$</td></tr>
+        <tr><td>使いどころ</td><td>EKF で時計もまとめて推定 (PRISMA 型<sup>[6]</sup>)</td><td>スナップショット解・RTK 型処理の標準</td></tr>
+      </tbody>
+    </table>
+    <div class="callout tip">
+      <div class="callout-label">▶ 実装の流儀</div>
+      <p>「DD を組んで時計を代数的に消す」 か 「SD のまま時計差を状態に足して推定する」 かは等価な情報の置き方の違いで、
+      フィルタ設計の好みに帰着する。 PRISMA の DLR フィルタは GRAPHIC + SD 位相を使い受信機時計差を状態推定、
+      RTK 系ツールチェーン (RTKLIB など) は DD を組む流儀が多い。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============== PART 5: Demo A ============== -->
+<section class="part" id="part-geo">
+  <div class="part-header">
+    <div class="part-num">5<span class="pp">Demo</span></div>
+    <div class="part-title">
+      <h2>Demo ── 差分ジオメトリと誤差バジェット</h2>
+      <div class="en">Differencing geometry &amp; error budget, live</div>
+    </div>
+  </div>
+  <p class="part-intro">
+    ゼロ差 → SD → DD と差分を重ねるたびに、 どの信号ペアが引き算され、 どの誤差項が消えるかを描画する。
+    基線長スライダで SD 電離圏残差がどう縮むかも確認できる。
+  </p>
+  <div class="content">
+    <div class="sim-panel">
+      <div class="sim-head">
+        <div>
+          <div class="sim-title">ゼロ差 / 一重差 / 二重差</div>
+          <div class="sim-meta">線が「引き算」されるペア · j: 基準ペア衛星, k: 第 2 衛星</div>
+        </div>
+        <div class="mode-seg" id="geo-mode">
+          <button data-mode="raw" class="active">ゼロ差</button>
+          <button data-mode="sd">SD 一重差</button>
+          <button data-mode="dd">DD 二重差</button>
+        </div>
+      </div>
+      <div class="sim-controls">
+        <label>基線長 b <input type="range" id="geo-base" min="0" max="100" step="1" value="50"><span class="val-readout" id="geo-base-val">1.0 km</span></label>
+        <label>衛星ジオメトリ <input type="range" id="geo-spread" min="0" max="100" step="1" value="55"><span class="val-readout" id="geo-spread-val">—</span></label>
+      </div>
+      <canvas id="geo-canvas" class="chart-canvas tall"></canvas>
+      <table style="margin-top:18px;">
+        <thead><tr><th>誤差項</th><th>ゼロ差 (生観測)</th><th>SD 一重差</th><th>DD 二重差</th></tr></thead>
+        <tbody id="geo-budget">
+          <tr><td>衛星時計 $\delta t^j$</td><td class="num">~ 1 m</td><td class="num">—</td><td class="num">—</td></tr>
+        </tbody>
+      </table>
+      <p style="font-size:13px;color:var(--ink-soft);margin-top:8px;" id="geo-note"></p>
+    </div>
+    <h3>5.1 観察ポイント<span class="en">What to Look For</span></h3>
+    <ul>
+      <li><strong>ゼロ差</strong> ── 全誤差項が生きている。 単独測位はこれを電離圏モデル等でモデル補正しながら戦う世界</li>
+      <li><strong>SD</strong> ── 衛星 $j$ から $A,B$ への 2 本が引き算ペア。 衛星側の誤差が表から消える。 基線スライダを伸ばすと電離圏残差がじわじわ復活することに注目 (5 km を超えると sub-cm でなくなる<sup>[1]</sup>)</li>
+      <li><strong>DD</strong> ── 衛星 $j, k$ × 受信機 $A, B$ の 4 本が (+, −, −, +) の符号で組み合わさる。 受信機時計まで消え、 残るのは整数 $\nabla\Delta N$ と雑音だけ。 ただし雑音標準偏差は $\sigma \rightarrow 2\sigma$、 つまり生観測の 2 倍に増えている</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============== PART 6: LAMBDA ============== -->
+<section class="part" id="part-lambda">
+  <div class="part-header">
+    <div class="part-num">6<span class="pp">Lambda</span></div>
+    <div class="part-title">
+      <h2>LAMBDA 法 ── 整数アンビギュイティ解決</h2>
+      <div class="en">Least-squares AMBiguity Decorrelation Adjustment</div>
+    </div>
+  </div>
+  <p class="part-intro">
+    DD 観測モデル (4.2) の未知数は実数の基線 $\boldsymbol b$ と<strong>整数</strong>の $\boldsymbol a = \nabla\Delta\boldsymbol N$ の混合 ── これは
+    <strong>整数最小二乗 (ILS)</strong> 問題になる。 LAMBDA 法 (Teunissen 1995<sup>[2]</sup>) は、 強く相関したアンビギュイティを
+    整数保存変換で「ほどいて」から探索することで、 ILS を実時間で解く標準アルゴリズム。
+  </p>
+  <div class="content">
+    <h3>6.1 混合整数モデルと Float 解<span class="en">Mixed-integer Model &amp; Float Solution</span></h3>
+    <p>DD 観測を全エポック分まとめると、 線形モデル:</p>
+    <div class="eq">
+      $$ \boldsymbol y \;=\; A\,\boldsymbol a + B\,\boldsymbol b + \boldsymbol e, \qquad \boldsymbol a \in \mathbb Z^n,\;\; \boldsymbol b \in \mathbb R^p,\;\; \boldsymbol e \sim \mathcal N(\boldsymbol 0, Q_y) $$
+      <span class="eqlabel">(6.1)</span>
+    </div>
+    <p>
+      まず整数条件を<strong>無視して</strong>普通の (重み付き) 最小二乗を解く。 得られる $(\hat{\boldsymbol a}, \hat{\boldsymbol b})$ とその共分散が <strong>float 解</strong>:
+    </p>
+    <div class="eq">
+      $$ \begin{bmatrix} \hat{\boldsymbol a} \\ \hat{\boldsymbol b} \end{bmatrix}, \qquad
+      \begin{bmatrix} Q_{\hat a} & Q_{\hat a \hat b} \\ Q_{\hat b \hat a} & Q_{\hat b} \end{bmatrix} $$
+      <span class="eqlabel">(6.2) float 解</span>
+    </div>
+    <p>
+      float 解の基線精度は実質 code 精度 (dm〜m 級)。 ここから $\hat{\boldsymbol a}$ を整数 $\check{\boldsymbol a}$ に「直す」ことができれば、
+      位相観測が mm 級のものさしとして効き始める。
+    </p>
+
+    <h3>6.2 整数最小二乗 (ILS)<span class="en">Integer Least Squares</span></h3>
+    <div class="eq">
+      $$ \check{\boldsymbol a} \;=\; \arg\min_{\boldsymbol z \in \mathbb Z^n}\; (\hat{\boldsymbol a} - \boldsymbol z)^\top Q_{\hat a}^{-1} (\hat{\boldsymbol a} - \boldsymbol z) $$
+      <span class="eqlabel">(6.3) ILS</span>
+    </div>
+    <p>整数推定には 3 つの代表的な流儀があり、 成功率は ILS が最大であることが証明されている (Teunissen 1999<sup>[3]</sup>):</p>
+    <table>
+      <thead><tr><th>推定法</th><th>やり方</th><th>性質</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Integer Rounding</strong></td><td>$\check a_i = \lfloor \hat a_i \rceil$ 成分ごと四捨五入</td><td>最も安直。 相関が強いと簡単に間違える (§7 で体感)</td></tr>
+        <tr><td><strong>Integer Bootstrapping</strong></td><td>1 成分丸める → 相関で他を条件付き補正 → 次を丸める</td><td>逐次条件付き丸め。 成功率の下界が閉形式で書ける (6.6)</td></tr>
+        <tr><td><strong>ILS (LAMBDA)</strong></td><td>(6.3) を楕円体内の格子点探索で厳密に解く</td><td><strong>成功率最大</strong>。 探索を速くするのが LAMBDA の本体</td></tr>
+      </tbody>
+    </table>
+    <p>
+      問題は $Q_{\hat a}$ の形。 GNSS の float アンビギュイティは<strong>強烈に相関</strong>しており (相関係数 0.99+ が普通)、
+      (6.3) の等価楕円体は細長く傾いた「葉巻」になる。 この楕円体に入る格子点の列挙は、 軸平行でない細長い形状だと非効率 ──
+      そこで LAMBDA は探索の前に空間を変換する。
+    </p>
+
+    <h3>6.3 Z 変換による無相関化<span class="en">Decorrelation by Integer-preserving Z-transform</span></h3>
+    <p>
+      <strong>整数性を保つ変換</strong>は、 整数行列でかつ逆行列も整数 ($|\det Z| = 1$、 ユニモジュラ) な $Z$ に限られる。 これで変数変換:
+    </p>
+    <div class="eq">
+      $$ \boldsymbol z = Z^\top \boldsymbol a, \qquad \hat{\boldsymbol z} = Z^\top \hat{\boldsymbol a}, \qquad Q_{\hat z} = Z^\top Q_{\hat a} Z $$
+      <span class="eqlabel">(6.4) Z 変換</span>
+    </div>
+    <p>
+      $Z$ は $Q_{\hat z}$ ができるだけ<strong>対角に近く</strong> (無相関に) なるよう、 整数ガウス消去と並べ替えの繰返しで構成する (格子基底簡約、 LLL の親戚)。
+      変換後の楕円体はほぼ軸平行の「ずんぐり」した形になり、 格子点列挙が一気に楽になる。 探索後は $\check{\boldsymbol a} = Z^{-\top} \check{\boldsymbol z}$ で戻すだけ。
+    </p>
+    <p>探索自体は $Q_{\hat z} = L^\top D L$ ($L$: 単位下三角, $D$: 対角) と分解して、 条件付き分散で逐次に区間を絞る:</p>
+    <div class="eq">
+      $$ (\hat{\boldsymbol z} - \boldsymbol z)^\top Q_{\hat z}^{-1} (\hat{\boldsymbol z} - \boldsymbol z)
+      \;=\; \sum_{i=1}^{n} \frac{\left( \hat z_{i|I} - z_i \right)^2}{\sigma^2_{i|I}} \;\le\; \chi^2 $$
+      <span class="eqlabel">(6.5) 逐次条件付き探索</span>
+    </div>
+    <p>
+      ここで $\hat z_{i|I}$ は $z_{i+1}, \dots, z_n$ を固定したときの条件付き推定値、 $\sigma^2_{i|I}$ はその条件付き分散 ($D$ の対角要素)。
+      各層で $z_i$ の取り得る整数区間が陽に決まるので、 深さ優先で列挙して最小の 2 候補 $\check{\boldsymbol z}_1, \check{\boldsymbol z}_2$ を拾う。
+    </p>
+
+    <h3>6.4 成功率と検定 ── fix してよいか<span class="en">Success Rate &amp; Validation</span></h3>
+    <p>Bootstrapping の成功率は閉形式で書け、 ILS 成功率の (実用上タイトな) 下界になる<sup>[3]</sup>:</p>
+    <div class="eq">
+      $$ P_s \;=\; \prod_{i=1}^{n} \left[ 2\,\Phi\!\left( \frac{1}{2\sigma_{i|I}} \right) - 1 \right], \qquad \Phi: \text{標準正規 CDF} $$
+      <span class="eqlabel">(6.6) bootstrapped 成功率</span>
+    </div>
+    <p>
+      $\sigma_{i|I}$ が小さい (= 観測が良い・エポックが溜まった) ほど 1 に近づく。
+      実装ではさらに <strong>Ratio Test</strong> で最良候補が 2 位を十分引き離しているかを検定してから fix する:
+    </p>
+    <div class="eq">
+      $$ \frac{ \| \hat{\boldsymbol a} - \check{\boldsymbol a}_2 \|^2_{Q_{\hat a}^{-1}} }{ \| \hat{\boldsymbol a} - \check{\boldsymbol a}_1 \|^2_{Q_{\hat a}^{-1}} } \;\ge\; \mu \quad (\mu \approx 2\!\sim\!3) \;\;\Longrightarrow\;\; \text{fix 採用} $$
+      <span class="eqlabel">(6.7) Ratio Test</span>
+    </div>
+
+    <h3>6.5 Fixed 解 ── 基線への還元<span class="en">Fixed Baseline</span></h3>
+    <p>整数 $\check{\boldsymbol a}$ が確定したら、 float 基線を条件付き推定で更新する:</p>
+    <div class="eq">
+      $$ \check{\boldsymbol b} \;=\; \hat{\boldsymbol b} \;-\; Q_{\hat b \hat a}\, Q_{\hat a}^{-1} \left( \hat{\boldsymbol a} - \check{\boldsymbol a} \right) $$
+      <span class="eqlabel">(6.8) fixed 解</span>
+    </div>
+    <p>
+      $\check{\boldsymbol b}$ の共分散は $Q_{\check b} = Q_{\hat b} - Q_{\hat b \hat a} Q_{\hat a}^{-1} Q_{\hat a \hat b}$ に縮み、
+      基線精度は code 級 (dm〜m) から <strong>phase 級 (mm〜cm)</strong> に一段落ちる ── これが「fix する」ことの意味。
+      この瞬間を §8 のデモで観察する。
+    </p>
+
+    <h3>6.6 MLAMBDA ── 実装を速くする改良<span class="en">Modified LAMBDA (Chang, Yang &amp; Zhou 2005)</span></h3>
+    <p>
+      LAMBDA の実装は <strong>① 簡約 (reduction: Z 変換の構成)</strong> と <strong>② 探索 (search: 格子点列挙)</strong> の 2 フェーズから成る。
+      <strong>MLAMBDA</strong><sup>[9]</sup> はその両方を高速化した修正版で、 現在広く使われる実装 (LAMBDA 3.x 系や各種 OSS) の土台になっている。
+    </p>
+    <h4>① 簡約の改良 ── 対称ピボッティングと遅延簡約</h4>
+    <ul>
+      <li>$Q_{\hat a}$ を直接いじらず、 置換行列 $P$ 込みの分解 $P^\top Q_{\hat a} P = L^\top D L$ の<strong>因子上で</strong>整数ガウス変換を行う</li>
+      <li><strong>対称ピボッティング</strong> ── 条件付き分散 $\sigma^2_{i|I}$ が探索木の深い層 (最初に決める成分) ほど小さくなるよう貪欲に並べ替える。 上層で枝刈りが効き、 探索木が痩せる</li>
+      <li><strong>遅延 (lazy) 簡約</strong> ── 整数ガウス変換を必要になるまで先送りし、 冗長な変換の繰返しを避ける ── 高次元 (衛星数 × 周波数が多い現代の GNSS) で効く</li>
+    </ul>
+    <h4>② 探索の改良 ── Schnorr–Euchner 列挙と縮小楕円体</h4>
+    <p>
+      LAMBDA 原型の探索 (Fincke–Pohst 型) は固定半径 $\chi^2$ の楕円体内を層ごとに列挙する。
+      MLAMBDA は各層で候補を<strong>条件付き推定値に近い順のジグザグ</strong>で吐き出す (Schnorr–Euchner 列挙):
+    </p>
+    <div class="eq">
+      $$ z_i \;\in\; \left\{ \lfloor \hat z_{i|I} \rceil,\; \lfloor \hat z_{i|I} \rceil \pm 1,\; \lfloor \hat z_{i|I} \rceil \pm 2,\; \dots \right\} \quad (\text{距離が近い順}) $$
+      <span class="eqlabel">(6.9) zig-zag 列挙</span>
+    </div>
+    <p>
+      有望な候補から先に完成するので、 完全な候補 $\boldsymbol z$ が見つかるたびに探索半径をその残差で<strong>即座に縮める</strong>:
+    </p>
+    <div class="eq">
+      $$ \chi^2 \;\leftarrow\; (\hat{\boldsymbol z} - \check{\boldsymbol z}_{\rm found})^\top Q_{\hat z}^{-1} (\hat{\boldsymbol z} - \check{\boldsymbol z}_{\rm found}) $$
+      <span class="eqlabel">(6.10) 縮小楕円体</span>
+    </div>
+    <ul>
+      <li>初期半径の設定に悩む必要がなくなり (最初の候補 = bootstrapping 解が即座に半径を与える)、 楕円体は探索が進むほど痩せていく</li>
+      <li>Ratio test に必要な <strong>上位 $k$ 候補</strong> ($\check{\boldsymbol z}_1, \check{\boldsymbol z}_2$) も同じ枠組みで効率よく取れる</li>
+      <li>計算量はワーストケース指数のままだが (ILS は NP-hard)、 無相関化後の実用問題では数十次元でもミリ秒オーダーで解ける</li>
+    </ul>
+    <div class="callout tip">
+      <div class="callout-label">▶ LAMBDA / MLAMBDA / LLL の関係</div>
+      <p>LAMBDA の Z 変換は格子基底簡約 (LLL) の GNSS 特化版、 MLAMBDA の探索は格子最近点問題の sphere decoding と同じ構造 ──
+      通信 (MIMO 検出) や暗号 (格子暗号) と同じ数学が裏にいる。 GNSS 側の特徴は、 fix の可否を成功率 (6.6) と ratio test (6.7) で<strong>統計的に検定してから採用する</strong>運用にある。</p>
+    </div>
+
+    <div class="callout risk">
+      <div class="callout-label">▶ Cycle Slip</div>
+      <p>受信機が搬送波のロックを一瞬失うと $N$ が別の整数に跳ぶ (cycle slip)。 検知したらそのアンビギュイティはリセットして float からやり直し。
+      LEO では地球による遮蔽・高ダイナミクスで地上より頻度が高く、 アンビギュイティ管理 (追加・削除・スリップ検知) がフィルタ実装の実務的な主戦場になる。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============== PART 7: Demo B ============== -->
+<section class="part" id="part-search">
+  <div class="part-header">
+    <div class="part-num">7<span class="pp">Demo</span></div>
+    <div class="part-title">
+      <h2>Demo ── LAMBDA 探索空間</h2>
+      <div class="en">Ambiguity search space, before/after decorrelation</div>
+    </div>
+  </div>
+  <p class="part-intro">
+    2 次元のアンビギュイティ $(a_1, a_2)$ で LAMBDA を可視化する。
+    左が元の空間 ── 細長く傾いた信頼楕円。 右が Z 変換後 ── 同じ問題が「ずんぐり」した楕円に変わり、 丸めるだけでほぼ正解になる。
+  </p>
+  <div class="content">
+    <div class="sim-panel">
+      <div class="sim-head">
+        <div>
+          <div class="sim-title">整数探索 ── 相関がほどけると丸めが効く</div>
+          <div class="sim-meta">× float 解 â · ● ILS 最良 · ○ 第 2 候補 · □ 単純丸め</div>
+        </div>
+        <button class="sim-btn" id="lam-rand">⟳ â を再抽選</button>
+      </div>
+      <div class="sim-controls">
+        <label>相関 ρ <input type="range" id="lam-rho" min="-99" max="99" step="1" value="94"><span class="val-readout" id="lam-rho-val">0.94</span></label>
+        <label>σ₁ <input type="range" id="lam-s1" min="20" max="220" step="5" value="160"><span class="val-readout" id="lam-s1-val">1.6</span></label>
+        <label>σ₂ <input type="range" id="lam-s2" min="20" max="220" step="5" value="120"><span class="val-readout" id="lam-s2-val">1.2</span></label>
+      </div>
+      <div class="chart-row">
+        <div>
+          <div class="chart-title">元の空間 (â, Q<sub>â</sub>)</div>
+          <canvas id="lam-canvas-a" class="chart-canvas"></canvas>
+        </div>
+        <div>
+          <div class="chart-title">Z 変換後 (ẑ = Zᵀâ, Q<sub>ẑ</sub> = ZᵀQ<sub>â</sub>Z)</div>
+          <canvas id="lam-canvas-z" class="chart-canvas"></canvas>
+        </div>
+      </div>
+      <div class="readout-grid">
+        <div class="readout-box"><div class="k">Z 行列</div><div class="v small" id="lam-zmat">—</div></div>
+        <div class="readout-box"><div class="k">|ρ| before → after</div><div class="v small" id="lam-corr">—</div></div>
+        <div class="readout-box"><div class="k">丸め = ILS ?</div><div class="v small" id="lam-round">—</div></div>
+        <div class="readout-box"><div class="k">Ratio (2nd/best)</div><div class="v small" id="lam-ratio">—</div></div>
+        <div class="readout-box"><div class="k">Bootstrap 成功率 P<sub>s</sub></div><div class="v small" id="lam-ps">—</div></div>
+      </div>
+    </div>
+    <h3>7.1 観察ポイント<span class="en">What to Look For</span></h3>
+    <ul>
+      <li><strong>ρ を 0.9+ にする</strong> ── 左の楕円が細長い葉巻になる。 □ (単純丸め) が ● (ILS 厳密解) とずれる頻度が上がる ── 丸めは「楕円の軸」を知らないから</li>
+      <li><strong>右側 (Z 変換後)</strong> ── 同じ問題なのに楕円がほぼ軸平行・等方になり、 丸め = ILS がほぼ常に成立。 これが「探索前に無相関化する」 LAMBDA の核心</li>
+      <li><strong>Bootstrap 成功率</strong> ── Z 変換後の条件付き分散で評価した (6.6)。 σ を下げる (観測が良くなる) と 1 に近づく</li>
+      <li><strong>Ratio</strong> ── 2 位と 1 位の残差比 (6.7)。 楕円が大きい (σ 大) と候補が拮抗して ratio が 1 に近づき、 fix してはいけない状況だと分かる</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============== PART 8: Filter + Demo C ============== -->
+<section class="part" id="part-filter">
+  <div class="part-header">
+    <div class="part-num">8<span class="pp">Filter</span></div>
+    <div class="part-title">
+      <h2>相対航法フィルタ ── Float→Fix と EKF</h2>
+      <div class="en">From float convergence to fixed mm-level baseline</div>
+    </div>
+  </div>
+  <p class="part-intro">
+    §2–§6 を 1 本のパイプラインにつなぐ:
+    DD code + DD phase をエポックごとに溜める → float 解が収束 → LAMBDA + Ratio Test で fix → 基線誤差が 2 桁落ちる。
+    その瞬間をシミュレーションで観察する。
+  </p>
+  <div class="content">
+    <div class="sim-panel">
+      <div class="sim-head">
+        <div>
+          <div class="sim-title">Float → Fix ── 基線誤差の推移</div>
+          <div class="sim-meta">DD code + DD phase 逐次最小二乗 + LAMBDA (ILS) + ratio test (μ=3)</div>
+        </div>
+        <div id="fix-status" style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--ink-soft);">idle</div>
+      </div>
+      <div class="sim-controls">
+        <button class="sim-btn" id="fix-run">▸ Run</button>
+        <button class="sim-btn alt" id="fix-reset">↺ Reset</button>
+        <label>可視衛星数 <input type="range" id="fix-nsat" min="4" max="8" step="1" value="6"><span class="val-readout" id="fix-nsat-val">6</span></label>
+        <label>code σ [m] <input type="range" id="fix-sc" min="0.2" max="2" step="0.1" value="0.5"><span class="val-readout" id="fix-sc-val">0.5</span></label>
+        <label>phase σ [mm] <input type="range" id="fix-sp" min="1" max="10" step="1" value="3"><span class="val-readout" id="fix-sp-val">3</span></label>
+      </div>
+      <canvas id="fix-canvas" class="chart-canvas tall"></canvas>
+      <div class="readout-grid">
+        <div class="readout-box"><div class="k">epoch</div><div class="v" id="fix-ep">0</div></div>
+        <div class="readout-box"><div class="k">float 基線誤差</div><div class="v" id="fix-floaterr">—</div></div>
+        <div class="readout-box"><div class="k">fixed 基線誤差</div><div class="v" id="fix-fixederr">—</div></div>
+        <div class="readout-box"><div class="k">ratio (2nd/best)</div><div class="v" id="fix-ratio">—</div></div>
+        <div class="readout-box"><div class="k">整数解の正否</div><div class="v" id="fix-correct">—</div></div>
+      </div>
+    </div>
+
+    <h3>8.1 観察ポイント<span class="en">What to Look For</span></h3>
+    <ul>
+      <li><strong>float (青)</strong> ── code 精度に支配されて dm〜m 級から始まり、 衛星ジオメトリの変化とともにゆっくり改善する</li>
+      <li><strong>ratio が 3 を超えた瞬間</strong> (金の縦線) に fix ── <strong>fixed (緑)</strong> は即座に mm〜cm 級へ落ちる。 これが「整数を知る」ことの価値</li>
+      <li><strong>code σ を上げる</strong>と float の収束が遅れ、 fix までのエポック数が伸びる。 <strong>衛星数を増やす</strong>と DD 本数が増えて早く fix する</li>
+      <li>まれに ratio test を通っても整数が間違うことがある (整数解の正否が ✗) ── 検定は確率的保証であって絶対ではない。 閾値 μ とのトレードオフ<sup>[8]</sup></li>
+    </ul>
+
+    <h3>8.2 実機では EKF ── PRISMA の例<span class="en">EKF Implementation à la PRISMA</span></h3>
+    <p>
+      上のデモは静的バッチ最小二乗だが、 実機 (PRISMA<sup>[6]</sup>, GRACE-FO, TanDEM-X<sup>[7]</sup>) では
+      <strong>相対軌道力学を時間更新に使う EKF</strong> に同じ観測を流し込む。 状態ベクトルの典型形:
+    </p>
+    <div class="eq">
+      $$ \boldsymbol x = \big[\, \underbrace{\delta\boldsymbol r,\ \delta\boldsymbol v}_{\text{相対軌道 6}},\ \underbrace{c\,\Delta\delta t}_{\text{時計差}},\ \underbrace{\boldsymbol a_{\rm emp}}_{\text{経験加速度}},\ \underbrace{\Delta N^1, \dots, \Delta N^m}_{\text{SD アンビギュイティ}} \,\big]^\top $$
+      <span class="eqlabel">(8.1) PRISMA 型状態</span>
+    </div>
+    <div class="eq">
+      $$ \begin{aligned}
+      &\textbf{Time update:} && \boldsymbol x_k^- = f(\boldsymbol x_{k-1}^+), \qquad P_k^- = \Phi_k P_{k-1}^+ \Phi_k^\top + Q_k \\
+      &\textbf{Meas. update:} && K_k = P_k^- H_k^\top (H_k P_k^- H_k^\top + R_k)^{-1} \\
+      &&& \boldsymbol x_k^+ = \boldsymbol x_k^- + K_k \left( \boldsymbol y_k - h(\boldsymbol x_k^-) \right), \qquad P_k^+ = (I - K_k H_k) P_k^-
+      \end{aligned} $$
+      <span class="eqlabel">(8.2) EKF</span>
+    </div>
+    <ul>
+      <li><strong>時間更新</strong> $f$: 相対軌道力学 ── <a href="../formation-flying/" style="color:var(--accent);">HCW / YA / 数値積分</a> + 経験加速度 (差動空力など) の 1 次マルコフ過程</li>
+      <li><strong>観測更新</strong> $h$: GRAPHIC 擬似距離 (電離圏フリー) + SD 搬送波位相 ── SD 流儀なので時計差も状態に同居</li>
+      <li>float アンビギュイティの周辺共分散 $Q_{\hat a}$ を切り出して LAMBDA に渡し、 fix できたら (6.8) と同様に状態を条件付き更新</li>
+      <li>力学モデルが観測の薄い時間帯 (GNSS 遮蔽・機動中) をブリッジし、 観測がアンビギュイティを締める ── 力学と観測の相互補完</li>
+    </ul>
+
+    <h3>8.3 代表ミッションの CDGNSS 実績<span class="en">Flight Heritage</span></h3>
+    <table>
+      <thead><tr><th>ミッション</th><th>基線</th><th>相対航法精度</th><th>備考</th></tr></thead>
+      <tbody>
+        <tr><td><strong>PRISMA</strong> (2010)</td><td class="num">~100 m–30 km</td><td class="num">数 cm (実時間)</td><td>SD + GRAPHIC + EKF、 自律編隊実証<sup>[6]</sup></td></tr>
+        <tr><td><strong>TanDEM-X</strong> (2010)</td><td class="num">~250 m–1 km</td><td class="num">~1 mm (後処理)</td><td>DD + fix、 SAR 干渉計の基線プロダクト<sup>[7]</sup></td></tr>
+        <tr><td><strong>GRACE / GRACE-FO</strong></td><td class="num">~220 km</td><td class="num">~1 mm (後処理)</td><td>長基線でも fix 可能なことを実証。 KBR/LRI の検証にも使用</td></tr>
+        <tr><td><strong>CanX-4&amp;5</strong> (2014)</td><td class="num">50 m–1 km</td><td class="num">数 cm (実時間)</td><td>ナノサット (7 kg) でも CDGNSS が回ることを実証</td></tr>
+      </tbody>
+    </table>
+    <div class="callout theorem">
+      <div class="callout-label">▶ まとめ ── CDGNSS の設計図</div>
+      <p>① 搬送波位相を使う (mm 級ものさし、 ただし整数 $N$ 付き) →
+      ② SD で衛星側誤差を消す (短基線なら電離圏も) →
+      ③ DD で受信機時計も消す (整数性は保存) →
+      ④ float 解を溜めて LAMBDA で整数に fix →
+      ⑤ fixed 基線は phase 精度 (mm〜cm) ──
+      編隊飛行の閉ループ制御は、 この観測精度の上に成立している。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============== PART 9: References ============== -->
+<section class="references" id="part-refs">
+  <div class="part-header">
+    <div class="part-num">9<span class="pp">References</span></div>
+    <div class="part-title">
+      <h2>参考文献</h2>
+      <div class="en">Bibliography</div>
+    </div>
+  </div>
+  <div class="references-list">
+    <div class="ref-item"><span class="ref-num">[1]</span>
+      <span class="author">Fukuda, K.</span> (2025).
+      &ldquo;Fundamentals of GNSS,&rdquo; FF/GNSS 研究会資料 (2025-05-12).
+      観測方程式・誤差源・GRAPHIC・SD/DD の整理は本資料の構成に従った。
+    </div>
+    <div class="ref-item"><span class="ref-num">[2]</span>
+      <span class="author">Teunissen, P. J. G.</span> (1995).
+      &ldquo;The least-squares ambiguity decorrelation adjustment: a method for fast GPS double-difference integer ambiguity estimation,&rdquo;
+      <em>Journal of Geodesy</em>, 70(1&ndash;2). LAMBDA 法の原典。
+    </div>
+    <div class="ref-item"><span class="ref-num">[3]</span>
+      <span class="author">Teunissen, P. J. G.</span> (1999).
+      &ldquo;An optimality property of the integer least-squares estimator,&rdquo;
+      <em>Journal of Geodesy</em>, 73(11). ILS の成功率最大性の証明。
+    </div>
+    <div class="ref-item"><span class="ref-num">[4]</span>
+      <span class="author">de Jonge, P., &amp; Tiberius, C.</span> (1996).
+      &ldquo;The LAMBDA method for integer ambiguity estimation: implementation aspects,&rdquo;
+      <em>LGR-Series No. 12</em>, Delft University of Technology. L<sup>T</sup>DL 分解と逐次探索の実装詳細。
+    </div>
+    <div class="ref-item"><span class="ref-num">[5]</span>
+      <span class="author">Misra, P., &amp; Enge, P.</span> (2006).
+      <em>Global Positioning System: Signals, Measurements, and Performance</em>, 2nd ed., Ganga-Jamuna Press.
+      観測方程式・誤差バジェットの標準教科書。
+    </div>
+    <div class="ref-item"><span class="ref-num">[6]</span>
+      <span class="author">D'Amico, S., Ardaens, J.-S., &amp; Larsson, R.</span> (2012).
+      &ldquo;Spaceborne Autonomous Formation-Flying Experiment on the PRISMA Mission,&rdquo;
+      <em>Journal of Guidance, Control, and Dynamics</em>, 35(3).
+      SD + GRAPHIC + EKF による実時間相対航法の実証。 D'Amico, <em>Autonomous Formation Flying in Low Earth Orbit</em> (PhD thesis, TU Delft, 2010) も参照。
+    </div>
+    <div class="ref-item"><span class="ref-num">[7]</span>
+      <span class="author">Kroes, R.</span> (2006).
+      <em>Precise Relative Positioning of Formation Flying Spacecraft using GPS</em>,
+      PhD thesis, TU Delft. GRACE で mm 級基線決定を実証した代表的研究。
+    </div>
+    <div class="ref-item"><span class="ref-num">[8]</span>
+      <span class="author">Verhagen, S., &amp; Teunissen, P. J. G.</span> (2013).
+      &ldquo;The ratio test for future GNSS ambiguity resolution,&rdquo;
+      <em>GPS Solutions</em>, 17(4). Ratio test 閾値の設計論。
+    </div>
+    <div class="ref-item"><span class="ref-num">[9]</span>
+      <span class="author">Chang, X.-W., Yang, X., &amp; Zhou, T.</span> (2005).
+      &ldquo;MLAMBDA: a modified LAMBDA method for integer least-squares estimation,&rdquo;
+      <em>Journal of Geodesy</em>, 79(9). 対称ピボッティング簡約 + Schnorr&ndash;Euchner 縮小楕円体探索。
+    </div>
+  </div>
+</section>
+
+<script>
+(function(){
+'use strict';
+
+/* ---------- helpers ---------- */
+function $(id){ return document.getElementById(id); }
+function fitCanvas(cv){
+  var dpr = window.devicePixelRatio || 1;
+  var w = cv.clientWidth || 600, h = cv.clientHeight || 300;
+  if (cv.width !== Math.round(w*dpr) || cv.height !== Math.round(h*dpr)){
+    cv.width = Math.round(w*dpr); cv.height = Math.round(h*dpr);
+  }
+  var ctx = cv.getContext('2d');
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  return { ctx: ctx, w: w, h: h };
+}
+function gauss(){
+  var u = 0, v = 0;
+  while (u === 0) u = Math.random();
+  while (v === 0) v = Math.random();
+  return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);
+}
+function erf(x){
+  var s = x < 0 ? -1 : 1; x = Math.abs(x);
+  var t = 1/(1 + 0.3275911*x);
+  var y = 1 - (((((1.061405429*t - 1.453152027)*t) + 1.421413741)*t - 0.284496736)*t + 0.254829592)*t*Math.exp(-x*x);
+  return s*y;
+}
+function normCdf(x){ return 0.5*(1 + erf(x/Math.SQRT2)); }
+/* dense gaussian elimination: solve A x = b (A n×n, b n-vector or n×m matrix) */
+function matSolve(Ain, Bin){
+  var n = Ain.length;
+  var m = Array.isArray(Bin[0]) ? Bin[0].length : 1;
+  var A = Ain.map(function(r){ return r.slice(); });
+  var B = Array.isArray(Bin[0]) ? Bin.map(function(r){ return r.slice(); })
+                                : Bin.map(function(v){ return [v]; });
+  for (var c = 0; c < n; c++){
+    var p = c;
+    for (var r = c+1; r < n; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
+    if (Math.abs(A[p][c]) < 1e-14) return null;
+    var tmp = A[c]; A[c] = A[p]; A[p] = tmp;
+    tmp = B[c]; B[c] = B[p]; B[p] = tmp;
+    for (r = 0; r < n; r++){
+      if (r === c) continue;
+      var f = A[r][c]/A[c][c];
+      if (f === 0) continue;
+      for (var k = c; k < n; k++) A[r][k] -= f*A[c][k];
+      for (k = 0; k < m; k++) B[r][k] -= f*B[c][k];
+    }
+  }
+  var X = [];
+  for (var i = 0; i < n; i++){
+    X.push([]);
+    for (var j = 0; j < m; j++) X[i].push(B[i][j]/A[i][i]);
+  }
+  return Array.isArray(Bin[0]) ? X : X.map(function(r){ return r[0]; });
+}
+function matInv(A){
+  var n = A.length, I = [];
+  for (var i = 0; i < n; i++){ I.push([]); for (var j = 0; j < n; j++) I[i].push(i === j ? 1 : 0); }
+  return matSolve(A, I);
+}
+function quadForm(Qinv, d){
+  var s = 0;
+  for (var i = 0; i < d.length; i++) for (var j = 0; j < d.length; j++) s += d[i]*Qinv[i][j]*d[j];
+  return s;
+}
+
+/* =====================================================================
+   DEMO A — differencing geometry & error budget
+===================================================================== */
+(function(){
+  var cv = $('geo-canvas');
+  if (!cv) return;
+  var mode = 'raw';
+  var dashOff = 0;
+  var COL = { ink:'#142e3d', soft:'#2a4555', teal:'#2f6e6e', gold:'#b08d3c', blue:'#4a6ea8', risk:'#b91c1c', faint:'rgba(42,69,85,0.22)', rule:'#b8a988' };
+
+  function baselineMeters(){
+    var v = +$('geo-base').value;          /* 0..100 → 10 m .. 100 km (log) */
+    return Math.pow(10, 1 + 0.04*v);
+  }
+  function fmtDist(m){
+    if (m < 1000) return m.toFixed(0) + ' m';
+    return (m/1000).toFixed(m < 10000 ? 1 : 0) + ' km';
+  }
+  function ionoSD(m){                       /* differential iono ≈ 1.5 mm per km of baseline */
+    return 1.5e-3 * (m/1000);
+  }
+  function fmtSmall(m){
+    if (m < 0.01) return (m*1000).toFixed(1) + ' mm';
+    if (m < 1) return (m*100).toFixed(1) + ' cm';
+    return m.toFixed(1) + ' m';
+  }
+
+  function satPositions(w){
+    var spread = (+$('geo-spread').value)/100;   /* 0..1 */
+    var n = 4;
+    var pos = [];
+    for (var i = 0; i < n; i++){
+      var f = (i/(n-1) - 0.5) * (0.35 + 0.6*spread);  /* fraction of width */
+      var x = w*0.5 + f*w;
+      var y = 46 + 22*Math.sin(i*2.1) + 12*(1-spread);
+      pos.push({ x: x, y: y, name: ['j','k','l','m'][i] });
+    }
+    return pos;
+  }
+
+  function drawSat(ctx, p, color, dim){
+    ctx.save();
+    ctx.globalAlpha = dim ? 0.35 : 1;
+    ctx.fillStyle = color;
+    ctx.fillRect(p.x-10, p.y-6, 20, 12);
+    ctx.strokeStyle = color; ctx.lineWidth = 1.3;
+    ctx.strokeRect(p.x-24, p.y-4, 10, 8);
+    ctx.strokeRect(p.x+14, p.y-4, 10, 8);
+    ctx.font = '11px "JetBrains Mono", monospace';
+    ctx.fillStyle = color;
+    ctx.textAlign = 'center';
+    ctx.fillText('GPS ' + p.name, p.x, p.y - 12);
+    ctx.restore();
+  }
+  function drawRx(ctx, x, y, color, label){
+    ctx.save();
+    ctx.strokeStyle = color; ctx.lineWidth = 2;
+    ctx.strokeRect(x-9, y-9, 18, 18);
+    ctx.lineWidth = 1.3;
+    ctx.strokeRect(x-24, y-5, 11, 10);
+    ctx.strokeRect(x+13, y-5, 11, 10);
+    ctx.font = 'italic 13px "Cormorant Garamond", serif';
+    ctx.fillStyle = color;
+    ctx.textAlign = 'center';
+    ctx.fillText(label, x, y + 30);
+    ctx.restore();
+  }
+  function sigLine(ctx, p, x, y, color, sign, dashed){
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = sign ? 2 : 1;
+    ctx.setLineDash(dashed ? [6,5] : [2,4]);
+    ctx.lineDashOffset = -dashOff;
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y + 8);
+    ctx.lineTo(x, y - 12);
+    ctx.stroke();
+    if (sign){
+      var mx = p.x + (x - p.x)*0.45, my = (p.y+8) + (y - 12 - p.y - 8)*0.45;
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#faf6ec';
+      ctx.beginPath(); ctx.arc(mx, my, 9, 0, 2*Math.PI); ctx.fill();
+      ctx.strokeStyle = color; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.arc(mx, my, 9, 0, 2*Math.PI); ctx.stroke();
+      ctx.fillStyle = color;
+      ctx.font = 'bold 13px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(sign, mx, my + 0.5);
+    }
+    ctx.restore();
+  }
+
+  function draw(){
+    var f = fitCanvas(cv), ctx = f.ctx, w = f.w, h = f.h;
+    ctx.clearRect(0, 0, w, h);
+
+    /* iono band */
+    ctx.fillStyle = 'rgba(74,110,168,0.08)';
+    ctx.fillRect(0, h*0.34, w, h*0.13);
+    ctx.font = '10px "JetBrains Mono", monospace';
+    ctx.fillStyle = COL.blue; ctx.textAlign = 'left';
+    ctx.fillText('IONOSPHERE', 10, h*0.34 + 14);
+
+    var sats = satPositions(w);
+    var bm = baselineMeters();
+    var bpx = 60 + 130 * Math.min(1, Math.log10(bm/10)/4);   /* 10m→60px, 100km→190px */
+    var ry = h*0.78;
+    var ax = w*0.5 - bpx/2, bx = w*0.5 + bpx/2;
+
+    /* baseline */
+    ctx.strokeStyle = COL.risk; ctx.lineWidth = 1.6;
+    ctx.setLineDash([]);
+    ctx.beginPath(); ctx.moveTo(ax+14, ry); ctx.lineTo(bx-14, ry); ctx.stroke();
+    ctx.font = '11px "JetBrains Mono", monospace';
+    ctx.fillStyle = COL.risk; ctx.textAlign = 'center';
+    ctx.fillText('b = ' + fmtDist(bm), (ax+bx)/2, ry + 24);
+
+    /* signals depending on mode */
+    var sj = sats[1], sk = sats[2];
+    if (mode === 'raw'){
+      sats.forEach(function(s){ sigLine(ctx, s, ax, ry, COL.soft, null, true); });
+      sats.forEach(function(s){ sigLine(ctx, s, bx, ry, COL.faint, null, true); });
+    } else if (mode === 'sd'){
+      sats.forEach(function(s){
+        if (s !== sj){ sigLine(ctx, s, ax, ry, COL.faint, null, true); sigLine(ctx, s, bx, ry, COL.faint, null, true); }
+      });
+      sigLine(ctx, sj, ax, ry, COL.teal, '+', false);
+      sigLine(ctx, sj, bx, ry, COL.teal, '−', false);
+    } else {
+      sats.forEach(function(s){
+        if (s !== sj && s !== sk){ sigLine(ctx, s, ax, ry, COL.faint, null, true); sigLine(ctx, s, bx, ry, COL.faint, null, true); }
+      });
+      sigLine(ctx, sj, ax, ry, COL.teal, '+', false);
+      sigLine(ctx, sj, bx, ry, COL.teal, '−', false);
+      sigLine(ctx, sk, ax, ry, COL.gold, '−', false);
+      sigLine(ctx, sk, bx, ry, COL.gold, '+', false);
+    }
+
+    sats.forEach(function(s, i){
+      var c = (mode !== 'raw' && s === sj) ? COL.teal : (mode === 'dd' && s === sk) ? COL.gold : COL.soft;
+      var dim = (mode !== 'raw' && s !== sj && !(mode === 'dd' && s === sk));
+      drawSat(ctx, s, c, dim);
+    });
+    drawRx(ctx, ax, ry, COL.ink, 'Chief A');
+    drawRx(ctx, bx, ry, COL.blue, 'Deputy B');
+
+    /* formula footer */
+    ctx.font = '12px "JetBrains Mono", monospace';
+    ctx.fillStyle = COL.soft; ctx.textAlign = 'center';
+    var label = mode === 'raw' ? 'Φᴬʲ  (zero difference: all error terms alive)'
+              : mode === 'sd'  ? 'ΔΦᴬᴮʲ = Φᴬʲ − Φᴮʲ  (satellite clock cancels)'
+              :                  '∇ΔΦᴬᴮʲᵏ = ΔΦʲ − ΔΦᵏ  (receiver clock cancels too)';
+    ctx.fillText(label, w/2, h - 10);
+  }
+
+  function budget(){
+    var bm = baselineMeters();
+    var iono = ionoSD(bm);
+    var ionoTxt = iono < 0.01 ? fmtSmall(iono) + ' (雑音以下)' : fmtSmall(iono) + ' ← 残り始め';
+    var rows = [
+      ['衛星時計 δtʲ',        '~1–2 m',          '消去 ✓ (厳密)',  '消去 ✓ (厳密)'],
+      ['衛星軌道誤差',         '~1 m',            'ほぼ消去 ✓',     'ほぼ消去 ✓'],
+      ['電離圏遅延 I',         '数 m',            ionoTxt,          ionoTxt],
+      ['対流圏遅延 T',         '数 m (地上) / 0 (宇宙)', '消去 ✓',  '消去 ✓'],
+      ['受信機時計差 Δδt',     '推定パラメータ',   '残存 → 推定',    '消去 ✓ (厳密)'],
+      ['アンビギュイティ',     'λN (実数扱い)',    'λΔN — 整数',     'λ∇ΔN — 整数 → LAMBDA'],
+      ['雑音 (phase)',        'σ ≈ 2 mm',        '√2 σ ≈ 2.8 mm',  '2σ ≈ 4 mm + 相関']
+    ];
+    var ci = mode === 'raw' ? 1 : mode === 'sd' ? 2 : 3;
+    var html = '';
+    rows.forEach(function(r){
+      html += '<tr><td>' + r[0] + '</td>';
+      for (var c = 1; c <= 3; c++){
+        var hl = (c === ci) ? ' style="background:rgba(47,110,110,0.12);font-weight:600;"' : '';
+        var cls = /消去|以下/.test(r[c]) ? ' class="ok"' : /残存|残り/.test(r[c]) ? ' class="ng"' : '';
+        html += '<td' + (cls || '') + hl + '>' + r[c] + '</td>';
+      }
+      html += '</tr>';
+    });
+    $('geo-budget').innerHTML = html;
+    $('geo-note').textContent = mode === 'dd'
+      ? '※ DD 雑音は基準衛星 j を共有するため相関する — 式 (4.4) の Cov = 2σ²(I + 11ᵀ)。'
+      : mode === 'sd'
+      ? '※ SD 電離圏残差は基線にほぼ比例 (~1.5 mm/km)。基線 < 5 km なら信号雑音以下 [1]。'
+      : '※ 単独測位はこの誤差すべてをモデル補正・推定で背負う。';
+  }
+
+  $('geo-mode').addEventListener('click', function(e){
+    var b = e.target.closest('button');
+    if (!b) return;
+    mode = b.dataset.mode;
+    this.querySelectorAll('button').forEach(function(x){ x.classList.toggle('active', x === b); });
+    budget();
+  });
+  ['geo-base','geo-spread'].forEach(function(id){
+    $(id).addEventListener('input', function(){
+      $('geo-base-val').textContent = fmtDist(baselineMeters());
+      $('geo-spread-val').textContent = ((+$('geo-spread').value)/100).toFixed(2);
+      budget();
+    });
+  });
+  $('geo-base-val').textContent = fmtDist(baselineMeters());
+  $('geo-spread-val').textContent = ((+$('geo-spread').value)/100).toFixed(2);
+  budget();
+  (function loop(){ dashOff += 0.35; draw(); requestAnimationFrame(loop); })();
+})();
+
+/* =====================================================================
+   DEMO B — LAMBDA search space
+===================================================================== */
+(function(){
+  var cvA = $('lam-canvas-a'), cvZ = $('lam-canvas-z');
+  if (!cvA) return;
+  var floatA = [0.42, 0.31];
+
+  function getQ(){
+    var rho = (+$('lam-rho').value)/100;
+    var s1 = (+$('lam-s1').value)/100, s2 = (+$('lam-s2').value)/100;
+    return [[s1*s1, rho*s1*s2],[rho*s1*s2, s2*s2]];
+  }
+  function corrOf(Q){ return Q[0][1]/Math.sqrt(Q[0][0]*Q[1][1]); }
+  function zT_Q_z(Z, Q){           /* Zᵀ Q Z for 2×2 */
+    var M = [[0,0],[0,0]];
+    for (var i = 0; i < 2; i++) for (var j = 0; j < 2; j++){
+      var s = 0;
+      for (var k = 0; k < 2; k++) for (var l = 0; l < 2; l++) s += Z[k][i]*Q[k][l]*Z[l][j];
+      M[i][j] = s;
+    }
+    return M;
+  }
+  /* brute-force best unimodular Z (entries -5..5, det ±1) minimising |corr| */
+  function bestZ(Q){
+    var best = null, bestC = Infinity, bestSz = Infinity;
+    for (var a = -5; a <= 5; a++) for (var b = -5; b <= 5; b++)
+    for (var c = -5; c <= 5; c++) for (var d = -5; d <= 5; d++){
+      var det = a*d - b*c;
+      if (det !== 1 && det !== -1) continue;
+      var Z = [[a,b],[c,d]];
+      var Qz = zT_Q_z(Z, Q);
+      var cr = Math.abs(corrOf(Qz));
+      var sz = Math.abs(a)+Math.abs(b)+Math.abs(c)+Math.abs(d);
+      if (cr < bestC - 1e-12 || (Math.abs(cr - bestC) < 1e-12 && sz < bestSz)){
+        bestC = cr; bestSz = sz; best = Z;
+      }
+    }
+    return best;
+  }
+  function ils2(Qinv, fl){
+    var c1 = Math.round(fl[0]), c2 = Math.round(fl[1]);
+    var best = null, second = null;
+    for (var i = c1-6; i <= c1+6; i++) for (var j = c2-6; j <= c2+6; j++){
+      var q = quadForm(Qinv, [fl[0]-i, fl[1]-j]);
+      if (!best || q < best.q){ second = best; best = { z:[i,j], q:q }; }
+      else if (!second || q < second.q){ second = { z:[i,j], q:q }; }
+    }
+    return { best: best, second: second };
+  }
+  function eig2(Q){
+    var tr = Q[0][0] + Q[1][1], det = Q[0][0]*Q[1][1] - Q[0][1]*Q[0][1];
+    var disc = Math.sqrt(Math.max(0, tr*tr/4 - det));
+    var l1 = tr/2 + disc, l2 = tr/2 - disc;
+    var v1;
+    if (Math.abs(Q[0][1]) > 1e-12) v1 = [l1 - Q[1][1], Q[0][1]];
+    else v1 = [1, 0];
+    var n = Math.hypot(v1[0], v1[1]); v1 = [v1[0]/n, v1[1]/n];
+    return { l1: l1, l2: l2, v1: v1, v2: [-v1[1], v1[0]] };
+  }
+
+  function drawSpace(cv, Q, fl, title){
+    var f = fitCanvas(cv), ctx = f.ctx, w = f.w, h = f.h;
+    ctx.clearRect(0, 0, w, h);
+    var span = 4.2;
+    var cx0 = fl[0], cy0 = fl[1];
+    var sc = Math.min(w, h)/(2*span);
+    function X(x){ return w/2 + (x - cx0)*sc; }
+    function Y(y){ return h/2 - (y - cy0)*sc; }
+
+    /* integer grid */
+    var Qinv = matInv(Q);
+    var r = ils2(Qinv, fl);
+    var rnd = [Math.round(fl[0]), Math.round(fl[1])];
+    for (var i = Math.ceil(cx0-span); i <= Math.floor(cx0+span); i++){
+      for (var j = Math.ceil(cy0-span); j <= Math.floor(cy0+span); j++){
+        ctx.fillStyle = 'rgba(42,69,85,0.30)';
+        ctx.beginPath(); ctx.arc(X(i), Y(j), 2, 0, 2*Math.PI); ctx.fill();
+      }
+    }
+    /* ellipses at 1σ & 2σ */
+    var e = eig2(Q);
+    [1,2].forEach(function(k){
+      ctx.strokeStyle = k === 1 ? 'rgba(47,110,110,0.85)' : 'rgba(47,110,110,0.4)';
+      ctx.lineWidth = k === 1 ? 1.6 : 1.1;
+      ctx.beginPath();
+      for (var t = 0; t <= 64; t++){
+        var th = t/64*2*Math.PI;
+        var ex = k*Math.sqrt(e.l1)*Math.cos(th), ey = k*Math.sqrt(e.l2)*Math.sin(th);
+        var px = fl[0] + e.v1[0]*ex + e.v2[0]*ey;
+        var py = fl[1] + e.v1[1]*ex + e.v2[1]*ey;
+        if (t === 0) ctx.moveTo(X(px), Y(py)); else ctx.lineTo(X(px), Y(py));
+      }
+      ctx.closePath(); ctx.stroke();
+    });
+    /* rounding solution */
+    ctx.strokeStyle = '#b91c1c'; ctx.lineWidth = 1.8;
+    ctx.strokeRect(X(rnd[0])-6, Y(rnd[1])-6, 12, 12);
+    /* second best */
+    ctx.strokeStyle = '#b45309'; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.arc(X(r.second.z[0]), Y(r.second.z[1]), 6, 0, 2*Math.PI); ctx.stroke();
+    /* ILS best */
+    ctx.fillStyle = '#047857';
+    ctx.beginPath(); ctx.arc(X(r.best.z[0]), Y(r.best.z[1]), 5.5, 0, 2*Math.PI); ctx.fill();
+    /* float */
+    ctx.strokeStyle = '#142e3d'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(X(fl[0])-6, Y(fl[1])-6); ctx.lineTo(X(fl[0])+6, Y(fl[1])+6);
+    ctx.moveTo(X(fl[0])-6, Y(fl[1])+6); ctx.lineTo(X(fl[0])+6, Y(fl[1])-6);
+    ctx.stroke();
+    /* title */
+    ctx.font = '11px "JetBrains Mono", monospace';
+    ctx.fillStyle = '#2a4555'; ctx.textAlign = 'left';
+    ctx.fillText(title, 10, 18);
+    return r;
+  }
+
+  function update(){
+    var rho = (+$('lam-rho').value)/100;
+    $('lam-rho-val').textContent = rho.toFixed(2);
+    $('lam-s1-val').textContent = ((+$('lam-s1').value)/100).toFixed(2);
+    $('lam-s2-val').textContent = ((+$('lam-s2').value)/100).toFixed(2);
+
+    var Q = getQ();
+    var Z = bestZ(Q);
+    var Qz = zT_Q_z(Z, Q);
+    var flz = [Z[0][0]*floatA[0] + Z[1][0]*floatA[1], Z[0][1]*floatA[0] + Z[1][1]*floatA[1]];
+
+    var rA = drawSpace(cvA, Q, floatA, 'original (a₁, a₂)');
+    var rZ = drawSpace(cvZ, Qz, flz, 'decorrelated (z₁, z₂)');
+
+    $('lam-zmat').textContent = 'Zᵀ = [' + Z[0][0] + ' ' + Z[1][0] + '; ' + Z[0][1] + ' ' + Z[1][1] + ']';
+    $('lam-corr').textContent = Math.abs(corrOf(Q)).toFixed(3) + ' → ' + Math.abs(corrOf(Qz)).toFixed(3);
+
+    var rndA = [Math.round(floatA[0]), Math.round(floatA[1])];
+    var okA = (rndA[0] === rA.best.z[0] && rndA[1] === rA.best.z[1]);
+    var rndZ = [Math.round(flz[0]), Math.round(flz[1])];
+    var okZ = (rndZ[0] === rZ.best.z[0] && rndZ[1] === rZ.best.z[1]);
+    $('lam-round').textContent = '元: ' + (okA ? '一致 ✓' : '不一致 ✗') + ' / Z後: ' + (okZ ? '一致 ✓' : '不一致 ✗');
+    $('lam-ratio').textContent = (rA.second.q/Math.max(rA.best.q, 1e-12)).toFixed(2) + (rA.second.q/Math.max(rA.best.q,1e-12) >= 3 ? ' → fix' : ' → float 維持');
+
+    /* bootstrap success rate on decorrelated covariance */
+    var s2c = Math.sqrt(Qz[1][1]);
+    var s1c = Math.sqrt(Math.max(1e-12, Qz[0][0] - Qz[0][1]*Qz[0][1]/Qz[1][1]));
+    var ps = (2*normCdf(1/(2*s2c)) - 1) * (2*normCdf(1/(2*s1c)) - 1);
+    $('lam-ps').textContent = (ps*100).toFixed(1) + ' %';
+  }
+
+  ['lam-rho','lam-s1','lam-s2'].forEach(function(id){ $(id).addEventListener('input', update); });
+  $('lam-rand').addEventListener('click', function(){
+    floatA = [(Math.random()-0.5)*3, (Math.random()-0.5)*3];
+    update();
+  });
+  window.addEventListener('resize', update);
+  update();
+})();
+
+/* =====================================================================
+   DEMO C — float → fix sequential estimation
+===================================================================== */
+(function(){
+  var cv = $('fix-canvas');
+  if (!cv) return;
+  var LAM = 0.19, MAXEP = 150, MU = 3;
+  var st = null, running = false, frame = 0;
+
+  function init(){
+    var nsat = +$('fix-nsat').value;
+    var m = nsat - 1;
+    var th = [], i;
+    for (i = 0; i < nsat; i++) th.push((20 + 140*i/(nsat-1) + (Math.random()-0.5)*8) * Math.PI/180);
+    var aTrue = [];
+    for (i = 0; i < m; i++) aTrue.push(Math.round((Math.random()-0.5)*60));
+    var n = 2 + m;
+    var N = [], r = [];
+    for (i = 0; i < n; i++){ r.push(0); N.push([]); for (var j = 0; j < n; j++) N[i].push(i === j ? 1e-9 : 0); }
+    st = {
+      nsat: nsat, m: m, th: th, aTrue: aTrue,
+      bTrue: [8.0, 4.5],
+      N: N, r: r, ep: 0,
+      floatHist: [], fixedHist: [], ratioHist: [],
+      fixedAt: -1, aFix: null, correct: null
+    };
+  }
+
+  function epoch(){
+    var sc = +$('fix-sc').value, sp = (+$('fix-sp').value)/1000;
+    var s = st, i, j, k;
+    var drift = 0.30 * Math.PI/180;
+    var e = [];
+    for (i = 0; i < s.nsat; i++){
+      var t = s.th[i] + drift*s.ep*(i % 2 === 0 ? 1 : -0.7);
+      e.push([Math.cos(t), Math.sin(t)]);
+    }
+    /* DD rows: u_j = e_j+1 − e_0 */
+    for (j = 0; j < s.m; j++){
+      var u = [e[j+1][0]-e[0][0], e[j+1][1]-e[0][1]];
+      var geo = u[0]*s.bTrue[0] + u[1]*s.bTrue[1];
+      /* code */
+      var yc = geo + gauss()*sc;
+      var Hc = [u[0], u[1]];
+      for (k = 0; k < s.m; k++) Hc.push(0);
+      accumulate(Hc, yc, 1/(sc*sc));
+      /* phase */
+      var yp = geo + LAM*s.aTrue[j] + gauss()*sp;
+      var Hp = [u[0], u[1]];
+      for (k = 0; k < s.m; k++) Hp.push(k === j ? LAM : 0);
+      accumulate(Hp, yp, 1/(sp*sp));
+    }
+    s.ep++;
+    solve();
+  }
+  function accumulate(H, y, w){
+    var s = st, n = H.length;
+    for (var i = 0; i < n; i++){
+      s.r[i] += H[i]*w*y;
+      for (var j = 0; j < n; j++) s.N[i][j] += H[i]*w*H[j];
+    }
+  }
+
+  function solve(){
+    var s = st;
+    var x = matSolve(s.N, s.r);
+    var C = matInv(s.N);
+    if (!x || !C){ s.floatHist.push(null); return; }
+    var b = [x[0], x[1]];
+    var ferr = Math.hypot(b[0]-s.bTrue[0], b[1]-s.bTrue[1]);
+    s.floatHist.push(ferr);
+
+    var m = s.m, i, j;
+    var aF = [], Qa = [], Qba = [[],[]];
+    for (i = 0; i < m; i++){
+      aF.push(x[2+i]);
+      Qa.push([]);
+      for (j = 0; j < m; j++) Qa[i].push(C[2+i][2+j]);
+      Qba[0].push(C[0][2+i]); Qba[1].push(C[1][2+i]);
+    }
+    var Qainv = matInv(Qa);
+    var ratio = null;
+    if (Qainv){
+      /* ILS brute force ±1 around rounding */
+      var c0 = aF.map(function(v){ return Math.round(v); });
+      var best = null, second = null;
+      var total = Math.pow(3, m);
+      for (var it = 0; it < total; it++){
+        var z = [], q = it;
+        for (i = 0; i < m; i++){ z.push(c0[i] + (q % 3) - 1); q = Math.floor(q/3); }
+        var d = [];
+        for (i = 0; i < m; i++) d.push(aF[i] - z[i]);
+        var qf = quadForm(Qainv, d);
+        if (!best || qf < best.q){ second = best; best = { z: z, q: qf }; }
+        else if (!second || qf < second.q){ second = { z: z, q: qf }; }
+      }
+      ratio = second.q/Math.max(best.q, 1e-12);
+      s.ratioHist.push(ratio);
+      if (s.fixedAt < 0 && ratio >= MU && s.ep > 3){
+        s.fixedAt = s.ep;
+        s.aFix = best.z.slice();
+        s.correct = best.z.every(function(v, idx){ return v === s.aTrue[idx]; });
+      }
+    } else s.ratioHist.push(null);
+
+    if (s.fixedAt >= 0 && Qainv){
+      /* b_fix = b̂ − Q_ba Qa⁻¹ (â − ǎ) */
+      var da = [];
+      for (i = 0; i < m; i++) da.push(aF[i] - s.aFix[i]);
+      var t = [];
+      for (i = 0; i < m; i++){
+        var sum = 0;
+        for (j = 0; j < m; j++) sum += Qainv[i][j]*da[j];
+        t.push(sum);
+      }
+      var bx = b[0], by = b[1];
+      for (i = 0; i < m; i++){ bx -= Qba[0][i]*t[i]; by -= Qba[1][i]*t[i]; }
+      s.fixedHist.push(Math.hypot(bx - s.bTrue[0], by - s.bTrue[1]));
+    } else {
+      s.fixedHist.push(null);
+    }
+  }
+
+  function draw(){
+    var f = fitCanvas(cv), ctx = f.ctx, w = f.w, h = f.h;
+    ctx.clearRect(0, 0, w, h);
+    var L = 56, R = 16, T = 16, B = 34;
+    var pw = w - L - R, ph = h - T - B;
+    var ymin = -4, ymax = 1;   /* log10 m: 0.1 mm .. 10 m */
+    function X(ep){ return L + pw*ep/MAXEP; }
+    function Y(v){ var lg = Math.log10(Math.max(1e-5, v)); return T + ph*(ymax - lg)/(ymax - ymin); }
+
+    /* grid */
+    ctx.font = '10px "JetBrains Mono", monospace';
+    ctx.fillStyle = '#2a4555';
+    [[1,'1 m'],[0.1,'10 cm'],[0.01,'1 cm'],[0.001,'1 mm'],[0.0001,'0.1 mm'],[10,'10 m']].forEach(function(g){
+      var y = Y(g[0]);
+      if (y < T || y > T+ph) return;
+      ctx.strokeStyle = 'rgba(184,169,136,0.4)';
+      ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(w-R, y); ctx.stroke();
+      ctx.textAlign = 'right';
+      ctx.fillText(g[1], L-6, y+3);
+    });
+    ctx.textAlign = 'center';
+    for (var ep = 0; ep <= MAXEP; ep += 30){
+      ctx.fillText(String(ep), X(ep), h-14);
+    }
+    ctx.fillText('epoch', L+pw/2, h-2);
+    ctx.strokeStyle = '#b8a988';
+    ctx.strokeRect(L, T, pw, ph);
+
+    if (!st) return;
+    /* fix line */
+    if (st.fixedAt >= 0){
+      ctx.strokeStyle = '#b08d3c'; ctx.lineWidth = 1.4; ctx.setLineDash([5,4]);
+      ctx.beginPath(); ctx.moveTo(X(st.fixedAt), T); ctx.lineTo(X(st.fixedAt), T+ph); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#b08d3c'; ctx.textAlign = 'left';
+      ctx.fillText('FIX @' + st.fixedAt, X(st.fixedAt)+4, T+12);
+    }
+    function plot(hist, color){
+      ctx.strokeStyle = color; ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      var started = false;
+      for (var i = 0; i < hist.length; i++){
+        if (hist[i] === null){ started = false; continue; }
+        var x = X(i+1), y = Y(hist[i]);
+        if (!started){ ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+    plot(st.floatHist, '#4a6ea8');
+    plot(st.fixedHist, '#047857');
+    /* legend */
+    ctx.textAlign = 'left'; ctx.font = '11px "JetBrains Mono", monospace';
+    ctx.fillStyle = '#4a6ea8'; ctx.fillText('— float', L+10, T+16);
+    ctx.fillStyle = '#047857'; ctx.fillText('— fixed', L+80, T+16);
+  }
+
+  function readouts(){
+    var s = st;
+    $('fix-ep').textContent = s ? s.ep : 0;
+    function fmt(v){
+      if (v == null) return '—';
+      if (v < 0.01) return (v*1000).toFixed(2) + ' mm';
+      if (v < 1) return (v*100).toFixed(1) + ' cm';
+      return v.toFixed(2) + ' m';
+    }
+    var fl = s && s.floatHist.length ? s.floatHist[s.floatHist.length-1] : null;
+    var fx = s && s.fixedHist.length ? s.fixedHist[s.fixedHist.length-1] : null;
+    var rt = s && s.ratioHist.length ? s.ratioHist[s.ratioHist.length-1] : null;
+    $('fix-floaterr').textContent = fmt(fl);
+    $('fix-fixederr').textContent = fmt(fx);
+    $('fix-ratio').textContent = rt == null ? '—' : rt.toFixed(2);
+    $('fix-correct').textContent = s && s.fixedAt >= 0 ? (s.correct ? '✓ 正解' : '✗ 誤 fix') : '— (未 fix)';
+    $('fix-status').textContent = !s ? 'idle' : s.ep >= MAXEP ? 'done' : running ? 'running' : 'paused';
+  }
+
+  function loop(){
+    if (!running) return;
+    frame++;
+    if (frame % 2 === 0 && st.ep < MAXEP) epoch();
+    draw(); readouts();
+    if (st.ep >= MAXEP){ running = false; readouts(); return; }
+    requestAnimationFrame(loop);
+  }
+
+  $('fix-run').addEventListener('click', function(){
+    if (!st || st.ep >= MAXEP) init();
+    running = !running;
+    this.textContent = running ? '⏸ Pause' : '▸ Run';
+    if (running) requestAnimationFrame(loop);
+    readouts();
+  });
+  $('fix-reset').addEventListener('click', function(){
+    running = false;
+    $('fix-run').textContent = '▸ Run';
+    init(); draw(); readouts();
+  });
+  ['fix-nsat','fix-sc','fix-sp'].forEach(function(id){
+    $(id).addEventListener('input', function(){
+      $('fix-nsat-val').textContent = $('fix-nsat').value;
+      $('fix-sc-val').textContent = (+$('fix-sc').value).toFixed(1);
+      $('fix-sp-val').textContent = $('fix-sp').value;
+    });
+  });
+  window.addEventListener('resize', function(){ draw(); });
+  init(); draw(); readouts();
+})();
+
+})();
+</script>
+
+
+
+
+</body>
+</html>
