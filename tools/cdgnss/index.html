@@ -733,6 +733,14 @@ MathJax = {
     </p>
 
     <h3>6.2 整数最小二乗 (ILS)<span class="en">Integer Least Squares</span></h3>
+    <p>
+      用語を先に整理する。 アンビギュイティを整数に確定させる<strong>プロセス全体</strong>は
+      <strong>IAR (Integer Ambiguity Resolution)</strong> と呼ばれ、
+      ① float 推定 (6.2) → ② 整数推定 (integer estimation) → ③ 検定 (validation, §6.4) の 3 ステップから成る ──
+      応用文献で「AR」「PPP-AR」と書かれるのはこの全体のこと。
+      <strong>ILS</strong> はこのうち ② の整数推定器の一つで、 整数条件付き最小二乗を<strong>厳密に</strong>解く定式化。
+      LAMBDA / MLAMBDA は 「ILS を実時間で解くためのアルゴリズム」 という位置づけになる:
+    </p>
     <div class="eq">
       $$ \check{\boldsymbol a} \;=\; \arg\min_{\boldsymbol z \in \mathbb Z^n}\; (\hat{\boldsymbol a} - \boldsymbol z)^\top Q_{\hat a}^{-1} (\hat{\boldsymbol a} - \boldsymbol z) $$
       <span class="eqlabel">(6.3) ILS</span>
@@ -943,7 +951,33 @@ MathJax = {
       </div>
     </div>
 
-    <h3>8.1 観察ポイント<span class="en">What to Look For</span></h3>
+    <h3>8.1 シミュレーション環境の設定<span class="en">Simulation Setup</span></h3>
+    <p>
+      このデモは実環境を思い切って簡略化した <strong>2 次元・静止基線の DD 観測シミュレーション</strong>。
+      衛星の実位置・軌道・時計は登場しない ── 差分後の世界 (4.2)(4.3) から始めている。
+    </p>
+    <table>
+      <thead><tr><th>項目</th><th>設定</th><th>備考</th></tr></thead>
+      <tbody>
+        <tr><td>世界</td><td>2 次元平面、 真の基線 $\boldsymbol b_{\rm true} = (8.0,\ 4.5)$ m 固定</td><td>推定対象はこの 2 成分のみ</td></tr>
+        <tr><td>衛星</td><td>視線単位ベクトル $\boldsymbol e_j$ のみで表現。 仰角 20°–160° に $n$ 機配置</td><td>far-field 近似 (§3.2)。 受信機 2 機で共通</td></tr>
+        <tr><td>ジオメトリ変化</td><td>毎エポック約 0.3° ドリフト</td><td>LEO で衛星配置が速く変わることの模擬。 これがないと位相だけでは $\boldsymbol b$ と $\boldsymbol a$ が分離できない</td></tr>
+        <tr><td>DD code</td><td>$y_c = \boldsymbol u_j\!\cdot\!\boldsymbol b_{\rm true} + \nu_c$, $\ \nu_c \sim \mathcal N(0, \sigma_c^2)$</td><td>$\boldsymbol u_j = \boldsymbol e_j - \boldsymbol e_{\rm ref}$、 σ はスライダ</td></tr>
+        <tr><td>DD phase</td><td>$y_p = \boldsymbol u_j\!\cdot\!\boldsymbol b_{\rm true} + \lambda a_j + \nu_p$</td><td>λ = 0.19 m (L1)、 真の整数 $a_j$ は ±30 周期の乱数</td></tr>
+        <tr><td>推定器</td><td>正規方程式を全エポック累積する逐次バッチ最小二乗</td><td>未知数 $[b_x, b_y, a_1, \dots, a_{m}]$。 力学モデルなし (情報フィルタ相当)</td></tr>
+        <tr><td>整数推定</td><td>ILS を総当たり (丸め値 ±1 の格子) で厳密に解く</td><td>低次元なので Z 変換不要。 ratio test は μ = 3</td></tr>
+        <tr><td>fix 後</td><td>式 (6.8) で fixed 基線を毎エポック更新</td><td>fix は一度きり (再検定なし)</td></tr>
+      </tbody>
+    </table>
+    <p>実環境からの主な簡略化 ── 結果を読むときの注意:</p>
+    <ul>
+      <li><strong>3D → 2D</strong>。 受信機時計は DD で消えている前提なので未知数に含めない</li>
+      <li><strong>軌道力学なし・基線静止</strong> ── 実機は §8.3 のように相対軌道力学で時間更新する EKF</li>
+      <li><strong>DD 雑音の相関 (4.4) を無視</strong>して対角重みで処理 ── 実装では本来 $2\sigma^2(I + \boldsymbol 1 \boldsymbol 1^\top)$ の逆行列を重みにすべき</li>
+      <li><strong>電離圏・対流圏残差、 マルチパス、 cycle slip なし</strong> ── アンビギュイティは全エポック不変</li>
+    </ul>
+
+    <h3>8.2 観察ポイント<span class="en">What to Look For</span></h3>
     <ul>
       <li><strong>float (青)</strong> ── code 精度に支配されて dm〜m 級から始まり、 衛星ジオメトリの変化とともにゆっくり改善する</li>
       <li><strong>ratio が 3 を超えた瞬間</strong> (金の縦線) に fix ── <strong>fixed (緑)</strong> は即座に mm〜cm 級へ落ちる。 これが「整数を知る」ことの価値</li>
@@ -951,7 +985,7 @@ MathJax = {
       <li>まれに ratio test を通っても整数が間違うことがある (整数解の正否が ✗) ── 検定は確率的保証であって絶対ではない。 閾値 μ とのトレードオフ<sup>[8]</sup></li>
     </ul>
 
-    <h3>8.2 実機では EKF ── PRISMA の例<span class="en">EKF Implementation à la PRISMA</span></h3>
+    <h3>8.3 実機では EKF ── PRISMA の例<span class="en">EKF Implementation à la PRISMA</span></h3>
     <p>
       上のデモは静的バッチ最小二乗だが、 実機 (PRISMA<sup>[6]</sup>, GRACE-FO, TanDEM-X<sup>[7]</sup>) では
       <strong>相対軌道力学を時間更新に使う EKF</strong> に同じ観測を流し込む。 状態ベクトルの典型形:
@@ -975,7 +1009,7 @@ MathJax = {
       <li>力学モデルが観測の薄い時間帯 (GNSS 遮蔽・機動中) をブリッジし、 観測がアンビギュイティを締める ── 力学と観測の相互補完</li>
     </ul>
 
-    <h3>8.3 代表ミッションの CDGNSS 実績<span class="en">Flight Heritage</span></h3>
+    <h3>8.4 代表ミッションの CDGNSS 実績<span class="en">Flight Heritage</span></h3>
     <table>
       <thead><tr><th>ミッション</th><th>基線</th><th>相対航法精度</th><th>備考</th></tr></thead>
       <tbody>
