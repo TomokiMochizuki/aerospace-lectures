@@ -1460,6 +1460,22 @@ MathJax = {
           <div class="anim-caption"><span class="figno">FIG. 6.2</span>位置誤差の比較（縦軸＝真の解析位置からの距離・対数目盛）── RK4（数値積分）は周回とともに誤差が蓄積、ケプラー方程式は許容値に張り付いたまま。スライダーで RK4 の刻みを変えても、ケプラーには届かない</div>
         </div>
 
+        <p>
+          同じことを<strong>軌道そのもの</strong>で見てみよう。下のアニメは、まったく同じ初期条件・同じ楕円（$e=0.6$）を、
+          ケプラー方程式（青）と RK4 数値積分（赤・60 ステップ/周回）で並行して伝播したものだ。
+          青は<strong>常に真の楕円の上</strong>に乗り続けるのに対し、赤は周回を重ねるごとに少しずつ軌道から外れ、
+          近点引数が回り（apsidal precession）、軌道が変形していく ── これが「誤差の蓄積」の正体である。
+        </p>
+
+        <div class="anim-figure">
+          <canvas id="kepler-orbit-canvas" width="720" height="440"></canvas>
+          <div class="anim-controls">
+            <button id="kepler-orbit-replay" type="button">▶ 再生 / Replay</button>
+            <span id="kepler-orbit-label" class="anim-tlabel">周回 k = 0.0 / 12</span>
+          </div>
+          <div class="anim-caption"><span class="figno">FIG. 6.3</span>同一軌道の 2 通り伝播 ── ケプラー（青・解析）は真の楕円に張り付き、RK4（赤・数値）は軌道からドリフトして歳差・変形する。赤の薄い軌跡が「ズレの履歴」</div>
+        </div>
+
         <div class="callout note">
           <div class="callout-label">Note · どちらを使うべきか</div>
           <p>純二体（あるいは平均軌道要素の伝播）なら<strong>迷わずケプラー方程式</strong> ── 速く、正確で、任意時刻にランダムアクセスできる。一方 $J_2$・大気抵抗・第三体などの<strong>摂動が効く実宇宙の軌道</strong>（第 7 章）では閉じた解がないので数値積分が必要になる。実装上は「ケプラーで基準軌道を解析的に張り、摂動分だけ数値で足す」ハイブリッド（Encke 法・変分方程式）が両者のいいとこ取りをする。</p>
@@ -2478,6 +2494,166 @@ MathJax = {
     }, { threshold: 0.2 });
     obs.observe(canvas);
   } else { update(); }
+})();
+</script>
+
+<script>
+/* ===================================================================
+   FIG. 6.3 · Animated orbit: Kepler (analytic) vs RK4 (numerical)
+   ===================================================================
+   Both markers share the same orbit (mu=1, a=1, e=0.6) and the same
+   initial state at perigee. Kepler rides the exact ellipse; RK4 marches
+   in fixed steps (60/rev) and visibly drifts — apsidal precession plus
+   shape distortion — illustrating accumulated truncation error.
+   =================================================================== */
+(function () {
+  const canvas = document.getElementById('kepler-orbit-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W = 720, H = 440;
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = W * dpr; canvas.height = H * dpr;
+  canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+  ctx.scale(dpr, dpr);
+
+  const MU = 1, A = 1, E = 0.6, T = 2 * Math.PI;
+  const N_STEPS = 60;           /* RK4 steps per orbit */
+  const H_STEP = T / N_STEPS;
+  const MAX_ORBITS = 12;
+  const ORBIT_DUR = 1100;       /* ms of wall-clock per orbit */
+
+  /* world (focus at origin, +y up) -> screen */
+  const cx = 400, cy = 220, S = 185;
+  const sx = wx => cx + S * wx;
+  const sy = wy => cy - S * wy;
+
+  function solveKepler(M) {
+    let Ecc = M;
+    for (let i = 0; i < 30; i++) {
+      const dE = (Ecc - E * Math.sin(Ecc) - M) / (1 - E * Math.cos(Ecc));
+      Ecc -= dE;
+      if (Math.abs(dE) < 1e-13) break;
+    }
+    return Ecc;
+  }
+  function posKepler(t) {
+    const Ecc = solveKepler(t);     /* n = 1 here */
+    return { x: A * (Math.cos(Ecc) - E), y: A * Math.sqrt(1 - E * E) * Math.sin(Ecc) };
+  }
+  function deriv(s) {
+    const r3 = Math.pow(s[0] * s[0] + s[1] * s[1], 1.5);
+    return [s[2], s[3], -MU * s[0] / r3, -MU * s[1] / r3];
+  }
+  function rk4Step(s) {
+    const h = H_STEP;
+    const k1 = deriv(s);
+    const k2 = deriv(s.map((v, j) => v + h / 2 * k1[j]));
+    const k3 = deriv(s.map((v, j) => v + h / 2 * k2[j]));
+    const k4 = deriv(s.map((v, j) => v + h * k3[j]));
+    return s.map((v, j) => v + h / 6 * (k1[j] + 2 * k2[j] + 2 * k3[j] + k4[j]));
+  }
+
+  /* pre-trace the exact ellipse once (focus-centered) */
+  const ellipse = [];
+  for (let i = 0; i <= 240; i++) {
+    const Ecc = (i / 240) * 2 * Math.PI;
+    ellipse.push([A * (Math.cos(Ecc) - E), A * Math.sqrt(1 - E * E) * Math.sin(Ecc)]);
+  }
+
+  let raf = null, t0 = null;
+  let rk4State, rk4Time, trail;
+  function reset() {
+    const rp = A * (1 - E);
+    rk4State = [rp, 0, 0, Math.sqrt(MU * (1 + E) / rp)];
+    rk4Time = 0;
+    trail = [[rp, 0]];
+  }
+
+  function drawStatic() {
+    ctx.fillStyle = '#f4ecdb';
+    ctx.fillRect(0, 0, W, H);
+    /* focus / central body */
+    ctx.fillStyle = '#2d4d70';
+    ctx.beginPath(); ctx.arc(sx(0), sy(0), 7, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(45,77,112,0.25)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(sx(0), sy(0), 11, 0, Math.PI * 2); ctx.stroke();
+    /* true ellipse (faint) */
+    ctx.strokeStyle = 'rgba(45,77,112,0.35)'; ctx.lineWidth = 1.4; ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    ellipse.forEach((p, i) => { const X = sx(p[0]), Y = sy(p[1]); i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); });
+    ctx.closePath(); ctx.stroke(); ctx.setLineDash([]);
+  }
+
+  function legend(sepNow) {
+    ctx.font = "12px 'JetBrains Mono', monospace";
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#2d4d70'; ctx.beginPath(); ctx.arc(24, 28, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillText('ケプラー（解析・真値）', 36, 28);
+    ctx.fillStyle = '#c1462b'; ctx.beginPath(); ctx.arc(24, 50, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillText('RK4（数値・60 steps/rev）', 36, 50);
+    ctx.textAlign = 'right'; ctx.fillStyle = '#2a3a55';
+    ctx.font = "11px 'JetBrains Mono', monospace";
+    ctx.fillText('現在のズレ |Δr| = ' + sepNow.toFixed(3) + ' a', W - 18, 28);
+  }
+
+  function frame(ts) {
+    if (t0 === null) t0 = ts;
+    let t = (ts - t0) / ORBIT_DUR * T;       /* sim time */
+    const tMax = MAX_ORBITS * T;
+    if (t > tMax) t = tMax;
+
+    /* advance RK4 in fixed steps up to current sim time */
+    while (rk4Time + H_STEP <= t) {
+      rk4State = rk4Step(rk4State);
+      rk4Time += H_STEP;
+      trail.push([rk4State[0], rk4State[1]]);
+      if (trail.length > N_STEPS * MAX_ORBITS + 5) trail.shift();
+    }
+
+    drawStatic();
+
+    /* RK4 trail (its drifting history) */
+    ctx.strokeStyle = 'rgba(193,70,43,0.35)'; ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    trail.forEach((p, i) => { const X = sx(p[0]), Y = sy(p[1]); i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); });
+    ctx.stroke();
+
+    const kp = posKepler(t);
+    const sep = Math.hypot(rk4State[0] - kp.x, rk4State[1] - kp.y);
+
+    /* connector between the two current positions */
+    ctx.strokeStyle = 'rgba(20,36,61,0.4)'; ctx.setLineDash([2, 3]); ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(sx(kp.x), sy(kp.y)); ctx.lineTo(sx(rk4State[0]), sy(rk4State[1])); ctx.stroke();
+    ctx.setLineDash([]);
+
+    /* markers */
+    ctx.fillStyle = '#c1462b';
+    ctx.beginPath(); ctx.arc(sx(rk4State[0]), sy(rk4State[1]), 6, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#2d4d70';
+    ctx.beginPath(); ctx.arc(sx(kp.x), sy(kp.y), 6, 0, Math.PI * 2); ctx.fill();
+
+    legend(sep);
+    label.textContent = '周回 k = ' + (t / T).toFixed(1) + ' / ' + MAX_ORBITS;
+
+    if (t < tMax) { raf = requestAnimationFrame(frame); }
+    else { raf = null; }
+  }
+
+  const label = document.getElementById('kepler-orbit-label');
+  const replay = document.getElementById('kepler-orbit-replay');
+  function start() {
+    if (raf) cancelAnimationFrame(raf);
+    reset(); t0 = null;
+    raf = requestAnimationFrame(frame);
+  }
+  replay.addEventListener('click', start);
+
+  if ('IntersectionObserver' in window) {
+    const obs = new IntersectionObserver((entries) => {
+      entries.forEach(e => { if (e.isIntersecting) { start(); obs.unobserve(canvas); } });
+    }, { threshold: 0.2 });
+    obs.observe(canvas);
+  } else { start(); }
 })();
 </script>
 
