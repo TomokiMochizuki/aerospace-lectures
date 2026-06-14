@@ -523,6 +523,56 @@ MathJax = {
   }
   .param-eq { flex: 1; font-size: 14px; }
 
+  /* Code listing */
+  .codeblock {
+    margin: 22px 0;
+    background: #14243d;
+    border: 1px solid var(--celestial);
+    border-left: 4px solid var(--gold);
+    border-radius: 2px;
+    overflow-x: auto;
+    text-align: left;
+    box-shadow: var(--shadow);
+  }
+  .codeblock .code-cap {
+    display: block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--gold);
+    background: rgba(176,141,60,0.12);
+    padding: 7px 16px;
+    border-bottom: 1px solid rgba(176,141,60,0.3);
+  }
+  .codeblock pre {
+    margin: 0;
+    padding: 16px 18px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12.5px;
+    line-height: 1.7;
+    color: #e7ddc6;
+    white-space: pre;
+  }
+  .codeblock pre .cm { color: #8aa1b8; font-style: italic; }   /* comment */
+  .codeblock pre .kw { color: #d97757; }                        /* keyword */
+  .codeblock pre .fn { color: #d8c06a; }                        /* function */
+  .codeblock pre .nu { color: #7fb39b; }                        /* number  */
+  .codeblock pre .st { color: #c7a8d8; }                        /* string  */
+
+  /* Slider control row (extends .anim-controls) */
+  .anim-controls input[type="range"] {
+    width: 200px;
+    accent-color: var(--celestial);
+    cursor: pointer;
+  }
+  .anim-controls label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    color: var(--ink-soft);
+  }
+
   /* Part divider */
   .part-divider {
     text-align: center;
@@ -1306,6 +1356,114 @@ MathJax = {
           $$E_{k+1} = E_k - \frac{E_k - e\sin E_k - M}{1 - e\cos E_k},\qquad E_0 = M\ \text{または}\ M + e\sin M$$
         </div>
         <p>$e \lesssim 0.9$ なら 3〜4 反復で機械精度に達する。</p>
+
+        <h4>なぜケプラー方程式がうれしいのか ── 解析伝播 vs 数値積分 <span class="en">Why Kepler's Equation Wins</span></h4>
+        <p>
+          「ある時刻 $t$ の衛星位置を知りたい」という問いには、原理的に <strong>2 通り</strong> の答え方がある。
+        </p>
+        <div class="two-col">
+          <div class="col-card">
+            <h5>方法 A ── 微分方程式を数値積分</h5>
+            <p>二体問題の運動方程式そのもの</p>
+            <div class="eq" style="margin:8px 0;">
+              $$\ddot{\mathbf r} = -\frac{\mu}{r^3}\,\mathbf r$$
+            </div>
+            <p>を初期値 $(\mathbf r_0,\mathbf v_0)$ から Runge–Kutta などで<strong>時間方向に少しずつ前進</strong>させ、$t$ までの全ステップを踏破して位置を得る。汎用的だが、(i) 局所打切り誤差が<strong>毎ステップ蓄積</strong>し、(ii) 任意の $t$ に到達するには途中を全部計算する必要がある。</p>
+          </div>
+          <div class="col-card">
+            <h5>方法 B ── ケプラー方程式を解く</h5>
+            <p>時間は $M=n(t-t_p)$ で<strong>閉じた式</strong>として直接決まる。あとは代数方程式</p>
+            <div class="eq" style="margin:8px 0;">
+              $$M = E - e\sin E$$
+            </div>
+            <p>を Newton–Raphson で解くだけ。各 $t$ は<strong>互いに独立</strong>に評価でき、反復は対象時刻だけに対して 3〜4 回。誤差は反復の停止許容値（≈ 機械精度）に張り付き、$t$ をいくら先にしても<strong>増えない</strong>。</p>
+          </div>
+        </div>
+
+        <p>違いの本質は <strong>「逐次 vs ランダムアクセス」</strong> と <strong>「誤差の蓄積 vs 非蓄積」</strong> の 2 点に集約される：</p>
+        <div class="param-box">
+          <div class="param-row"><span class="param-label">誤差の伝播</span><span class="param-eq">数値積分：周回数とともに secular に増大（特に along-track の位相ドリフト）／ケプラー：許容値に張り付き一定（≈ $10^{-13}$）</span></div>
+          <div class="param-row"><span class="param-label">時刻アクセス</span><span class="param-eq">数値積分：$t$ まで全ステップ逐次（コスト $\propto t$）／ケプラー：任意の $t$ へ $O(1)$ で直接ジャンプ</span></div>
+          <div class="param-row"><span class="param-label">1 点の計算量</span><span class="param-eq">数値積分：精度を上げるほど刻み $h$ を小さく → 力の評価回数が激増／ケプラー：$e$ に依らず数反復で固定</span></div>
+          <div class="param-row"><span class="param-label">適用範囲</span><span class="param-eq">数値積分：摂動付き (7.1) でも使える汎用解法／ケプラー：純二体（閉じた円錐曲線）に限る</span></div>
+        </div>
+        <p>
+          つまりケプラー方程式は「<strong>純二体なら解析解がある</strong>」という事実を最大限に活用し、$\theta$ を求める部分の<strong>唯一の非線形性</strong>（$M\to E$）だけを Newton–Raphson に押し込む。残りは閉じた式なので、誤差源は反復停止の許容値のみ ── これが「精度が高い」と言われる理由である。実運用でも、純二体伝播や摂動法のベース軌道（基準解）はケプラー方程式で与え、摂動分だけを数値で足す（=変分方程式 / Encke 法）のが定石だ。
+        </p>
+
+        <h5>JS で書くと ── 同じ「$t \to$ 位置」を 2 通りに実装</h5>
+        <p>$\mu=1,\ a=1,\ e=0.6$（周期 $T=2\pi$）の楕円で、両者を同一インターフェース <code>pos(t)</code> として書き下す。</p>
+
+        <div class="codeblock">
+          <span class="code-cap">propagate.js · 方法B：ケプラー方程式（解析 + Newton–Raphson）</span>
+<pre><span class="cm">// M = E - e·sinE を Newton-Raphson で解く（反復は対象 t のみ）</span>
+<span class="kw">function</span> <span class="fn">solveKepler</span>(M, e) {
+  <span class="kw">let</span> E = M;                                  <span class="cm">// 初期値 E0 = M</span>
+  <span class="kw">for</span> (<span class="kw">let</span> i = <span class="nu">0</span>; i &lt; <span class="nu">20</span>; i++) {
+    <span class="kw">const</span> dE = (E - e * <span class="fn">Math.sin</span>(E) - M) / (<span class="nu">1</span> - e * <span class="fn">Math.cos</span>(E));
+    E -= dE;
+    <span class="kw">if</span> (<span class="fn">Math.abs</span>(dE) &lt; <span class="nu">1e-13</span>) <span class="kw">break</span>;       <span class="cm">// 3〜4 反復で機械精度</span>
+  }
+  <span class="kw">return</span> E;
+}
+
+<span class="cm">// 任意の t に O(1) で直接ジャンプ（途中は計算不要）</span>
+<span class="kw">function</span> <span class="fn">posKepler</span>(t, a, e, mu) {
+  <span class="kw">const</span> n = <span class="fn">Math.sqrt</span>(mu / (a*a*a));            <span class="cm">// 平均運動</span>
+  <span class="kw">const</span> M = n * t;                              <span class="cm">// 時間は閉じた式で決まる</span>
+  <span class="kw">const</span> E = <span class="fn">solveKepler</span>(M, e);
+  <span class="cm">// 近点を +x にとった軌道面内座標</span>
+  <span class="kw">return</span> {
+    x: a * (<span class="fn">Math.cos</span>(E) - e),
+    y: a * <span class="fn">Math.sqrt</span>(<span class="nu">1</span> - e*e) * <span class="fn">Math.sin</span>(E)
+  };
+}</pre>
+        </div>
+
+        <div class="codeblock">
+          <span class="code-cap">propagate.js · 方法A：運動方程式を RK4 で数値積分</span>
+<pre><span class="cm">// 状態 s = [x, y, vx, vy] に対する二体問題の右辺</span>
+<span class="kw">function</span> <span class="fn">deriv</span>(s, mu) {
+  <span class="kw">const</span> [x, y, vx, vy] = s;
+  <span class="kw">const</span> r3 = <span class="fn">Math.pow</span>(x*x + y*y, <span class="nu">1.5</span>);
+  <span class="kw">return</span> [vx, vy, -mu*x/r3, -mu*y/r3];        <span class="cm">// r̈ = -μ r / r³</span>
+}
+
+<span class="cm">// t=0 の近点状態から、刻み h で t まで「逐次」前進する</span>
+<span class="kw">function</span> <span class="fn">posRK4</span>(t, h, a, e, mu) {
+  <span class="kw">const</span> rp = a * (<span class="nu">1</span> - e);                       <span class="cm">// 近点距離</span>
+  <span class="kw">const</span> vp = <span class="fn">Math.sqrt</span>(mu * (<span class="nu">1</span> + e) / rp);        <span class="cm">// 近点速度（+y 向き）</span>
+  <span class="kw">let</span> s = [rp, <span class="nu">0</span>, <span class="nu">0</span>, vp];
+  <span class="kw">const</span> steps = <span class="fn">Math.round</span>(t / h);
+  <span class="kw">for</span> (<span class="kw">let</span> i = <span class="nu">0</span>; i &lt; steps; i++) {            <span class="cm">// ← t に比例した数のステップが必須</span>
+    <span class="kw">const</span> k1 = <span class="fn">deriv</span>(s, mu);
+    <span class="kw">const</span> k2 = <span class="fn">deriv</span>(s.<span class="fn">map</span>((v,j) =&gt; v + h/<span class="nu">2</span>*k1[j]), mu);
+    <span class="kw">const</span> k3 = <span class="fn">deriv</span>(s.<span class="fn">map</span>((v,j) =&gt; v + h/<span class="nu">2</span>*k2[j]), mu);
+    <span class="kw">const</span> k4 = <span class="fn">deriv</span>(s.<span class="fn">map</span>((v,j) =&gt; v + h*k3[j]), mu);
+    s = s.<span class="fn">map</span>((v,j) =&gt; v + h/<span class="nu">6</span>*(k1[j] + <span class="nu">2</span>*k2[j] + <span class="nu">2</span>*k3[j] + k4[j]));
+  }                                              <span class="cm">// 各ステップで誤差が少しずつ蓄積</span>
+  <span class="kw">return</span> { x: s[<span class="nu">0</span>], y: s[<span class="nu">1</span>] };
+}</pre>
+        </div>
+
+        <p>
+          <code>posKepler(1000*T, …)</code> は反復 1 回分のコストで 1000 周後の位置を即座に返すのに対し、<code>posRK4(1000*T, h, …)</code> は刻み $h$ ごとに何十万回も <code>deriv</code> を呼びながら全行程を辿り、しかもその間ずっと誤差を積み上げる。下の図はこの違いを実測したものだ。
+        </p>
+
+        <div class="anim-figure">
+          <canvas id="kepler-err-canvas" width="720" height="420"></canvas>
+          <div class="anim-controls">
+            <label for="kepler-steps">RK4 ステップ数 / 周回</label>
+            <input id="kepler-steps" type="range" min="20" max="2000" step="10" value="200">
+            <span id="kepler-err-label" class="anim-tlabel">N = 200 /rev</span>
+          </div>
+          <div class="anim-caption"><span class="figno">FIG. 6.2</span>位置誤差の比較（縦軸＝真の解析位置からの距離・対数目盛）── RK4（数値積分）は周回とともに誤差が蓄積、ケプラー方程式は許容値に張り付いたまま。スライダーで RK4 の刻みを変えても、ケプラーには届かない</div>
+        </div>
+
+        <div class="callout note">
+          <div class="callout-label">Note · どちらを使うべきか</div>
+          <p>純二体（あるいは平均軌道要素の伝播）なら<strong>迷わずケプラー方程式</strong> ── 速く、正確で、任意時刻にランダムアクセスできる。一方 $J_2$・大気抵抗・第三体などの<strong>摂動が効く実宇宙の軌道</strong>（第 7 章）では閉じた解がないので数値積分が必要になる。実装上は「ケプラーで基準軌道を解析的に張り、摂動分だけ数値で足す」ハイブリッド（Encke 法・変分方程式）が両者のいいとこ取りをする。</p>
+        </div>
       </div>
     </article>
 
@@ -2144,6 +2302,182 @@ MathJax = {
     }, { threshold: 0.3 });
     obs.observe(canvas);
   } else { start(); }
+})();
+</script>
+
+<script>
+/* ===================================================================
+   FIG. 6.2 · Analytic (Kepler) vs Numerical (RK4) propagation error
+   ===================================================================
+   Same orbit (mu=1, a=1, e=0.6, T=2pi). For each orbit k we compare
+   each method's position at t=k*T against the analytic "truth"
+   (Kepler solved to 1e-15). The Kepler propagator's error stays at
+   round-off; RK4's error accumulates with k and shrinks only as the
+   step size h = T/N is reduced (slider). It never beats Kepler.
+   =================================================================== */
+(function () {
+  const canvas = document.getElementById('kepler-err-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W = 720, H = 420;
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = W * dpr; canvas.height = H * dpr;
+  canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+  ctx.scale(dpr, dpr);
+
+  const MU = 1, A = 1, E = 0.6, T = 2 * Math.PI;
+  const N_ORBITS = 20;
+
+  function solveKepler(M, e, tol) {
+    let Ecc = M;
+    for (let i = 0; i < 60; i++) {
+      const dE = (Ecc - e * Math.sin(Ecc) - M) / (1 - e * Math.cos(Ecc));
+      Ecc -= dE;
+      if (Math.abs(dE) < tol) break;
+    }
+    return Ecc;
+  }
+  function posKepler(t, tol) {
+    const n = Math.sqrt(MU / (A * A * A));
+    const Ecc = solveKepler(n * t, E, tol);
+    return { x: A * (Math.cos(Ecc) - E), y: A * Math.sqrt(1 - E * E) * Math.sin(Ecc) };
+  }
+  function deriv(s) {
+    const r3 = Math.pow(s[0] * s[0] + s[1] * s[1], 1.5);
+    return [s[2], s[3], -MU * s[0] / r3, -MU * s[1] / r3];
+  }
+
+  /* Integrate RK4 once with N steps/orbit, sampling position error at
+     each orbit boundary. Returns array of per-orbit errors. */
+  function rk4Errors(stepsPerOrbit) {
+    const h = T / stepsPerOrbit;
+    const rp = A * (1 - E);
+    const vp = Math.sqrt(MU * (1 + E) / rp);
+    let s = [rp, 0, 0, vp];
+    const errs = [];
+    for (let k = 1; k <= N_ORBITS; k++) {
+      for (let i = 0; i < stepsPerOrbit; i++) {
+        const k1 = deriv(s);
+        const k2 = deriv(s.map((v, j) => v + h / 2 * k1[j]));
+        const k3 = deriv(s.map((v, j) => v + h / 2 * k2[j]));
+        const k4 = deriv(s.map((v, j) => v + h * k3[j]));
+        s = s.map((v, j) => v + h / 6 * (k1[j] + 2 * k2[j] + 2 * k3[j] + k4[j]));
+      }
+      const truth = posKepler(k * T, 1e-15);
+      errs.push(Math.hypot(s[0] - truth.x, s[1] - truth.y));
+    }
+    return errs;
+  }
+  /* Kepler propagator error vs the tight truth: only round-off. */
+  function keplerErrors() {
+    const errs = [];
+    for (let k = 1; k <= N_ORBITS; k++) {
+      const p = posKepler(k * T, 1e-12);
+      const truth = posKepler(k * T, 1e-15);
+      errs.push(Math.max(Math.hypot(p.x - truth.x, p.y - truth.y), 5e-15));
+    }
+    return errs;
+  }
+
+  /* ---- plot geometry (log y) ---- */
+  const PADL = 70, PADR = 24, PADT = 28, PADB = 52;
+  const LOG_TOP = 1, LOG_BOT = -16;   /* 10^1 .. 10^-16 */
+  const px = k => PADL + (k - 1) / (N_ORBITS - 1) * (W - PADL - PADR);
+  const py = e => {
+    let L = Math.log10(Math.max(e, 1e-16));
+    if (L > LOG_TOP) L = LOG_TOP;     /* clamp blow-up to the top edge */
+    return PADT + (LOG_TOP - L) / (LOG_TOP - LOG_BOT) * (H - PADT - PADB);
+  };
+
+  function drawCurve(errs, color, dash) {
+    ctx.beginPath();
+    ctx.setLineDash(dash || []);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2.2;
+    errs.forEach((e, i) => { const X = px(i + 1), Y = py(e); i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); });
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = color;
+    errs.forEach((e, i) => { ctx.beginPath(); ctx.arc(px(i + 1), py(e), 2.4, 0, Math.PI * 2); ctx.fill(); });
+  }
+
+  function render(stepsPerOrbit) {
+    ctx.fillStyle = '#f4ecdb';
+    ctx.fillRect(0, 0, W, H);
+
+    /* horizontal decade gridlines + y labels */
+    ctx.font = "11px 'JetBrains Mono', monospace";
+    ctx.textBaseline = 'middle';
+    for (let L = LOG_BOT; L <= LOG_TOP; L += 1) {
+      const Y = py(Math.pow(10, L));
+      ctx.strokeStyle = (L === 0) ? 'rgba(184,169,136,0.8)' : 'rgba(184,169,136,0.28)';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(PADL, Y); ctx.lineTo(W - PADR, Y); ctx.stroke();
+      if (L % 2 === 0) {
+        ctx.fillStyle = '#2a3a55'; ctx.textAlign = 'right';
+        ctx.fillText('10' + (L < 0 ? '⁻' + Math.abs(L) : (L === 0 ? '⁰' : L)), PADL - 8, Y);
+      }
+    }
+    /* x ticks */
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    for (let k = 1; k <= N_ORBITS; k += (N_ORBITS > 10 ? 4 : 2)) {
+      ctx.fillStyle = '#2a3a55';
+      ctx.fillText(k, px(k), H - PADB + 8);
+    }
+    ctx.fillStyle = '#2a3a55'; ctx.textAlign = 'center';
+    ctx.fillText('周回数 k  (t = k·T)', (PADL + W - PADR) / 2, H - 18);
+    ctx.save();
+    ctx.translate(16, (PADT + H - PADB) / 2); ctx.rotate(-Math.PI / 2);
+    ctx.fillText('位置誤差 |Δr|  (log)', 0, 0);
+    ctx.restore();
+
+    /* axis box */
+    ctx.strokeStyle = '#2a3a55'; ctx.lineWidth = 1.2;
+    ctx.strokeRect(PADL, PADT, W - PADL - PADR, H - PADT - PADB);
+
+    const rk4 = rk4Errors(stepsPerOrbit);
+    const kep = keplerErrors();
+    drawCurve(kep, '#2d4d70', [6, 4]);   /* Kepler — celestial, dashed */
+    drawCurve(rk4, '#c1462b');           /* RK4 — accent, solid */
+
+    /* legend */
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.font = "12px 'JetBrains Mono', monospace";
+    ctx.strokeStyle = '#c1462b'; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(PADL + 14, PADT + 16); ctx.lineTo(PADL + 44, PADT + 16); ctx.stroke();
+    ctx.fillStyle = '#c1462b'; ctx.fillText('RK4 数値積分', PADL + 50, PADT + 16);
+    ctx.strokeStyle = '#2d4d70'; ctx.setLineDash([6, 4]);
+    ctx.beginPath(); ctx.moveTo(PADL + 14, PADT + 36); ctx.lineTo(PADL + 44, PADT + 36); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#2d4d70'; ctx.fillText('ケプラー方程式', PADL + 50, PADT + 36);
+
+    /* readout */
+    const rk4Final = rk4[rk4.length - 1];
+    const kepFinal = kep[kep.length - 1];
+    const rk4Cost = stepsPerOrbit * N_ORBITS * 4;       /* deriv() calls */
+    const kepCost = N_ORBITS * 4;                        /* ~4 iters/sample */
+    const fmt = e => e.toExponential(1);
+    ctx.textAlign = 'right'; ctx.fillStyle = '#2a3a55';
+    ctx.font = "11px 'JetBrains Mono', monospace";
+    ctx.fillText('20周後  RK4: ' + fmt(rk4Final) + '   Kepler: ' + fmt(kepFinal), W - PADR - 6, PADT + 16);
+    ctx.fillText('力評価  RK4: ' + rk4Cost.toLocaleString() + '   Kepler: ~' + kepCost, W - PADR - 6, PADT + 34);
+  }
+
+  const slider = document.getElementById('kepler-steps');
+  const label = document.getElementById('kepler-err-label');
+  function update() {
+    const N = parseInt(slider.value, 10);
+    label.textContent = 'N = ' + N + ' /rev';
+    render(N);
+  }
+  slider.addEventListener('input', update);
+
+  if ('IntersectionObserver' in window) {
+    const obs = new IntersectionObserver((entries) => {
+      entries.forEach(e => { if (e.isIntersecting) { update(); obs.unobserve(canvas); } });
+    }, { threshold: 0.2 });
+    obs.observe(canvas);
+  } else { update(); }
 })();
 </script>
 
