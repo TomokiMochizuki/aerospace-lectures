@@ -1,0 +1,574 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>PRML 第2章 2.3.5以降 TAG 輪読ノート</title>
+<meta name="description" content="PRML 第2章 2.3.5以降の輪読ノート。逐次推定、Robbins-Monro、周期変数、フォン・ミーゼス分布、指数型分布族、無情報事前分布、カーネル密度推定を結論から整理。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;500;700&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script>
+MathJax={
+  tex:{
+    inlineMath:[["$","$"],["\\(","\\)"]],
+    displayMath:[["$$","$$"],["\\[","\\]"]],
+    macros:{
+      Bern:"\\operatorname{Bern}",
+      Bin:"\\operatorname{Bin}",
+      Beta:"\\operatorname{Beta}",
+      Dir:"\\operatorname{Dir}",
+      Gam:"\\operatorname{Gam}",
+      St:"\\operatorname{St}",
+      Tr:"\\operatorname{Tr}",
+      diag:"\\operatorname{diag}",
+      cov:"\\operatorname{cov}",
+      var:"\\operatorname{var}"
+    }
+  },
+  svg:{fontCache:"global"}
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+<style>
+:root{--ink:#14243d;--soft:#2a3a55;--paper:#f4ede0;--warm:#ebe2cf;--deep:#ddd0b3;--rule:#b8a988;--acc:#7c3aed;--gold:#b08d3c;--warn:#b45309;--good:#047857;--muted:#6b7280}*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;font-family:'Noto Serif JP',serif;color:var(--ink);background:var(--paper);line-height:1.88;background-image:radial-gradient(circle at 18% 12%,rgba(124,58,237,.06),transparent 36%),radial-gradient(circle at 82% 76%,rgba(176,141,60,.07),transparent 40%)}.topbar{position:fixed;inset:0 0 auto 0;z-index:5;background:rgba(244,237,224,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--rule);padding:12px 28px;display:flex;justify-content:space-between;gap:20px}.brand{font-family:'Playfair Display',serif;font-style:italic;font-size:18px;white-space:nowrap}.kind{font:10px 'JetBrains Mono',monospace;border:1px solid var(--acc);color:var(--acc);padding:2px 7px;margin-left:10px;letter-spacing:.14em}.topbar nav{display:flex;gap:13px;flex-wrap:wrap}.topbar a{color:var(--soft);text-decoration:none;font-size:13px}.topbar a:hover{color:var(--acc)}.back{border:1px solid var(--acc);color:var(--acc)!important;padding:3px 10px;font-family:'JetBrains Mono',monospace}.hero{max-width:1240px;margin:0 auto;padding:120px 54px 58px;display:grid;grid-template-columns:1.25fr .75fr;gap:44px}.meta,.label,.toc-eyebrow{font-family:'JetBrains Mono',monospace;color:var(--acc);letter-spacing:.18em;text-transform:uppercase;font-size:11px}h1{font-family:'Playfair Display','Noto Serif JP',serif;font-size:clamp(40px,6vw,70px);line-height:1.04;margin:18px 0}.em{color:var(--acc);font-style:italic}.jp{display:block;font-family:'Noto Serif JP',serif;font-size:18px;color:var(--soft);font-weight:500;margin-top:12px}.lede{color:var(--soft);font-size:16px}.card{background:rgba(235,226,207,.82);border:1px solid var(--rule);padding:22px}.card h3{margin-top:0}.toc{max-width:1240px;margin:0 auto 38px;padding:22px 54px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}.toc-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px 18px}.toc a{color:var(--ink);text-decoration:none;border-left:2px solid transparent;padding-left:10px;font-size:14px}.toc a:hover{border-left-color:var(--acc);color:var(--acc)}.part{max-width:1040px;margin:0 auto;padding:58px 54px;border-top:1px solid var(--rule)}.part-header{display:flex;gap:26px;align-items:baseline;margin-bottom:24px}.num{font-family:'Playfair Display',serif;font-size:82px;line-height:1;color:var(--deep);font-weight:700;min-width:78px}h2{font-family:'Playfair Display','Noto Serif JP',serif;font-size:32px;margin:0}.en{font-family:'Playfair Display',serif;font-style:italic;color:var(--acc);font-size:17px}.content p{font-size:15px}.lead{font-size:16px!important;color:var(--soft)}h3{font-size:20px;margin:30px 0 12px;border-bottom:1px solid var(--rule);padding-bottom:5px}.math{background:rgba(255,255,255,.42);border-left:3px solid var(--acc);padding:14px 16px;margin:16px 0;overflow-x:auto}.note,.problem,.solution,.warning,.mini,.result,.exercise{border:1px solid var(--rule);background:rgba(235,226,207,.78);padding:16px 18px;margin:18px 0}.result{border-left:5px solid var(--acc);background:rgba(255,255,255,.36)}.exercise{border-left:5px solid var(--gold);background:rgba(255,255,255,.34)}.problem{border-left:5px solid var(--acc);background:rgba(255,255,255,.32)}.solution{border-left:5px solid var(--good)}.warning{border-left:5px solid var(--warn)}.mini{border-left:5px solid var(--gold)}.result-title{font-family:'JetBrains Mono',monospace;color:var(--acc);letter-spacing:.12em;text-transform:uppercase;font-size:11px;margin-bottom:6px}.eqtag{font-family:'JetBrains Mono',monospace;color:var(--muted);font-size:12px}.proof{border:1px solid var(--rule);background:rgba(255,255,255,.28);margin:16px 0;padding:0}.proof>summary{cursor:pointer;list-style:none;padding:11px 14px;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--acc);letter-spacing:.1em}.proof>summary::-webkit-details-marker{display:none}.proof>summary::before{content:'+';display:inline-block;width:18px;color:var(--gold);font-weight:700}.proof[open]>summary::before{content:'−'}.proof-body{padding:0 16px 16px;border-top:1px solid var(--rule)}.controls{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.controls button{font-family:'JetBrains Mono',monospace;font-size:12px;border:1px solid var(--acc);color:var(--acc);background:transparent;padding:6px 12px;cursor:pointer}.controls button:hover{background:rgba(124,58,237,.1)}table{width:100%;border-collapse:collapse;margin:16px 0 22px;font-size:14px;background:rgba(255,255,255,.24)}th,td{border:1px solid var(--rule);padding:9px 11px;vertical-align:top}th{background:rgba(124,58,237,.08)}ul{padding-left:1.35em}.footer{max-width:1040px;margin:30px auto 70px;padding:24px 54px;border-top:1px solid var(--rule);color:var(--soft);font-size:13px}.proof-body h4{font-size:16px;margin:20px 0 8px;color:var(--soft);border:0;padding:0}.proof-body p{font-size:14.5px}code{font-family:'JetBrains Mono',monospace}@media(max-width:850px){.topbar{position:static;display:block}.topbar nav{margin-top:8px}.hero{display:block;padding:50px 24px}.toc,.part,.footer{padding-left:24px;padding-right:24px}.toc-grid{grid-template-columns:1fr}.part-header{display:block}.num{font-size:60px}.brand{white-space:normal}}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="brand"><strong>PRML</strong> · Chapter 2 <span class="kind">TAG draft</span></div><nav><a class="back" href="../">← TAG Inference</a><a href="#sequential">逐次推定</a><a href="#periodic">周期変数</a><a href="#exponential">指数型</a><a href="#noninformative">無情報</a><a href="#nonparametric">非パラメトリック</a></nav></div>
+<section class="hero"><div><div class="meta">Inference TAG · Pattern Recognition and Machine Learning</div><h1>PRML <span class="em">Chapter 2</span><span class="jp">第2章 2.3.5 以降の輪読ノート</span></h1><p class="lede">第2章の後半では、逐次推定、周期変数、指数型分布族、無情報事前分布、ノンパラメトリック密度推定を扱う。このノートでは、それぞれを「結論 → 必要な証明」の順に整理する。証明・式変形はデフォルトで折りたたみ、読み進めるときは結論だけを先に追えるようにした。</p><div class="controls"><button id="open-all">証明をすべて開く</button><button id="close-all">証明をすべて閉じる</button></div></div><aside class="card"><h3>作成方針</h3><ul><li>教科書の記号をできるだけ維持する。</li><li>途中式は、Robbins-Monro の根探し、フォン・ミーゼス分布の導出、無情報事前分布の不変性に絞る。</li><li>§2.3.4 までは <a href="../prml-ch2-kake/">詳細ノート（kake 担当）</a> を参照。</li></ul></aside></section>
+<section class="toc"><div class="toc-eyebrow">contents</div><div class="toc-grid"><a href="#overview">00 全体像</a><a href="#sequential">01 逐次推定</a><a href="#bayes-gaussian">02 ガウスのベイズ推論</a><a href="#student">03 スチューデント t</a><a href="#periodic">04 周期変数</a><a href="#exponential">05 指数型分布族</a><a href="#noninformative">06 無情報事前分布</a><a href="#nonparametric">07 ノンパラメトリック</a><a href="#exercises">08 演習問題</a></div></section>
+
+<section class="part" id="overview"><div class="part-header"><div class="num">00</div><div><h2>この部分の全体像</h2><div class="en">Sequential estimation to nonparametric methods</div></div></div><div class="content"><p class="lead">§2.3.4 までで最尤推定を扱った。この後半では、データを逐次的に取り込む推定、ベイズ推定の詳細、周期変数の扱い、分布族の一般論、無情報事前分布、そしてパラメトリックな形を仮定しない密度推定へ進む。</p><table><tr><th>節</th><th>結論</th><th>読むときの焦点</th></tr><tr><td>2.3.5 逐次推定</td><td>Robbins-Monro アルゴリズム。データを1個ずつ処理して推定を更新できる。</td><td>最尤推定の条件を「回帰関数の根を求める問題」と見る。</td></tr><tr><td>2.3.6 ガウスのベイズ推論</td><td>平均・精度・両方の事後分布。共役事前分布（ガウス、ガンマ、正規ガンマ）。</td><td>精度の足し算としての更新。</td></tr><tr><td>2.3.7 スチューデント t</td><td>精度を周辺化すると裾の重い分布が出る。外れ値にロバスト。</td><td>無限混合としての解釈。</td></tr><tr><td>2.3.8 周期変数</td><td>フォン・ミーゼス分布。角度のためのガウス分布。</td><td>2次元ガウスを単位円に制限する導出。</td></tr><tr><td>2.4 指数型分布族</td><td>多くの分布が共通の形 $h(x)g(\eta)\exp(\eta^T u(x))$ で書ける。</td><td>正規化定数の微分でモーメントが出る。</td></tr><tr><td>2.5.3 無情報事前分布</td><td>位置パラメータには一様、スケールパラメータには $1/\sigma$。</td><td>パラメータの対称性から事前分布を導く。</td></tr><tr><td>2.5.4 ノンパラメトリック法</td><td>カーネル密度推定、k近傍法。</td><td>バンド幅と近傍数の役割。</td></tr></table></div></section>
+
+<section class="part" id="sequential"><div class="part-header"><div class="num">01</div><div><h2>逐次推定</h2><div class="en">Robbins-Monro algorithm</div></div></div><div class="content"><p class="lead">最尤推定は全データを使うバッチ処理だが、データを1個ずつ処理して推定値を更新する逐次推定も可能である。Robbins-Monro アルゴリズムは、回帰関数の根を逐次的に求める汎用手法で、最尤推定を特殊ケースとして含む。</p>
+
+<h3>ガウス平均の逐次推定</h3>
+<div class="result"><div class="result-title">conclusion · sequential mean update <span class="eqtag">(2.126)</span></div>
+<p>ガウス分布の平均の最尤推定値 $\mu_{\rm ML}^{(N)}$ は、次の逐次更新式で計算できる。</p>
+<div class="math">$$\mu_{\rm ML}^{(N)} = \mu_{\rm ML}^{(N-1)} + \frac{1}{N}\left(x_N - \mu_{\rm ML}^{(N-1)}\right) \tag{2.126}$$</div>
+<p>新しいデータ点 $x_N$ が来たら、それまでの推定値 $\mu_{\rm ML}^{(N-1)}$ との差を $1/N$ で重み付けして足すだけでよい。</p>
+</div>
+
+<details class="proof"><summary>証明・式変形を開く：逐次平均更新の導出</summary><div class="proof-body">
+<p>バッチの最尤推定値は標本平均である。</p>
+<div class="math">$$\mu_{\rm ML}^{(N)} = \frac{1}{N}\sum_{n=1}^{N} x_n$$</div>
+<p>これを $N-1$ 個の和と $N$ 番目のデータに分解する。</p>
+<div class="math">$$\mu_{\rm ML}^{(N)} = \frac{1}{N}\left(\sum_{n=1}^{N-1} x_n + x_N\right) = \frac{1}{N}\left((N-1)\mu_{\rm ML}^{(N-1)} + x_N\right)$$</div>
+<p>括弧を展開して整理する。</p>
+<div class="math">$$\mu_{\rm ML}^{(N)} = \frac{N-1}{N}\mu_{\rm ML}^{(N-1)} + \frac{1}{N}x_N = \mu_{\rm ML}^{(N-1)} - \frac{1}{N}\mu_{\rm ML}^{(N-1)} + \frac{1}{N}x_N$$</div>
+<div class="math">$$= \mu_{\rm ML}^{(N-1)} + \frac{1}{N}\left(x_N - \mu_{\rm ML}^{(N-1)}\right)$$</div>
+<p>これで逐次更新式が得られた。新しいデータと古い推定値の差（誤差）を、$1/N$ という減少する係数で補正していく構造になっている。</p>
+</div></details>
+
+<h3>Robbins-Monro アルゴリズム</h3>
+<p>逐次平均更新は、より一般的な枠組み Robbins-Monro の特殊ケースである。</p>
+
+<div class="result"><div class="result-title">conclusion · Robbins-Monro <span class="eqtag">(2.127), (2.129)–(2.132)</span></div>
+<p>同時分布 $p(z, \theta)$ に従う確率変数 $\theta$ と $z$ を考える。回帰関数を</p>
+<div class="math">$$f(\theta) \equiv \mathbb{E}[z|\theta] = \int z\, p(z|\theta)\, dz \tag{2.127}$$</div>
+<p>と定義する。目標は $f(\theta^*) = 0$ となる根 $\theta^*$ を求めることである。逐次更新式</p>
+<div class="math">$$\theta^{(N)} = \theta^{(N-1)} - a_{N-1} z(\theta^{(N-1)}) \tag{2.129}$$</div>
+<p>において、係数 $\{a_N\}$ が次の条件を満たせば $\theta^{(N)} \to \theta^*$ である。</p>
+<div class="math">$$\lim_{N\to\infty} a_N = 0, \quad \sum_{N=1}^{\infty} a_N = \infty, \quad \sum_{N=1}^{\infty} a_N^2 < \infty \tag{2.130–2.132}$$</div>
+</div>
+
+<details class="proof"><summary>証明・式変形を開く：最尤推定が根探しになる理由</summary><div class="proof-body">
+<h4>最尤推定の条件</h4>
+<p>最尤推定解は、対数尤度を $\theta$ で微分してゼロとおいた点である。$N$ 個のデータに対する対数尤度は</p>
+<div class="math">$$\ell(\theta) = \sum_{n=1}^{N} \ln p(x_n|\theta)$$</div>
+<p>微分をゼロとおく。</p>
+<div class="math">$$\frac{\partial}{\partial\theta}\left(\frac{1}{N}\sum_{n=1}^{N} \ln p(x_n|\theta)\right) = 0$$</div>
+<p>ここで微分と和の順序を交換する。</p>
+<div class="math">$$\frac{1}{N}\sum_{n=1}^{N} \frac{\partial}{\partial\theta}\ln p(x_n|\theta) = 0$$</div>
+<h4>大数の法則による極限</h4>
+<p>$N \to \infty$ の極限を考える。標本平均 $\frac{1}{N}\sum_n g(x_n)$ は、大数の法則により期待値 $\mathbb{E}[g(x)]$ に収束する。</p>
+<div class="math">$$\frac{1}{N}\sum_{n=1}^{N} \frac{\partial}{\partial\theta}\ln p(x_n|\theta) \xrightarrow{N\to\infty} \mathbb{E}\left[\frac{\partial}{\partial\theta}\ln p(x|\theta)\right]$$</div>
+<p>したがって、最尤推定の条件は</p>
+<div class="math">$$\mathbb{E}\left[\frac{\partial}{\partial\theta}\ln p(x|\theta)\right] = 0$$</div>
+<p>という期待値がゼロになる点を求める問題になる。</p>
+<h4>回帰関数との対応</h4>
+<p>ここで $z = \frac{\partial}{\partial\theta}\ln p(x|\theta)$（スコア関数）と定義すれば、回帰関数 $f(\theta) = \mathbb{E}[z|\theta]$ の根 $f(\theta^*) = 0$ を求めることと、最尤推定解を求めることは同じ問題になる。</p>
+<p>つまり、最尤推定を「回帰関数の根を求める問題」に帰着させることで、Robbins-Monro という汎用アルゴリズムが使える。</p>
+</div></details>
+
+<div class="mini"><div class="label">intuition</div>
+<p>回帰関数 $f(\theta) = \mathbb{E}[z|\theta]$ は、$\theta$ を固定したときの $z$ の平均。各 $\theta$ での真の期待値を計算するには全データが必要だが、Robbins-Monro ではノイズを含む観測値 $z$ だけを使って、根 $\theta^*$ に逐次的に近づいていける。係数 $a_N$ の条件は「無限に足し続ける（発散）が、二乗和は有限（過度に揺れない）」という意味で、確率的近似の収束を保証する。</p>
+</div>
+</div></section>
+
+<section class="part" id="bayes-gaussian"><div class="part-header"><div class="num">02</div><div><h2>ガウス分布のベイズ推論</h2><div class="en">Bayesian inference for mean and precision</div></div></div><div class="content"><p class="lead">ガウス分布のパラメータに事前分布を置くと、データを観測した後の事後分布が得られる。共役事前分布を使えば、事後分布も同じ族に収まり、計算が閉じた形で進む。</p>
+
+<h3>平均が未知・分散既知</h3>
+<div class="result"><div class="result-title">conclusion · Gaussian prior for mean <span class="eqtag">(2.140)–(2.142)</span></div>
+<p>分散 $\sigma^2$ を既知として、平均 $\mu$ の事前分布をガウス $\mathcal{N}(\mu|\mu_0, \sigma_0^2)$ とする。事後分布もガウスになる。</p>
+<div class="math">$$p(\mu|\mathbf{x}) = \mathcal{N}(\mu|\mu_N, \sigma_N^2) \tag{2.140}$$</div>
+<div class="math">$$\mu_N = \frac{\sigma^2}{N\sigma_0^2 + \sigma^2}\mu_0 + \frac{N\sigma_0^2}{N\sigma_0^2 + \sigma^2}\mu_{\rm ML} \tag{2.141}$$</div>
+<div class="math">$$\frac{1}{\sigma_N^2} = \frac{1}{\sigma_0^2} + \frac{N}{\sigma^2} \tag{2.142}$$</div>
+<p>事後精度は、事前精度に観測の精度を足したもの。事後平均は、事前と最尤推定値の精度重み付き平均。</p>
+</div>
+
+<h3>精度が未知・平均既知</h3>
+<div class="result"><div class="result-title">conclusion · Gamma prior for precision <span class="eqtag">(2.146), (2.150)–(2.151)</span></div>
+<p>平均 $\mu$ を既知として、精度 $\lambda = 1/\sigma^2$ の事前分布をガンマ分布とする。</p>
+<div class="math">$$\Gam(\lambda|a,b) = \frac{1}{\Gamma(a)} b^a \lambda^{a-1} \exp(-b\lambda) \tag{2.146}$$</div>
+<p>事後分布もガンマになる。</p>
+<div class="math">$$a_N = a_0 + \frac{N}{2}, \qquad b_N = b_0 + \frac{N}{2}\sigma_{\rm ML}^2 \tag{2.150, 2.151}$$</div>
+<p>ここで $\sigma_{\rm ML}^2 = \frac{1}{N}\sum_{n=1}^{N}(x_n - \mu)^2$ は分散の最尤推定量。</p>
+</div>
+
+<details class="proof"><summary>証明・式変形を開く：共役性の確認</summary><div class="proof-body">
+<h4>尤度の精度依存性</h4>
+<p>尤度を精度 $\lambda$ で書くと</p>
+<div class="math">$$p(\mathcal{D}|\lambda) = \prod_{n=1}^{N} \left(\frac{\lambda}{2\pi}\right)^{1/2} \exp\left(-\frac{\lambda}{2}(x_n - \mu)^2\right)$$</div>
+<p>$\lambda$ に依存する部分だけ抜き出す。</p>
+<div class="math">$$p(\mathcal{D}|\lambda) \propto \lambda^{N/2} \exp\left(-\frac{\lambda}{2}\sum_{n=1}^{N}(x_n - \mu)^2\right)$$</div>
+<h4>ガンマ事前分布</h4>
+<div class="math">$$\Gam(\lambda|a_0, b_0) \propto \lambda^{a_0 - 1} \exp(-b_0 \lambda)$$</div>
+<h4>事後分布</h4>
+<p>ベイズの定理で掛け合わせる。</p>
+<div class="math">$$p(\lambda|\mathcal{D}) \propto p(\mathcal{D}|\lambda) p(\lambda)$$</div>
+<div class="math">$$\propto \lambda^{N/2} \exp\left(-\frac{\lambda}{2}\sum_n(x_n - \mu)^2\right) \cdot \lambda^{a_0 - 1} \exp(-b_0 \lambda)$$</div>
+<div class="math">$$= \lambda^{a_0 + N/2 - 1} \exp\left(-\left(b_0 + \frac{1}{2}\sum_n(x_n - \mu)^2\right)\lambda\right)$$</div>
+<p>これはガンマ分布の形である。したがって</p>
+<div class="math">$$a_N = a_0 + \frac{N}{2}, \qquad b_N = b_0 + \frac{1}{2}\sum_n(x_n - \mu)^2 = b_0 + \frac{N}{2}\sigma_{\rm ML}^2$$</div>
+</div></details>
+
+<h3>平均と精度の両方が未知</h3>
+<div class="result"><div class="result-title">conclusion · Normal-Gamma prior <span class="eqtag">(2.154)</span></div>
+<p>$\mu$ と $\lambda$ の両方を未知とするとき、共役事前分布は正規ガンマ分布である。</p>
+<div class="math">$$p(\mu, \lambda) = \mathcal{N}(\mu|\mu_0, (\beta\lambda)^{-1}) \Gam(\lambda|a, b) \tag{2.154}$$</div>
+<p>重要な点：$\mu$ の事前分布の精度が $\beta\lambda$ と、$\lambda$ に依存している。これは $\mu$ と $\lambda$ を独立に選んだ形ではない。</p>
+</div>
+
+<div class="mini"><div class="label">なぜ $\mu$ の精度が $\lambda$ に依存するか</div>
+<p>たとえ $\mu$ と $\lambda$ に独立な事前分布を選んでも、尤度の中で $\lambda(x_n - \mu)^2$ という形で両者が絡んでいるため、事後分布では $\mu$ の精度が $\lambda$ の値に依存してしまう。共役性を保つには、最初から事前分布にこの依存関係を組み込んでおく必要がある。</p>
+</div>
+</div></section>
+
+<section class="part" id="student"><div class="part-header"><div class="num">03</div><div><h2>スチューデントの t 分布</h2><div class="en">Robust alternative to Gaussian</div></div></div><div class="content"><p class="lead">精度 $\lambda$ の不確実性を残したまま $x$ の分布を求めると、ガウス分布ではなく裾の重いスチューデント t 分布が現れる。</p>
+
+<div class="result"><div class="result-title">conclusion · t-distribution as infinite Gaussian mixture <span class="eqtag">(2.158)–(2.159)</span></div>
+<p>$x|\mu, \tau \sim \mathcal{N}(\mu, \tau^{-1})$ で、精度 $\tau$ にガンマ事前分布 $\Gam(\tau|a, b)$ を置き、$\tau$ を積分で消去すると</p>
+<div class="math">$$p(x|\mu, a, b) = \int_0^\infty \mathcal{N}(x|\mu, \tau^{-1}) \Gam(\tau|a, b)\, d\tau \tag{2.158}$$</div>
+<p>となる。ここで $\nu = 2a$, $\lambda = a/b$ として</p>
+<div class="math">$$\St(x|\mu, \lambda, \nu) = \frac{\Gamma(\nu/2 + 1/2)}{\Gamma(\nu/2)} \left(\frac{\lambda}{\pi\nu}\right)^{1/2} \left[1 + \frac{\lambda(x-\mu)^2}{\nu}\right]^{-\nu/2 - 1/2} \tag{2.159}$$</div>
+</div>
+
+<details class="proof"><summary>証明・式変形を開く：なぜ無限混合と読めるか</summary><div class="proof-body">
+<h4>積分の構造</h4>
+<div class="math">$$p(x|\mu, a, b) = \int_0^\infty \underbrace{\mathcal{N}(x|\mu, \lambda^{-1})}_{p(x|\lambda)} \underbrace{\Gam(\lambda|a, b)}_{p(\lambda)}\, d\lambda$$</div>
+<p>積分の中身は $x$ と $\lambda$ の同時分布 $p(x, \lambda) = p(x|\lambda)p(\lambda)$ である。$\lambda$ について積分して消す（周辺化する）と、$x$ の周辺分布 $p(x)$ が得られる。</p>
+<h4>混合の解釈</h4>
+<p>積分の中のガウス $\mathcal{N}(x|\mu, \lambda^{-1})$ を見る。</p>
+<ul>
+<li>平均はすべて $\mu$ で共通。</li>
+<li>精度は $\lambda$ で、$\lambda$ の値によって変わる。$\lambda$ が大きければ鋭いガウス、小さければ広いガウス。</li>
+</ul>
+<p>ガンマ分布 $\Gam(\lambda|a, b)$ は、その $\lambda$ の重み（どの精度のガウスをどれだけ混ぜるか）を決めている。</p>
+<p>積分 $\int_0^\infty \cdots d\lambda$ は、$\lambda$ のあらゆる値（0から∞まで連続）について、対応するガウスを重み付きで足し上げる。つまり「平均共通・精度可変のガウスの無限混合」になっている。</p>
+<h4>なぜ裾が重くなるか</h4>
+<p>小さい $\lambda$（＝幅の広いガウス）もある程度の確率で混ざる。その効果で外れ値方向に確率が漏れ出し、ガウスより裾が持ち上がる。</p>
+</div></details>
+
+<div class="result"><div class="result-title">conclusion · properties of t-distribution <span class="eqtag">(2.164)–(2.166)</span></div>
+<table>
+<tr><th>性質</th><th>条件</th><th>値</th><th>式番号</th></tr>
+<tr><td>平均</td><td>$\nu > 1$</td><td>$\mu$</td><td>(2.164)</td></tr>
+<tr><td>分散</td><td>$\nu > 2$</td><td>$\frac{\nu}{\nu - 2} \lambda^{-1}$</td><td>(2.165)</td></tr>
+<tr><td>最頻値</td><td>常に</td><td>$\mu$</td><td>(2.166)</td></tr>
+</table>
+<p>$\nu = 1$ でコーシー分布（平均が存在しない）、$\nu \to \infty$ でガウス分布 $\mathcal{N}(\mu, \lambda^{-1})$ に収束する。</p>
+</div>
+
+<div class="mini"><div class="label">ロバスト性</div>
+<p>t 分布は外れ値に対してガウス分布より頑健（ロバスト）である。最尤推定において、遠くのデータ点に大きな確率を与えるため、外れ値が推定を大きく歪めにくい。ロバスト回帰では、残差が t 分布に従うと仮定することが多い。</p>
+</div>
+</div></section>
+
+<section class="part" id="periodic"><div class="part-header"><div class="num">04</div><div><h2>周期変数とフォン・ミーゼス分布</h2><div class="en">von Mises distribution for angles</div></div></div><div class="content"><p class="lead">角度のような一周して戻る変数には、通常の統計量（平均、分散）が使えない。フォン・ミーゼス分布は「角度版ガウス分布」であり、周期変数のための確率分布である。</p>
+
+<h3>なぜ普通の平均が破綻するか</h3>
+<div class="warning"><div class="label">problem</div>
+<p>$1°$ と $359°$ という2つの角度データを考える。直感的にはほぼ同じ方向（真上付近）を向いている。しかし普通の数として平均すると</p>
+<div class="math">$$\frac{1° + 359°}{2} = 180°$$</div>
+<p>となり、真下を向いてしまう。原点（基準点）をどこに取るかで平均が変わってしまう。</p>
+</div>
+
+<h3>周期分布の条件</h3>
+<div class="result"><div class="result-title">conclusion · requirements for periodic density <span class="eqtag">(2.170)–(2.172)</span></div>
+<p>周期 $2\pi$ の変数 $\theta$ 上の確率密度 $p(\theta)$ は、次の3条件を満たす必要がある。</p>
+<div class="math">$$p(\theta) \geq 0 \tag{2.170}$$</div>
+<div class="math">$$\int_0^{2\pi} p(\theta)\, d\theta = 1 \tag{2.171}$$</div>
+<div class="math">$$p(\theta + 2\pi) = p(\theta) \tag{2.172}$$</div>
+<p>3番目の周期性条件が、通常の分布にはない追加条件である。</p>
+</div>
+
+<h3>2次元ガウスからの導出</h3>
+<div class="result"><div class="result-title">conclusion · von Mises distribution <span class="eqtag">(2.179)–(2.180)</span></div>
+<p>2次元の等方的ガウス分布を単位円周上に制限すると、角度 $\theta$ のフォン・ミーゼス分布が得られる。</p>
+<div class="math">$$p(\theta|\theta_0, m) = \frac{1}{2\pi I_0(m)} \exp(m \cos(\theta - \theta_0)) \tag{2.179}$$</div>
+<ul>
+<li>$\theta_0$：分布の中心方向（平均に相当）</li>
+<li>$m$：集中度パラメータ（精度に相当、大きいほど $\theta_0$ 周りに集中）</li>
+<li>$I_0(m)$：0次の第1種変形ベッセル関数（正規化定数）</li>
+</ul>
+<div class="math">$$I_0(m) = \frac{1}{2\pi} \int_0^{2\pi} \exp(m\cos\theta)\, d\theta \tag{2.180}$$</div>
+</div>
+
+<details class="proof"><summary>証明・式変形を開く：2次元ガウスから導出</summary><div class="proof-body">
+<h4>出発点：2次元円対称ガウス</h4>
+<p>平均 $\boldsymbol{\mu} = (\mu_1, \mu_2)$、共分散 $\Sigma = \sigma^2 I$ の2次元ガウスを考える。</p>
+<div class="math">$$p(x_1, x_2) = \frac{1}{2\pi\sigma^2} \exp\left(-\frac{(x_1 - \mu_1)^2 + (x_2 - \mu_2)^2}{2\sigma^2}\right)$$</div>
+<h4>極座標への変換</h4>
+<p>中心 $(\mu_1, \mu_2)$ を極座標で $\mu_1 = r_0 \cos\theta_0$, $\mu_2 = r_0 \sin\theta_0$ と書く。単位円 $r = 1$ 上の点は $x_1 = \cos\theta$, $x_2 = \sin\theta$。</p>
+<h4>指数部の計算</h4>
+<div class="math">$$-\frac{1}{2\sigma^2}\left[(\cos\theta - r_0\cos\theta_0)^2 + (\sin\theta - r_0\sin\theta_0)^2\right]$$</div>
+<p>展開して $\cos^2\theta + \sin^2\theta = 1$ を使う。</p>
+<div class="math">$$= -\frac{1}{2\sigma^2}\left[1 + r_0^2 - 2r_0(\cos\theta\cos\theta_0 + \sin\theta\sin\theta_0)\right]$$</div>
+<p>加法定理 $\cos\theta\cos\theta_0 + \sin\theta\sin\theta_0 = \cos(\theta - \theta_0)$ を使う。</p>
+<div class="math">$$= -\frac{1}{2\sigma^2}(1 + r_0^2) + \frac{r_0}{\sigma^2}\cos(\theta - \theta_0)$$</div>
+<h4>$\theta$ 依存部分の抽出</h4>
+<p>第1項は $\theta$ に依存しないので正規化定数に吸収できる。$m = r_0/\sigma^2$ とおくと</p>
+<div class="math">$$p(\theta) \propto \exp(m \cos(\theta - \theta_0))$$</div>
+<h4>正規化</h4>
+<p>円周上で積分して1にするには、$\int_0^{2\pi} \exp(m\cos\phi)\, d\phi = 2\pi I_0(m)$ を使う。$I_0(m)$ は0次の第1種変形ベッセル関数である。したがって</p>
+<div class="math">$$p(\theta|\theta_0, m) = \frac{1}{2\pi I_0(m)} \exp(m \cos(\theta - \theta_0))$$</div>
+</div></details>
+
+<div class="mini"><div class="label">なぜ $r = 1$ に固定するか</div>
+<p>角度データには「中心からの距離」という情報がそもそもない。方向だけを持つ。だから円周（閉じた輪）上で考えれば十分で、最も自然な単位円 $r = 1$ を選ぶ。$r$ を変えても分布の形の違いは集中度 $m$ に吸収されるので、$r = 1$ で $m$ を動かせばすべての形が表せる。</p>
+</div>
+</div></section>
+
+<section class="part" id="exponential"><div class="part-header"><div class="num">05</div><div><h2>指数型分布族</h2><div class="en">Exponential family</div></div></div><div class="content"><p class="lead">ベルヌーイ、カテゴリ、ガウス、ガンマなど、多くの重要な分布は共通の形で書ける。これが指数型分布族であり、最尤推定、共役事前分布、変分推論で統一的に扱える。</p>
+
+<div class="result"><div class="result-title">conclusion · exponential family form <span class="eqtag">(2.194)</span></div>
+<div class="math">$$p(\mathbf{x}|\boldsymbol{\eta}) = h(\mathbf{x})\, g(\boldsymbol{\eta})\, \exp\left(\boldsymbol{\eta}^T \mathbf{u}(\mathbf{x})\right) \tag{2.194}$$</div>
+<ul>
+<li>$\boldsymbol{\eta}$：自然パラメータ（canonical / natural parameter）</li>
+<li>$\mathbf{u}(\mathbf{x})$：十分統計量（sufficient statistic）</li>
+<li>$g(\boldsymbol{\eta})$：正規化係数（積分して1にする係数）</li>
+<li>$h(\mathbf{x})$：$\boldsymbol{\eta}$ に依存しない因子</li>
+</ul>
+</div>
+
+<h3>重要な性質</h3>
+<div class="result"><div class="result-title">conclusion · moments from normalization <span class="eqtag">(2.226)</span></div>
+<p>正規化条件 $g(\boldsymbol{\eta}) \int h(\mathbf{x}) \exp(\boldsymbol{\eta}^T \mathbf{u}(\mathbf{x}))\, d\mathbf{x} = 1$ の両辺を $\boldsymbol{\eta}$ で微分すると</p>
+<div class="math">$$-\nabla \ln g(\boldsymbol{\eta}) = \mathbb{E}[\mathbf{u}(\mathbf{x})] \tag{2.226}$$</div>
+<p>つまり、正規化定数 $g(\boldsymbol{\eta})$ の対数を微分するだけで、十分統計量の期待値（モーメント）が求まる。</p>
+</div>
+
+<details class="proof"><summary>証明・式変形を開く：正規化条件の微分</summary><div class="proof-body">
+<p>正規化条件を書き直す。</p>
+<div class="math">$$g(\boldsymbol{\eta}) \int h(\mathbf{x}) \exp(\boldsymbol{\eta}^T \mathbf{u}(\mathbf{x}))\, d\mathbf{x} = 1$$</div>
+<p>両辺を $\boldsymbol{\eta}$ で微分する。右辺は定数1なので微分すると0。左辺は積の微分公式を使う。</p>
+<div class="math">$$\nabla g(\boldsymbol{\eta}) \int h \exp(\boldsymbol{\eta}^T \mathbf{u})\, d\mathbf{x} + g(\boldsymbol{\eta}) \int h \exp(\boldsymbol{\eta}^T \mathbf{u}) \cdot \mathbf{u}(\mathbf{x})\, d\mathbf{x} = 0$$</div>
+<p>$\int h \exp(\boldsymbol{\eta}^T \mathbf{u})\, d\mathbf{x} = 1/g(\boldsymbol{\eta})$ なので、第1項は $\nabla g / g = \nabla \ln g$。第2項の $g \cdot h \exp(\boldsymbol{\eta}^T \mathbf{u}) = p(\mathbf{x}|\boldsymbol{\eta})$ なので</p>
+<div class="math">$$\nabla \ln g(\boldsymbol{\eta}) + \int \mathbf{u}(\mathbf{x}) p(\mathbf{x}|\boldsymbol{\eta})\, d\mathbf{x} = 0$$</div>
+<div class="math">$$\nabla \ln g(\boldsymbol{\eta}) + \mathbb{E}[\mathbf{u}(\mathbf{x})] = 0$$</div>
+<p>したがって</p>
+<div class="math">$$-\nabla \ln g(\boldsymbol{\eta}) = \mathbb{E}[\mathbf{u}(\mathbf{x})]$$</div>
+</div></details>
+
+<h3>最尤推定と十分統計量</h3>
+<div class="result"><div class="result-title">conclusion · MLE and sufficient statistics</div>
+<p>独立なデータ $\mathbf{x}_1, \ldots, \mathbf{x}_N$ の対数尤度は</p>
+<div class="math">$$\ln p(\mathbf{X}|\boldsymbol{\eta}) = \sum_{n=1}^{N} \ln h(\mathbf{x}_n) + N \ln g(\boldsymbol{\eta}) + \boldsymbol{\eta}^T \sum_{n=1}^{N} \mathbf{u}(\mathbf{x}_n)$$</div>
+<p>データは $\sum_{n=1}^{N} \mathbf{u}(\mathbf{x}_n)$ という十分統計量の和を通じてのみ尤度に効く。全データを保存しなくても、この和だけ持っていればパラメータ推定ができる。</p>
+</div>
+
+<div class="mini"><div class="label">指数型分布族のまとめ</div>
+<table>
+<tr><th>分布</th><th>自然パラメータ $\eta$</th><th>十分統計量 $u(x)$</th></tr>
+<tr><td>ベルヌーイ</td><td>$\ln\frac{\mu}{1-\mu}$</td><td>$x$</td></tr>
+<tr><td>ガウス（平均既知）</td><td>$-\lambda/2$</td><td>$(x-\mu)^2$</td></tr>
+<tr><td>ガウス（分散既知）</td><td>$\mu/\sigma^2$</td><td>$x$</td></tr>
+<tr><td>ガンマ</td><td>$(a-1, -b)$</td><td>$(\ln\lambda, \lambda)$</td></tr>
+</table>
+</div>
+</div></section>
+
+<section class="part" id="noninformative"><div class="part-header"><div class="num">06</div><div><h2>無情報事前分布</h2><div class="en">Location and scale parameters</div></div></div><div class="content"><p class="lead">事前知識がないとき、パラメータの事前分布をどう選べば「中立」になるか。パラメータの種類（位置かスケールか）によって、ふさわしい無情報事前分布が異なる。</p>
+
+<h3>無情報事前分布とは</h3>
+<div class="result"><div class="result-title">definition · noninformative prior</div>
+<p>事後分布への影響がなるべく少なくなるようにした事前分布。「データ自身に語らせる」という標語で象徴される。パラメータの自然な対称性（変換に対する不変性）を保つ事前分布として定義される。</p>
+</div>
+
+<h3>位置パラメータ</h3>
+<div class="result"><div class="result-title">conclusion · location parameter <span class="eqtag">(2.232)–(2.235)</span></div>
+<p>分布が $p(x|\mu) = f(x - \mu)$ の形をしているとき、$\mu$ は位置パラメータと呼ばれる。$\mu$ は分布を左右にスライドさせる量であり、典型例はガウス分布の平均。</p>
+<p>位置パラメータの無情報事前分布は一様分布（定数）である。</p>
+<div class="math">$$p(\mu) = \text{const} \tag{2.235}$$</div>
+</div>
+
+<details class="proof"><summary>証明・式変形を開く：平行移動不変性から導出</summary><div class="proof-body">
+<h4>平行移動不変性</h4>
+<p>$x$ を定数 $c$ だけずらして $\hat{x} = x + c$、同時に $\mu$ も $\hat{\mu} = \mu + c$ とずらすと</p>
+<div class="math">$$p(\hat{x}|\hat{\mu}) = f(\hat{x} - \hat{\mu}) = f((x + c) - (\mu + c)) = f(x - \mu)$$</div>
+<p>つまり、原点をどこに取っても分布の形は変わらない。</p>
+<h4>事前分布に同じ対称性を要求</h4>
+<p>「どこを基準に測るか」で事前分布が変わってはいけない。区間 $[A, B]$ に入る確率と、ずらした区間 $[A - c, B - c]$ に入る確率が等しい、と要求する。</p>
+<div class="math">$$\int_A^B p(\mu)\, d\mu = \int_{A-c}^{B-c} p(\mu)\, d\mu$$</div>
+<p>任意の区間でこれが成り立つには $p(\mu - c) = p(\mu)$ でなければならない。つまり $\mu$ をどれだけずらしても $p$ の値が変わらない。そのような関数は定数しかない。</p>
+</div></details>
+
+<h3>スケールパラメータ</h3>
+<div class="result"><div class="result-title">conclusion · scale parameter <span class="eqtag">(2.236)–(2.239)</span></div>
+<p>分布が $p(x|\sigma) = \frac{1}{\sigma} f\left(\frac{x}{\sigma}\right)$ の形をしているとき、$\sigma$ はスケールパラメータと呼ばれる。$\sigma$ は分布を拡大・縮小する量であり、典型例はガウス分布の標準偏差。</p>
+<p>スケールパラメータの無情報事前分布は $1/\sigma$ に比例する。</p>
+<div class="math">$$p(\sigma) \propto \frac{1}{\sigma} \tag{2.239}$$</div>
+</div>
+
+<details class="proof"><summary>証明・式変形を開く：スケール不変性から導出</summary><div class="proof-body">
+<h4>スケール不変性</h4>
+<p>$x$ を $c$ 倍して $\hat{x} = cx$、同時に $\sigma$ も $\hat{\sigma} = c\sigma$ と倍にすると</p>
+<div class="math">$$p(\hat{x}|\hat{\sigma}) = \frac{1}{\hat{\sigma}} f\left(\frac{\hat{x}}{\hat{\sigma}}\right) = \frac{1}{c\sigma} f\left(\frac{cx}{c\sigma}\right) = \frac{1}{c\sigma} f\left(\frac{x}{\sigma}\right)$$</div>
+<p>変数変換のヤコビアン $|dx/d\hat{x}| = 1/c$ を考慮すると、分布の形は保たれる。つまり、単位を変えても分布は本質的に同じ。</p>
+<h4>事前分布に同じ対称性を要求</h4>
+<p>単位を変えても事前分布が変わらない、と要求する。これを解くと</p>
+<div class="math">$$p(\sigma) \propto \frac{1}{\sigma}$$</div>
+<p>が得られる。これは $\ln\sigma$ で見ると一様ということと同じ。「$\sigma$ が 1〜10 に入る確率」と「10〜100 に入る確率」と「100〜1000 に入る確率」がすべて等しい。桁（オーダー）に対して平等、というのがスケールパラメータの中立さの意味である。</p>
+</div></details>
+
+<div class="mini"><div class="label">まとめ</div>
+<table>
+<tr><th>パラメータの種類</th><th>変換</th><th>無情報事前分布</th><th>例</th></tr>
+<tr><td>位置パラメータ</td><td>足し算でずれる</td><td>一様 $p(\mu) = \text{const}$</td><td>ガウスの平均</td></tr>
+<tr><td>スケールパラメータ</td><td>掛け算でずれる</td><td>$p(\sigma) \propto 1/\sigma$</td><td>ガウスの標準偏差</td></tr>
+</table>
+</div>
+
+<div class="warning"><div class="label">注意：変則事前分布</div>
+<p>位置パラメータの無情報事前分布 $p(\mu) = \text{const}$ は、$\mu$ の定義域が有界でないと積分が発散し、正しく正規化できない。これを変則事前分布（improper prior）と呼ぶ。ただし、事後分布が適切（正規化できる）なら問題なく使える。たとえばガウス分布の平均に一様事前分布を置くと、データ点を1つでも観測すれば事後分布は適切になる。</p>
+</div>
+</div></section>
+
+<section class="part" id="nonparametric"><div class="part-header"><div class="num">07</div><div><h2>ノンパラメトリック密度推定</h2><div class="en">Kernel density estimation and k-nearest neighbours</div></div></div><div class="content"><p class="lead">ここまでの分布は形をあらかじめ決めていた（パラメトリック）。ノンパラメトリック法では、分布形を強く仮定せず、データから直接密度を推定する。</p>
+
+<h3>基本的なアイデア</h3>
+<div class="result"><div class="result-title">conclusion · density estimation from counts <span class="eqtag">(2.246)</span></div>
+<p>点 $\mathbf{x}$ のまわりに小さな領域 $\mathcal{R}$（体積 $V$）を考える。$N$ 個のデータ点のうち $K$ 個がこの領域に入るとき</p>
+<div class="math">$$p(\mathbf{x}) \simeq \frac{K}{NV} \tag{2.246}$$</div>
+<p>密度は「単位体積あたりのデータ点数」に比例する。</p>
+</div>
+
+<details class="proof"><summary>証明・式変形を開く：二項分布からの導出</summary><div class="proof-body">
+<h4>領域に入る確率</h4>
+<p>領域 $\mathcal{R}$ の中にデータ点が入る確率は</p>
+<div class="math">$$P = \int_{\mathcal{R}} p(\mathbf{x})\, d\mathbf{x}$$</div>
+<h4>入るデータ点数の分布</h4>
+<p>$N$ 個のデータ点について、各点が領域に入る（確率 $P$）か入らないか（確率 $1-P$）の独立な試行と見る。これはコイン投げと同じ構造なので、領域に入る点の数 $K$ は二項分布に従う。</p>
+<div class="math">$$\Bin(K|N, P) = \binom{N}{K} P^K (1-P)^{N-K}$$</div>
+<h4>近似</h4>
+<p>$N$ が大きいとき、大数の法則により $K \simeq NP$。一方、領域が十分小さければ、その中で密度はほぼ一定とみなせて $P \simeq p(\mathbf{x}) V$。この2つを組み合わせると</p>
+<div class="math">$$K \simeq N \cdot p(\mathbf{x}) \cdot V \quad \Longrightarrow \quad p(\mathbf{x}) \simeq \frac{K}{NV}$$</div>
+</div></details>
+
+<h3>2つのアプローチ</h3>
+<p>$p(\mathbf{x}) \simeq K/(NV)$ を実現する方法は2つある。</p>
+<table>
+<tr><th>方法</th><th>固定するもの</th><th>決まるもの</th><th>手法</th></tr>
+<tr><td>アプローチ1</td><td>体積 $V$</td><td>領域に入る点数 $K$</td><td>カーネル密度推定</td></tr>
+<tr><td>アプローチ2</td><td>点数 $K$</td><td>$K$ 個を含む体積 $V$</td><td>k 近傍法</td></tr>
+</table>
+
+<h3>カーネル密度推定</h3>
+<div class="result"><div class="result-title">conclusion · kernel density estimator <span class="eqtag">(2.249)</span></div>
+<p>各データ点 $\mathbf{x}_n$ のまわりに滑らかなカーネル $k$ を置き、足し合わせる。</p>
+<div class="math">$$p(\mathbf{x}) = \frac{1}{N} \sum_{n=1}^{N} \frac{1}{h^D} k\left(\frac{\mathbf{x} - \mathbf{x}_n}{h}\right) \tag{2.249}$$</div>
+<ul>
+<li>$h$：バンド幅（カーネルの広がりを決める）</li>
+<li>$D$：次元数</li>
+<li>$K$：カーネル関数（積分して1になる非負関数、例：ガウス）</li>
+</ul>
+</div>
+
+<div class="mini"><div class="label">バンド幅の役割</div>
+<p>$h$ が小さすぎると、各データ点の近くにだけ鋭いピークが立つ（過学習）。$h$ が大きすぎると、分布が過度に滑らかになり細部が失われる（過平滑化）。適切な $h$ の選択が重要である。</p>
+</div>
+
+<h3>k 近傍法</h3>
+<div class="result"><div class="result-title">conclusion · k-nearest neighbours</div>
+<p>点 $\mathbf{x}$ のまわりに、ちょうど $K$ 個のデータ点が含まれる最小の球を考え、その体積を $V$ とする。</p>
+<div class="math">$$p(\mathbf{x}) \simeq \frac{K}{NV}$$</div>
+<p>密度が高い領域では球は小さく、低い領域では球は大きくなる。適応的な密度推定になっている。</p>
+</div>
+
+<div class="mini"><div class="label">分類への応用</div>
+<p>k 近傍法は分類にも使える。点 $\mathbf{x}$ の近傍 $K$ 個のデータ点を見て、多数決でクラスを決める。$K = 1$ で最近傍分類、$K$ を大きくすると決定境界が滑らかになる。</p>
+</div>
+
+<div class="warning"><div class="label">次元の呪い</div>
+<p>ノンパラメトリック法は高次元では急激に性能が悪化する。高次元空間では、データ点が疎になり、「近傍」という概念が意味を失う。これが次元の呪いである。</p>
+</div>
+</div></section>
+
+<section class="part" id="exercises"><div class="part-header"><div class="num">08</div><div><h2>演習問題</h2><div class="en">Selected exercises</div></div></div><div class="content">
+
+<h3>演習 2.39：ベイズ推論の逐次更新</h3>
+<div class="exercise"><div class="result-title">問題</div>
+<p>ガウス分布の平均 $\mu$ に対するベイズ推論を「逐次更新」の形に書き直せ。すなわち、(2.141)-(2.142) を $N-1$ 個のデータまでの結果 $(\mu_{N-1}, \sigma_{N-1}^2)$ と新データ $x_N$ で表す漸化式に変形し、それが「事後分布×尤度を平方完成する」操作と一致することを確認せよ。</p>
+</div>
+
+<div class="result"><div class="result-title">結論：逐次更新式</div>
+<p><strong>分散の更新（精度の加法性）</strong></p>
+<div class="math">$$\frac{1}{\sigma_N^2} = \frac{1}{\sigma_{N-1}^2} + \frac{1}{\sigma^2} \tag{46}$$</div>
+<p><strong>平均の更新（精度で重み付けした平均）</strong></p>
+<div class="math">$$\mu_N = \frac{\sigma_N^2}{\sigma_{N-1}^2}\mu_{N-1} + \frac{\sigma_N^2}{\sigma^2}x_N \tag{47}$$</div>
+<p>データを1個足すたびに精度を $1/\sigma^2$ だけ加算し、新しい平均は「前の平均」と「新データ」の精度重み付き和になる。</p>
+</div>
+
+<details class="proof"><summary>証明・式変形を開く：(2.142) から分散の逐次更新</summary><div class="proof-body">
+<p>(2.142) は</p>
+<div class="math">$$\frac{1}{\sigma_N^2} = \frac{1}{\sigma_0^2} + \frac{N}{\sigma^2}$$</div>
+<p>ここで $N/\sigma^2 = (N-1)/\sigma^2 + 1/\sigma^2$ と分けると、$\frac{1}{\sigma_0^2} + \frac{N-1}{\sigma^2}$ の部分がちょうど $1/\sigma_{N-1}^2$ なので</p>
+<div class="math">$$\frac{1}{\sigma_N^2} = \frac{1}{\sigma_{N-1}^2} + \frac{1}{\sigma^2}$$</div>
+<p>意味：精度（分散の逆数）は加法的。これが逐次更新の核心。</p>
+</div></details>
+
+<details class="proof"><summary>証明・式変形を開く：(2.141) から平均の逐次更新</summary><div class="proof-body">
+<p>(2.141) は</p>
+<div class="math">$$\mu_N = \frac{\sigma^2}{N\sigma_0^2 + \sigma^2}\mu_0 + \frac{N\sigma_0^2}{N\sigma_0^2 + \sigma^2}\mu_{\rm ML}$$</div>
+<p>(2.142) を整理すると $N\sigma_0^2 + \sigma^2 = \sigma^2\sigma_0^2/\sigma_N^2$ が成り立つ。これを代入すると係数がきれいになり、</p>
+<div class="math">$$\mu_N = \frac{\sigma_N^2}{\sigma_0^2}\mu_0 + \frac{N\sigma_N^2}{\sigma^2}\mu_{\rm ML} = \frac{\sigma_N^2}{\sigma_0^2}\mu_0 + \frac{\sigma_N^2}{\sigma^2}\sum_{n=1}^{N}x_n$$</div>
+<p>ここで $\mu_{\rm ML} = \frac{1}{N}\sum_{n=1}^{N}x_n$ を代入し、和を最後の項だけ分離する。</p>
+<div class="math">$$\mu_N = \frac{\sigma_N^2}{\sigma_0^2}\mu_0 + \frac{\sigma_N^2}{\sigma^2}\sum_{n=1}^{N-1}x_n + \frac{\sigma_N^2}{\sigma^2}x_N$$</div>
+<p>前半を $\mu_{N-1}$ で書き直すため、$\frac{\sigma_N^2}{\sigma^2} = \frac{\sigma_N^2}{\sigma_{N-1}^2}\cdot\frac{\sigma_{N-1}^2}{\sigma^2}$ のように「くくり出す」と、波括弧の中身がちょうど $\mu_{N-1}$ の定義式になる。</p>
+<div class="math">$$\mu_N = \frac{\sigma_N^2}{\sigma_{N-1}^2}\underbrace{\left(\frac{\sigma_{N-1}^2}{\sigma_0^2}\mu_0 + \frac{\sigma_{N-1}^2}{\sigma^2}\sum_{n=1}^{N-1}x_n\right)}_{=\mu_{N-1}} + \frac{\sigma_N^2}{\sigma^2}x_N$$</div>
+<p>よって</p>
+<div class="math">$$\mu_N = \frac{\sigma_N^2}{\sigma_{N-1}^2}\mu_{N-1} + \frac{\sigma_N^2}{\sigma^2}x_N$$</div>
+</div></details>
+
+<details class="proof"><summary>証明・式変形を開く：平方完成による確認</summary><div class="proof-body">
+<p>$N-1$ 個までの事後分布を新しい事前分布とみなし、$x_N$ の尤度を掛ける。</p>
+<div class="math">$$p(\mu|x_1,\ldots,x_{N-1})p(x_N|\mu) \propto \exp\left[-\frac{1}{2\sigma_{N-1}^2}(\mu-\mu_{N-1})^2 - \frac{1}{2\sigma^2}(x_N-\mu)^2\right]$$</div>
+<p>指数部を $\mu$ について展開・整理する。$\mu^2$ の係数を取り出すと、</p>
+<div class="math">$$-\frac{1}{2}\left(\frac{1}{\sigma_{N-1}^2}+\frac{1}{\sigma^2}\right)\mu^2 + \left(\frac{\mu_{N-1}}{\sigma_{N-1}^2}+\frac{x_N}{\sigma^2}\right)\mu + \text{const}$$</div>
+<p>平方完成すると再びガウス分布になり、</p>
+<ul>
+<li><strong>分散</strong>：$\left(\frac{1}{\sigma_{N-1}^2}+\frac{1}{\sigma^2}\right)^{-1} = \sigma_N^2$　→ 式 (46) と一致</li>
+<li><strong>平均</strong>：$\sigma_N^2\left(\frac{\mu_{N-1}}{\sigma_{N-1}^2}+\frac{x_N}{\sigma^2}\right) = \frac{\sigma_N^2}{\sigma_{N-1}^2}\mu_{N-1}+\frac{\sigma_N^2}{\sigma^2}x_N$　→ 式 (47) と一致</li>
+</ul>
+<p>つまり、逐次更新式は「前の事後分布を新しい事前分布とみなして、もう一度ベイズ更新する」ことに完全に対応している。</p>
+</div></details>
+
+<div class="mini"><div class="label">直観的なまとめ</div>
+<p>精度形で書くと話がすっきりする。$\beta_N = 1/\sigma_N^2$（精度）とおくと、</p>
+<ul>
+<li><strong>精度</strong>：$\beta_N = \beta_{N-1} + 1/\sigma^2$（足すだけ）</li>
+<li><strong>平均</strong>：$\beta_N\mu_N = \beta_{N-1}\mu_{N-1} + (1/\sigma^2)x_N$（精度で重み付けした平均の更新）</li>
+</ul>
+<p>データを1個見るたびに、全データを覚え直さなくても $(\mu, \sigma^2)$ だけ更新すれば済む。これがオンライン学習・カルマンフィルタへつながる発想。</p>
+</div>
+
+<h3>演習 2.43：一般化ガウス分布と $L_q$ 誤差関数</h3>
+<div class="exercise"><div class="result-title">問題</div>
+<p>一般化ガウス分布</p>
+<div class="math">$$p(x|\sigma^2, q) = \frac{q}{2(2\sigma^2)^{1/q}\Gamma(1/q)}\exp\left(-\frac{|x|^q}{2\sigma^2}\right) \tag{2.293}$$</div>
+<p>が正規化されていることを示し、$q=2$ でガウス分布になることを確認せよ。また、回帰モデル $t = y(\mathbf{x}, \mathbf{w}) + \epsilon$ でノイズ $\epsilon$ がこの分布に従うとき、対数尤度を導け。</p>
+</div>
+
+<div class="result"><div class="result-title">結論</div>
+<p><strong>正規化</strong>：ガンマ関数 $\Gamma(s) = \int_0^\infty u^{s-1}e^{-u}\,du$ への変数変換で示される。</p>
+<p><strong>$q=2$ でガウス分布</strong>：$\Gamma(1/2) = \sqrt{\pi}$ より、平均0・分散 $\sigma^2$ のガウス分布になる。</p>
+<p><strong>対数尤度</strong>：</p>
+<div class="math">$$\ln p(\mathbf{t}|\mathbf{X},\mathbf{w},\sigma^2) = -\frac{1}{2\sigma^2}\sum_{n=1}^{N}|y(\mathbf{x}_n,\mathbf{w})-t_n|^q - \frac{N}{q}\ln(2\sigma^2) + \text{const} \tag{2.295}$$</div>
+<p>$\mathbf{w}$ について最適化すると、残差の $q$ 乗和を最小化する問題に帰着される（$L_q$ 誤差関数）。</p>
+</div>
+
+<details class="proof"><summary>証明・式変形を開く：正規化の確認</summary><div class="proof-body">
+<p>被積分関数には $|x|^q$ が入っているので偶関数。$(-\infty,\infty)$ の積分は $(0,\infty)$ の積分の2倍。</p>
+<div class="math">$$\int_{-\infty}^{\infty}\frac{q}{2(2\sigma^2)^{1/q}\Gamma(1/q)}\exp\left(-\frac{|x|^q}{2\sigma^2}\right)dx = \frac{q}{(2\sigma^2)^{1/q}\Gamma(1/q)}\int_0^{\infty}\exp\left(-\frac{x^q}{2\sigma^2}\right)dx$$</div>
+<p>変数変換 $u = \frac{x^q}{2\sigma^2}$ を行う。$x = (2\sigma^2)^{1/q}u^{1/q}$ より</p>
+<div class="math">$$dx = \frac{(2\sigma^2)^{1/q}}{q}u^{1/q-1}\,du$$</div>
+<p>代入すると</p>
+<div class="math">$$= \frac{q}{(2\sigma^2)^{1/q}\Gamma(1/q)}\int_0^{\infty}e^{-u}\cdot\frac{(2\sigma^2)^{1/q}}{q}u^{1/q-1}\,du = \frac{1}{\Gamma(1/q)}\int_0^{\infty}u^{1/q-1}e^{-u}\,du$$</div>
+<p>最後の積分はガンマ関数の定義そのもの $\Gamma(1/q)$ なので、</p>
+<div class="math">$$= \frac{\Gamma(1/q)}{\Gamma(1/q)} = 1$$</div>
+</div></details>
+
+<details class="proof"><summary>証明・式変形を開く：$q=2$ でガウス分布</summary><div class="proof-body">
+<p>$q=2$ を (2.293) に代入。$\Gamma(1/2) = \sqrt{\pi}$ を使う。</p>
+<div class="math">$$p(x|\sigma^2, 2) = \frac{2}{2(2\sigma^2)^{1/2}\Gamma(1/2)}\exp\left(-\frac{x^2}{2\sigma^2}\right)$$</div>
+<p>分子・分母の2が約分され、$(2\sigma^2)^{1/2} = \sqrt{2}\sigma$、$\Gamma(1/2) = \sqrt{\pi}$ なので</p>
+<div class="math">$$= \frac{1}{\sqrt{2}\sigma \cdot \sqrt{\pi}}\exp\left(-\frac{x^2}{2\sigma^2}\right) = \frac{1}{\sqrt{2\pi\sigma^2}}\exp\left(-\frac{x^2}{2\sigma^2}\right)$$</div>
+<p>これは平均0、分散 $\sigma^2$ のガウス分布。</p>
+</div></details>
+
+<details class="proof"><summary>証明・式変形を開く：対数尤度の導出</summary><div class="proof-body">
+<h4>ノイズの分布から尤度へ</h4>
+<p>回帰モデル $t = y(\mathbf{x},\mathbf{w}) + \epsilon$ より残差 $\epsilon = t - y(\mathbf{x},\mathbf{w})$ がノイズ。$\epsilon$ が分布 (2.293) に従うので、1点あたりの尤度は残差を入れるだけ：</p>
+<div class="math">$$p(t_n|\mathbf{x}_n,\mathbf{w},\sigma^2) = \frac{q}{2(2\sigma^2)^{1/q}\Gamma(1/q)}\exp\left(-\frac{|y(\mathbf{x}_n,\mathbf{w})-t_n|^q}{2\sigma^2}\right)$$</div>
+<h4>独立データの対数尤度</h4>
+<p>データが独立なので積→対数で和になる。</p>
+<div class="math">$$\ln p(\mathbf{t}|\mathbf{X},\mathbf{w},\sigma^2) = \sum_{n=1}^{N}\left(-\frac{|y(\mathbf{x}_n,\mathbf{w})-t_n|^q}{2\sigma^2}\right) + \sum_{n=1}^{N}\ln\frac{1}{(2\sigma^2)^{1/q}} + \sum_{n=1}^{N}\ln\frac{q}{2\Gamma(1/q)}$$</div>
+<p>整理すると</p>
+<div class="math">$$= -\frac{1}{2\sigma^2}\sum_{n=1}^{N}|y(\mathbf{x}_n,\mathbf{w})-t_n|^q - \frac{N}{q}\ln(2\sigma^2) + N\ln\frac{q}{2\Gamma(1/q)}$$</div>
+</div></details>
+
+<div class="mini"><div class="label">ノイズの仮定が誤差関数を決める</div>
+<p>$\mathbf{w}$ について最適化するとき、第2・第3項は定数。負号のついた第1項を最大化 = 残差の $q$ 乗和を最小化。</p>
+<ul>
+<li><strong>$q=2$</strong>：ガウスノイズ → 二乗誤差（最小二乗法）</li>
+<li><strong>$q=1$</strong>：ラプラスノイズ → 絶対誤差（外れ値にロバスト）</li>
+</ul>
+<p>「どのノイズ分布を仮定するか」と「どの誤差関数で回帰するか」は表裏一体。</p>
+</div>
+
+<h3>演習 2.57：多変量ガウス分布と指数型分布族</h3>
+<div class="exercise"><div class="result-title">問題</div>
+<p>多変量ガウス分布 $\mathcal{N}(\mathbf{x}|\boldsymbol{\mu}, \Lambda^{-1})$ を指数型分布族の標準形</p>
+<div class="math">$$p(\mathbf{x}|\boldsymbol{\eta}) = h(\mathbf{x})\,g(\boldsymbol{\eta})\,\exp(\boldsymbol{\eta}^T\mathbf{u}(\mathbf{x}))$$</div>
+<p>に書き直し、$\boldsymbol{\eta}$, $\mathbf{u}(\mathbf{x})$, $h(\mathbf{x})$, $g(\boldsymbol{\eta})$ を求めよ。</p>
+</div>
+
+<div class="result"><div class="result-title">結論</div>
+<div class="math">$$\boldsymbol{\eta} = \begin{pmatrix}\Lambda\boldsymbol{\mu} \\ -\frac{1}{2}\text{vec}(\Lambda)\end{pmatrix}, \quad \mathbf{u}(\mathbf{x}) = \begin{pmatrix}\mathbf{x} \\ \text{vec}(\mathbf{x}\mathbf{x}^T)\end{pmatrix}$$</div>
+<div class="math">$$h(\mathbf{x}) = (2\pi)^{-D/2}, \quad g(\boldsymbol{\eta}) = |\Lambda|^{1/2}\exp\left(-\frac{1}{2}\boldsymbol{\mu}^T\Lambda\boldsymbol{\mu}\right)$$</div>
+<p>ここで $\text{vec}(\cdot)$ は行列を1列に並べてベクトルにする演算子。</p>
+</div>
+
+<details class="proof"><summary>証明・式変形を開く：二次形式の展開と分離</summary><div class="proof-body">
+<h4>ステップ1：二次形式を展開</h4>
+<p>ガウス分布の指数部を展開する。</p>
+<div class="math">$$-\frac{1}{2}(\mathbf{x}-\boldsymbol{\mu})^T\Lambda(\mathbf{x}-\boldsymbol{\mu}) = -\frac{1}{2}\mathbf{x}^T\Lambda\mathbf{x} + \boldsymbol{\mu}^T\Lambda\mathbf{x} - \frac{1}{2}\boldsymbol{\mu}^T\Lambda\boldsymbol{\mu}$$</div>
+<p>3つの項を分類する。</p>
+<ul>
+<li>$\boldsymbol{\mu}^T\Lambda\mathbf{x}$：$\mathbf{x}$ について1次 → $\boldsymbol{\eta}^T\mathbf{u}$ に入る</li>
+<li>$-\frac{1}{2}\mathbf{x}^T\Lambda\mathbf{x}$：$\mathbf{x}$ について2次 → 分離が必要</li>
+<li>$-\frac{1}{2}\boldsymbol{\mu}^T\Lambda\boldsymbol{\mu}$：$\mathbf{x}$ を含まない → $g(\boldsymbol{\eta})$ 側へ</li>
+</ul>
+<h4>ステップ2：二次の項を内積に直す（vec 演算子の役割）</h4>
+<p>$\mathbf{x}^T\Lambda\mathbf{x}$ は $\mathbf{x}$ が2回登場し、$\Lambda$ を挟み撃ちにしている。このままでは $\boldsymbol{\eta}^T\mathbf{u}$（パラメータ1個 × データ1個の内積）の枠に収まらない。</p>
+<p>成分で書くと</p>
+<div class="math">$$\mathbf{x}^T\Lambda\mathbf{x} = \sum_{i,j}\lambda_{ij}x_ix_j = \sum_{i,j}\lambda_{ij}[\mathbf{x}\mathbf{x}^T]_{ij}$$</div>
+<p>これは「行列 $\Lambda$ の成分と、行列 $\mathbf{x}\mathbf{x}^T$ の成分を掛けて全部足す」＝行列同士の内積。</p>
+<p>行列を1列に並べ替えてベクトルにすれば、ふつうのベクトル内積として書ける。</p>
+<div class="math">$$\mathbf{x}^T\Lambda\mathbf{x} = \text{vec}(\Lambda)^T\,\text{vec}(\mathbf{x}\mathbf{x}^T)$$</div>
+<p>これで $\Lambda$（パラメータ側）と $\mathbf{x}\mathbf{x}^T$（データ側）が分離できた。</p>
+<h4>ステップ3：読み取り</h4>
+<p>指数部全体が内積の和になった。</p>
+<div class="math">$$\boldsymbol{\mu}^T\Lambda\mathbf{x} - \frac{1}{2}\text{vec}(\Lambda)^T\text{vec}(\mathbf{x}\mathbf{x}^T) = \underbrace{\begin{pmatrix}\boldsymbol{\mu}^T\Lambda & -\frac{1}{2}\text{vec}(\Lambda)^T\end{pmatrix}}_{\boldsymbol{\eta}^T}\underbrace{\begin{pmatrix}\mathbf{x} \\ \text{vec}(\mathbf{x}\mathbf{x}^T)\end{pmatrix}}_{\mathbf{u}(\mathbf{x})}$$</div>
+</div></details>
+
+<div class="mini"><div class="label">なぜ $\mathbf{u}(\mathbf{x})$ に2次の項が入るのか</div>
+<p>ガウス分布は1次・2次モーメントだけで決まる。十分統計量 $\mathbf{u}(\mathbf{x}) = (\mathbf{x}, \text{vec}(\mathbf{x}\mathbf{x}^T))^T$ がまさにその情報を担っている。$N$ 個のデータからパラメータを推定するとき必要なのは $\sum_n\mathbf{u}(\mathbf{x}_n)$（1次・2次モーメントの和）だけで、生データ全部を覚えておく必要がない＝十分（sufficient）という意味。</p>
+</div>
+
+</div></section>
+
+<footer class="footer"><p>Draft for Inference TAG. Source reference: Christopher M. Bishop, <em>Pattern Recognition and Machine Learning</em>, Chapter 2. This page is a study note and paraphrases concepts rather than reproducing the textbook verbatim.</p><p><a href="../prml-ch2-kake/">§2.3.4 までの詳細ノート（kake 担当）</a> | <a href="../">Back to TAG Inference</a></p></footer>
+<script>
+document.getElementById('open-all').addEventListener('click',function(){
+  document.querySelectorAll('details.proof').forEach(d=>d.open=true);
+});
+document.getElementById('close-all').addEventListener('click',function(){
+  document.querySelectorAll('details.proof').forEach(d=>d.open=false);
+});
+</script>
+</body>
+</html>
