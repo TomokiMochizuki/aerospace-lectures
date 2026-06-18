@@ -533,6 +533,93 @@ MathJax = {
       <p><strong>Adaptive EKF は「不確かさの較正」</strong>（$R$ を合わせて NIS≈1）、<strong>Dual EKF は「バイアスの除去」</strong>（未知パラメータ $a$ を当てる）と、<strong>守備範囲が違う</strong>。
       両方が未知なら両方の機構が要る（Dual は内部で $R$ も適応）。なお本デモの $\hat R$ 適応は innovation-matching の簡易版、Dual は状態／パラメータを交互更新する標準形（Wan &amp; Nelson）。</p>
     </div>
+
+    <h3 id="algo-qlekf">1.5 Q-learning で $\mathbf{Q}$ を選ぶ ── QLEKF<span class="en">Reinforcement-Learning-Tuned EKF</span></h3>
+    <p>§1.3 の Adaptive EKF は innovation の標本共分散から $\mathbf{Q},\mathbf{R}$ を<strong>連続的に推定</strong>した。 だが現実には ── 特に<strong>較正パラメータに対応する $\mathbf{Q}$ の要素</strong>のように ── 設計者の工学的直感が効かず、 かつ状態推定誤差が残る状況では、 innovation からの逆算が不安定になりやすい（§1.3.1 の落とし穴を思い出してほしい）。 そこで発想を変える：<strong>$\mathbf{Q}$ を「連続的に推定する」のではなく、 あらかじめ用意した数個の候補から「試行錯誤で選ぶ」</strong>。 これを <strong>強化学習（Q-learning）</strong>の枠組みで定式化したのが <strong>Q-learning Extended Kalman Filter (QLEKF)</strong> である。</p>
+
+    <p>Q-learning では、 エージェントが環境と反復的に相互作用しながら最適な戦略を <strong>Q テーブル</strong> $Q(s,a)$ に蓄積する。 本問題への割り当ては：</p>
+    <ul>
+      <li><strong>状態 $s\in\mathcal{S}$</strong> ── プロセスノイズ共分散の<strong>候補設計値</strong>（例：$\{15^{-2}\mathbf{Q},\,10^{-2}\mathbf{Q},\,\dots,\,\mathbf{Q},\,\dots,\,15^2\mathbf{Q}\}$ のように桁を振った離散集合の一つ）。</li>
+      <li><strong>行動 $a\in\mathcal{A}$</strong> ── 本論文では問題を単純化するため「<strong>現在の状態にとどまる</strong>」に固定（候補値を保持して評価することに集中）。</li>
+      <li><strong>効用 $U(s,a)$</strong> ── その候補 $\mathbf{Q}^{(s)}$ で走らせた<strong>tentative（仮の）EKF の innovation</strong> $\tilde{\mathbf{y}}^{(s)} = \mathbf{y}_k - \mathbf{h}(\hat{\mathbf{x}}^{(s)}_{k|k-1})$ の大きさ。 innovation が小さい候補ほど「観測とよく整合する＝良い $\mathbf{Q}$」と評価する。</li>
+    </ul>
+
+    <p>効用は窓幅 $K$ の <strong>innovation エネルギーの移動平均</strong>として蓄積し、 Q テーブルは次式で更新する（決定論的 Q-learning ── 各反復で全状態を一括更新）：</p>
+    <div class="eq">
+      $$U(s,a)\;\leftarrow\;\Bigl(1-\tfrac{1}{K}\Bigr)U(s,a) + \tfrac{1}{K}\,\tilde{\mathbf{y}}^{(s)\top}\tilde{\mathbf{y}}^{(s)}$$
+      <span class="eqlabel">(1.5)</span>
+    </div>
+    <div class="eq">
+      $$Q^{(i)}(s,a)\;=\;U(s,a) + \gamma\min_{a'\in\mathcal{A}}Q^{(i-1)}\!\bigl(s',a'\bigr),\qquad \gamma\in[0,1)$$
+      <span class="eqlabel">(1.6)</span>
+    </div>
+    <p>$\gamma$ は割引率（今の効用と累積効用のトレードオフ）、 $s'$ は行動後の状態。 ここでは効用が「小さいほど良い（innovation を抑えたい）」ので、 通常の Q-learning の $\max$ ではなく <strong>$\min$ をとる</strong>点に注意。 十分な反復で $Q^{(i)}$ は最適 $Q^*$ に収束する（論文 Theorem 1–3 が有限反復・計算誤差込みの誤差限界を与える）。 各ステップでは $\min_a Q(s,a)$ が最小の状態 $s_{\min}=\arg\min_s\min_a Q(s,a)$ を選び、 その候補 $\mathbf{Q}^{(s_{\min})}$ を本番 EKF の $\mathbf{Q}_k$ に採用する。</p>
+
+    <div class="callout tip">
+      <div class="callout-label">▶ AEKF と QLEKF の役割分担</div>
+      <p><strong>AEKF は $\mathbf{Q}$ を「連続推定」、 QLEKF は離散メニューから「選択」</strong>する。 候補集合さえ地上シミュレーションで妥当な桁に切っておけば、 QLEKF は innovation-based 推定が苦手とする「状態誤差が残る中での $\mathbf{Q}$ 同定」を、 試行錯誤の比較問題に置き換えてロバストに解ける。 代償は <strong>候補ごとに tentative EKF を走らせる計算コスト</strong>。</p>
+    </div>
+
+    <h3 id="algo-pqekf">1.6 二つのエージェントを並走 ── PQEKF<span class="en">Parallel Q-Learning EKF</span></h3>
+    <p>QLEKF を素直に多次元へ広げると、 $\mathbf{Q}$ 全体を一つの状態空間で探索することになり <strong>次元の呪い</strong>に陥る。 相対論航法のように状態ベクトルが</p>
+    <div class="eq">
+      $$\mathbf{x}_k = \begin{bmatrix}\mathbf{r}_k^\top & \mathbf{v}_k^\top & \mathbf{b}_k^\top\end{bmatrix}^\top
+        \quad(\text{位置 }\mathbf{r},\ \text{速度 }\mathbf{v},\ \text{較正バイアス }\mathbf{b}),
+        \qquad
+        \mathbf{Q}_k = \begin{bmatrix}\mathbf{Q}_{rv,k} & \mathbf{0}\\[2pt] \mathbf{0} & \mathbf{Q}_{b,k}\end{bmatrix}$$
+      <span class="eqlabel">(1.7)</span>
+    </div>
+    <p>のようにブロック構造を持つとき、 <strong>Parallel Q-learning Extended Kalman Filter (PQEKF)</strong> は $\mathbf{Q}$ を運動状態ブロック $\mathbf{Q}_{rv}$（位置・速度）と較正パラメータブロック $\mathbf{Q}_b$ に分け、 <strong>それぞれを別々の学習エージェントで並列にチューニング</strong>する。 各エージェントは自分専用の小さな候補集合と Q テーブルを持つ。 これにより (1) 状態空間の組み合わせ爆発を回避し、 (2) ブロックごとに異なるスケール係数を当てられる<strong>柔軟性</strong>が生まれる（運動側は $\{15^{-2}\dots15^2\}$、 較正側は $\{150^{-2}\dots150^2\}$ など別レンジで離散化できる）。</p>
+
+    <div class="algo">
+      <div class="algo-head"><span><span class="algo-no">Alg</span>Parallel Q-Learning Extended Kalman Filter（1 エピソード）</span><span>pseudocode</span></div>
+      <div class="algo-body"><span class="kw">function</span> <span class="fn">pqekf_episode</span>(x̂₀, P₀, {yₖ}, Q, R, Q_rv候補, Q_b候補):
+    <span class="com">// 候補ごとに tentative EKF を初期化（2 エージェント分）</span>
+    <span class="kw">for</span> s_rv <span class="kw">in</span> S_rv:  x̂⁽ˢ⁾ ← x̂₀;  Q̂⁽ˢ⁾ ← Q,  Q̂⁽ˢ⁾[r,v ブロック] ← Q_rv⁽ˢ⁾
+    <span class="kw">for</span> s_b  <span class="kw">in</span> S_b :  x̂⁽ˢ⁾ ← x̂₀;  Q̂⁽ˢ⁾ ← Q,  Q̂⁽ˢ⁾[b ブロック]   ← Q_b⁽ˢ⁾
+
+    <span class="kw">for</span> k = 1..K:                              <span class="com">// 1 エピソード = K ステップ</span>
+        <span class="com">// ── Agent 1：位置・速度ブロック Q_rv ──</span>
+        <span class="kw">for</span> s_rv <span class="kw">in</span> S_rv:
+            x̂⁽ˢ⁾, P⁽ˢ⁾, ỹ⁽ˢ⁾ ← <span class="fn">EKF</span>(x̂⁽ˢ⁾, P⁽ˢ⁾, yₖ, Q̂⁽ˢ⁾, R)
+            U_rv(s_rv) ← (1−1/K)·U_rv(s_rv) + (1/K)·ỹ⁽ˢ⁾ᵀỹ⁽ˢ⁾   <span class="com">// (1.5)</span>
+            Q_rv(s_rv) ← U_rv(s_rv) + γ·<span class="kw">min</span>_a' Q_rv(s_rv,a')      <span class="com">// (1.6)</span>
+        s_rv,min ← <span class="kw">argmin</span>_s_rv  <span class="kw">min</span>_a Q_rv(s_rv,a)            <span class="com">// 最良候補</span>
+
+        <span class="com">// ── Agent 2：較正バイアスブロック Q_b（並列に同手順）──</span>
+        <span class="kw">for</span> s_b <span class="kw">in</span> S_b:
+            x̂⁽ˢ⁾, P⁽ˢ⁾, ỹ⁽ˢ⁾ ← <span class="fn">EKF</span>(x̂⁽ˢ⁾, P⁽ˢ⁾, yₖ, Q̂⁽ˢ⁾, R)
+            U_b(s_b) ← (1−1/K)·U_b(s_b) + (1/K)·ỹ⁽ˢ⁾ᵀỹ⁽ˢ⁾
+            Q_b(s_b) ← U_b(s_b) + γ·<span class="kw">min</span>_a' Q_b(s_b,a')
+        s_b,min ← <span class="kw">argmin</span>_s_b  <span class="kw">min</span>_a Q_b(s_b,a)
+
+        <span class="com">// ── 選ばれた 2 ブロックを合成して本番 EKF を 1 ステップ ──</span>
+        Qₖ[r,v ブロック] ← Q_rv⁽ˢ_rv,min⁾;   Qₖ[b ブロック] ← Q_b⁽ˢ_b,min⁾
+        x̂ₖ, Pₖ, _ ← <span class="fn">EKF</span>(x̂ₖ₋₁, Pₖ₋₁, yₖ, Qₖ, R)        <span class="com">// 最適化された Q で推定</span>
+    <span class="kw">return</span> {x̂ₖ}, {Pₖ}</div>
+    </div>
+
+    <p>このエピソードを複数回反復することで、 ミッション中にオンラインで $\mathbf{Q}_k$ を磨き込む。 エージェント数は 2 に限らず、 状態をさらに細かいブロックに割れば容易に拡張できる。</p>
+
+    <h4>1.6.1 応用 ── 相対論航法の測定バイアス較正<span class="en">Application: Relativistic Navigation</span></h4>
+    <p>PQEKF の原論文（Xiong et al., 2024）の題材は <strong>相対論航法（relativistic navigation）</strong>である。 宇宙機上の高精度スターセンサ群で<strong>星間角（inter-star angle）</strong>を測り、 そこに現れる相対論的摂動 ── <strong>恒星光行差（stellar aberration）と星光の重力偏向（gravitational deflection）</strong>── から自機の位置・速度を決定する自律航法だ。 だがセンサのミスアライメントに起因する<strong>星間角測定バイアス $b_{ij}$</strong> が主要誤差源で、 これを較正パラメータとして状態 $\mathbf{x}=[\mathbf{r};\mathbf{v};\mathbf{b}]$ に含めて同時推定する。 問題は「較正パラメータに対応する $\mathbf{Q}_b$ をどう設定するか」── まさに PQEKF の出番である。</p>
+
+    <p>MEO 衛星（半長径 21,528 km、 傾斜角 55°、 星間角測定精度 1 mas）でのモンテカルロ評価では、 較正手法を EKF → AEKF → QLEKF → PQEKF と替えると航法精度が単調に改善した：</p>
+    <table>
+      <thead><tr><th>較正手法</th><th class="num">位置 RMSE (m)</th><th class="num">速度 RMSE (m/s)</th><th class="num">バイアス RMSE (mas)</th></tr></thead>
+      <tbody>
+        <tr><td>EKF（較正なし相当・固定 $\mathbf{Q}$）</td><td class="num">609.8</td><td class="num">0.073</td><td class="num">0.275</td></tr>
+        <tr><td>AEKF（innovation で $\mathbf{Q}$ 適応）</td><td class="num">371.1</td><td class="num">0.045</td><td class="num">0.187</td></tr>
+        <tr><td>QLEKF（単一エージェント）</td><td class="num">328.3</td><td class="num">0.036</td><td class="num">0.088</td></tr>
+        <tr><td><strong>PQEKF（並列 2 エージェント）</strong></td><td class="num"><strong>215.5</strong></td><td class="num"><strong>0.025</strong></td><td class="num"><strong>0.055</strong></td></tr>
+      </tbody>
+    </table>
+    <p>PQEKF が最良で、 位置精度は数百 m オーダ（軌道制御に十分）。 QLEKF より一段良いのは、 $\mathbf{Q}_{rv}$ と $\mathbf{Q}_b$ を<strong>別スケールで独立に最適化</strong>できる柔軟性ゆえと説明されている。</p>
+
+    <div class="callout theorem">
+      <div class="callout-label">▶ まとめ ── EKF 族の「自動チューニング」3 段</div>
+      <p><strong>AEKF</strong>（innovation から連続推定）→ <strong>QLEKF</strong>（候補メニューから RL で選択）→ <strong>PQEKF</strong>（ブロックごとに並列エージェントで選択）。 いずれも<strong>線形化はそのまま</strong>に、 「ノイズ統計 $\mathbf{Q}$ の設計」という EKF の急所だけを賢く埋める処方箋。 強非線形そのものが問題なら §2 以降の UKF / PF / CKF へ、 $\mathbf{Q}$ の未知性が問題なら本節の RL 系へ ── 切り分けが肝心。</p>
+    </div>
   </div>
 </section>
 
@@ -896,6 +983,11 @@ MathJax = {
       <span class="author">Särkkä, S.</span> (2013).
       &ldquo;Bayesian Filtering and Smoothing,&rdquo;
       <em>Cambridge University Press</em>. Bayesian 統合視点での教科書 (オンライン PDF 無料).
+    </div>
+    <div class="ref-item"><span class="ref-num">[8]</span>
+      <span class="author">Xiong, K., Zhao, Q., &amp; Yuan, L.</span> (2024).
+      &ldquo;Calibration Method for Relativistic Navigation System Using Parallel Q-Learning Extended Kalman Filter,&rdquo;
+      <em>Sensors</em>, 24(19), 6186. §1.5–1.6 の QLEKF / PQEKF の原典.
     </div>
   </div>
 </section>
