@@ -1,0 +1,671 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>PRML 第3章 3章〜3.3.2 TAG 輪読ノート</title>
+<meta name="description" content="PRML 第3章 線形回帰モデルの冒頭から3.3.2 予測分布までの輪読ノート。線形基底関数モデル、最尤推定と最小二乗法、最小二乗法の幾何学、逐次学習、正則化、多次元出力、バイアス-バリアンス分解、ベイズ線形回帰、予測分布を結論から整理し、演習3.2・3.8・3.10を詳しい導出つきで扱う。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;500;700&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script>
+MathJax={
+  tex:{
+    inlineMath:[["$","$"],["\\(","\\)"]],
+    displayMath:[["$$","$$"],["\\[","\\]"]],
+    macros:{
+      T:"^{\\mathsf T}",
+      Tr:"\\operatorname{Tr}",
+      rank:"\\operatorname{rank}",
+      diag:"\\operatorname{diag}",
+      span:"\\operatorname{span}",
+      bias:"\\operatorname{bias}",
+      var:"\\operatorname{var}",
+      E:"\\mathbb{E}",
+      R:"\\mathbb{R}"
+    }
+  },
+  svg:{fontCache:"global"}
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+<style>
+:root{--ink:#14243d;--soft:#2a3a55;--paper:#f4ede0;--warm:#ebe2cf;--deep:#ddd0b3;--rule:#b8a988;--acc:#7c3aed;--gold:#b08d3c;--warn:#b45309;--good:#047857;--muted:#6b7280}*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;font-family:'Noto Serif JP',serif;color:var(--ink);background:var(--paper);line-height:1.88;background-image:radial-gradient(circle at 18% 12%,rgba(124,58,237,.06),transparent 36%),radial-gradient(circle at 82% 76%,rgba(176,141,60,.07),transparent 40%)}.topbar{position:fixed;inset:0 0 auto 0;z-index:5;background:rgba(244,237,224,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--rule);padding:12px 28px;display:flex;justify-content:space-between;gap:20px}.brand{font-family:'Playfair Display',serif;font-style:italic;font-size:18px;white-space:nowrap}.kind{font:10px 'JetBrains Mono',monospace;border:1px solid var(--acc);color:var(--acc);padding:2px 7px;margin-left:10px;letter-spacing:.14em}.topbar nav{display:flex;gap:13px;flex-wrap:wrap}.topbar a{color:var(--soft);text-decoration:none;font-size:13px}.topbar a:hover{color:var(--acc)}.back{border:1px solid var(--acc);color:var(--acc)!important;padding:3px 10px;font-family:'JetBrains Mono',monospace}.hero{max-width:1240px;margin:0 auto;padding:120px 54px 58px;display:grid;grid-template-columns:1.25fr .75fr;gap:44px}.meta,.label,.toc-eyebrow{font-family:'JetBrains Mono',monospace;color:var(--acc);letter-spacing:.18em;text-transform:uppercase;font-size:11px}h1{font-family:'Playfair Display','Noto Serif JP',serif;font-size:clamp(40px,6vw,70px);line-height:1.04;margin:18px 0}.em{color:var(--acc);font-style:italic}.jp{display:block;font-family:'Noto Serif JP',serif;font-size:18px;color:var(--soft);font-weight:500;margin-top:12px}.lede{color:var(--soft);font-size:16px}.card{background:rgba(235,226,207,.82);border:1px solid var(--rule);padding:22px}.card h3{margin-top:0}.toc{max-width:1240px;margin:0 auto 38px;padding:22px 54px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}.toc-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px 18px}.toc a{color:var(--ink);text-decoration:none;border-left:2px solid transparent;padding-left:10px;font-size:14px}.toc a:hover{border-left-color:var(--acc);color:var(--acc)}.part{max-width:1040px;margin:0 auto;padding:58px 54px;border-top:1px solid var(--rule)}.part-header{display:flex;gap:26px;align-items:baseline;margin-bottom:24px}.num{font-family:'Playfair Display',serif;font-size:82px;line-height:1;color:var(--deep);font-weight:700;min-width:78px}h2{font-family:'Playfair Display','Noto Serif JP',serif;font-size:32px;margin:0}.en{font-family:'Playfair Display',serif;font-style:italic;color:var(--acc);font-size:17px}.content p{font-size:15px}.lead{font-size:16px!important;color:var(--soft)}h3{font-size:20px;margin:30px 0 12px;border-bottom:1px solid var(--rule);padding-bottom:5px}.math{background:rgba(255,255,255,.42);border-left:3px solid var(--acc);padding:14px 16px;margin:16px 0;overflow-x:auto;overflow-y:hidden}.math mjx-container[display="true"]{max-width:100%}.math mjx-container[display="true"][width="full"]{min-width:0!important;width:auto!important}.note,.problem,.solution,.warning,.mini,.result,.exercise{border:1px solid var(--rule);background:rgba(235,226,207,.78);padding:16px 18px;margin:18px 0}.result{border-left:5px solid var(--acc);background:rgba(255,255,255,.36)}.exercise{border-left:5px solid var(--gold);background:rgba(255,255,255,.34)}.problem{border-left:5px solid var(--acc);background:rgba(255,255,255,.32)}.solution{border-left:5px solid var(--good)}.warning{border-left:5px solid var(--warn)}.mini{border-left:5px solid var(--gold)}.result-title{font-family:'JetBrains Mono',monospace;color:var(--acc);letter-spacing:.12em;text-transform:uppercase;font-size:11px;margin-bottom:6px}.eqtag{font-family:'JetBrains Mono',monospace;color:var(--muted);font-size:12px}.proof{border:1px solid var(--rule);background:rgba(255,255,255,.28);margin:16px 0;padding:0}.proof>summary{cursor:pointer;list-style:none;padding:11px 14px;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--acc);letter-spacing:.1em}.proof>summary::-webkit-details-marker{display:none}.proof>summary::before{content:'+';display:inline-block;width:18px;color:var(--gold);font-weight:700}.proof[open]>summary::before{content:'−'}.proof-body{padding:0 16px 16px;border-top:1px solid var(--rule)}.controls{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.controls button{font-family:'JetBrains Mono',monospace;font-size:12px;border:1px solid var(--acc);color:var(--acc);background:transparent;padding:6px 12px;cursor:pointer}.controls button:hover{background:rgba(124,58,237,.1)}table{width:100%;border-collapse:collapse;margin:16px 0 22px;font-size:14px;background:rgba(255,255,255,.24)}th,td{border:1px solid var(--rule);padding:9px 11px;vertical-align:top}th{background:rgba(124,58,237,.08)}ul{padding-left:1.35em}.footer{max-width:1040px;margin:30px auto 70px;padding:24px 54px;border-top:1px solid var(--rule);color:var(--soft);font-size:13px}.proof-body h4{font-size:16px;margin:20px 0 8px;color:var(--soft);border:0;padding:0}.proof-body p{font-size:14.5px}code{font-family:'JetBrains Mono',monospace}@media(max-width:850px){.topbar{position:static;display:block}.topbar nav{margin-top:8px}.hero{display:block;padding:50px 24px}.toc,.part,.footer{padding-left:24px;padding-right:24px}.toc-grid{grid-template-columns:1fr}.part-header{display:block}.num{font-size:60px}.brand{white-space:normal}}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="brand"><strong>PRML</strong> · Chapter 3 <span class="kind">TAG draft</span></div><nav><a class="back" href="../">← TAG Inference</a><a href="#basis">基底関数</a><a href="#mle">最尤・最小二乗</a><a href="#bias-variance">バイアス分散</a><a href="#bayes">ベイズ回帰</a><a href="#predictive">予測分布</a><a href="#exercises">演習</a></nav></div>
+
+<section class="hero"><div><div class="meta">Inference TAG · Pattern Recognition and Machine Learning</div><h1>PRML <span class="em">Chapter 3</span><span class="jp">第3章 線形回帰モデル（冒頭〜3.3.2 予測分布）</span></h1><p class="lede">第3章の前半では、固定した基底関数の線形結合でつくる回帰モデルを扱う。最尤推定が最小二乗法に一致すること、その幾何学的意味、逐次学習、正則化、多次元出力への拡張、汎化誤差のバイアス-バリアンス分解、そしてパラメータに事前分布を置くベイズ線形回帰と予測分布までを、「結論 → 必要な証明」の順に整理する。証明・式変形はデフォルトで折りたたみ、結論だけを先に追えるようにした。</p><div class="controls"><button id="open-all">証明をすべて開く</button><button id="close-all">証明をすべて閉じる</button></div></div><aside class="card"><h3>作成方針</h3><ul><li>教科書（PRML 日本語版 上）の記号と式番号をそのまま用いる。</li><li>本文は結論を先に置き、途中式は折りたたみの中で 1 ステップずつ追えるようにする。</li><li>演習 3.2 / 3.8 / 3.10 は、本文や教科書で示した結果を主たる道具として解き、用いた補題（射影行列の性質、平方完成、(2.115) など）の導出は注として添える。</li><li>範囲は第3章はじめ（§3.1）から §3.3.2 予測分布まで。等価カーネル（§3.3.3）以降は扱わない。</li></ul></aside></section>
+
+<section class="toc"><div class="toc-eyebrow">contents</div><div class="toc-grid"><a href="#overview">00 全体像</a><a href="#basis">01 線形基底関数モデル</a><a href="#mle">02 最尤推定と最小二乗法</a><a href="#geometry">03 最小二乗法の幾何学</a><a href="#sequential">04 逐次学習</a><a href="#regularized">05 正則化最小二乗法</a><a href="#multi">06 多次元出力</a><a href="#bias-variance">07 バイアス-バリアンス分解</a><a href="#bayes">08 ベイズ線形回帰（パラメータの分布）</a><a href="#predictive">09 予測分布</a><a href="#exercises">10 演習問題 3.2 / 3.8 / 3.10</a></div></section>
+
+
+<section class="part" id="overview"><div class="part-header"><div class="num">00</div><div><h2>この部分の全体像</h2><div class="en">Linear models for regression</div></div></div><div class="content"><p class="lead">第2章では、密度推定やクラスタリングといった教師なし学習（入力データの分布そのものを調べる問題）を扱ってきた。本章では話題を教師あり学習に移し、まずは<strong>回帰</strong>の問題を議論する。回帰の目標は、$D$ 次元の入力 $\mathbf{x}$ と、それに対応する連続値の目標 $t$ の組をいくつも観測し、その関係を学習して、新しい入力に対する目標値を予測することである。本章では、入力をいったん固定した非線形関数（基底関数）で変換し、その線形結合で予測する「パラメータについて線形」なモデルを扱う。線形であるおかげで最尤推定が閉じた形で解け、ベイズ推論も解析的に進む。</p>
+<table><tr><th>節</th><th>結論</th><th>読むときの焦点</th></tr>
+<tr><td>3.1 線形基底関数モデル</td><td>$y(\mathbf{x},\mathbf{w})=\mathbf{w}\T\boldsymbol{\phi}(\mathbf{x})$。$\mathbf{w}$ について線形。</td><td>「入力について非線形・パラメータについて線形」という区別。</td></tr>
+<tr><td>3.1.1 最尤推定と最小二乗法</td><td>ガウスノイズの下では最尤推定 ＝ 二乗和誤差の最小化。正規方程式 $\mathbf{w}_{\rm ML}=(\boldsymbol{\Phi}\T\boldsymbol{\Phi})^{-1}\boldsymbol{\Phi}\T\mathbf{t}$。</td><td>対数尤度の勾配を $0$ とおく。</td></tr>
+<tr><td>3.1.2 幾何学</td><td>最小二乗解は、目標ベクトル $\mathbf{t}$ を基底ベクトルの張る部分空間 $\mathcal S$ へ正射影したもの。</td><td>$N$ 次元空間で考える（<a href="#exercises">演習 3.2</a>）。</td></tr>
+<tr><td>3.1.3 逐次学習</td><td>確率的勾配降下（LMS）でデータを 1 個ずつ処理。</td><td>誤差関数がデータ点の和。</td></tr>
+<tr><td>3.1.4 正則化最小二乗法</td><td>荷重減衰 $\frac{\lambda}{2}\mathbf{w}\T\mathbf{w}$ を足すと解は $(\lambda\mathbf{I}+\boldsymbol{\Phi}\T\boldsymbol{\Phi})^{-1}\boldsymbol{\Phi}\T\mathbf{t}$。</td><td>過学習の抑制。$q=1$ は lasso。</td></tr>
+<tr><td>3.1.5 多次元出力</td><td>同じ基底を共有すると、各出力は独立な回帰に分解。</td><td>擬似逆行列を 1 回計算すれば共有できる。</td></tr>
+<tr><td>3.2 バイアス-バリアンス分解</td><td>期待二乗損失 ＝ (バイアス)$^2$ ＋ バリアンス ＋ ノイズ。</td><td>モデルの柔軟さとトレードオフ。</td></tr>
+<tr><td>3.3.1 パラメータの分布</td><td>$\mathbf{w}$ にガウス事前分布。事後分布もガウス（共役性）。</td><td>平方完成で平均・共分散を読む。</td></tr>
+<tr><td>3.3.2 予測分布</td><td>$p(t\mid\mathbf{x},\mathbf{t})=\mathcal N(t\mid \mathbf{m}_N\T\boldsymbol{\phi}(\mathbf{x}),\,\sigma_N^2(\mathbf{x}))$。分散はノイズ＋パラメータ不確かさ。</td><td>$\mathbf{w}$ を積分消去（<a href="#exercises">演習 3.10</a>）。</td></tr>
+</table>
+<div class="mini"><div class="label">記号の約束</div>
+<p>ベクトルは太字 $\mathbf{w}$、行列も太字 $\boldsymbol{\Phi}$、$\mathbf{w}\T$ は転置。$\boldsymbol{\phi}(\mathbf{x})=(\phi_0(\mathbf{x}),\dots,\phi_{M-1}(\mathbf{x}))\T$ は基底関数を並べた $M$ 次元ベクトルで、つねに $\phi_0(\mathbf{x})=1$ とする（この成分の重み $w_0$ がバイアス）。$\beta$ はノイズの精度（分散の逆数）、$\mathcal N(x\mid\mu,\sigma^2)$ は平均 $\mu$・分散 $\sigma^2$ のガウス分布。$\mathbb E[\cdot]$ は期待値。</p>
+</div>
+</div></section>
+
+
+<section class="part" id="basis"><div class="part-header"><div class="num">01</div><div><h2>線形基底関数モデル</h2><div class="en">Linear basis function models</div></div></div><div class="content"><p class="lead">最も単純な線形回帰は入力変数そのものの線形結合だが、それでは入力に対しても直線的な関係しか表せず、表現力が乏しい。そこで、<strong>基底関数（basis function）</strong>と呼ばれる「入力変数に関して非線形な関数」をあらかじめ固定した集合として用意し、その線形結合を取る。こうすると、ずっと有用な関数のクラスが得られる。基底関数を用いたモデルは、<strong>パラメータに関しては線形</strong>なので最尤推定やベイズ推定の解析が容易であり、しかも<strong>入力変数に関しては非線形</strong>な関係を表せる、という二つの長所をあわせ持つ。この「パラメータについて線形／入力について非線形」という性質が本章全体の出発点である。</p>
+
+<div class="result"><div class="result-title">conclusion · model definition <span class="eqtag">(3.1)–(3.3)</span></div>
+<p>最も単純な線形回帰モデルは、入力変数の線形結合である。</p>
+<div class="math">$$y(\mathbf{x},\mathbf{w}) = w_0 + w_1 x_1 + \dots + w_D x_D \tag{3.1}$$</div>
+<p>これは $\mathbf{x}$ についても線形なので表現力が低い。そこで入力に非線形な基底関数 $\phi_j(\mathbf{x})$ を通す。</p>
+<div class="math">$$y(\mathbf{x},\mathbf{w}) = w_0 + \sum_{j=1}^{M-1} w_j \phi_j(\mathbf{x}) \tag{3.2}$$</div>
+<p>ダミー基底 $\phi_0(\mathbf{x})=1$ を導入し、バイアス $w_0$ もまとめると、内積で書ける。</p>
+<div class="math">$$y(\mathbf{x},\mathbf{w}) = \sum_{j=0}^{M-1} w_j \phi_j(\mathbf{x}) = \mathbf{w}\T\boldsymbol{\phi}(\mathbf{x}) \tag{3.3}$$</div>
+<p>ここで $\mathbf{w}=(w_0,\dots,w_{M-1})\T$、$\boldsymbol{\phi}=(\phi_0,\dots,\phi_{M-1})\T$。$\phi_j$ がどんなに非線形でも、$y$ は<strong>パラメータ $\mathbf{w}$ について線形</strong>である。この性質がこの章全体の解析しやすさの源になる。</p>
+</div>
+
+<h3>基底関数の例</h3>
+<div class="result"><div class="result-title">conclusion · examples of basis functions <span class="eqtag">(3.4), (3.6)</span></div>
+<p>ガウス基底関数：</p>
+<div class="math">$$\phi_j(x) = \exp\!\left(-\frac{(x-\mu_j)^2}{2s^2}\right) \tag{3.4}$$</div>
+<p>シグモイド基底関数：</p>
+<div class="math">$$\phi_j(x) = \sigma\!\left(\frac{x-\mu_j}{s}\right),\qquad \sigma(a)=\frac{1}{1+\exp(-a)} \tag{3.6}$$</div>
+<p>記号の意味：$\phi$（ファイ）は基底関数を表す慣用記号、添字 $j$ は $M$ 個ある基底のうちの何番目かを指す。$\mu_j$ はその基底を入力空間のどこに置くか（位置）を決めるパラメータ、$s$ は基底の空間的な広がり（スケール）を決めるパラメータである。これらは学習で決める重み $w_j$ とは別に、基底関数の形をあらかじめ固定するために人が与える量である。以降の議論はほとんど基底関数の選び方に依存しない。</p>
+</div>
+
+<h3>代表的な基底関数とその使い分け</h3>
+<div class="result"><div class="result-title">reference · choices of basis functions <span class="eqtag">(3.4), (3.6)</span></div>
+<table>
+<tr><th>基底関数</th><th>式</th><th>名前の由来・性質</th><th>使いどころ</th></tr>
+<tr><td>多項式基底</td><td>$\phi_j(x)=x^j$</td><td>入力のべき乗。各基底が入力空間の全域で大きな値を持つ「大域的（global）」な関数。</td><td>滑らかで単純な傾向。ただし、ある領域でデータに合わせると遠くの領域の予測まで影響を受けてしまう欠点がある。</td></tr>
+<tr><td>スプライン基底</td><td>区分多項式</td><td>多項式の大域性を避けるため、入力空間をいくつかの<strong>区間に分割</strong>し、各区間に別々の（低次の）多項式を当てはめる。区間のつなぎ目で滑らかに接続したものを<strong>スプライン関数（spline function）</strong>と呼ぶ。</td><td>ある領域での当てはめが他の領域に波及してほしくないとき。局所性が欲しいとき。</td></tr>
+<tr><td>ガウス基底</td><td>$\exp\!\left(-\dfrac{(x-\mu_j)^2}{2s^2}\right)$ (3.4)</td><td>形がガウス分布の釣鐘型に似ているのでこう呼ぶ。$\mu_j$ を中心とし、$s$ で広がりが決まる。確率密度ではないので正規化係数は不要（係数は重み $w_j$ が吸収する）。中心 $\mu_j$ の近くだけで大きい「局所的（local）」な関数。</td><td>入力空間の特定の場所に反応させたいとき。データのある場所だけに基底を配置できる。</td></tr>
+<tr><td>シグモイド基底</td><td>$\sigma\!\left(\dfrac{x-\mu_j}{s}\right)$ (3.6)</td><td>$\sigma$ はロジスティックシグモイド関数 $\sigma(a)=1/(1+e^{-a})$。S 字（sigmoid＝S 字状）に $0$ から $1$ へ立ち上がる。$\mu_j$ は立ち上がりの位置、$s$ は急峻さ。tanh 関数とは $\tanh(a)=2\sigma(2a)-1$ で結ばれ、両者の線形結合は同じ関数のクラスを張る。</td><td>しきい値的に状態が切り替わる関係を表したいとき。</td></tr>
+<tr><td>フーリエ基底</td><td>$\sin,\cos$ など</td><td>正弦波の重ね合わせ。各基底は特定の周波数に対応し、入力空間では無限に広がるが周波数では局所的。</td><td>周期的・振動的な信号。空間と周波数の両方で局所的にしたい場合はウェーブレットを使う。</td></tr>
+</table>
+</div>
+
+<div class="mini"><div class="label">「線形モデル」の意味に注意</div>
+<p>$\phi_j$ が非線形でも、このモデルは<strong>パラメータについて線形</strong>なので「線形モデル」と呼ぶ。入力 $\mathbf{x}$ については $\phi_j$ を通して非線形にできる。「線形＝直線」ではない点に注意。</p>
+</div>
+</div></section>
+
+
+<section class="part" id="mle"><div class="part-header"><div class="num">02</div><div><h2>最尤推定と最小二乗法</h2><div class="en">Maximum likelihood and least squares</div></div></div><div class="content"><p class="lead">この節の目標は、観測データからモデルのパラメータ（重み $\mathbf{w}$ とノイズの精度 $\beta$）を決めることである。そのための原理として<strong>最尤推定</strong>を使う。最尤推定とは「観測されたデータが得られる確率（尤度）を、パラメータの関数とみなし、それを最も大きくするパラメータを選ぶ」という方針である。したがって、まずやるべきことは尤度を式で書き下すことであり、そのためには「目標値がどんな確率分布から生まれるか」というノイズの確率モデルが要る。結論を先取りすると、ガウスノイズを仮定した最尤推定は、ちょうど二乗和誤差の最小化に一致する。第1章の曲線フィッティングでは結果として与えた二乗和誤差が、ここではノイズの確率モデルから自然に導かれる。</p>
+
+<div class="result"><div class="result-title">conclusion · noise model and likelihood <span class="eqtag">(3.8), (3.10)–(3.12)</span></div>
+<p>目標値は、関数値にガウスノイズ $\epsilon$（平均 $0$・精度 $\beta$。精度とは分散の逆数 $\beta=1/\sigma^2$）が加わったものとする。</p>
+<div class="math">$$t = y(\mathbf{x},\mathbf{w}) + \epsilon \tag{3.8}$$</div>
+<div class="math">$$p(t\mid\mathbf{x},\mathbf{w},\beta) = \mathcal N\!\left(t\mid y(\mathbf{x},\mathbf{w}),\,\beta^{-1}\right) \tag{3.10}$$</div>
+<p>$N$ 個のデータ点はそれぞれ独立にノイズが加わって生成されるとみなす。すなわち、各観測 $t_n$ は他の観測と無関係に (3.10) から生まれる。このとき全データの目標 $\mathbf{t}=(t_1,\dots,t_N)\T$ が得られる確率（尤度）は、各点の確率の積になる。その対数（対数尤度）は次の形にまとまる。</p>
+<div class="math">$$\ln p(\mathbf{t}\mid\mathbf{w},\beta) = \frac{N}{2}\ln\beta - \frac{N}{2}\ln(2\pi) - \beta E_D(\mathbf{w}) \tag{3.11}$$</div>
+<p>ここで二乗和誤差関数は</p>
+<div class="math">$$E_D(\mathbf{w}) = \frac{1}{2}\sum_{n=1}^{N}\left\{t_n - \mathbf{w}\T\boldsymbol{\phi}(\mathbf{x}_n)\right\}^2 \tag{3.12}$$</div>
+<p>$\mathbf{w}$ に依存するのは $-\beta E_D(\mathbf{w})$ の項だけなので、対数尤度を $\mathbf{w}$ について最大化することは $E_D(\mathbf{w})$ を最小化することと等価である。</p>
+</div>
+
+<details class="proof"><summary>証明・式変形を開く：尤度から対数尤度 (3.11) へ</summary><div class="proof-body">
+<h4>まず 1 点あたりの確率を書く（なぜ？）</h4>
+<p>欲しいのは全データの尤度 $p(\mathbf{t}\mid\mathbf{w},\beta)$ だが、モデルが直接与えるのは「1 つの入力 $\mathbf{x}_n$ に対する 1 つの目標 $t_n$ の分布」(3.10) である。全体は各点の分布から組み立てるしかないので、まず 1 点あたりの確率を書き下す。(3.10) を 1 次元ガウスの標準形で書くと</p>
+<div class="math">$$p(t_n\mid\mathbf{w},\beta) = \left(\frac{\beta}{2\pi}\right)^{1/2}\exp\!\left(-\frac{\beta}{2}\left\{t_n-\mathbf{w}\T\boldsymbol{\phi}(\mathbf{x}_n)\right\}^2\right)$$</div>
+<h4>独立だから積、対数を取ると和になる</h4>
+<p>「$N$ 個のデータ点が独立」とは、各 $t_n$ に加わるノイズ $\epsilon_n$ が互いに無関係に引かれる、という意味である。独立な事象が同時に起こる確率はそれぞれの確率の積なので、全データの尤度は 1 点ごとの確率の積になる。</p>
+<div class="math">$$p(\mathbf{t}\mid\mathbf{w},\beta) = \prod_{n=1}^{N}\left(\frac{\beta}{2\pi}\right)^{1/2}\exp\!\left(-\frac{\beta}{2}\left\{t_n-\mathbf{w}\T\boldsymbol{\phi}(\mathbf{x}_n)\right\}^2\right)$$</div>
+<p>対数を取る。積は和に、指数は外れる。</p>
+<div class="math">$$\ln p(\mathbf{t}\mid\mathbf{w},\beta) = \sum_{n=1}^{N}\left[\frac{1}{2}\ln\frac{\beta}{2\pi} - \frac{\beta}{2}\left\{t_n-\mathbf{w}\T\boldsymbol{\phi}(\mathbf{x}_n)\right\}^2\right]$$</div>
+<p>第1項は $n$ によらないので $N$ 倍。$\frac{1}{2}\ln\frac{\beta}{2\pi}=\frac{1}{2}\ln\beta-\frac{1}{2}\ln(2\pi)$ より</p>
+<div class="math">$$= \frac{N}{2}\ln\beta - \frac{N}{2}\ln(2\pi) - \frac{\beta}{2}\sum_{n=1}^{N}\left\{t_n-\mathbf{w}\T\boldsymbol{\phi}(\mathbf{x}_n)\right\}^2$$</div>
+<p>最後の和は $E_D(\mathbf{w})$ の定義 (3.12) の $2$ 倍なので、$\frac{\beta}{2}\cdot 2E_D(\mathbf{w})=\beta E_D(\mathbf{w})$。よって (3.11) を得る。</p>
+</div></details>
+
+<div class="result"><div class="result-title">conclusion · normal equations <span class="eqtag">(3.13), (3.15)–(3.17)</span></div>
+<p>最尤推定では、対数尤度を最大にする $\mathbf{w}$（＝二乗和誤差 $E_D$ を最小にする $\mathbf{w}$）を探す。関数が最大・最小になる点では傾きが $0$ になるので、対数尤度を $\mathbf{w}$ で偏微分したもの（$\mathbf{w}$ に関する勾配 $\nabla_{\mathbf{w}}$）を $0$ とおいて $\mathbf{w}$ について解く。これにより最尤推定解が正規方程式の解として閉じた形で求まる。</p>
+<div class="math">$$\nabla_{\mathbf{w}}\ln p(\mathbf{t}\mid\mathbf{w},\beta) = \beta\sum_{n=1}^{N}\left\{t_n-\mathbf{w}\T\boldsymbol{\phi}(\mathbf{x}_n)\right\}\boldsymbol{\phi}(\mathbf{x}_n)\T \tag{3.13}$$</div>
+<div class="math">$$\mathbf{w}_{\rm ML} = \left(\boldsymbol{\Phi}\T\boldsymbol{\Phi}\right)^{-1}\boldsymbol{\Phi}\T\mathbf{t} \tag{3.15}$$</div>
+<p>ここで計画行列 $\boldsymbol{\Phi}$ は $N\times M$ 行列で、$(n,j)$ 成分が $\Phi_{nj}=\phi_j(\mathbf{x}_n)$。</p>
+<div class="math">$$\boldsymbol{\Phi} = \begin{pmatrix}\phi_0(\mathbf{x}_1)&\phi_1(\mathbf{x}_1)&\cdots&\phi_{M-1}(\mathbf{x}_1)\\ \phi_0(\mathbf{x}_2)&\phi_1(\mathbf{x}_2)&\cdots&\phi_{M-1}(\mathbf{x}_2)\\ \vdots&\vdots&&\vdots\\ \phi_0(\mathbf{x}_N)&\phi_1(\mathbf{x}_N)&\cdots&\phi_{M-1}(\mathbf{x}_N)\end{pmatrix} \tag{3.16}$$</div>
+<p>$\boldsymbol{\Phi}^{\dagger}\equiv(\boldsymbol{\Phi}\T\boldsymbol{\Phi})^{-1}\boldsymbol{\Phi}\T$ をムーア-ペンローズの擬似逆行列（pseudo-inverse）と呼ぶ (3.17)。</p>
+</div>
+
+<div class="mini"><div class="label">「擬似逆行列」は何を擬似しているのか</div>
+<p>もし $\boldsymbol{\Phi}$ が正方で逆行列を持つなら、$\mathbf{w}_{\rm ML}$ は単に $\boldsymbol{\Phi}^{-1}\mathbf{t}$ で求まる。しかし計画行列 $\boldsymbol{\Phi}$ は一般に $N\times M$（データ数 $N$ ≠ 基底数 $M$）の長方形行列なので、通常の逆行列が存在しない。そこで「逆行列の代わり」を果たす行列が要る。$\boldsymbol{\Phi}^{\dagger}=(\boldsymbol{\Phi}\T\boldsymbol{\Phi})^{-1}\boldsymbol{\Phi}\T$ は、$\mathbf{w}_{\rm ML}=\boldsymbol{\Phi}^{\dagger}\mathbf{t}$ という形で正規方程式の解を与える。つまり通常の逆行列を非正方行列へ拡張したものなので「擬似（pseudo）逆行列」と呼ぶ。長方形行列にも逆行列の役割を持たせられるからこそ、わざわざ名前が付いている。</p>
+<p><strong>記号 $\boldsymbol{\Phi}^{-\mathsf T}$ の意味</strong>：これは「転置してから逆を取る」$(\boldsymbol{\Phi}\T)^{-1}$ のことで、「逆を取ってから転置する」$(\boldsymbol{\Phi}^{-1})\T$ と等しい（順序を入れ替えてよい）。証明は、$\boldsymbol{\Phi}\boldsymbol{\Phi}^{-1}=\mathbf{I}$ の両辺を転置すると $(\boldsymbol{\Phi}^{-1})\T\boldsymbol{\Phi}\T=\mathbf{I}\T=\mathbf{I}$ となり、これは $(\boldsymbol{\Phi}^{-1})\T$ が $\boldsymbol{\Phi}\T$ の逆行列、すなわち $(\boldsymbol{\Phi}\T)^{-1}$ であることを示すから。以下この共通の値を $\boldsymbol{\Phi}^{-\mathsf T}$ と書く。</p>
+<p><strong>正方正則なら $\boldsymbol{\Phi}^{\dagger}=\boldsymbol{\Phi}^{-1}$ になる計算</strong>：$\boldsymbol{\Phi}$ が正方で逆を持つとき、積の逆の公式 $(\mathbf{A}\mathbf{B})^{-1}=\mathbf{B}^{-1}\mathbf{A}^{-1}$ を $\mathbf{A}=\boldsymbol{\Phi}\T,\ \mathbf{B}=\boldsymbol{\Phi}$ に使うと $(\boldsymbol{\Phi}\T\boldsymbol{\Phi})^{-1}=\boldsymbol{\Phi}^{-1}(\boldsymbol{\Phi}\T)^{-1}=\boldsymbol{\Phi}^{-1}\boldsymbol{\Phi}^{-\mathsf T}$。これを $\boldsymbol{\Phi}^{\dagger}$ の定義に代入すると、$\boldsymbol{\Phi}^{-\mathsf T}\boldsymbol{\Phi}\T=(\boldsymbol{\Phi}\T)^{-1}\boldsymbol{\Phi}\T=\mathbf{I}$ となって真ん中が消える。</p>
+<div class="math">$$\boldsymbol{\Phi}^{\dagger} = (\boldsymbol{\Phi}\T\boldsymbol{\Phi})^{-1}\boldsymbol{\Phi}\T = \boldsymbol{\Phi}^{-1}\underbrace{\boldsymbol{\Phi}^{-\mathsf T}\boldsymbol{\Phi}\T}_{=\,\mathbf{I}} = \boldsymbol{\Phi}^{-1}$$</div>
+<p>つまり、正方正則のときは擬似逆行列がちょうど普通の逆行列に戻る。</p>
+</div>
+
+<details class="proof"><summary>証明・式変形を開く：勾配 (3.13) と正規方程式 (3.15)</summary><div class="proof-body">
+<h4>勾配の計算</h4>
+<p>(3.11) で $\mathbf{w}$ に依存するのは $-\beta E_D(\mathbf{w})$ だけ。$E_D(\mathbf{w})=\frac{1}{2}\sum_n\{t_n-\mathbf{w}\T\boldsymbol{\phi}(\mathbf{x}_n)\}^2$ を $\mathbf{w}$ で微分する。合成関数の微分で、外側の $\frac{1}{2}(\cdot)^2$ の微分が $(\cdot)$、内側 $\{t_n-\mathbf{w}\T\boldsymbol{\phi}(\mathbf{x}_n)\}$ の $\mathbf{w}$ 微分が $-\boldsymbol{\phi}(\mathbf{x}_n)\T$（行ベクトル）。</p>
+<div class="math">$$\nabla_{\mathbf{w}}E_D(\mathbf{w}) = \sum_{n=1}^{N}\left\{t_n-\mathbf{w}\T\boldsymbol{\phi}(\mathbf{x}_n)\right\}\bigl(-\boldsymbol{\phi}(\mathbf{x}_n)\T\bigr)$$</div>
+<p>よって対数尤度の勾配は $\nabla\ln p = -\beta\nabla E_D$ で、符号を整理すると (3.13)。</p>
+<div class="math">$$\nabla_{\mathbf{w}}\ln p = \beta\sum_{n=1}^{N}\left\{t_n-\mathbf{w}\T\boldsymbol{\phi}(\mathbf{x}_n)\right\}\boldsymbol{\phi}(\mathbf{x}_n)\T$$</div>
+<h4>勾配を $0$ とおく</h4>
+<p>$\beta\neq 0$ なので、勾配 $=0$ は和の部分 $=0$ と同値。和を 2 つに分ける。</p>
+<div class="math">$$0 = \sum_{n=1}^{N} t_n\,\boldsymbol{\phi}(\mathbf{x}_n)\T - \mathbf{w}\T\!\left(\sum_{n=1}^{N}\boldsymbol{\phi}(\mathbf{x}_n)\boldsymbol{\phi}(\mathbf{x}_n)\T\right)$$</div>
+<h4>行列で書き直す</h4>
+<p>計画行列 $\boldsymbol{\Phi}$ の第 $n$ 行が $\boldsymbol{\phi}(\mathbf{x}_n)\T$ であることに注意すると、定義どおりに</p>
+<div class="math">$$\sum_{n=1}^{N}\boldsymbol{\phi}(\mathbf{x}_n)\boldsymbol{\phi}(\mathbf{x}_n)\T = \boldsymbol{\Phi}\T\boldsymbol{\Phi},\qquad \sum_{n=1}^{N} t_n\,\boldsymbol{\phi}(\mathbf{x}_n)\T = \mathbf{t}\T\boldsymbol{\Phi}$$</div>
+<p>（前者は「列ベクトル×行ベクトル」の和、後者は「スカラー×行ベクトル」の和で、いずれも行列積の定義そのもの。）ここで、異なるデータ点どうしの積 $\boldsymbol{\phi}(\mathbf{x}_n)\boldsymbol{\phi}(\mathbf{x}_m)\T$（$n\neq m$）が $0$ になるといった直交性は使っていない。$\boldsymbol{\Phi}\T\boldsymbol{\Phi}$ は行列積の定義から $(\boldsymbol{\Phi}\T\boldsymbol{\Phi})_{jk}=\sum_{n=1}^N\phi_j(\mathbf{x}_n)\phi_k(\mathbf{x}_n)$ という $M\times M$ 行列で、これがちょうど同じデータ点での外積 $\boldsymbol{\phi}(\mathbf{x}_n)\boldsymbol{\phi}(\mathbf{x}_n)\T$ を $n$ について足したものに等しい、という恒等式にすぎない（異なる基底どうし $\phi_j$ と $\phi_k$ の積は当然残る）。代入すると</p>
+<div class="math">$$0 = \mathbf{t}\T\boldsymbol{\Phi} - \mathbf{w}\T\boldsymbol{\Phi}\T\boldsymbol{\Phi}$$</div>
+<p>両辺を転置する（$0$ の転置は $0$、$(\mathbf{A}\mathbf{B})\T=\mathbf{B}\T\mathbf{A}\T$、$\boldsymbol{\Phi}\T\boldsymbol{\Phi}$ は対称なので転置で不変）。</p>
+<div class="math">$$0 = \boldsymbol{\Phi}\T\mathbf{t} - \boldsymbol{\Phi}\T\boldsymbol{\Phi}\,\mathbf{w}$$</div>
+<p>これが正規方程式 $\boldsymbol{\Phi}\T\boldsymbol{\Phi}\,\mathbf{w}=\boldsymbol{\Phi}\T\mathbf{t}$。基底関数が線形独立（$\boldsymbol{\Phi}$ が列フルランク）なら $\boldsymbol{\Phi}\T\boldsymbol{\Phi}$ は正則なので、左から逆行列を掛けて</p>
+<div class="math">$$\mathbf{w}_{\rm ML} = \left(\boldsymbol{\Phi}\T\boldsymbol{\Phi}\right)^{-1}\boldsymbol{\Phi}\T\mathbf{t}$$</div>
+</div></details>
+
+<div class="result"><div class="result-title">conclusion · bias and noise precision <span class="eqtag">(3.18)–(3.21)</span></div>
+<p>定数基底 $\phi_0(\mathbf{x})=1$ に掛かる重み $w_0$ を<strong>バイアスパラメータ</strong>と呼ぶ。これは、すべての基底関数が $0$ になったときの出力の底上げ量、すなわち予測値全体を一定だけずらす切片（オフセット）に当たる。この $w_0$ を和の外に明示して書くと、誤差関数は</p>
+<div class="math">$$E_D(\mathbf{w}) = \frac{1}{2}\sum_{n=1}^{N}\left\{t_n - w_0 - \sum_{j=1}^{M-1} w_j\phi_j(\mathbf{x}_n)\right\}^2 \tag{3.18}$$</div>
+<p>$w_0$ で微分して $0$ とおくと</p>
+<div class="math">$$w_0 = \bar t - \sum_{j=1}^{M-1} w_j\,\overline{\phi_j},\qquad \bar t=\frac{1}{N}\sum_{n=1}^{N}t_n,\quad \overline{\phi_j}=\frac{1}{N}\sum_{n=1}^{N}\phi_j(\mathbf{x}_n) \tag{3.19–3.20}$$</div>
+<p>ここで $\overline{\phi_j}$ は<strong>$j$ 番目の基底関数の（訓練入力上での）平均値</strong>、すなわち訓練入力 $\mathbf{x}_1,\dots,\mathbf{x}_N$ を $\phi_j$ に通した $N$ 個の値 $\phi_j(\mathbf{x}_1),\dots,\phi_j(\mathbf{x}_N)$ を足して $N$ で割ったもの（標本平均）である。同様に $\bar t$ は目標値の標本平均。(3.19) は、バイアス $w_0$ が「目標値の平均 $\bar t$」と「各基底の平均値の重み付き和 $\sum_j w_j\overline{\phi_j}$」との差をちょうど埋める役割をしていることを示す。</p>
+<p>次に、重み $\mathbf{w}$ を最尤値 $\mathbf{w}_{\rm ML}$ に固定したうえで、<strong>同じ対数尤度 (3.11) を今度は精度 $\beta$ について最大化</strong>する（$\partial\ln p/\partial\beta=0$ を解く）。$\beta$ は<strong>ノイズの精度</strong>、すなわちノイズ分散の逆数 $\beta=1/\sigma^2$ で、「観測がどれだけばらつくか」を表す量である。結果は</p>
+<div class="math">$$\frac{1}{\beta_{\rm ML}} = \frac{1}{N}\sum_{n=1}^{N}\left\{t_n-\mathbf{w}_{\rm ML}\T\boldsymbol{\phi}(\mathbf{x}_n)\right\}^2 \tag{3.21}$$</div>
+<p>右辺は、各データ点で「実際の目標 $t_n$」と「モデルの予測 $\mathbf{w}_{\rm ML}\T\boldsymbol{\phi}(\mathbf{x}_n)$」のずれ（残差）を二乗して平均したもの、すなわち<strong>残差の分散</strong>である。つまりノイズ分散の推定値 $1/\beta_{\rm ML}$ は、当てはめ後に残った予測誤差の典型的な大きさそのものになる。<strong>これが嬉しいのは</strong>、$\beta$ が分かると予測のばらつきの幅（誤差バー）を見積もれるからである。実際、後の予測分布 (3.59) の分散はこの $1/\beta$ を第1項に含む。重み $\mathbf{w}_{\rm ML}$ で「中心の予測値」を、$\beta_{\rm ML}$ で「その予測がどれくらい当てになるか」を同時に推定している、と読める。</p>
+</div>
+
+<details class="proof"><summary>証明・式変形を開く：$w_0$ (3.19) と $\beta_{\rm ML}$ (3.21)</summary><div class="proof-body">
+<h4>$w_0$ について</h4>
+<p>(3.18) を $w_0$ で微分する。和の各項の微分は、外側 $(\cdot)$、内側 $\{\dots\}$ の $w_0$ 微分が $-1$。</p>
+<div class="math">$$\frac{\partial E_D}{\partial w_0} = \sum_{n=1}^{N}\left\{t_n-w_0-\sum_{j=1}^{M-1}w_j\phi_j(\mathbf{x}_n)\right\}\cdot(-1) = 0$$</div>
+<p>符号を反転し、和を分配する。</p>
+<div class="math">$$\sum_{n=1}^{N}t_n - N w_0 - \sum_{j=1}^{M-1}w_j\sum_{n=1}^{N}\phi_j(\mathbf{x}_n) = 0$$</div>
+<p>両辺を $N$ で割り、$\bar t$、$\overline{\phi_j}$ の定義を使う。</p>
+<div class="math">$$\bar t - w_0 - \sum_{j=1}^{M-1}w_j\,\overline{\phi_j} = 0 \;\Longrightarrow\; w_0 = \bar t - \sum_{j=1}^{M-1}w_j\,\overline{\phi_j}$$</div>
+<h4>$\beta$ について</h4>
+<p>(3.11) を $\beta$ で微分する。$\frac{\partial}{\partial\beta}\left(\frac{N}{2}\ln\beta-\beta E_D\right)=\frac{N}{2\beta}-E_D$。$0$ とおくと</p>
+<div class="math">$$\frac{N}{2\beta}=E_D(\mathbf{w}_{\rm ML})=\frac{1}{2}\sum_{n=1}^{N}\left\{t_n-\mathbf{w}_{\rm ML}\T\boldsymbol{\phi}(\mathbf{x}_n)\right\}^2$$</div>
+<p>両辺の $\tfrac12$ を払い、$\beta$ について解く。</p>
+<div class="math">$$\frac{1}{\beta_{\rm ML}}=\frac{1}{N}\sum_{n=1}^{N}\left\{t_n-\mathbf{w}_{\rm ML}\T\boldsymbol{\phi}(\mathbf{x}_n)\right\}^2$$</div>
+</div></details>
+
+<div class="warning"><div class="label">用語の注意：2 つの「バイアス」</div>
+<p>ここでの<strong>バイアスパラメータ $w_0$</strong>（切片・オフセットの意味）と、後の §07 で出てくる<strong>バイアス-バリアンス分解の「バイアス」</strong>（予測の平均が真の値からどれだけずれるか、の意味）は、同じ「バイアス」という語だが別物である。混同しないよう注意する。</p>
+</div>
+</div></section>
+
+
+<section class="part" id="geometry"><div class="part-header"><div class="num">03</div><div><h2>最小二乗法の幾何学</h2><div class="en">Geometry of least squares</div></div></div><div class="content"><p class="lead">最小二乗解には明快な幾何学的意味がある。普段はパラメータ $\mathbf{w}$ の住む $M$ 次元空間で誤差関数の谷を探すと考えるが、射影として見るために、ここでは視点を変えて<strong>各データ点の目標値を 1 つの軸に取った $N$ 次元空間</strong>（データ空間）を考える。この空間で見ると、最小二乗法は「目標ベクトル $\mathbf{t}$ を、基底ベクトルが張る部分空間へ垂直に下ろす」操作にほかならない。</p>
+
+<div class="result"><div class="result-title">conclusion · orthogonal projection</div>
+<p>$n$ 番目の軸が $t_n$ に対応する $N$ 次元空間を考える。目標 $\mathbf{t}=(t_1,\dots,t_N)\T$ はこの空間のベクトル。各基底関数の $N$ 点での値を並べた $\boldsymbol{\varphi}_j=(\phi_j(\mathbf{x}_1),\dots,\phi_j(\mathbf{x}_N))\T$ も同じ空間のベクトルで、これは計画行列 $\boldsymbol{\Phi}$ の第 $j$ 列に等しい。基底の数 $M$ がデータ数 $N$ より小さければ、$M$ 本のベクトル $\boldsymbol{\varphi}_0,\dots,\boldsymbol{\varphi}_{M-1}$ は $N$ 次元空間の中の $M$ 次元部分空間 $\mathcal S$（$=\boldsymbol{\Phi}$ の列空間）を張る。教科書ではこの $\mathcal S$ を<strong>多様体</strong>と呼ぶ（ここでは平らな線形部分空間のこと）。</p>
+<p>モデルの予測ベクトル $\mathbf{y}=\boldsymbol{\Phi}\mathbf{w}$（第 $n$ 成分が $y(\mathbf{x}_n,\mathbf{w})$）は、$\mathbf{w}$ を動かすと $\mathcal S$ 全体を動く。二乗和誤差 $E_D=\frac12\|\mathbf{t}-\mathbf{y}\|^2$ の最小化は、$\mathcal S$ のなかで $\mathbf{t}$ にユークリッド距離で最も近い点 $\hat{\mathbf y}$ を選ぶことであり、それは $\mathbf{t}$ の $\mathcal S$ への<strong>正射影</strong>に等しい。</p>
+</div>
+
+<div class="warning"><div class="label">基底数 $M$ がデータ数 $N$ を超えるとどうなるか</div>
+<p>これまでは「基底の数 $M$ がデータ点数 $N$ 以下（$M\le N$）で、列が線形独立」を前提にしてきた。もし $M>N$ なら、$M$ 本の列ベクトル $\boldsymbol{\varphi}_j$ は $N$ 次元空間の中のベクトルなので、$N$ 本より多くは線形独立になれない（$N$ 次元空間に独立なベクトルは高々 $N$ 本）。したがって列は必ず線形従属になり、$\mathcal S$ の次元は高々 $N$、$M\times M$ 行列 $\boldsymbol{\Phi}\T\boldsymbol{\Phi}$ のランクも高々 $N<M$ となって<strong>正則でなくなり、$(\boldsymbol{\Phi}\T\boldsymbol{\Phi})^{-1}$ が存在しない</strong>。正規方程式の解 $\mathbf{w}_{\rm ML}$ は一意に定まらず（同じ当てはめ値 $\hat{\mathbf y}=\mathbf{P}\mathbf{t}$ を与える $\mathbf{w}$ が無数にある＝劣決定）、何らかの追加の指針が要る。実用上は §05 の正則化を入れるか、次の SVD によって特定の解（例えばノルム最小の解）を選ぶ。</p>
+</div>
+
+<div class="mini"><div class="label">特異値分解（SVD）による安定な解法</div>
+<p>$M\le N$ でも、複数の基底ベクトル $\boldsymbol{\varphi}_j$ がほぼ平行（共線的）だと $\boldsymbol{\Phi}\T\boldsymbol{\Phi}$ は正則だが「ほとんど特異」になり、正規方程式を直接解くと数値誤差が増幅されてパラメータが極端に大きくなる。これを安定に扱うのが<strong>特異値分解（singular value decomposition, SVD）</strong>である。任意の $N\times M$ 行列は</p>
+<div class="math">$$\boldsymbol{\Phi} = \mathbf{U}\boldsymbol{\Sigma}\mathbf{V}\T$$</div>
+<p>と分解できる。$\mathbf{U}$（$N\times N$）と $\mathbf{V}$（$M\times M$）は直交行列（$\mathbf{U}\T\mathbf{U}=\mathbf{I}$, $\mathbf{V}\T\mathbf{V}=\mathbf{I}$）、$\boldsymbol{\Sigma}$ は対角に非負の<strong>特異値</strong> $\sigma_1\ge\sigma_2\ge\cdots\ge 0$ を並べた行列である。これを使うと擬似逆行列は</p>
+<div class="math">$$\boldsymbol{\Phi}^{\dagger} = \mathbf{V}\boldsymbol{\Sigma}^{+}\mathbf{U}\T$$</div>
+<p>と書ける。ここで $\boldsymbol{\Sigma}^{+}$ は、$0$ でない特異値 $\sigma_i$ をその逆数 $1/\sigma_i$ に置き換え、$0$（や非常に小さい値）はそのまま $0$ にした対角行列である。$\boldsymbol{\Phi}\T\boldsymbol{\Phi}=\mathbf{V}\boldsymbol{\Sigma}\T\boldsymbol{\Sigma}\mathbf{V}\T$ の逆をあらわに作らずに済むため、ほぼ特異な場合でも安定に解が求まり、小さすぎる特異値を $0$ とみなして切り捨てれば近似的な縮退も扱える。</p>
+</div>
+
+<div class="mini"><div class="label">この節と演習 3.2 の関係</div>
+<p>「最小二乗解 ＝ 正射影」という主張を、射影行列 $\boldsymbol{\Phi}(\boldsymbol{\Phi}\T\boldsymbol{\Phi})^{-1}\boldsymbol{\Phi}\T$ を用いて厳密に示すのが<a href="#exercises">演習 3.2</a>である。直交性・冪等性・対称性を 1 つずつ確認し、残差 $\mathbf{t}-\hat{\mathbf y}$ が $\mathcal S$ に直交することから、ピタゴラスの定理で「最近点 ＝ 正射影」を結論する。</p>
+</div>
+</div></section>
+
+
+<section class="part" id="sequential"><div class="part-header"><div class="num">04</div><div><h2>逐次学習</h2><div class="en">Sequential learning</div></div></div><div class="content"><p class="lead">正規方程式 (3.15) は、訓練データを全部そろえてから一度に解く<strong>バッチ学習</strong>であり、$N$ 個すべてを使って $\boldsymbol{\Phi}\T\boldsymbol{\Phi}$（$M\times M$）の逆行列を計算する。これに対し、データ点を 1 個ずつ（あるいは小さなまとまりごとに）取り込み、そのつどパラメータを少し更新していく方式を<strong>逐次学習（sequential learning）</strong>、とくにデータが時間とともに次々届くのに合わせて学習する場合を<strong>オンライン学習（online learning）</strong>と呼ぶ。逐次学習は、(1) データ全体を一度にメモリに載せられないほど大規模なとき、(2) データが流れてくるリアルタイム処理、(3) 分布が少しずつ変化する状況への追従、に向いている。その代表が確率的勾配降下法である。</p>
+
+<div class="result"><div class="result-title">conclusion · stochastic gradient descent / LMS <span class="eqtag">(3.22)–(3.23)</span></div>
+<p>二乗和誤差 (3.12) はデータ点ごとの誤差の和 $E=\sum_n E_n$ の形をしている。この「和」という構造のおかげで、全部を足してから勾配を取らなくても、1 点 $E_n$ の勾配だけを使って少しずつパラメータを動かせる。データ点を 1 個ずつ（ランダムな順で）選んで更新するので<strong>確率的勾配降下法（stochastic gradient descent）</strong>と呼ぶ。</p>
+<div class="math">$$\mathbf{w}^{(\tau+1)} = \mathbf{w}^{(\tau)} - \eta\,\nabla E_n \tag{3.22}$$</div>
+<p>$\tau$ は反復回数、$\eta$ は<strong>学習率</strong>（1 回の更新でどれだけ動くかの歩幅）。二乗和誤差 $E_n=\frac12\{t_n-\mathbf{w}\T\boldsymbol{\phi}_n\}^2$ の場合、その勾配は $\nabla E_n=-\{t_n-\mathbf{w}\T\boldsymbol{\phi}_n\}\boldsymbol{\phi}_n$ なので</p>
+<div class="math">$$\mathbf{w}^{(\tau+1)} = \mathbf{w}^{(\tau)} + \eta\left(t_n-\mathbf{w}^{(\tau)\mathsf T}\boldsymbol{\phi}_n\right)\boldsymbol{\phi}_n \tag{3.23}$$</div>
+<p>ここで $\boldsymbol{\phi}_n=\boldsymbol{\phi}(\mathbf{x}_n)$。更新量は「予測誤差 $(t_n-\mathbf{w}^{(\tau)\mathsf T}\boldsymbol{\phi}_n)$ × 入力 $\boldsymbol{\phi}_n$」という形で、誤差が大きいほど大きく修正し、誤差が $0$ なら更新しない。</p>
+</div>
+
+<div class="mini"><div class="label">LMS（最小平均二乗）アルゴリズムとは</div>
+<p>二乗和誤差に確率的勾配降下を適用して得られる更新式 (3.23) を、<strong>最小平均二乗アルゴリズム（least-mean-squares algorithm, LMS）</strong>と呼ぶ。「最小平均二乗」という名は、最小化している目的が二乗誤差（の平均的な大きさ）であることに由来する。元々は適応信号処理（ノイズ除去や適応フィルタ）で提案された古典的手法で、各時刻に届く信号を 1 つずつ使ってフィルタ係数 $\mathbf{w}$ を逐次調整する。利点は実装が単純で計算・記憶が軽いこと。注意点は学習率 $\eta$ の選び方で、大きすぎると更新が振動・発散し、小さすぎると収束が遅い。$\eta$ は反復が収束するよう慎重に選ぶ（一定値のほか、$\tau$ とともに減らす取り方もある）。</p>
+</div>
+</div></section>
+
+
+<section class="part" id="regularized"><div class="part-header"><div class="num">05</div><div><h2>正則化最小二乗法</h2><div class="en">Regularized least squares</div></div></div><div class="content"><p class="lead">柔軟なモデルは訓練データの細部やノイズまで覚え込み、未知データへの予測が悪化する。これを<strong>過学習（overfitting）</strong>という。これを抑えるため、誤差関数に「重みを小さく保つ」ペナルティ項（正則化項）を加える。二次形式のペナルティ（荷重減衰）なら、解はやはり閉じた形で求まる。</p>
+
+<div class="result"><div class="result-title">conclusion · weight decay solution <span class="eqtag">(3.24)–(3.27)</span></div>
+<p>データ誤差に正則化項を足した全体を最小化する。</p>
+<div class="math">$$E_D(\mathbf{w}) + \lambda E_W(\mathbf{w}),\qquad E_W(\mathbf{w}) = \frac{1}{2}\mathbf{w}\T\mathbf{w} \tag{3.24–3.25}$$</div>
+<p>二乗和誤差と合わせると</p>
+<div class="math">$$\frac{1}{2}\sum_{n=1}^{N}\left\{t_n-\mathbf{w}\T\boldsymbol{\phi}(\mathbf{x}_n)\right\}^2 + \frac{\lambda}{2}\mathbf{w}\T\mathbf{w} \tag{3.26}$$</div>
+<p>$\mathbf{w}$ で微分して $0$ とおくと、最小二乗解 (3.15) の自然な拡張が得られる。</p>
+<div class="math">$$\mathbf{w} = \left(\lambda\mathbf{I} + \boldsymbol{\Phi}\T\boldsymbol{\Phi}\right)^{-1}\boldsymbol{\Phi}\T\mathbf{t} \tag{3.27}$$</div>
+</div>
+
+<details class="proof"><summary>証明・式変形を開く：正則化解 (3.27)</summary><div class="proof-body">
+<p>(3.26) を $\mathbf{w}$ で微分する。第1項の勾配は §02 で求めた $-\sum_n\{t_n-\mathbf{w}\T\boldsymbol{\phi}_n\}\boldsymbol{\phi}_n$、第2項 $\frac{\lambda}{2}\mathbf{w}\T\mathbf{w}$ の勾配は $\lambda\mathbf{w}$。$0$ とおく（列ベクトルの形でそろえる）。</p>
+<div class="math">$$-\sum_{n=1}^{N}\left\{t_n-\mathbf{w}\T\boldsymbol{\phi}_n\right\}\boldsymbol{\phi}_n + \lambda\mathbf{w} = 0$$</div>
+<p>§02 と同様に行列でまとめると $\sum_n\{t_n-\mathbf{w}\T\boldsymbol{\phi}_n\}\boldsymbol{\phi}_n=\boldsymbol{\Phi}\T\mathbf{t}-\boldsymbol{\Phi}\T\boldsymbol{\Phi}\mathbf{w}$ なので</p>
+<div class="math">$$-\boldsymbol{\Phi}\T\mathbf{t} + \boldsymbol{\Phi}\T\boldsymbol{\Phi}\mathbf{w} + \lambda\mathbf{w} = 0$$</div>
+<p>$\mathbf{w}$ をくくる（$\lambda\mathbf{w}=\lambda\mathbf{I}\mathbf{w}$）。</p>
+<div class="math">$$\left(\lambda\mathbf{I} + \boldsymbol{\Phi}\T\boldsymbol{\Phi}\right)\mathbf{w} = \boldsymbol{\Phi}\T\mathbf{t}$$</div>
+<p>$\lambda>0$ なら $\lambda\mathbf{I}+\boldsymbol{\Phi}\T\boldsymbol{\Phi}$ は正定値で正則なので、左から逆行列を掛けて (3.27)。</p>
+</div></details>
+
+<div class="mini"><div class="label">「荷重減衰」という名前の由来</div>
+<p>$\lambda$ は、データへの当てはめ誤差 $E_D$ と正則化項 $E_W$ のどちらをどれだけ重視するかを調整する<strong>正則化係数</strong>である。この二次形式の正則化を、機械学習では<strong>荷重減衰（weight decay）</strong>と呼ぶ。逐次学習で更新を回すと、データの当てはめに必要と判断されない重みがペナルティによって減衰し $0$ に近づいていく（＝重みが decay する）からである。統計学では、パラメータを $0$ 方向に縮める意味で<strong>パラメータ縮小推定（parameter shrinkage）</strong>とも呼ばれる。</p>
+</div>
+
+<div class="result"><div class="result-title">conclusion · general regularizer and lasso <span class="eqtag">(3.28)–(3.30)</span></div>
+<p>より一般の正則化項も使える。</p>
+<div class="math">$$\frac{1}{2}\sum_{n=1}^{N}\left\{t_n-\mathbf{w}\T\boldsymbol{\phi}(\mathbf{x}_n)\right\}^2 + \frac{\lambda}{2}\sum_{j=1}^{M-1}|w_j|^{q} \tag{3.28–3.29}$$</div>
+<p>$q=2$ で二次正則化 (3.27) に一致。$q=1$ は統計学で <strong>lasso</strong> と呼ばれ、$\lambda$ を十分大きくすると一部の $w_j$ がちょうど $0$ になり、<strong>疎な（sparse）解</strong>、すなわち多くの係数がちょうど $0$ で、残ったわずかな基底だけで予測する解が得られる（$0$ になった係数の基底は予測に寄与しない）。これは (3.29) の最小化が、制約 $\sum_j|w_j|^q\le\eta$ の下での二乗和誤差最小化と等価であること（付録 E のラグランジュ未定乗数法）から理解できる。$\eta$ は $\lambda$ と対応して決まる、重みの大きさの上限である。</p>
+<div class="math">$$\sum_{j=1}^{M-1}|w_j|^{q}\le\eta \tag{3.30}$$</div>
+</div>
+
+<details class="proof"><summary>証明・式変形を開く：なぜ lasso（$q=1$）は疎な解を生むのか（図 3.4 の幾何）</summary><div class="proof-body">
+<p>「制約付き最小化と等価」というだけでは疎性は自明でない。疎になる理由は、制約領域の<strong>形</strong>にある。話を見やすくするため重みが $2$ 個 $(w_1,w_2)$ の場合で考える（一般の $M$ でも同じ理屈）。</p>
+<h4>誤差の等高線は楕円</h4>
+<p>二乗和誤差 $E_D(\mathbf{w})$ は $\mathbf{w}$ の二次関数なので、その等高線（同じ誤差値を与える $\mathbf{w}$ の集合）は、制約なしの最小点 $\mathbf{w}_{\rm ML}$ を中心とする同心の楕円になる。中心から離れるほど誤差は大きい。</p>
+<h4>制約領域の形が $q$ で変わる</h4>
+<p>制約 $\sum_j|w_j|^q\le\eta$ の表す領域は：</p>
+<ul>
+<li>$q=2$（$w_1^2+w_2^2\le\eta$）：原点を中心とする<strong>円（球）</strong>。境界は滑らかで角がない。</li>
+<li>$q=1$（$|w_1|+|w_2|\le\eta$）：頂点が座標軸上 $(\pm\eta,0),(0,\pm\eta)$ にある<strong>ひし形</strong>。境界に尖った角があり、その角はちょうど軸の上（片方の座標が $0$）にある。</li>
+</ul>
+<h4>解は「楕円が制約領域に最初に触れる点」</h4>
+<p>制約付き最小化の解は、$\mathbf{w}_{\rm ML}$ を中心に楕円を少しずつ大きくしていって、<strong>はじめて制約領域に接する点</strong>である（それより内側の小さい誤差の点は制約を満たさないため）。</p>
+<ul>
+<li>$q=2$：境界が滑らかな円なので、楕円は一般に「どの座標も $0$ でない」点で接する。よって係数はゼロになりにくい。</li>
+<li>$q=1$：ひし形は角が軸方向に尖って飛び出している。楕円はこの<strong>角で最初に触れやすい</strong>。角では片方の座標がちょうど $0$（例：頂点 $(0,\eta)$ では $w_1=0$）なので、その係数が厳密に $0$ になる。これが疎性の源である。</li>
+</ul>
+<h4>$\lambda$（＝$\eta$）の効果</h4>
+<p>正則化を強める（$\lambda$ を大きくする＝制約 $\eta$ を小さくする）とひし形が縮み、より多くの角が解として選ばれやすくなるので、ゼロになる係数の数が増える。$q\le 1$ で角・尖りが現れ疎性が出るが、$q>1$（円のように丸い）では出ない、という対応になっている。</p>
+</div></details>
+
+<div class="mini"><div class="label">正則化は問題を解決するか</div>
+<p>正則化はモデルの実効的な複雑さを抑えて過学習を防ぐが、「基底関数の数をいくつにするか」を「$\lambda$ をいくつにするか」に置き換えただけとも言える。複雑さの最適決定は、後半のベイズ的扱い（エビデンス近似）に持ち越される。</p>
+</div>
+</div></section>
+
+
+<section class="part" id="multi"><div class="part-header"><div class="num">06</div><div><h2>出力変数が多次元の場合</h2><div class="en">Multiple outputs</div></div></div><div class="content"><p class="lead">目標が $K$ 次元ベクトル $\mathbf{t}$ のときも、すべての出力に同じ基底関数を使えば、問題は $K$ 個の独立な 1 次元回帰に分解される。</p>
+
+<div class="result"><div class="result-title">conclusion · shared basis decouples outputs <span class="eqtag">(3.31)–(3.35)</span></div>
+<p>$K$ 次元出力を、共通の基底とパラメータ行列 $\mathbf{W}$（$M\times K$）でモデル化する。</p>
+<div class="math">$$\mathbf{y}(\mathbf{x},\mathbf{W}) = \mathbf{W}\T\boldsymbol{\phi}(\mathbf{x}) \tag{3.31}$$</div>
+<p><strong>等方性</strong>ガウスノイズ $p(\mathbf{t}\mid\mathbf{x},\mathbf{W},\beta)=\mathcal N(\mathbf{t}\mid\mathbf{W}\T\boldsymbol{\phi}(\mathbf{x}),\beta^{-1}\mathbf{I})$ を仮定する。等方性とは共分散行列が単位行列のスカラー倍 $\beta^{-1}\mathbf{I}$ であること、すなわち $K$ 個の出力成分がどれも同じ分散 $\beta^{-1}$ を持ち、互いに無相関であることを意味する（どの方向にも同じだけばらつく）。目標を行ごとに並べた $N\times K$ 行列 $\mathbf{T}$ で対数尤度を最大化すると</p>
+<div class="math">$$\mathbf{W}_{\rm ML} = \left(\boldsymbol{\Phi}\T\boldsymbol{\Phi}\right)^{-1}\boldsymbol{\Phi}\T\mathbf{T} \tag{3.34}$$</div>
+<p>これを列（出力）ごとに見ると、$k$ 番目の出力の重みは</p>
+<div class="math">$$\mathbf{w}_k = \left(\boldsymbol{\Phi}\T\boldsymbol{\Phi}\right)^{-1}\boldsymbol{\Phi}\T\mathbf{t}_k = \boldsymbol{\Phi}^{\dagger}\mathbf{t}_k \tag{3.35}$$</div>
+<p>$\mathbf{t}_k$ は $k$ 番目の出力だけを集めた $N$ 次元ベクトル。擬似逆行列 $\boldsymbol{\Phi}^{\dagger}$ は出力に依らないので、1 回計算すれば全出力で共有できる。各出力は互いに影響しない。</p>
+</div>
+</div></section>
+
+
+<section class="part" id="bias-variance"><div class="part-header"><div class="num">07</div><div><h2>バイアス-バリアンス分解</h2><div class="en">The bias–variance decomposition</div></div></div><div class="content"><p class="lead">最尤推定では、基底の数を増やすほどデータに合うが過学習する。なぜ柔軟すぎるモデルが汎化に失敗するかを、<strong>頻度主義</strong>の立場（パラメータを 1 つの点推定で決め、データ集合の取り方に関する平均で性能を評価する立場。$\mathbf{w}$ を分布で表すベイズ的立場とは対照的）から定量化するのがバイアス-バリアンス分解である。期待二乗損失が、3 つの解釈しやすい項にきれいに分かれる。</p>
+
+<div class="result"><div class="result-title">conclusion · optimal predictor and loss split <span class="eqtag">(3.36)–(3.37)</span></div>
+<p>二乗損失（予測 $y(\mathbf{x})$ と目標 $t$ のずれを $\{y-t\}^2$ で測る）を仮定すると、期待損失を最小化する理想の予測は、各 $\mathbf{x}$ における $t$ の条件付き期待値である。これを<strong>回帰関数</strong> $h(\mathbf{x})$ と呼ぶ。</p>
+<div class="math">$$h(\mathbf{x}) = \mathbb E[t\mid\mathbf{x}] = \int t\,p(t\mid\mathbf{x})\,dt \tag{3.36}$$</div>
+<p>この $h$ を使うと、期待二乗損失はつねに次の 2 つに分かれる。</p>
+<div class="math">$$\mathbb E[L] = \int\{y(\mathbf{x})-h(\mathbf{x})\}^2 p(\mathbf{x})\,d\mathbf{x} + \int\!\!\int\{h(\mathbf{x})-t\}^2 p(\mathbf{x},t)\,d\mathbf{x}\,dt \tag{3.37}$$</div>
+<p>第2項は $y$ をどう選んでも消せないノイズの下限（目標 $t$ が $h$ のまわりで本質的にばらつく分）。第1項は、自分の予測 $y$ を理想 $h$ にどれだけ近づけられるかで、ここを改善する余地がある。そこで第1項を、有限のデータ集合 $\mathcal D$ から学習した予測関数 $y(\mathbf{x};\mathcal D)$ について詳しく評価する。</p>
+</div>
+
+<details class="proof"><summary>証明・式変形を開く：損失の 2 分割 (3.37) の導出</summary><div class="proof-body">
+<h4>なぜ $h(\mathbf{x})$ を足して引くのか</h4>
+<p>期待二乗損失は $\mathbb E[L]=\int\!\!\int\{y(\mathbf{x})-t\}^2 p(\mathbf{x},t)\,d\mathbf{x}\,dt$。被積分の $\{y-t\}^2$ には、自分で選べる $y$ と、選べない目標 $t$ が混ざっている。両者を分離するため、$y$ と $t$ の「橋渡し」になる理想予測 $h(\mathbf{x})$ を足して引く。</p>
+<div class="math">$$\{y(\mathbf{x})-t\}^2 = \{(y(\mathbf{x})-h(\mathbf{x}))+(h(\mathbf{x})-t)\}^2 = \{y-h\}^2 + 2\{y-h\}\{h-t\} + \{h-t\}^2$$</div>
+<h4>クロス項が積分で消える</h4>
+<p>クロス項を $\mathbf{x},t$ について積分する。まず $t$ について積分すると、$y-h$ は $t$ を含まないので外に出せて</p>
+<div class="math">$$\int\!\!\int 2\{y(\mathbf{x})-h(\mathbf{x})\}\{h(\mathbf{x})-t\}\,p(\mathbf{x},t)\,d\mathbf{x}\,dt = 2\int\{y-h\}\left[\int\{h(\mathbf{x})-t\}\,p(t\mid\mathbf{x})\,dt\right]p(\mathbf{x})\,d\mathbf{x}$$</div>
+<p>内側の括弧は $h(\mathbf{x})\int p(t\mid\mathbf{x})dt-\int t\,p(t\mid\mathbf{x})dt = h(\mathbf{x})\cdot 1 - h(\mathbf{x}) = 0$（(3.36) の定義そのもの）。よってクロス項は消え、残り 2 項が (3.37) になる。$h$ を「条件付き期待値」と選んだからこそクロス項が消える点が、$h$ が最適予測である理由でもある。</p>
+</div></details>
+
+<div class="result"><div class="result-title">conclusion · bias–variance–noise <span class="eqtag">(3.40)–(3.44)</span></div>
+<p>$y(\mathbf{x};\mathcal D)$ は、サイズ $N$ のデータ集合 $\mathcal D$ から学習した予測関数を表す（$\mathcal D$ が変われば学習結果も変わる）。(3.37) の第1項の被積分関数 $\{y(\mathbf{x};\mathcal D)-h(\mathbf{x})\}^2$ は、たまたま手に入った $\mathcal D$ に依存する量である。そこで、ある 1 点 $\mathbf{x}$ に注目し、この被積分関数の $\mathcal D$ の取り方に関する期待値 $\mathbb E_{\mathcal D}$ を取ると、次のように 2 つに分解される。</p>
+<div class="math">$$\mathbb E_{\mathcal D}\!\left[\{y(\mathbf{x};\mathcal D)-h(\mathbf{x})\}^2\right] = \underbrace{\{\mathbb E_{\mathcal D}[y(\mathbf{x};\mathcal D)]-h(\mathbf{x})\}^2}_{(\text{バイアス})^2} + \underbrace{\mathbb E_{\mathcal D}\!\left[\{y(\mathbf{x};\mathcal D)-\mathbb E_{\mathcal D}[y(\mathbf{x};\mathcal D)]\}^2\right]}_{\text{バリアンス}} \tag{3.40}$$</div>
+<p>これは「特定の 1 点 $\mathbf{x}$ における、$\mathcal D$ 平均した誤差」の分解である。これを (3.37) 全体に組み込むと、期待損失が 3 項に分かれる。</p>
+<div class="math">$$\text{期待損失} = (\text{バイアス})^2 + \text{バリアンス} + \text{ノイズ} \tag{3.41}$$</div>
+<div class="math">$$(\text{バイアス})^2 = \int\{\mathbb E_{\mathcal D}[y(\mathbf{x};\mathcal D)]-h(\mathbf{x})\}^2 p(\mathbf{x})\,d\mathbf{x} \tag{3.42}$$</div>
+<div class="math">$$\text{バリアンス} = \int\mathbb E_{\mathcal D}\!\left[\{y(\mathbf{x};\mathcal D)-\mathbb E_{\mathcal D}[y(\mathbf{x};\mathcal D)]\}^2\right] p(\mathbf{x})\,d\mathbf{x} \tag{3.43}$$</div>
+<div class="math">$$\text{ノイズ} = \int\!\!\int\{h(\mathbf{x})-t\}^2 p(\mathbf{x},t)\,d\mathbf{x}\,dt \tag{3.44}$$</div>
+</div>
+
+<details class="proof"><summary>証明・式変形を開く：分解 (3.40) の導出</summary><div class="proof-body">
+<h4>なぜ $\mathbb E_{\mathcal D}[y]$ を足して引くのか</h4>
+<p>$y(\mathbf{x};\mathcal D)$ はデータ集合 $\mathcal D$ ごとに変わる。その揺れ（データ集合への依存）と、平均的なずれ（$\mathcal D$ に依らない系統的なずれ）を分離したい。そこで、$\mathcal D$ をいろいろ取り替えたときの平均予測 $\bar y\equiv\mathbb E_{\mathcal D}[y(\mathbf{x};\mathcal D)]$ を基準点として $\{y-h\}^2$ の中に足して引く。$\bar y$ は「平均の振る舞い」、$y-\bar y$ は「個々の $\mathcal D$ による揺れ」を表す。</p>
+<div class="math">$$\{y-h\}^2 = \{(y-\bar y)+(\bar y-h)\}^2$$</div>
+<p>2 項の和の 2 乗を展開する。</p>
+<div class="math">$$= (y-\bar y)^2 + (\bar y-h)^2 + 2(y-\bar y)(\bar y-h)$$</div>
+<h4>$\mathcal D$ について期待値を取る</h4>
+<p>$\mathbb E_{\mathcal D}$ は線形なので各項に分配する。</p>
+<ul>
+<li>第1項 $\mathbb E_{\mathcal D}[(y-\bar y)^2]$：これがバリアンス。</li>
+<li>第2項 $(\bar y-h)^2$：$\bar y$ も $h$ も $\mathcal D$ に依らない定数なので $\mathbb E_{\mathcal D}$ をかけても不変。これが(バイアス)$^2$。</li>
+<li>第3項 $2\,\mathbb E_{\mathcal D}[(y-\bar y)(\bar y-h)]$：$(\bar y-h)$ は $\mathcal D$ に依らない定数なので外に出せる。</li>
+</ul>
+<div class="math">$$2(\bar y-h)\,\mathbb E_{\mathcal D}[y-\bar y] = 2(\bar y-h)\bigl(\mathbb E_{\mathcal D}[y]-\bar y\bigr) = 2(\bar y-h)(\bar y-\bar y) = 0$$</div>
+<p>$\mathbb E_{\mathcal D}[y]=\bar y$ の定義からクロス項は消える。残りをまとめると (3.40)。</p>
+<div class="math">$$\mathbb E_{\mathcal D}[\{y-h\}^2] = \underbrace{(\bar y-h)^2}_{(\text{バイアス})^2} + \underbrace{\mathbb E_{\mathcal D}[(y-\bar y)^2]}_{\text{バリアンス}}$$</div>
+</div></details>
+
+<details class="proof"><summary>証明・式変形を開く：(3.40) を (3.37) に戻して (3.41)–(3.44) を組み立てる</summary><div class="proof-body">
+<h4>出発点：(3.37) は $\mathcal D$ にまだ依存している</h4>
+<p>(3.37) の期待損失を、学習に使った特定のデータ集合 $\mathcal D$ で書くと</p>
+<div class="math">$$\mathbb E[L] = \int\{y(\mathbf{x};\mathcal D)-h(\mathbf{x})\}^2 p(\mathbf{x})\,d\mathbf{x} + \int\!\!\int\{h(\mathbf{x})-t\}^2 p(\mathbf{x},t)\,d\mathbf{x}\,dt$$</div>
+<p>第1項は $y(\mathbf{x};\mathcal D)$ を通して $\mathcal D$ に依存する（手元のデータ次第で値が変わる）。第2項は $y$ を含まないので $\mathcal D$ に依存しない。性能を「$\mathcal D$ の取り方によらず平均的にどうか」で評価したいので、全体にもう一度 $\mathbb E_{\mathcal D}$（データ集合に関する期待値）を取る。</p>
+<h4>$\mathbb E_{\mathcal D}$ と $\mathbf{x}$ 積分を入れ替える</h4>
+<p>第1項に $\mathbb E_{\mathcal D}$ を作用させる。$\mathbb E_{\mathcal D}$ も $\int\!d\mathbf{x}\,p(\mathbf{x})$ もどちらも「足し合わせて平均する」線形演算なので、順序を入れ替えてよい。よって $\mathbb E_{\mathcal D}$ は被積分関数の中に入れられる。</p>
+<div class="math">$$\mathbb E_{\mathcal D}\!\left[\int\{y(\mathbf{x};\mathcal D)-h(\mathbf{x})\}^2 p(\mathbf{x})\,d\mathbf{x}\right] = \int \mathbb E_{\mathcal D}\!\left[\{y(\mathbf{x};\mathcal D)-h(\mathbf{x})\}^2\right] p(\mathbf{x})\,d\mathbf{x}$$</div>
+<h4>被積分関数に (3.40) を代入</h4>
+<p>角括弧の中身はちょうど (3.40) の左辺なので、右辺の (バイアス)$^2$ ＋ バリアンスで置き換える。</p>
+<div class="math">$$= \int\left[\{\mathbb E_{\mathcal D}[y(\mathbf{x};\mathcal D)]-h(\mathbf{x})\}^2 + \mathbb E_{\mathcal D}\!\left[\{y(\mathbf{x};\mathcal D)-\mathbb E_{\mathcal D}[y(\mathbf{x};\mathcal D)]\}^2\right]\right] p(\mathbf{x})\,d\mathbf{x}$$</div>
+<p>積分を 2 つに分けると、第1の積分が (バイアス)$^2$ ＝ (3.42)、第2の積分がバリアンス ＝ (3.43) である。</p>
+<h4>ノイズ項はそのまま</h4>
+<p>第2項（ノイズ）は $\mathcal D$ に依らないので $\mathbb E_{\mathcal D}$ をかけても変わらず、そのまま (3.44) になる。</p>
+<div class="math">$$\text{ノイズ} = \int\!\!\int\{h(\mathbf{x})-t\}^2 p(\mathbf{x},t)\,d\mathbf{x}\,dt$$</div>
+<p>3 つを足し合わせると、$\mathcal D$ 平均した期待損失が (3.41) の形にまとまる。これで「1 点での分解 (3.40)」を「全体の損失 (3.41)」へ持ち上げられた。</p>
+</div></details>
+
+<div class="mini"><div class="label">トレードオフの直観</div>
+<p><strong>バイアス</strong>は「多数のデータ集合で平均した予測 $\bar y$」が真の $h$ からどれだけずれるか、<strong>バリアンス</strong>はデータ集合ごとに予測が $\bar y$ のまわりでどれだけ揺れるか。柔軟なモデルはバイアス小・バリアンス大、硬いモデルはその逆。両者の和を最小にするのが最適な複雑さで、$\lambda$ がこのバランスを調整する。</p>
+</div>
+</div></section>
+
+
+<section class="part" id="bayes"><div class="part-header"><div class="num">08</div><div><h2>ベイズ線形回帰（パラメータの分布）</h2><div class="en">Bayesian linear regression: parameter distribution</div></div></div><div class="content"><p class="lead">最尤推定では基底の数（複雑さ）を別途決めねばならず、最大化だけでは必ず過度に複雑なモデルを選んでしまう。$\mathbf{w}$ に事前分布を置くベイズ的扱いなら、過学習を避けつつ訓練データだけから複雑さを決められる。まずは $\mathbf{w}$ の事後分布を求める。</p>
+
+<div class="result"><div class="result-title">conclusion · conjugate prior and posterior <span class="eqtag">(3.48)–(3.51)</span></div>
+<p>ベイズの立場では、データを見る前の $\mathbf{w}$ への信念を<strong>事前分布</strong> $p(\mathbf{w})$ で表し、データを見た後の信念を<strong>事後分布</strong> $p(\mathbf{w}\mid\mathbf{t})\propto p(\mathbf{t}\mid\mathbf{w})p(\mathbf{w})$（尤度 × 事前）で表す。尤度 (3.10) は $\mathbf{w}$ について「2 次形式の指数」、すなわち $\mathbf{w}$ のガウス関数の形をしている。ここで事前分布もガウスに選ぶと、その積である事後分布もまたガウスになる。このように、事後分布が事前分布と同じ関数形（ここではガウス）に収まる事前分布を<strong>共役事前分布（conjugate prior）</strong>と呼ぶ。共役だと計算が同じ族の中で閉じ、解析的に進められる。</p>
+<div class="math">$$p(\mathbf{w}) = \mathcal N(\mathbf{w}\mid\mathbf{m}_0,\mathbf{S}_0) \tag{3.48}$$</div>
+<p>ここで $\mathbf{m}_0$ は事前の平均、$\mathbf{S}_0$ は事前の共分散行列。事後分布もガウスになる。</p>
+<div class="math">$$p(\mathbf{w}\mid\mathbf{t}) = \mathcal N(\mathbf{w}\mid\mathbf{m}_N,\mathbf{S}_N) \tag{3.49}$$</div>
+<div class="math">$$\mathbf{m}_N = \mathbf{S}_N\left(\mathbf{S}_0^{-1}\mathbf{m}_0 + \beta\boldsymbol{\Phi}\T\mathbf{t}\right) \tag{3.50}$$</div>
+<div class="math">$$\mathbf{S}_N^{-1} = \mathbf{S}_0^{-1} + \beta\boldsymbol{\Phi}\T\boldsymbol{\Phi} \tag{3.51}$$</div>
+<p>事後精度は「事前精度 ＋ データの精度」。<strong>MAP 推定</strong>（maximum a posteriori、事後確率を最大にする $\mathbf{w}$）は、事後分布がガウスで最頻値（mode、密度が最大になる点）＝ 平均なので、$\mathbf{w}_{\rm MAP}=\mathbf{m}_N$ で与えられる。</p>
+</div>
+
+<details class="proof"><summary>証明・式変形を開く：平方完成で (3.50)–(3.51)</summary><div class="proof-body">
+<h4>方針：なぜ平方完成するのか</h4>
+<p>事後分布はガウスだと分かっているので、あとはその平均 $\mathbf{m}_N$ と共分散 $\mathbf{S}_N$ を決めればよい。ガウスの指数は $-\frac12(\mathbf{w}-\mathbf{m}_N)\T\mathbf{S}_N^{-1}(\mathbf{w}-\mathbf{m}_N)$ という形なので、対数事後分布を $\mathbf{w}$ の 2 次式として整理し、この標準形と係数を見比べれば $\mathbf{m}_N,\mathbf{S}_N$ が読み取れる。これが平方完成（係数比較）の狙いである。</p>
+<h4>対数事後分布</h4>
+<p>事後 $\propto$ 尤度 $\times$ 事前。対数を取り、$\mathbf{w}$ に依存する部分だけ書く。尤度の指数は $-\frac{\beta}{2}\sum_n\{t_n-\mathbf{w}\T\boldsymbol{\phi}_n\}^2=-\frac{\beta}{2}\|\mathbf{t}-\boldsymbol{\Phi}\mathbf{w}\|^2$、事前の指数は $-\frac12(\mathbf{w}-\mathbf{m}_0)\T\mathbf{S}_0^{-1}(\mathbf{w}-\mathbf{m}_0)$。</p>
+<div class="math">$$\ln p(\mathbf{w}\mid\mathbf{t}) = -\frac{\beta}{2}\|\mathbf{t}-\boldsymbol{\Phi}\mathbf{w}\|^2 - \frac{1}{2}(\mathbf{w}-\mathbf{m}_0)\T\mathbf{S}_0^{-1}(\mathbf{w}-\mathbf{m}_0) + \text{const}$$</div>
+<h4>$\mathbf{w}$ について展開</h4>
+<p>2 次の項と 1 次の項を集める。$\|\mathbf{t}-\boldsymbol{\Phi}\mathbf{w}\|^2=\mathbf{t}\T\mathbf{t}-2\mathbf{w}\T\boldsymbol{\Phi}\T\mathbf{t}+\mathbf{w}\T\boldsymbol{\Phi}\T\boldsymbol{\Phi}\mathbf{w}$、$(\mathbf{w}-\mathbf{m}_0)\T\mathbf{S}_0^{-1}(\mathbf{w}-\mathbf{m}_0)=\mathbf{w}\T\mathbf{S}_0^{-1}\mathbf{w}-2\mathbf{w}\T\mathbf{S}_0^{-1}\mathbf{m}_0+\text{const}$。これらを代入して整理する。</p>
+<div class="math">$$= -\frac{1}{2}\mathbf{w}\T\bigl(\mathbf{S}_0^{-1}+\beta\boldsymbol{\Phi}\T\boldsymbol{\Phi}\bigr)\mathbf{w} + \mathbf{w}\T\bigl(\mathbf{S}_0^{-1}\mathbf{m}_0+\beta\boldsymbol{\Phi}\T\mathbf{t}\bigr) + \text{const}$$</div>
+<h4>ガウスの一般形と係数比較</h4>
+<p>ガウス $\mathcal N(\mathbf{w}\mid\mathbf{m}_N,\mathbf{S}_N)$ の指数を同様に展開すると</p>
+<div class="math">$$-\frac{1}{2}\mathbf{w}\T\mathbf{S}_N^{-1}\mathbf{w} + \mathbf{w}\T\mathbf{S}_N^{-1}\mathbf{m}_N + \text{const}$$</div>
+<p>2 次の項を比べて $\mathbf{S}_N^{-1}=\mathbf{S}_0^{-1}+\beta\boldsymbol{\Phi}\T\boldsymbol{\Phi}$（＝(3.51)）。1 次の項を比べて $\mathbf{S}_N^{-1}\mathbf{m}_N=\mathbf{S}_0^{-1}\mathbf{m}_0+\beta\boldsymbol{\Phi}\T\mathbf{t}$、左から $\mathbf{S}_N$ を掛けて (3.50)。</p>
+</div></details>
+
+<div class="result"><div class="result-title">conclusion · isotropic prior <span class="eqtag">(3.52)–(3.55)</span></div>
+<p>よく使うのは、平均 $\mathbf{0}$・等方分散の事前分布。</p>
+<div class="math">$$p(\mathbf{w}\mid\alpha) = \mathcal N(\mathbf{w}\mid\mathbf{0},\alpha^{-1}\mathbf{I}) \tag{3.52}$$</div>
+<p>このとき $\mathbf{m}_0=\mathbf{0}$、$\mathbf{S}_0=\alpha^{-1}\mathbf{I}$ を (3.50)–(3.51) に代入して</p>
+<div class="math">$$\mathbf{m}_N = \beta\mathbf{S}_N\boldsymbol{\Phi}\T\mathbf{t},\qquad \mathbf{S}_N^{-1} = \alpha\mathbf{I} + \beta\boldsymbol{\Phi}\T\boldsymbol{\Phi} \tag{3.53–3.54}$$</div>
+<p>対数事後分布は</p>
+<div class="math">$$\ln p(\mathbf{w}\mid\mathbf{t}) = -\frac{\beta}{2}\sum_{n=1}^{N}\left\{t_n-\mathbf{w}\T\boldsymbol{\phi}(\mathbf{x}_n)\right\}^2 - \frac{\alpha}{2}\mathbf{w}\T\mathbf{w} + \text{const} \tag{3.55}$$</div>
+<p>これは正則化二乗和誤差 (3.26) と同じ形（$\lambda=\alpha/\beta$）。事後分布を最大化する MAP 推定が、荷重減衰つき最小二乗に一致する。</p>
+</div>
+
+<div class="mini"><div class="label">極限の確認</div>
+<p>事前を無限に広く（$\mathbf{S}_0=\alpha^{-1}\mathbf{I}$, $\alpha\to0$）すれば、(3.54) で $\alpha\mathbf{I}\to\mathbf 0$ となり $\mathbf{m}_N\to(\boldsymbol{\Phi}\T\boldsymbol{\Phi})^{-1}\boldsymbol{\Phi}\T\mathbf{t}=\mathbf{w}_{\rm ML}$。逆に $N=0$ なら事後＝事前。データを 1 個ずつ加えれば、各時点の事後が次の事前になる（逐次ベイズ。<a href="#exercises">演習 3.8</a>）。</p>
+</div>
+</div></section>
+
+
+<section class="part" id="predictive"><div class="part-header"><div class="num">09</div><div><h2>予測分布</h2><div class="en">Predictive distribution</div></div></div><div class="content"><p class="lead">実用では $\mathbf{w}$ そのものより、新しい入力 $\mathbf{x}$ に対する $t$ の予測が欲しい。$\mathbf{w}$ の不確かさを積分で取り込んだ予測分布を求める。</p>
+
+<div class="result"><div class="result-title">conclusion · predictive distribution <span class="eqtag">(3.57)–(3.59)</span></div>
+<p>$\mathbf{w}$ の値は 1 つに確定せず、事後分布という「ありうる $\mathbf{w}$ の分布」しか分からない。そこで、ある $\mathbf{w}$ のときの予測 $p(t\mid\mathbf{w},\beta)$ を、その $\mathbf{w}$ がどれだけ尤もらしいか（事後確率 $p(\mathbf{w}\mid\mathbf{t})$）で重み付けして、すべての $\mathbf{w}$ について足し合わせる（積分して $\mathbf{w}$ を消す＝周辺化する）。これが予測分布である。</p>
+<div class="math">$$p(t\mid\mathbf{t},\alpha,\beta) = \int p(t\mid\mathbf{w},\beta)\,p(\mathbf{w}\mid\mathbf{t},\alpha,\beta)\,d\mathbf{w} \tag{3.57}$$</div>
+<p>この積分は 2 つのガウスの畳み込み（一方を他方で平均してずらし重ねる演算）になっており、結果もガウスになる。</p>
+<div class="math">$$p(t\mid\mathbf{x},\mathbf{t},\alpha,\beta) = \mathcal N\!\left(t\mid \mathbf{m}_N\T\boldsymbol{\phi}(\mathbf{x}),\,\sigma_N^2(\mathbf{x})\right) \tag{3.58}$$</div>
+<div class="math">$$\sigma_N^2(\mathbf{x}) = \frac{1}{\beta} + \boldsymbol{\phi}(\mathbf{x})\T\mathbf{S}_N\boldsymbol{\phi}(\mathbf{x}) \tag{3.59}$$</div>
+<p>分散 (3.59) の第1項 $1/\beta$ はデータのノイズ、第2項は $\mathbf{w}$ の不確かさを反映する。ノイズと $\mathbf{w}$ は独立なガウスなので分散は加法的。データが増えると第2項は減り（$N\to\infty$ で $0$）、ノイズだけが残る。</p>
+</div>
+
+<div class="mini"><div class="label">この節と演習 3.10 の関係</div>
+<p>(3.57) の積分を、線形ガウスモデルの一般結果 (2.115) に当てはめて評価すると (3.58)–(3.59) が得られる。これを確かめるのが<a href="#exercises">演習 3.10</a>で、そこでは用いた (2.115) 自体の導出も注として添える。</p>
+</div>
+</div></section>
+
+
+<section class="part" id="exercises"><div class="part-header"><div class="num">10</div><div><h2>演習問題</h2><div class="en">Exercises 3.2, 3.8, 3.10</div></div></div><div class="content">
+<p class="lead">3 問（3.2・3.8・3.10）を、本文・教科書で示した結果を主たる道具として解く。各問はまず本解で結論まで導き、用いた補題（射影行列の性質、平方完成の恒等式、$\mathbb E$ の線形性、(2.115)）の導出は注として添える。</p>
+
+<!-- ===================== 3.2 ===================== -->
+<h3>演習 3.2：最小二乗解は正射影である</h3>
+<div class="exercise"><div class="result-title">問題</div>
+<p>行列</p>
+<div class="math">$$\mathbf{P} \equiv \boldsymbol{\Phi}\left(\boldsymbol{\Phi}\T\boldsymbol{\Phi}\right)^{-1}\boldsymbol{\Phi}\T \tag{3.103}$$</div>
+<p>が、任意のベクトル $\mathbf{v}$ を $\boldsymbol{\Phi}$ の列ベクトルで張られる空間 $\mathcal S$ の上に正射影することを示せ。さらにこの結果を使って、最小二乗解</p>
+<div class="math">$$\mathbf{w}_{\rm ML} = \left(\boldsymbol{\Phi}\T\boldsymbol{\Phi}\right)^{-1}\boldsymbol{\Phi}\T\mathbf{t} \tag{3.15}$$</div>
+<p>が、目標ベクトル $\mathbf{t}$ を多様体 $\mathcal S$ の上に正射影することに対応することを示せ。</p>
+</div>
+
+<div class="result"><div class="result-title">前提と結論</div>
+<p><strong>前提</strong>：$\boldsymbol{\Phi}$ は $N\times M$ の計画行列（$M\le N$、$(n,j)$ 成分 $\Phi_{nj}=\phi_j(\mathbf{x}_n)$）で、列が線形独立（列フルランク $\rank\boldsymbol{\Phi}=M$）。このとき $\boldsymbol{\Phi}\T\boldsymbol{\Phi}$（$M\times M$）は正則で、$\mathbf{P}=\boldsymbol{\Phi}(\boldsymbol{\Phi}\T\boldsymbol{\Phi})^{-1}\boldsymbol{\Phi}\T$ と $\mathbf{w}_{\rm ML}=(\boldsymbol{\Phi}\T\boldsymbol{\Phi})^{-1}\boldsymbol{\Phi}\T\mathbf{t}$ の逆行列が存在する。</p>
+<p><strong>結論</strong>：$\mathbf{P}$ は対称冪等行列で、任意の $\mathbf{v}$ に対し $\mathbf{P}\mathbf{v}\in\mathcal S$ かつ $\mathbf{v}-\mathbf{P}\mathbf{v}\perp\mathcal S$。すなわち $\mathbf{P}$ は $\mathcal S$ への正射影。そして $\hat{\mathbf y}=\boldsymbol{\Phi}\mathbf{w}_{\rm ML}=\mathbf{P}\mathbf{t}$ なので、最小二乗の当てはめ値は $\mathbf{t}$ の $\mathcal S$ への正射影である。</p>
+</div>
+
+<details class="proof"><summary>証明（その1）：前提の正当化 — なぜ $\boldsymbol{\Phi}\T\boldsymbol{\Phi}$ は正則か</summary><div class="proof-body">
+<p>逆行列 $(\boldsymbol{\Phi}\T\boldsymbol{\Phi})^{-1}$ を使うので、まず $\boldsymbol{\Phi}\T\boldsymbol{\Phi}$ が正則であることを、列の線形独立という前提だけから示す。</p>
+<p>正方行列が正則 $\Leftrightarrow$ その核（$\mathbf{A}\mathbf{z}=\mathbf 0$ の解）が $\mathbf{z}=\mathbf 0$ だけ、を使う。$\boldsymbol{\Phi}\T\boldsymbol{\Phi}\mathbf{z}=\mathbf 0$ とすると、左から $\mathbf{z}\T$ を掛けて</p>
+<div class="math">$$\mathbf{z}\T\boldsymbol{\Phi}\T\boldsymbol{\Phi}\mathbf{z} = 0 \;\Longrightarrow\; (\boldsymbol{\Phi}\mathbf{z})\T(\boldsymbol{\Phi}\mathbf{z}) = \|\boldsymbol{\Phi}\mathbf{z}\|^2 = 0$$</div>
+<p>ノルムが $0$ なら $\boldsymbol{\Phi}\mathbf{z}=\mathbf 0$。$\boldsymbol{\Phi}\mathbf{z}=\sum_j z_j\boldsymbol{\varphi}_j$ は列ベクトルの線形結合なので、列が線形独立という前提から $\mathbf{z}=\mathbf 0$。よって核は $\{\mathbf 0\}$ だけで、$\boldsymbol{\Phi}\T\boldsymbol{\Phi}$ は正則。</p>
+</div></details>
+
+<details class="proof"><summary>証明（その2）：$\mathbf{P}$ の像はちょうど $\mathcal S$（$\mathbf{P}\mathbf{v}\in\mathcal S$ かつ $\mathcal S$ 上で恒等）</summary><div class="proof-body">
+<p>$\mathcal S$ は定義より $\boldsymbol{\Phi}$ の列ベクトル $\boldsymbol{\varphi}_0,\dots,\boldsymbol{\varphi}_{M-1}$ が張る空間、すなわち「$\boldsymbol{\Phi}\mathbf{a}$ の形に書けるベクトル全体」である。</p>
+<h4>(a) 像は $\mathcal S$ に含まれる</h4>
+<p>任意の $\mathbf{v}$ に対し、$\mathbf{a}\equiv(\boldsymbol{\Phi}\T\boldsymbol{\Phi})^{-1}\boldsymbol{\Phi}\T\mathbf{v}$（$M$ 次元ベクトル）とおくと</p>
+<div class="math">$$\mathbf{P}\mathbf{v} = \boldsymbol{\Phi}\underbrace{\left(\boldsymbol{\Phi}\T\boldsymbol{\Phi}\right)^{-1}\boldsymbol{\Phi}\T\mathbf{v}}_{=\,\mathbf{a}} = \boldsymbol{\Phi}\mathbf{a} = \sum_{j=0}^{M-1} a_j\boldsymbol{\varphi}_j$$</div>
+<p>これは列ベクトルの線形結合なので $\mathbf{P}\mathbf{v}\in\mathcal S$。$\mathbf{v}$ は任意だったので、$\mathbf{P}$ の像は $\mathcal S$ に含まれる。</p>
+<h4>(b) $\mathbf{P}$ は $\mathcal S$ の上では恒等写像</h4>
+<p>$\mathbf{u}\in\mathcal S$ なら $\mathbf{u}=\boldsymbol{\Phi}\mathbf{b}$ と書ける。$\mathbf{P}$ を掛けると、真ん中の $\boldsymbol{\Phi}\T\boldsymbol{\Phi}$ とその逆が打ち消えて</p>
+<div class="math">$$\mathbf{P}\mathbf{u} = \boldsymbol{\Phi}\left(\boldsymbol{\Phi}\T\boldsymbol{\Phi}\right)^{-1}\underbrace{\boldsymbol{\Phi}\T\boldsymbol{\Phi}}_{}\,\mathbf{b} = \boldsymbol{\Phi}\underbrace{\left(\boldsymbol{\Phi}\T\boldsymbol{\Phi}\right)^{-1}\left(\boldsymbol{\Phi}\T\boldsymbol{\Phi}\right)}_{=\,\mathbf{I}}\mathbf{b} = \boldsymbol{\Phi}\mathbf{b} = \mathbf{u}$$</div>
+<p>つまり $\mathcal S$ の点は $\mathbf{P}$ で動かない。とくに任意の $\mathbf{u}\in\mathcal S$ は $\mathbf{u}=\mathbf{P}\mathbf{u}$ なので $\mathbf{P}$ の像に入る。(a) と合わせて<strong>$\mathbf{P}$ の像はちょうど $\mathcal S$</strong> である。この「$\mathbf{u}\in\mathcal S\Rightarrow\mathbf{P}\mathbf{u}=\mathbf{u}$」を（その4）で使う。</p>
+</div></details>
+
+<details class="proof"><summary>証明（その3）：対称性 $\mathbf{P}\T=\mathbf{P}$ と冪等性 $\mathbf{P}^2=\mathbf{P}$</summary><div class="proof-body">
+<p>これから示す 2 つの性質は、（その4）で残差が $\mathcal S$ に直交することを導くのに使う。冪等性 $\mathbf{P}^2=\mathbf{P}$ は「一度 $\mathcal S$ へ落とした後にもう一度 $\mathbf{P}$ を掛けても変わらない（＝射影を 2 回しても 1 回と同じ）」、対称性 $\mathbf{P}\T=\mathbf{P}$ は射影が「斜め」ではなく「垂直」であることに対応する性質である。</p>
+<h4>対称性</h4>
+<p>転置の規則 $(\mathbf{ABC})\T=\mathbf{C}\T\mathbf{B}\T\mathbf{A}\T$ と $(\mathbf{A}\T)\T=\mathbf{A}$ を使う。</p>
+<div class="math">$$\mathbf{P}\T = \left[\boldsymbol{\Phi}\left(\boldsymbol{\Phi}\T\boldsymbol{\Phi}\right)^{-1}\boldsymbol{\Phi}\T\right]\T = (\boldsymbol{\Phi}\T)\T\left[\left(\boldsymbol{\Phi}\T\boldsymbol{\Phi}\right)^{-1}\right]\T\boldsymbol{\Phi}\T = \boldsymbol{\Phi}\left[\left(\boldsymbol{\Phi}\T\boldsymbol{\Phi}\right)\T\right]^{-1}\boldsymbol{\Phi}\T$$</div>
+<p>ここで「転置と逆行列は交換できる」$\left(\mathbf{A}^{-1}\right)\T=\left(\mathbf{A}\T\right)^{-1}$ を使った。さらに $\left(\boldsymbol{\Phi}\T\boldsymbol{\Phi}\right)\T=\boldsymbol{\Phi}\T(\boldsymbol{\Phi}\T)\T=\boldsymbol{\Phi}\T\boldsymbol{\Phi}$（対称）なので</p>
+<div class="math">$$\mathbf{P}\T = \boldsymbol{\Phi}\left(\boldsymbol{\Phi}\T\boldsymbol{\Phi}\right)^{-1}\boldsymbol{\Phi}\T = \mathbf{P}$$</div>
+<h4>冪等性</h4>
+<p>$\mathbf{P}$ を 2 回掛け、真ん中の $\boldsymbol{\Phi}\T\boldsymbol{\Phi}$ とその逆が打ち消すのを使う。</p>
+<div class="math">$$\mathbf{P}^2 = \boldsymbol{\Phi}\left(\boldsymbol{\Phi}\T\boldsymbol{\Phi}\right)^{-1}\underbrace{\boldsymbol{\Phi}\T\boldsymbol{\Phi}\left(\boldsymbol{\Phi}\T\boldsymbol{\Phi}\right)^{-1}}_{=\,\mathbf{I}}\boldsymbol{\Phi}\T = \boldsymbol{\Phi}\left(\boldsymbol{\Phi}\T\boldsymbol{\Phi}\right)^{-1}\boldsymbol{\Phi}\T = \mathbf{P}$$</div>
+<p>（$\mathbf{A}\mathbf{A}^{-1}=\mathbf{I}$ を $\mathbf{A}=\boldsymbol{\Phi}\T\boldsymbol{\Phi}$ に適用しただけ。）</p>
+</div></details>
+
+<details class="proof"><summary>証明（その4）：対称性・冪等性を使って残差 $\mathbf{v}-\mathbf{P}\mathbf{v}$ が $\mathcal S$ に直交することを示す</summary><div class="proof-body">
+<p>「$\mathcal S$ に直交」とは、$\mathcal S$ の任意のベクトル $\mathbf{u}$ との内積が $0$ になること。$\mathbf{u}\in\mathcal S$ を取ると、（その2(b)）より $\mathbf{P}\mathbf{u}=\mathbf{u}$ なので、$\mathbf{u}$ を $\mathbf{P}\mathbf{u}$ に置き換えて内積を計算できる。</p>
+<div class="math">$$\mathbf{u}\T(\mathbf{v}-\mathbf{P}\mathbf{v}) = (\mathbf{P}\mathbf{u})\T(\mathbf{v}-\mathbf{P}\mathbf{v}) = \mathbf{u}\T\mathbf{P}\T(\mathbf{v}-\mathbf{P}\mathbf{v})$$</div>
+<p>ここで（その3）の<strong>対称性 $\mathbf{P}\T=\mathbf{P}$</strong> を使って $\mathbf{P}\T$ を $\mathbf{P}$ に替え、括弧を展開する。</p>
+<div class="math">$$= \mathbf{u}\T\mathbf{P}(\mathbf{v}-\mathbf{P}\mathbf{v}) = \mathbf{u}\T(\mathbf{P}\mathbf{v}-\mathbf{P}^2\mathbf{v})$$</div>
+<p>続いて（その3）の<strong>冪等性 $\mathbf{P}^2=\mathbf{P}$</strong> を使うと、括弧の中が消える。</p>
+<div class="math">$$= \mathbf{u}\T(\mathbf{P}\mathbf{v}-\mathbf{P}\mathbf{v}) = \mathbf{u}\T\mathbf 0 = 0$$</div>
+<p>これは任意の $\mathbf{u}\in\mathcal S$ で成り立つ。よって $\mathbf{v}-\mathbf{P}\mathbf{v}\perp\mathcal S$。ここで対称性と冪等性の両方が本質的に効いている（対称性で $\mathbf{P}\T$ を $\mathbf{u}$ 側にまわし、冪等性で残差にかかる $\mathbf{P}$ を消した）。</p>
+</div></details>
+
+<details class="proof"><summary>証明（その5）：以上から「$\mathbf{P}$ は正射影」と結論</summary><div class="proof-body">
+<p>任意の $\mathbf{v}$ を $\mathbf{v}=\mathbf{P}\mathbf{v}+(\mathbf{v}-\mathbf{P}\mathbf{v})$ と分けると、（その2）より第1項 $\mathbf{P}\mathbf{v}\in\mathcal S$、（その4）より第2項 $(\mathbf{v}-\mathbf{P}\mathbf{v})\perp\mathcal S$。これは「$\mathbf{v}$ を $\mathcal S$ 成分と $\mathcal S$ に直交する成分に分けた」分解であり、その $\mathcal S$ 成分 $\mathbf{P}\mathbf{v}$ こそが定義により $\mathbf{v}$ の $\mathcal S$ への正射影である。</p>
+<p>（このような分解は一意である。仮に $\mathbf{v}=\mathbf{s}+\mathbf{s}^{\perp}=\mathbf{s}'+\mathbf{s}'^{\perp}$ と 2 通りに分けられたとすると、$\mathbf{s}-\mathbf{s}'=\mathbf{s}'^{\perp}-\mathbf{s}^{\perp}$。左辺は $\mathcal S$ の元、右辺は $\mathcal S$ に直交する元。両者が等しいベクトルは自分自身と直交する、すなわち $\|\mathbf{s}-\mathbf{s}'\|^2=(\mathbf{s}-\mathbf{s}')\T(\mathbf{s}'^{\perp}-\mathbf{s}^{\perp})=0$ なので $\mathbf{s}=\mathbf{s}'$。分解は一意。）したがって $\mathbf{P}$ は $\mathcal S$ への正射影行列である。</p>
+</div></details>
+
+<details class="proof"><summary>証明（その6）：最小二乗解が正射影 $\mathbf{P}\mathbf{t}$ に対応すること</summary><div class="proof-body">
+<h4>当てはめ値が $\mathbf{P}\mathbf{t}$</h4>
+<p>当てはめ値ベクトル（第 $n$ 成分が $y(\mathbf{x}_n,\mathbf{w}_{\rm ML})=\mathbf{w}_{\rm ML}\T\boldsymbol{\phi}(\mathbf{x}_n)$）は $\hat{\mathbf y}=\boldsymbol{\Phi}\mathbf{w}_{\rm ML}$。(3.15) を代入する。</p>
+<div class="math">$$\hat{\mathbf y} = \boldsymbol{\Phi}\mathbf{w}_{\rm ML} = \boldsymbol{\Phi}\left(\boldsymbol{\Phi}\T\boldsymbol{\Phi}\right)^{-1}\boldsymbol{\Phi}\T\mathbf{t} = \mathbf{P}\mathbf{t}$$</div>
+<p>すなわち最小二乗の当てはめ値は、$\mathbf{t}$ に射影行列 $\mathbf{P}$ を掛けたもの、＝ $\mathbf{t}$ の $\mathcal S$ への正射影。</p>
+<h4>「最近点 ＝ 正射影」も直接確認</h4>
+<p>$E_D(\mathbf{w})=\frac12\|\mathbf{t}-\boldsymbol{\Phi}\mathbf{w}\|^2$ の最小化は、$\mathcal S$ の点 $\mathbf{u}=\boldsymbol{\Phi}\mathbf{w}$ のうち $\mathbf{t}$ に最も近いものを選ぶこと。任意の $\mathbf{u}\in\mathcal S$ について、$\mathbf{t}-\mathbf{u}=(\mathbf{t}-\mathbf{P}\mathbf{t})+(\mathbf{P}\mathbf{t}-\mathbf{u})$ と分ける。$\mathbf{P}\mathbf{t}\in\mathcal S$ と $\mathbf{u}\in\mathcal S$ の差 $\mathbf{P}\mathbf{t}-\mathbf{u}\in\mathcal S$、一方（その4）より $\mathbf{t}-\mathbf{P}\mathbf{t}\perp\mathcal S$。この 2 つは直交するのでピタゴラスの定理が使える。</p>
+<div class="math">$$\|\mathbf{t}-\mathbf{u}\|^2 = \|\mathbf{t}-\mathbf{P}\mathbf{t}\|^2 + \|\mathbf{P}\mathbf{t}-\mathbf{u}\|^2 \ge \|\mathbf{t}-\mathbf{P}\mathbf{t}\|^2$$</div>
+<p>右辺第2項は $\ge 0$ で、等号は $\mathbf{u}=\mathbf{P}\mathbf{t}$ のときだけ。よって $\mathbf{t}$ に最も近い $\mathcal S$ の点は一意に $\mathbf{P}\mathbf{t}$、これが当てはめ値 $\hat{\mathbf y}$ と一致する。以上で「最小二乗解 ＝ $\mathbf{t}$ の $\mathcal S$ への正射影」が示された（図 3.2 の主張）。</p>
+</div></details>
+
+<!-- ===================== 3.8 ===================== -->
+<h3>演習 3.8：事後分布の逐次更新</h3>
+<div class="exercise"><div class="result-title">問題</div>
+<p>§3.1 の線形基底関数モデルを考える。すでに $N$ 個のデータ点が観測され、$\mathbf{w}$ の事後分布が</p>
+<div class="math">$$p(\mathbf{w}\mid\mathbf{t}) = \mathcal N(\mathbf{w}\mid\mathbf{m}_N,\mathbf{S}_N) \tag{3.49}$$</div>
+<p>で与えられているとする。この事後分布は、次に観測されるデータに対する事前分布とみなせる。追加のデータ点 $(\mathbf{x}_{N+1},t_{N+1})$ を考え、その尤度は (3.10) で $\mathbf{x}=\mathbf{x}_{N+1}$ とした $p(t_{N+1}\mid\mathbf{w},\beta)=\mathcal N(t_{N+1}\mid\mathbf{w}\T\boldsymbol{\phi}(\mathbf{x}_{N+1}),\beta^{-1})$ である。指数関数の中で平方完成することにより、得られる事後分布が再び (3.49) の形になり、$\mathbf{S}_N$ が $\mathbf{S}_{N+1}$ に、$\mathbf{m}_N$ が $\mathbf{m}_{N+1}$ に置き換わることを示せ。</p>
+</div>
+
+<div class="result"><div class="result-title">前提と結論</div>
+<p><strong>前提</strong>：$N$ 点までの事後分布 $p(\mathbf{w}\mid t_1,\dots,t_N)=\mathcal N(\mathbf{w}\mid\mathbf{m}_N,\mathbf{S}_N)$（(3.49)）を、$(N{+}1)$ 番目の観測に対する事前分布とみなす。新点の基底ベクトルを $\boldsymbol{\phi}_{N+1}\equiv\boldsymbol{\phi}(\mathbf{x}_{N+1})$、目標を $t_{N+1}$ とし、その尤度は (3.10) より $\mathcal N(t_{N+1}\mid\boldsymbol{\phi}_{N+1}\T\mathbf{w},\beta^{-1})$。$\mathbf{S}_N$ は共分散行列なので正定値、よって正則。</p>
+<p><strong>結論</strong>：更新後の事後分布も $\mathcal N(\mathbf{w}\mid\mathbf{m}_{N+1},\mathbf{S}_{N+1})$ で、</p>
+<div class="math">$$\mathbf{S}_{N+1}^{-1} = \mathbf{S}_N^{-1} + \beta\,\boldsymbol{\phi}_{N+1}\boldsymbol{\phi}_{N+1}\T$$</div>
+<div class="math">$$\mathbf{m}_{N+1} = \mathbf{S}_{N+1}\left(\mathbf{S}_N^{-1}\mathbf{m}_N + \beta\,\boldsymbol{\phi}_{N+1}t_{N+1}\right)$$</div>
+</div>
+
+<details class="proof"><summary>証明（その1）：事後 ∝ 事前 × 尤度 の指数を書き下す</summary><div class="proof-body">
+<p>ベイズの定理より、更新後の事後は「事前（＝ $N$ 点までの事後）× 新点の尤度」に比例する。</p>
+<div class="math">$$p(\mathbf{w}\mid t_1,\dots,t_{N+1}) \propto \mathcal N(\mathbf{w}\mid\mathbf{m}_N,\mathbf{S}_N)\,\mathcal N(t_{N+1}\mid\boldsymbol{\phi}_{N+1}\T\mathbf{w},\beta^{-1})$$</div>
+<p>$\mathbf{w}$ に依存する指数部分だけを取り出す（$\mathbf{w}$ に依らない正規化定数は $\propto$ に吸収）。</p>
+<div class="math">$$\propto \exp\!\left[-\frac{1}{2}(\mathbf{w}-\mathbf{m}_N)\T\mathbf{S}_N^{-1}(\mathbf{w}-\mathbf{m}_N) - \frac{\beta}{2}\bigl(t_{N+1}-\boldsymbol{\phi}_{N+1}\T\mathbf{w}\bigr)^2\right]$$</div>
+<p>この指数を $E(\mathbf{w})$ と呼び、$\mathbf{w}$ について展開する。</p>
+</div></details>
+
+<details class="proof"><summary>証明（その2）：指数を $\mathbf{w}$ の 2 次・1 次・定数に整理</summary><div class="proof-body">
+<h4>第1項（事前）の展開</h4>
+<p>$\mathbf{S}_N^{-1}$ は対称なので 2 つのクロス項は等しく、$(\mathbf{w}-\mathbf{m}_N)\T\mathbf{S}_N^{-1}(\mathbf{w}-\mathbf{m}_N)=\mathbf{w}\T\mathbf{S}_N^{-1}\mathbf{w}-2\mathbf{w}\T\mathbf{S}_N^{-1}\mathbf{m}_N+\mathbf{m}_N\T\mathbf{S}_N^{-1}\mathbf{m}_N$。$-\tfrac12$ を掛けて</p>
+<div class="math">$$-\frac{1}{2}\mathbf{w}\T\mathbf{S}_N^{-1}\mathbf{w} + \mathbf{w}\T\mathbf{S}_N^{-1}\mathbf{m}_N - \frac{1}{2}\mathbf{m}_N\T\mathbf{S}_N^{-1}\mathbf{m}_N$$</div>
+<h4>第2項（尤度）の展開</h4>
+<p>$\bigl(t_{N+1}-\boldsymbol{\phi}_{N+1}\T\mathbf{w}\bigr)^2 = t_{N+1}^2 - 2t_{N+1}\boldsymbol{\phi}_{N+1}\T\mathbf{w} + (\boldsymbol{\phi}_{N+1}\T\mathbf{w})^2$。ここで $(\boldsymbol{\phi}_{N+1}\T\mathbf{w})^2$ はスカラーの 2 乗で、$\boldsymbol{\phi}_{N+1}\T\mathbf{w}=\mathbf{w}\T\boldsymbol{\phi}_{N+1}$ だから</p>
+<div class="math">$$(\boldsymbol{\phi}_{N+1}\T\mathbf{w})^2 = (\mathbf{w}\T\boldsymbol{\phi}_{N+1})(\boldsymbol{\phi}_{N+1}\T\mathbf{w}) = \mathbf{w}\T\bigl(\boldsymbol{\phi}_{N+1}\boldsymbol{\phi}_{N+1}\T\bigr)\mathbf{w}$$</div>
+<p>$-\tfrac{\beta}{2}$ を掛けて</p>
+<div class="math">$$-\frac{\beta}{2}t_{N+1}^2 + \beta\,t_{N+1}\boldsymbol{\phi}_{N+1}\T\mathbf{w} - \frac{\beta}{2}\mathbf{w}\T\boldsymbol{\phi}_{N+1}\boldsymbol{\phi}_{N+1}\T\mathbf{w}$$</div>
+<h4>同類項をまとめる</h4>
+<p>$\mathbf{w}$ の 2 次の項：$-\frac{1}{2}\mathbf{w}\T\mathbf{S}_N^{-1}\mathbf{w}-\frac{\beta}{2}\mathbf{w}\T\boldsymbol{\phi}_{N+1}\boldsymbol{\phi}_{N+1}\T\mathbf{w}=-\frac{1}{2}\mathbf{w}\T\bigl(\mathbf{S}_N^{-1}+\beta\boldsymbol{\phi}_{N+1}\boldsymbol{\phi}_{N+1}\T\bigr)\mathbf{w}$。ここで</p>
+<div class="math">$$\boxed{\;\mathbf{S}_{N+1}^{-1} \equiv \mathbf{S}_N^{-1} + \beta\,\boldsymbol{\phi}_{N+1}\boldsymbol{\phi}_{N+1}\T\;}$$</div>
+<p>と定義する。$\mathbf{w}$ の 1 次の項：$\beta t_{N+1}\boldsymbol{\phi}_{N+1}\T\mathbf{w}=\mathbf{w}\T(\beta t_{N+1}\boldsymbol{\phi}_{N+1})$ なので、合わせて $\mathbf{w}\T\bigl(\mathbf{S}_N^{-1}\mathbf{m}_N+\beta t_{N+1}\boldsymbol{\phi}_{N+1}\bigr)$。ここで</p>
+<div class="math">$$\mathbf{b} \equiv \mathbf{S}_N^{-1}\mathbf{m}_N + \beta\,\boldsymbol{\phi}_{N+1}t_{N+1}$$</div>
+<p>と定義する。残り（$\mathbf{w}$ を含まない）は定数 $\text{const}=-\frac{1}{2}\mathbf{m}_N\T\mathbf{S}_N^{-1}\mathbf{m}_N-\frac{\beta}{2}t_{N+1}^2$。まとめると</p>
+<div class="math">$$E(\mathbf{w}) = -\frac{1}{2}\mathbf{w}\T\mathbf{S}_{N+1}^{-1}\mathbf{w} + \mathbf{w}\T\mathbf{b} + \text{const}$$</div>
+</div></details>
+
+<details class="proof"><summary>証明（その3）：平方完成の恒等式を確認して適用</summary><div class="proof-body">
+<h4>なぜ恒等式を使うのか</h4>
+<p>（その2）で指数は $E(\mathbf{w})=-\frac12\mathbf{w}\T\mathbf{S}_{N+1}^{-1}\mathbf{w}+\mathbf{w}\T\mathbf{b}+\text{const}$ という「2 次の項＋1 次の項」の形になった。これがどんなガウス分布なのか（平均と共分散は何か）を読み取りたい。ガウス分布の指数は $-\frac12(\mathbf{w}-\text{平均})\T(\text{共分散})^{-1}(\mathbf{w}-\text{平均})$ という「平方の形」をしている。そこで、「2 次＋1 次」を「平方＋定数」に書き直す道具が要る。それが次の恒等式である。これを使えば、平均と共分散をそのまま読み取れる。</p>
+<h4>使う恒等式</h4>
+<p>対称正則行列 $\mathbf{A}$ について、次が成り立つ。</p>
+<div class="math">$$-\frac{1}{2}\mathbf{w}\T\mathbf{A}\mathbf{w} + \mathbf{w}\T\mathbf{b} = -\frac{1}{2}(\mathbf{w}-\mathbf{A}^{-1}\mathbf{b})\T\mathbf{A}(\mathbf{w}-\mathbf{A}^{-1}\mathbf{b}) + \frac{1}{2}\mathbf{b}\T\mathbf{A}^{-1}\mathbf{b}$$</div>
+<p><strong>確認</strong>：右辺の 2 次形式を展開する。$\mathbf{A}(\mathbf{A}^{-1}\mathbf{b})=\mathbf{b}$、および $\mathbf{A}$ 対称より $(\mathbf{A}^{-1})\T=\mathbf{A}^{-1}$ を使う。</p>
+<div class="math">$$(\mathbf{w}-\mathbf{A}^{-1}\mathbf{b})\T\mathbf{A}(\mathbf{w}-\mathbf{A}^{-1}\mathbf{b}) = \mathbf{w}\T\mathbf{A}\mathbf{w} - 2\mathbf{w}\T\mathbf{b} + \mathbf{b}\T\mathbf{A}^{-1}\mathbf{b}$$</div>
+<p>これに $-\tfrac12$ を掛け、$+\tfrac12\mathbf{b}\T\mathbf{A}^{-1}\mathbf{b}$ を足すと、最後の 2 項が打ち消えて $-\frac12\mathbf{w}\T\mathbf{A}\mathbf{w}+\mathbf{w}\T\mathbf{b}$。恒等式が確認できた。</p>
+<h4>$\mathbf{A}=\mathbf{S}_{N+1}^{-1}$ に適用</h4>
+<p>恒等式の $\mathbf{A}$ には、$E(\mathbf{w})$ の 2 次の項 $-\frac12\mathbf{w}\T\mathbf{A}\mathbf{w}$ に現れる行列を当てる。（その2）でその行列を $\mathbf{S}_{N+1}^{-1}=\mathbf{S}_N^{-1}+\beta\boldsymbol{\phi}_{N+1}\boldsymbol{\phi}_{N+1}\T$ と名づけたので、$\mathbf{A}=\mathbf{S}_{N+1}^{-1}$ である（$\mathbf{A}$ は天下りではなく、すでに定義した 2 次の係数そのもの）。$\mathbf{b}$ も（その2）で定めた $\mathbf{b}=\mathbf{S}_N^{-1}\mathbf{m}_N+\beta\boldsymbol{\phi}_{N+1}t_{N+1}$ を使う。$\mathbf{S}_{N+1}^{-1}$ は対称（$\mathbf{S}_N^{-1}$ 対称 ＋ $\boldsymbol{\phi}_{N+1}\boldsymbol{\phi}_{N+1}\T$ 対称）かつ正定値（正定値 ＋ 半正定値）なので正則で、恒等式の前提を満たす。その逆行列を $\mathbf{S}_{N+1}\equiv(\mathbf{S}_{N+1}^{-1})^{-1}$ と書けば $\mathbf{A}^{-1}=\mathbf{S}_{N+1}$。恒等式より</p>
+<div class="math">$$E(\mathbf{w}) = -\frac{1}{2}(\mathbf{w}-\mathbf{S}_{N+1}\mathbf{b})\T\mathbf{S}_{N+1}^{-1}(\mathbf{w}-\mathbf{S}_{N+1}\mathbf{b}) + \text{const}'$$</div>
+<p>ここで $\text{const}'$ は $\mathbf{w}$ に依らない。平均を</p>
+<div class="math">$$\boxed{\;\mathbf{m}_{N+1} \equiv \mathbf{S}_{N+1}\mathbf{b} = \mathbf{S}_{N+1}\bigl(\mathbf{S}_N^{-1}\mathbf{m}_N + \beta\,\boldsymbol{\phi}_{N+1}t_{N+1}\bigr)\;}$$</div>
+<p>と定義する。</p>
+</div></details>
+
+<details class="proof"><summary>証明（その4）：ガウスと同定し、結論</summary><div class="proof-body">
+<p>（その3）の結果を指数に戻すと</p>
+<div class="math">$$p(\mathbf{w}\mid t_1,\dots,t_{N+1}) \propto \exp\!\left[-\frac{1}{2}(\mathbf{w}-\mathbf{m}_{N+1})\T\mathbf{S}_{N+1}^{-1}(\mathbf{w}-\mathbf{m}_{N+1})\right]$$</div>
+<p>これは平均 $\mathbf{m}_{N+1}$・共分散 $\mathbf{S}_{N+1}$ のガウス分布の核そのもの。確率分布は積分が $1$ になるよう正規化されるので、比例係数は一意に定まり</p>
+<div class="math">$$p(\mathbf{w}\mid t_1,\dots,t_{N+1}) = \mathcal N(\mathbf{w}\mid\mathbf{m}_{N+1},\mathbf{S}_{N+1})$$</div>
+<p>すなわち事後分布は再び (3.49) の形で、$\mathbf{m}_N\to\mathbf{m}_{N+1}$、$\mathbf{S}_N\to\mathbf{S}_{N+1}$ に置き換わっただけ。これが示すべきことだった。</p>
+<h4>バッチ公式との整合</h4>
+<p>更新則 $\mathbf{S}_{N+1}^{-1}=\mathbf{S}_N^{-1}+\beta\boldsymbol{\phi}_{N+1}\boldsymbol{\phi}_{N+1}\T$ を $N=0,1,\dots$ と繰り返すと、$\mathbf{S}_N^{-1}=\mathbf{S}_0^{-1}+\beta\sum_{n=1}^{N}\boldsymbol{\phi}_n\boldsymbol{\phi}_n\T=\mathbf{S}_0^{-1}+\beta\boldsymbol{\Phi}\T\boldsymbol{\Phi}$ となり、バッチの (3.51) に一致する。$\mathbf{m}$ の更新も同様に繰り返せば $\mathbf{S}_N^{-1}\mathbf{m}_N=\mathbf{S}_0^{-1}\mathbf{m}_0+\beta\sum_n\boldsymbol{\phi}_nt_n=\mathbf{S}_0^{-1}\mathbf{m}_0+\beta\boldsymbol{\Phi}\T\mathbf{t}$ となり (3.50) に一致する。逐次更新とバッチ更新は同じ事後分布を与える。</p>
+</div></details>
+
+<!-- ===================== 3.10 ===================== -->
+<h3>演習 3.10：予測分布の評価</h3>
+<div class="exercise"><div class="result-title">問題</div>
+<p>下の線形ガウスモデルの一般結果 (2.115) を用いて、予測分布の積分</p>
+<div class="math">$$p(t\mid\mathbf{t},\alpha,\beta) = \int p(t\mid\mathbf{w},\beta)\,p(\mathbf{w}\mid\mathbf{t},\alpha,\beta)\,d\mathbf{w} \tag{3.57}$$</div>
+<p>を評価し、ベイズ線形回帰モデルの予測分布が</p>
+<div class="math">$$p(t\mid\mathbf{x},\mathbf{t},\alpha,\beta) = \mathcal N\!\left(t\mid\mathbf{m}_N\T\boldsymbol{\phi}(\mathbf{x}),\,\sigma_N^2(\mathbf{x})\right) \tag{3.58}$$</div>
+<p>で与えられること、また入力に依存する分散が</p>
+<div class="math">$$\sigma_N^2(\mathbf{x}) = \frac{1}{\beta} + \boldsymbol{\phi}(\mathbf{x})\T\mathbf{S}_N\boldsymbol{\phi}(\mathbf{x}) \tag{3.59}$$</div>
+<p>で与えられることを確かめよ。ここで $p(t\mid\mathbf{w},\beta)=\mathcal N(t\mid\boldsymbol{\phi}(\mathbf{x})\T\mathbf{w},\beta^{-1})$（目標の条件付き分布）、$p(\mathbf{w}\mid\mathbf{t},\alpha,\beta)=\mathcal N(\mathbf{w}\mid\mathbf{m}_N,\mathbf{S}_N)$（重みの事後分布 (3.49)）である。</p>
+</div>
+
+<div class="result"><div class="result-title">用いる一般結果（線形ガウスモデル） <span class="eqtag">(2.113)–(2.115)</span></div>
+<p>周辺分布 $p(\mathbf{x})$ と条件付き分布 $p(\mathbf{y}\mid\mathbf{x})$ がともにガウスで、$p(\mathbf{y}\mid\mathbf{x})$ の平均が $\mathbf{x}$ について線形のとき、</p>
+<div class="math">$$p(\mathbf{x}) = \mathcal N(\mathbf{x}\mid\boldsymbol{\mu},\boldsymbol{\Lambda}^{-1}),\qquad p(\mathbf{y}\mid\mathbf{x}) = \mathcal N(\mathbf{y}\mid\mathbf{A}\mathbf{x}+\mathbf{b},\mathbf{L}^{-1}) \tag{2.113–2.114}$$</div>
+<p>に対し、$\mathbf{y}$ の周辺分布は次のガウスになる。</p>
+<div class="math">$$p(\mathbf{y}) = \mathcal N\!\left(\mathbf{y}\mid\mathbf{A}\boldsymbol{\mu}+\mathbf{b},\;\mathbf{L}^{-1}+\mathbf{A}\boldsymbol{\Lambda}^{-1}\mathbf{A}\T\right) \tag{2.115}$$</div>
+</div>
+
+<details class="proof"><summary>証明（その1）：(3.57) を (2.115) の形に対応づける</summary><div class="proof-body">
+<p>予測分布 (3.57) は、$\mathbf{w}$ を積分消去する形をしている。</p>
+<div class="math">$$p(t\mid\mathbf{x},\mathbf{t},\alpha,\beta) = \int \underbrace{p(t\mid\mathbf{w},\beta)}_{\text{条件付き}}\underbrace{p(\mathbf{w}\mid\mathbf{t},\alpha,\beta)}_{\text{周辺}}\,d\mathbf{w}$$</div>
+<p>これは「周辺分布 $p(\mathbf{w})$ と条件付き分布 $p(t\mid\mathbf{w})$ から $t$ の周辺分布を作る」操作なので、(2.115) で $\mathbf{x}\to\mathbf{w}$、$\mathbf{y}\to t$ と読み替えればよい。対応を 1 つずつ確認する。</p>
+<ul>
+<li>周辺分布：事後分布 $p(\mathbf{w}\mid\mathbf{t})=\mathcal N(\mathbf{w}\mid\mathbf{m}_N,\mathbf{S}_N)$（(3.49)）。よって $\boldsymbol{\mu}=\mathbf{m}_N$、$\boldsymbol{\Lambda}^{-1}=\mathbf{S}_N$。</li>
+<li>条件付き分布：目標の分布 $p(t\mid\mathbf{w},\beta)=\mathcal N(t\mid\boldsymbol{\phi}(\mathbf{x})\T\mathbf{w},\beta^{-1})$（(3.8)/(3.10)）。平均 $\boldsymbol{\phi}(\mathbf{x})\T\mathbf{w}$ は確かに $\mathbf{w}$ について線形なので、$\mathbf{A}\mathbf{w}+\mathbf{b}$ と見比べて $\mathbf{A}=\boldsymbol{\phi}(\mathbf{x})\T$（$1\times M$ の行ベクトル）、$\mathbf{b}=0$、$\mathbf{L}^{-1}=\beta^{-1}$（スカラー）。</li>
+</ul>
+<p>(2.115) を使う前提（両方ガウス・条件付きの平均が線形）が満たされている。</p>
+</div></details>
+
+<details class="proof"><summary>証明（その2）：(2.115) に代入して (3.58)–(3.59)</summary><div class="proof-body">
+<h4>平均</h4>
+<p>(2.115) の平均 $\mathbf{A}\boldsymbol{\mu}+\mathbf{b}$ に代入する。</p>
+<div class="math">$$\mathbf{A}\boldsymbol{\mu}+\mathbf{b} = \boldsymbol{\phi}(\mathbf{x})\T\mathbf{m}_N + 0 = \boldsymbol{\phi}(\mathbf{x})\T\mathbf{m}_N = \mathbf{m}_N\T\boldsymbol{\phi}(\mathbf{x})$$</div>
+<p>（最後はスカラーなので転置しても等しい。）これが (3.58) の平均。</p>
+<h4>分散</h4>
+<p>(2.115) の分散 $\mathbf{L}^{-1}+\mathbf{A}\boldsymbol{\Lambda}^{-1}\mathbf{A}\T$ に代入する。</p>
+<div class="math">$$\mathbf{L}^{-1}+\mathbf{A}\boldsymbol{\Lambda}^{-1}\mathbf{A}\T = \frac{1}{\beta} + \boldsymbol{\phi}(\mathbf{x})\T\mathbf{S}_N\boldsymbol{\phi}(\mathbf{x})$$</div>
+<p>$\mathbf{A}=\boldsymbol{\phi}(\mathbf{x})\T$、$\mathbf{A}\T=\boldsymbol{\phi}(\mathbf{x})$、$\boldsymbol{\Lambda}^{-1}=\mathbf{S}_N$ を入れただけ。これが (3.59) の $\sigma_N^2(\mathbf{x})$。よって</p>
+<div class="math">$$p(t\mid\mathbf{x},\mathbf{t},\alpha,\beta) = \mathcal N\!\left(t\mid\mathbf{m}_N\T\boldsymbol{\phi}(\mathbf{x}),\;\frac{1}{\beta}+\boldsymbol{\phi}(\mathbf{x})\T\mathbf{S}_N\boldsymbol{\phi}(\mathbf{x})\right)$$</div>
+<p>これは (3.58)–(3.59) そのもの。$\square$</p>
+</div></details>
+
+<details class="proof"><summary>注：本解で用いた (2.115) の導出</summary><div class="proof-body">
+<p>本解は (2.115) を道具として使った。その (2.115) 自身は、「ガウスに従う変数を線形変換し、独立なガウスノイズを足したものは、再びガウスになる」という事実から導ける。$\mathbf{y}$ の平均と共分散を求めれば、ガウスはそれだけで定まる。</p>
+<h4>設定の言い換え</h4>
+<p>$p(\mathbf{x})=\mathcal N(\mathbf{x}\mid\boldsymbol{\mu},\boldsymbol{\Lambda}^{-1})$、$p(\mathbf{y}\mid\mathbf{x})=\mathcal N(\mathbf{y}\mid\mathbf{A}\mathbf{x}+\mathbf{b},\mathbf{L}^{-1})$。後者は、$\mathbf{y}$ が「$\mathbf{x}$ の線形変換 $\mathbf{A}\mathbf{x}+\mathbf{b}$ に、平均 $\mathbf{0}$・共分散 $\mathbf{L}^{-1}$ のガウスノイズ $\boldsymbol{\epsilon}$ を足したもの」であることと同じである。$\boldsymbol{\epsilon}$ は $\mathbf{x}$ と独立とする。</p>
+<div class="math">$$\mathbf{y} = \mathbf{A}\mathbf{x} + \mathbf{b} + \boldsymbol{\epsilon},\qquad \boldsymbol{\epsilon}\sim\mathcal N(\mathbf{0},\mathbf{L}^{-1})$$</div>
+<h4>$\mathbf{y}$ がガウスであること</h4>
+<p>$\mathbf{x}$ と $\boldsymbol{\epsilon}$ は独立なガウスなので、まとめた $(\mathbf{x},\boldsymbol{\epsilon})$ も同時にガウス。$\mathbf{y}$ はその一次（アフィン）変換 $\mathbf{y}=\mathbf{A}\mathbf{x}+\mathbf{b}+\boldsymbol{\epsilon}$ なので、ガウスの一次変換は再びガウスになる、という性質から $\mathbf{y}$ もガウス。あとは平均と共分散を求めればよい。</p>
+<h4>平均</h4>
+<p>期待値の線形性で各項に分けると、$\mathbb E[\mathbf{x}]=\boldsymbol{\mu}$、$\mathbb E[\boldsymbol{\epsilon}]=\mathbf{0}$ より</p>
+<div class="math">$$\mathbb E[\mathbf{y}] = \mathbf{A}\,\mathbb E[\mathbf{x}] + \mathbf{b} + \mathbb E[\boldsymbol{\epsilon}] = \mathbf{A}\boldsymbol{\mu} + \mathbf{b}$$</div>
+<h4>共分散</h4>
+<p>定数 $\mathbf{b}$ は共分散に効かない。$\mathbf{x}$ と $\boldsymbol{\epsilon}$ は独立なので、和の共分散はそれぞれの共分散の和になる。</p>
+<div class="math">$$\operatorname{cov}[\mathbf{y}] = \operatorname{cov}[\mathbf{A}\mathbf{x}] + \operatorname{cov}[\boldsymbol{\epsilon}]$$</div>
+<p>第1項は、共分散の定義 $\operatorname{cov}[\mathbf{A}\mathbf{x}]=\mathbb E[\mathbf{A}(\mathbf{x}-\boldsymbol{\mu})(\mathbf{x}-\boldsymbol{\mu})\T\mathbf{A}\T]=\mathbf{A}\,\mathbb E[(\mathbf{x}-\boldsymbol{\mu})(\mathbf{x}-\boldsymbol{\mu})\T]\,\mathbf{A}\T=\mathbf{A}\boldsymbol{\Lambda}^{-1}\mathbf{A}\T$。第2項は $\mathbf{L}^{-1}$。よって</p>
+<div class="math">$$\operatorname{cov}[\mathbf{y}] = \mathbf{A}\boldsymbol{\Lambda}^{-1}\mathbf{A}\T + \mathbf{L}^{-1}$$</div>
+<h4>まとめ</h4>
+<p>以上から $p(\mathbf{y})=\mathcal N(\mathbf{y}\mid\mathbf{A}\boldsymbol{\mu}+\mathbf{b},\,\mathbf{L}^{-1}+\mathbf{A}\boldsymbol{\Lambda}^{-1}\mathbf{A}\T)$、これが (2.115)。3.10 の対応（$\mathbf{x}\to\mathbf{w}$、$\boldsymbol{\mu}=\mathbf{m}_N$、$\boldsymbol{\Lambda}^{-1}=\mathbf{S}_N$、$\mathbf{A}=\boldsymbol{\phi}(\mathbf{x})\T$、$\mathbf{b}=0$、$\mathbf{L}^{-1}=\beta^{-1}$）を入れれば、平均 $\boldsymbol{\phi}(\mathbf{x})\T\mathbf{m}_N$、分散 $\beta^{-1}+\boldsymbol{\phi}(\mathbf{x})\T\mathbf{S}_N\boldsymbol{\phi}(\mathbf{x})$ となり、本解の (3.58)–(3.59) に戻る。</p>
+</div></details>
+
+<div class="result"><div class="result-title">予測分散 (3.59) の定性的な意味</div>
+<p>$\sigma_N^2(\mathbf{x})=\dfrac{1}{\beta}+\boldsymbol{\phi}(\mathbf{x})\T\mathbf{S}_N\boldsymbol{\phi}(\mathbf{x})$ は、独立な 2 つの不確かさの和になっている（独立なガウスの和なので分散が足し算）。それぞれの意味を見る。</p>
+<h4>第1項 $1/\beta$：必ず加わる「ノイズの下限」</h4>
+<p>$1/\beta$ は $\mathbf{x}$ にも $N$ にもよらない定数として常に加わる。これは、予測したい対象が「新しい観測値 $t$」であり、その $t$ は (3.8) より $t=y(\mathbf{x},\mathbf{w})+\epsilon$ と、本質的にノイズ $\epsilon$（分散 $1/\beta$）を含んでいるからである。<strong>仮にパラメータ $\mathbf{w}$ を完全に知っていても</strong>、次に観測される $t$ がどこに落ちるかはノイズの分だけ必ずぶれる。つまり $1/\beta$ は「これ以上は減らせない予測の下限（ノイズフロア）」を表す。だから定数として必ず乗る。</p>
+<h4>第2項 $\boldsymbol{\phi}(\mathbf{x})\T\mathbf{S}_N\boldsymbol{\phi}(\mathbf{x})$：パラメータの不確かさ、しかも $\mathbf{x}$ 依存</h4>
+<p>第2項は、$\mathbf{w}$ を有限データからしか推定できていない不確かさ（事後共分散 $\mathbf{S}_N$）が、入力 $\mathbf{x}$ の基底 $\boldsymbol{\phi}(\mathbf{x})$ を通して予測に伝わったもの。これが <strong>$\mathbf{x}$ に依存するのは直感的に正しい</strong>：訓練データが多く集まっている入力領域では予測は自信を持てる（その方向の $\mathbf{S}_N$ が小さく第2項も小さい）が、データの乏しい領域や外挿では $\mathbf{w}$ のあいまいさがそのまま効いて予測が大きくぶれる（第2項が大きい）。「どこを予測するか」で確からしさが変わるべき、という常識と一致する。データを増やすと $\mathbf{S}_N$ は小さくなり、$N\to\infty$ で第2項は $0$ に収束、予測分散はノイズ下限 $1/\beta$ だけになる。</p>
+<h4>$\beta$ に依存することの直感</h4>
+<p>予測の不確かさが $\beta$（ノイズの精度）に依存するのは自然である。ノイズが大きい（$\beta$ が小さい）データほど、第1項 $1/\beta$ が大きく予測は広がる。さらに $\mathbf{S}_N^{-1}=\alpha\mathbf{I}+\beta\boldsymbol{\Phi}\T\boldsymbol{\Phi}$ を通じて第2項も $\beta$ に依存する。要するに「ノイズの多い観測からは、ノイズの量に見合った幅でしか予測できない」という当然のことが、$\beta$ 依存として式に現れている。</p>
+</div>
+
+</div></section>
+
+<footer class="footer"><p>Draft for Inference TAG. Source reference: Christopher M. Bishop, <em>Pattern Recognition and Machine Learning</em>, 第3章「線形回帰モデル」§3.1–§3.3.2（日本語版 上）。本ページは学習ノートであり、教科書を逐語的に再現するものではなく、概念を言い換えて整理したものである。範囲は第3章はじめから 3.3.2 予測分布まで。</p><p><a href="../">← Back to TAG Inference</a></p></footer>
+<script>
+document.getElementById('open-all').addEventListener('click',function(){
+  document.querySelectorAll('details.proof').forEach(d=>d.open=true);
+});
+document.getElementById('close-all').addEventListener('click',function(){
+  document.querySelectorAll('details.proof').forEach(d=>d.open=false);
+});
+</script>
+</body>
+</html>
