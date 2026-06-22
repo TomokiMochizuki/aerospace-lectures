@@ -44,7 +44,7 @@
 | **消散性理論（Dissipativity）** | 状態方程式・観測方程式 → Lyapunov 関数 → LMI（Lyapunov 不等式）→ L2 ゲイン → 有界実補題を前提知識として積み上げ、すべてを束ねる消散不等式 $\dot V \le s(w,z)$ へ。相平面・L2 ゲイン・貯蔵タンクの 3 ライブデモ付き | [`tools/dissipativity/`](./tools/dissipativity/) |
 | **編隊飛行衛星 (HCW → ROE)** | HCW (Hill 1878 / Clohessy &amp; Wiltshire 1960) を根に、TH/YA・SS/Sabatini (J2)・D'Amico ROE までを Hill frame ライブシミュレーション＋自然編隊プリセット付きで整理 | [`tools/formation-flying/`](./tools/formation-flying/) |
 | **CDGNSS（搬送波位相差分相対航法）** | 編隊飛行の主観測 CDGNSS を一気通貫で解説。GNSS 観測方程式（擬似距離・搬送波位相・GRAPHIC）→ Single Difference（衛星時計消去）→ Double Difference（受信機時計消去）→ LAMBDA / MLAMBDA 法（Z 変換無相関化・ILS・縮小楕円体探索・ratio test）。差分ジオメトリ＋誤差バジェット／LAMBDA 探索空間／Float→Fix 逐次推定の 3 ライブデモ付き | [`tools/cdgnss/`](./tools/cdgnss/) |
-| **推論 TAG 資料集** | 推論 TAG 用の輪読資料ハブ。章ごとにマスターページ（全体像）を置き、その下に詳しさ違いの版・担当別ページを並べる構成。PRML **第1章**（演習中心の要約版＋通読・図解の詳説版）／**第2章**（図解マスター＋証明つき詳細版 §2.3.4 まで）／**第3章**（線形回帰のまとめ）を収録し、過学習・正則化・ガウス分布などのインタラクティブ JS デモを併設 | [`tools/tag-inference/`](./tools/tag-inference/) |
+| **推論 TAG 資料集** | 推論 TAG 用の輪読資料ハブ。章ごとにマスターページ（全体像）を置き、その下に詳しさ違いの版・担当別ページを並べる構成。PRML **第1章**（演習中心の要約版＋通読・図解の詳説版）／**第2章**（図解マスター＋証明つき詳細版・前半／後半）／**第3章**（マスター＋前半詳細版 〜§3.3.2）／**第4章**（線形識別モデルの全体像）／**第5章**（ニューラルネットワーク前半 §5.1–5.4・証明つき・演習解説）を収録し、過学習・正則化・ガウス分布・万能近似などのインタラクティブ JS デモを併設 | [`tools/tag-inference/`](./tools/tag-inference/) |
 
 ---
 
@@ -101,11 +101,15 @@
     ├── cdgnss/index.html                 # CDGNSS 相対航法
     └── tag-inference/
         ├── index.html                    # 推論 TAG 入口（章ごとに整理）
-        ├── prml-ch1/index.html           # PRML 第1章 要約版（演習中心）
-        ├── prml-ch1-okada/index.html     # PRML 第1章 詳説版（通読・図解, okada）
-        ├── prml-ch2/index.html           # PRML 第2章 マスター（図解・全節）
-        ├── prml-ch2-kake/index.html      # PRML 第2章 詳細版（§2.3.4 まで, kake）
-        └── prml-ch3/index.html           # PRML 第3章（線形回帰のまとめ）
+        ├── prml-ch1/index.html              # PRML 第1章 要約版（演習中心）
+        ├── prml-ch1-okada/index.html        # PRML 第1章 詳説版（通読・図解, okada）
+        ├── prml-ch2/index.html              # PRML 第2章 マスター（図解・全節）
+        ├── prml-ch2-kake/index.html         # PRML 第2章 詳細版（§2.3.4 まで, kake）
+        ├── prml-ch2-ogoshi/index.html       # PRML 第2章 後半（§2.3.5 以降, ogoshi）
+        ├── prml-ch3/index.html              # PRML 第3章 マスター（線形回帰のまとめ）
+        ├── prml-ch3-hirano/index.html       # PRML 第3章 前半詳細版（〜§3.3.2, hirano）
+        ├── prml-ch4/index.html              # PRML 第4章 概要（線形識別モデル）
+        └── prml-ch5-mochizuki/index.html    # PRML 第5章 前半（§5.1–5.4, mochizuki）
 ```
 
 新しい講義を追加するときは:
@@ -152,7 +156,7 @@ python -m http.server 8000
 - **空気力学第三（圧縮性流体）**：柳澤 潤一郎 准教授ほか（東京大学 工学部 航空宇宙工学科）講義資料（2020 年度）。参考書：松尾一泰『圧縮性流体力学』（オーム社）、佐宗章弘『圧縮性流体力学・衝撃波』（コロナ社）、Liepmann &amp; Roshko, *Elements of Gas Dynamics*
 - **構造振動論**：東京大学 工学部 航空宇宙工学科「構造振動論」（2020 年度）講義資料（手書き講義ノート 第 1 章「連続体の振動の近似解法」・第 2 章「波動」）を底本に要約・再構成
 - **宇宙機制御工学**：Kalman (1960)、Lefferts / Markley / Shuster (1982) MEKF を主な参照軸として再構成
-- **PRML 第1〜3章ノート**：Christopher M. Bishop, *Pattern Recognition and Machine Learning*, Chapter 1–3 を底本に、輪読用にパラフレーズ・解説したもの。教科書本文の転載ではない
+- **PRML 第1〜5章ノート**：Christopher M. Bishop, *Pattern Recognition and Machine Learning*, Chapter 1–5 を底本に、輪読用にパラフレーズ・解説したもの。教科書本文の転載ではない
 - **解析ツール群**（Online Identification / CDH Memory / TRIAD &amp; QUEST / C2A Core / iLQ Family / State Estimation / Robust Control / Formation Flying / Inference TAG）：個別の論文・教科書への参照は各ページ末尾に明記
 
 本サイトは元の講義資料・参考書の内容を要約・再構成して個人学習用にまとめたものです。著作権は元の講義資料および参考書の著者に帰属します。商用利用や再配布はご遠慮ください。
