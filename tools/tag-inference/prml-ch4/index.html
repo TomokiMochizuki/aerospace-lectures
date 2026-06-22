@@ -41,7 +41,7 @@
 <section class="part" id="discriminative"><div class="part-header"><div class="num">03</div><div><h2>確率的識別モデル</h2><div class="en">Probabilistic discriminative models · §4.3</div></div></div><div class="content"><p class="lead">識別モデルは、§4.2 で現れた事後確率の関数形（シグモイド／ソフトマックス）を仮定し、そのパラメータを<strong>最尤推定で直接</strong>当てはめる。生成モデルよりパラメータが少なく、クラス条件付き密度の仮定が外れても頑健なことが多い。なお入力は固定基底 $\boldsymbol{\phi}(\mathbf{x})$ に通してよい（§4.3.1）。</p>
 
 <h3 id="logreg">ロジスティック回帰（§4.3.2）</h3><p>2クラスの事後確率を、特徴ベクトルの線形和をシグモイドに通した形でモデル化する。</p><div class="math">$$p(C_1|\boldsymbol{\phi})=y(\boldsymbol{\phi})=\sigma(\mathbf{w}^{\mathsf T}\boldsymbol{\phi})\tag{4.87}$$</div><p>あとで使うシグモイドの微分は、関数の値そのものだけで書ける。<strong>この (4.88) が、第5章の逆伝播や演習 5.6 でそのまま使われる鍵の公式である。</strong></p><div class="math">$$\frac{d\sigma}{da}=\sigma(1-\sigma)\tag{4.88}$$</div>
-<details class="proof"><summary>式の証明：シグモイドの微分 (4.88)</summary><div class="proof-body"><p>$\sigma(a)=\{1+e^{-a}\}^{-1}$ を商の微分で計算する。</p><div class="math">$$\frac{d\sigma}{da}=\frac{e^{-a}}{(1+e^{-a})^2}=\frac{1}{1+e^{-a}}\cdot\frac{e^{-a}}{1+e^{-a}}=\sigma(a)\{1-\sigma(a)\}$$</div><p>途中で $\dfrac{e^{-a}}{1+e^{-a}}=1-\dfrac{1}{1+e^{-a}}=1-\sigma(a)$ を用いた。$\tanh$ も同様に $\tanh'(a)=1-\tanh^2(a)$ となる（第5章 演習 5.8）。</p></div></details>
+<details class="proof" id="pf-sigmoid-deriv"><summary>式の証明：シグモイドの微分 (4.88)</summary><div class="proof-body"><p>$\sigma(a)=\{1+e^{-a}\}^{-1}$ を商の微分で計算する。</p><div class="math">$$\frac{d\sigma}{da}=\frac{e^{-a}}{(1+e^{-a})^2}=\frac{1}{1+e^{-a}}\cdot\frac{e^{-a}}{1+e^{-a}}=\sigma(a)\{1-\sigma(a)\}$$</div><p>途中で $\dfrac{e^{-a}}{1+e^{-a}}=1-\dfrac{1}{1+e^{-a}}=1-\sigma(a)$ を用いた。$\tanh$ も同様に $\tanh'(a)=1-\tanh^2(a)$ となる（第5章 演習 5.8）。</p></div></details>
 <p>$N$ 個の独立観測 $\{\boldsymbol{\phi}_n,t_n\}$（$t_n\in\{0,1\}$）に対する尤度の負の対数が、<strong>交差エントロピー誤差関数</strong>である。</p><div class="math">$$E(\mathbf{w})=-\ln p(\mathbf{t}|\mathbf{w})=-\sum_{n=1}^{N}\{t_n\ln y_n+(1-t_n)\ln(1-y_n)\}\tag{4.90}$$</div><p>これを $\mathbf{w}$ で微分すると、(4.88) のおかげで誤差 $\times$ 特徴という簡潔な勾配になる。</p><div class="math">$$\nabla E(\mathbf{w})=\sum_{n=1}^{N}(y_n-t_n)\boldsymbol{\phi}_n\tag{4.91}$$</div>
 <details class="proof"><summary>式の証明：交差エントロピー勾配 (4.91)（→ 第5章 演習 5.6 と同型）</summary><div class="proof-body"><p>$a_n=\mathbf{w}^{\mathsf T}\boldsymbol{\phi}_n$、$y_n=\sigma(a_n)$ とおく。1 標本分を連鎖律で微分する。</p><div class="math">$$\frac{\partial E_n}{\partial y_n}=-\left(\frac{t_n}{y_n}-\frac{1-t_n}{1-y_n}\right)=\frac{y_n-t_n}{y_n(1-y_n)}$$</div><p>(4.88) より $\dfrac{dy_n}{da_n}=y_n(1-y_n)$、また $\dfrac{\partial a_n}{\partial\mathbf{w}}=\boldsymbol{\phi}_n$ だから</p><div class="math">$$\frac{\partial E_n}{\partial\mathbf{w}}=\frac{y_n-t_n}{y_n(1-y_n)}\cdot y_n(1-y_n)\cdot\boldsymbol{\phi}_n=(y_n-t_n)\boldsymbol{\phi}_n$$</div><p>総和して (4.91) を得る。$y_n(1-y_n)$ が約分される構造は、第5章 演習 5.6（出力活性 $a_k$ について $\partial E/\partial a_k=y_k-t_k$）とまったく同型である。</p></div></details>
 <p><strong>パラメータ数の比較（識別モデルが有利な理由）。</strong>$M$ 次元特徴空間 $\boldsymbol{\phi}$ では、ロジスティック回帰の調整可能パラメータは重み $\mathbf{w}$ の $M$ 個だけである。一方、同じ事後確率を<strong>ガウス生成モデル</strong>（§4.2）から組もうとすると、2クラス分の平均・共有共分散・事前を最尤推定する必要がある。</p><table><tr><th>モデル</th><th>パラメータ</th><th>個数</th></tr><tr><td>ロジスティック回帰（識別）</td><td>重み $\mathbf{w}$</td><td>$M$</td></tr><tr><td>ガウス生成：平均 $\boldsymbol{\mu}_1,\boldsymbol{\mu}_2$</td><td>2クラス × $M$ 次元</td><td>$2M$</td></tr><tr><td>ガウス生成：共有共分散 $\boldsymbol{\Sigma}$</td><td>対称 $M\times M$ 行列</td><td>$M(M+1)/2$</td></tr><tr><td>ガウス生成：クラス事前 $p(C_1)$</td><td>—</td><td>$1$</td></tr><tr><td>ガウス生成：合計</td><td>$M$ の2乗で増加</td><td>$M(M+5)/2+1$</td></tr></table><div class="mini"><div class="label">linear vs quadratic</div><p>平均が $2M$ 個になるのは「<strong>2クラス × 各 $M$ 次元の平均ベクトル</strong>」だからである（「2」はクラス数、「$M$」は各平均の次元）。識別モデルのパラメータ数は $M$ に<strong>線形</strong>だが、生成モデルは共分散のため $M$ の<strong>2乗</strong>で増える。求めたいのが事後確率だけなら、$\mathbf{x}$ の分布まで推定する生成モデルは余分なパラメータを抱えるので、特徴次元 $M$ が大きいほど直接ロジスティック回帰が有利になる。</p></div>
@@ -66,6 +66,13 @@ document.getElementById('open-all').addEventListener('click',function(){
 document.getElementById('close-all').addEventListener('click',function(){
   document.querySelectorAll('details.proof').forEach(function(d){d.open=false;});
 });
+function openFromHash(){
+  var h=decodeURIComponent(location.hash.slice(1)); if(!h) return;
+  var el=document.getElementById(h);
+  if(el&&el.tagName==='DETAILS'){ el.open=true; el.scrollIntoView(); }
+}
+window.addEventListener('hashchange',openFromHash);
+openFromHash();
 </script>
 </body>
 </html>
