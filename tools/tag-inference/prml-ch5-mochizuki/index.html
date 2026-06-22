@@ -113,6 +113,59 @@
 
 <h3>局所二次近似</h3><p>最適化の振る舞いや誤差面の曲率を論じるには、誤差関数をある点 $\hat{\mathbf{w}}$ のまわりで2次まで展開した近似が有用である。</p><div class="math">$$E(\mathbf{w})\simeq E(\hat{\mathbf{w}})+(\mathbf{w}-\hat{\mathbf{w}})^{\mathsf T}\mathbf{b}+\frac{1}{2}(\mathbf{w}-\hat{\mathbf{w}})^{\mathsf T}\mathbf{H}(\mathbf{w}-\hat{\mathbf{w}})\tag{5.28}$$</div><p>ここで $\mathbf{b}\equiv\nabla E|_{\mathbf{w}=\hat{\mathbf{w}}}$ (5.29)、$\mathbf{H}$ は (5.30) のヘッセ行列 $(\mathbf{H})_{ij}=\partial^2E/\partial w_i\partial w_j$ を $\hat{\mathbf{w}}$ で評価したものである。これより勾配は線形に近似される。</p><div class="math">$$\nabla E\simeq\mathbf{b}+\mathbf{H}(\mathbf{w}-\hat{\mathbf{w}})\tag{5.31}$$</div>
 <details class="proof"><summary>式の証明：停留点での二次形式と極小条件（→ 演習 5.12）</summary><div class="proof-body"><p>停留点 $\mathbf{w}^\star$ では $\mathbf{b}=\nabla E=\mathbf{0}$ なので、(5.28) の1次の項が消えて2次形式だけが残る。</p><div class="math">$$E(\mathbf{w})\simeq E(\mathbf{w}^\star)+\frac{1}{2}(\mathbf{w}-\mathbf{w}^\star)^{\mathsf T}\mathbf{H}(\mathbf{w}-\mathbf{w}^\star)\tag{5.32}$$</div><p>$\mathbf{H}$ の正規直交固有ベクトル $\mathbf{H}\mathbf{u}_i=\lambda_i\mathbf{u}_i$ を使って変位を $\mathbf{w}-\mathbf{w}^\star=\sum_i\alpha_i\mathbf{u}_i$ と展開すると、2次形式は対角化される。</p><div class="math">$$E(\mathbf{w})-E(\mathbf{w}^\star)=\frac{1}{2}\sum_i\lambda_i\alpha_i^2\tag{5.36}$$</div><p>したがって $\mathbf{w}^\star$ が極小点であることは「すべての固有値 $\lambda_i>0$」、すなわち $\mathbf{H}$ が正定値であることと同値になる。必要十分性の完全な証明は<strong>演習 5.12</strong> で扱う。固有値の大小は誤差面の各主軸方向の曲率（急峻さ）を表し、固有値の比（条件数）が大きいほど谷が細長くなり、単純な勾配降下は振動して収束が遅くなる。これが共役勾配法や曲率を使う準ニュートン法を導入する動機になる。</p></div></details>
+<p>固有値の符号と曲率の関係は、次のインタラクティブ図で確かめられる。固有値 $\lambda_1,\lambda_2$ と主軸の向きを動かすと、二次近似の等高線（楕円）が変わり、停留点が極小・鞍点・極大のどれになるかが切り替わる。</p>
+<div class="demo" id="hessDemo"><div class="figttl">interactive · local quadratic approximation</div><h4 style="margin:0 0 6px;font-size:15px">ヘッセ行列の固有値と誤差曲面の曲率</h4><p style="font-size:14px;margin:6px 0 10px">停留点まわりの二次近似 $E(\mathbf{w})-E(\mathbf{w}^\star)=\frac12\sum_i\lambda_i\alpha_i^2$ (5.36) を可視化する。固有ベクトル $\mathbf{u}_1,\mathbf{u}_2$ が等高線（楕円）の主軸、固有値 $\lambda_1,\lambda_2$ がその方向の曲率を決める。<strong>両方が正なら極小（ヘッセ行列が正定値）</strong>、符号が混ざると<strong>鞍点</strong>、両方負なら<strong>極大</strong>になる ── これが演習 5.12 の主張である。色は中心（停留点）より高い側を金、低い側を紫で塗っている。</p>
+<div class="demo-ctrl"><label>固有値 λ₁ = <span id="hl1">1.50</span><input type="range" id="hL1" min="-2" max="2" step="0.1" value="1.5"></label><label>固有値 λ₂ = <span id="hl2">0.60</span><input type="range" id="hL2" min="-2" max="2" step="0.1" value="0.6"></label><label>主軸の向き θ = <span id="hth">30</span>°<input type="range" id="hTh" min="0" max="180" step="5" value="30"></label><label>プリセット<div class="seg"><button data-p="min" class="on">極小</button><button data-p="saddle">鞍点</button><button data-p="max">極大</button></div></label></div>
+<canvas id="hessCv" width="1000" height="640"></canvas>
+<div class="demo-stat"><span>判定: <b id="hKind">—</b></span><span>ヘッセ行列: <b id="hPd">—</b></span><span style="color:#7c3aed">━ u₁ 軸（λ₁ 方向）</span><span style="color:#b08d3c">━ u₂ 軸（λ₂ 方向）</span></div></div>
+<script>
+(function(){
+  var cv=document.getElementById('hessCv'); if(!cv) return; var ctx=cv.getContext('2d');
+  var W=cv.width,H=cv.height,R=3.0;
+  var s=Math.min(W,H)*0.5/R*0.86, cx=W/2, cy=H/2;
+  var l1=1.5,l2=0.6,th=30*Math.PI/180;
+  function MX(x){return cx+x*s;} function MY(y){return cy-y*s;}
+  function Eval(x,y){var c=Math.cos(th),si=Math.sin(th);var a1=x*c+y*si,a2=-x*si+y*c;return 0.5*(l1*a1*a1+l2*a2*a2);}
+  function lerp(a,b,t){return a+(b-a)*t;}
+  function col(v,sc){var t=Math.max(-1,Math.min(1,v/sc));
+    if(t>=0){return 'rgb('+Math.round(lerp(244,176,t))+','+Math.round(lerp(237,141,t))+','+Math.round(lerp(224,60,t))+')';}
+    var u=-t;return 'rgb('+Math.round(lerp(244,124,u))+','+Math.round(lerp(237,58,u))+','+Math.round(lerp(224,237,u))+')';}
+  function axis(ux,uy,color,lab){var L=R*0.96,X=MX(ux*L),Y=MY(uy*L);
+    ctx.strokeStyle=color;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(MX(-ux*L),MY(-uy*L));ctx.lineTo(X,Y);ctx.stroke();
+    ctx.save();ctx.translate(X,Y);ctx.rotate(Math.atan2(-uy,ux));ctx.fillStyle=color;
+    ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(-18,-8);ctx.lineTo(-18,8);ctx.closePath();ctx.fill();ctx.restore();
+    ctx.fillStyle=color;ctx.font='26px monospace';ctx.fillText(lab,X+12,Y-6);}
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    var sc=Math.max(0.05,Math.max(Math.abs(l1),Math.abs(l2)))*R*R*0.5,step=10;
+    for(var py=0;py<H;py+=step){for(var px=0;px<W;px+=step){
+      var x=(px+step/2-cx)/s,y=-(py+step/2-cy)/s;ctx.fillStyle=col(Eval(x,y),sc);ctx.fillRect(px,py,step,step);}}
+    var c1=Math.cos(th),s1=Math.sin(th);
+    if((l1>0)===(l2>0)&&Math.abs(l1)>1e-3&&Math.abs(l2)>1e-3){
+      ctx.lineWidth=1.4;ctx.strokeStyle='rgba(20,36,61,.4)';
+      for(var k=1;k<=5;k++){var c=k*k*0.3;ctx.beginPath();
+        for(var i=0;i<=120;i++){var ph=i/120*2*Math.PI;
+          var a1=Math.sqrt(2*c/Math.abs(l1))*Math.cos(ph),a2=Math.sqrt(2*c/Math.abs(l2))*Math.sin(ph);
+          var x=a1*c1-a2*s1,y=a1*s1+a2*c1,X=MX(x),Y=MY(y);i?ctx.lineTo(X,Y):ctx.moveTo(X,Y);}
+        ctx.closePath();ctx.stroke();}}
+    axis(c1,s1,'#7c3aed','u₁');axis(-s1,c1,'#b08d3c','u₂');
+    ctx.fillStyle='#14243d';ctx.beginPath();ctx.arc(cx,cy,6,0,6.2832);ctx.fill();
+    ctx.font='24px monospace';ctx.fillText('w★',cx+12,cy+28);
+    var kind,pd,pos=l1>1e-6&&l2>1e-6,neg=l1<-1e-6&&l2<-1e-6;
+    if(pos){kind='極小点';pd='正定値';}else if(neg){kind='極大点';pd='負定値';}
+    else if(Math.abs(l1)<=1e-6||Math.abs(l2)<=1e-6){kind='退化（平坦方向あり）';pd='半定値';}
+    else{kind='鞍点';pd='不定符号';}
+    document.getElementById('hKind').textContent=kind;document.getElementById('hPd').textContent=pd;}
+  function setPreset(p){if(p==='min'){l1=1.5;l2=0.6;}else if(p==='saddle'){l1=1.2;l2=-0.8;}else{l1=-1.0;l2=-1.4;}
+    document.getElementById('hL1').value=l1;document.getElementById('hL2').value=l2;
+    document.getElementById('hl1').textContent=l1.toFixed(2);document.getElementById('hl2').textContent=l2.toFixed(2);draw();}
+  document.getElementById('hL1').oninput=function(){l1=+this.value;document.getElementById('hl1').textContent=l1.toFixed(2);draw();};
+  document.getElementById('hL2').oninput=function(){l2=+this.value;document.getElementById('hl2').textContent=l2.toFixed(2);draw();};
+  document.getElementById('hTh').oninput=function(){th=+this.value*Math.PI/180;document.getElementById('hth').textContent=this.value;draw();};
+  Array.prototype.forEach.call(document.querySelectorAll('#hessDemo [data-p]'),function(b){b.onclick=function(){Array.prototype.forEach.call(document.querySelectorAll('#hessDemo [data-p]'),function(x){x.classList.remove('on');});this.classList.add('on');setPreset(this.getAttribute('data-p'));};});
+  draw();
+})();
+</script>
 
 <h3>訓練で注意する点</h3><table><tr><th>観点</th><th>ポイント</th></tr><tr><td>初期値依存</td><td>重みの初期値によって到達する解が変わることがある。</td></tr><tr><td>スケーリング</td><td>入力の前処理や重み初期化は、勾配の大きさと学習の安定性に影響する。</td></tr><tr><td>汎化</td><td>訓練誤差だけでなく、検証データでの性能を見て過学習を確認する。</td></tr></table><div class="warning"><div class="label">not convex</div><p>第5章の訓練問題は、線形回帰のような凸二次関数の最小化ではない。したがって「最適解を一発で求める」よりも、「よい勾配を効率よく計算して改善する」ことが中心になる。</p></div></div></section>
 
@@ -131,7 +184,7 @@
 <section class="part" id="exercises"><div class="part-header"><div class="num">EX</div><div><h2>演習問題</h2><div class="en">Selected exercises · 5.6 / 5.7 / 5.12</div></div></div><div class="content"><p class="lead">PRML 第5章の演習から、出力ユニットの誤差勾配（5.6・5.7）と、停留点が極小点になるための条件（5.12）の3問を扱う。問題文と式番号は教科書（日本語版 上）に従い、解答は折りたたみの中に置いた。いずれも結論は (5.18) $\partial E/\partial a_k=y_k-t_k$ もしくはヘッセ行列の正定値性に帰着する。</p>
 
 <div class="problem"><div class="label">演習 5.6 ｜ 基本</div><p>ロジスティックシグモイド活性化関数を持つ出力ユニットの活性 $a_k$ に関する誤差関数 (5.21) の微分は、(5.18) を満たすことを示せ。</p></div>
-<details class="proof"><summary>解答を開く：交差エントロピー × シグモイドの勾配</summary><div class="proof-body"><h4>設定</h4><p>2クラス分類では出力を $y=\sigma(a)$、$\sigma(a)=\dfrac{1}{1+\exp(-a)}$ (5.19) とし、誤差関数に交差エントロピー (5.21) を用いる。1 標本あたりで書くと次の通り。</p><div class="math">$$E=-\{t\ln y+(1-t)\ln(1-y)\}\tag{5.21}$$</div><h4>シグモイドの微分</h4><p>ロジスティックシグモイドは $\dfrac{d\sigma}{da}=\sigma(1-\sigma)=y(1-y)$ を満たす (4.88)。</p><h4>連鎖律で活性 $a$ について微分</h4><div class="math">$$\frac{\partial E}{\partial y}=-\left(\frac{t}{y}-\frac{1-t}{1-y}\right)=\frac{y-t}{y(1-y)}$$</div><div class="math">$$\frac{\partial E}{\partial a}=\frac{\partial E}{\partial y}\cdot\frac{dy}{da}=\frac{y-t}{y(1-y)}\cdot y(1-y)=y-t$$</div><p>出力が $K$ 個の独立な2値変数の場合も各 $k$ について同様に処理でき、$\dfrac{\partial E}{\partial a_k}=y_k-t_k$ となって (5.18) を満たす。∎</p></div></details>
+<details class="proof"><summary>解答を開く：交差エントロピー × シグモイドの勾配</summary><div class="proof-body"><h4>設定</h4><p>2クラス分類では出力を $y=\sigma(a)$、$\sigma(a)=\dfrac{1}{1+\exp(-a)}$ (5.19) とし、誤差関数に交差エントロピー (5.21) を用いる。1 標本あたりで書くと次の通り。</p><div class="math">$$E=-\{t\ln y+(1-t)\ln(1-y)\}\tag{5.21}$$</div><h4>シグモイドの微分</h4><p>ロジスティックシグモイドは $\dfrac{d\sigma}{da}=\sigma(1-\sigma)=y(1-y)$ を満たす <a href="../prml-ch4/#pf-sigmoid-deriv">(4.88)（第4章の証明へ）</a>。</p><h4>連鎖律で活性 $a$ について微分</h4><div class="math">$$\frac{\partial E}{\partial y}=-\left(\frac{t}{y}-\frac{1-t}{1-y}\right)=\frac{y-t}{y(1-y)}$$</div><div class="math">$$\frac{\partial E}{\partial a}=\frac{\partial E}{\partial y}\cdot\frac{dy}{da}=\frac{y-t}{y(1-y)}\cdot y(1-y)=y-t$$</div><p>出力が $K$ 個の独立な2値変数の場合も各 $k$ について同様に処理でき、$\dfrac{\partial E}{\partial a_k}=y_k-t_k$ となって (5.18) を満たす。∎</p></div></details>
 
 <div class="problem"><div class="label">演習 5.7 ｜ 基本</div><p>ソフトマックス活性化関数を持つ出力ユニットの活性 $a_k$ に関する誤差関数 (5.24) の微分は、(5.18) を満たすことを示せ。</p></div>
 <details class="proof"><summary>解答を開く：多クラス交差エントロピー × ソフトマックスの勾配</summary><div class="proof-body"><h4>設定</h4><p>多クラス分類では出力にソフトマックス (5.25)、誤差関数に多クラス交差エントロピー (5.24) を用いる。$1$-of-$K$ 符号化により $\sum_k t_k=1$。</p><div class="math">$$y_k=\frac{\exp(a_k)}{\sum_j\exp(a_j)}\tag{5.25}\qquad E=-\sum_k t_k\ln y_k\tag{5.24}$$</div><h4>ソフトマックスのヤコビアン</h4><p>$S=\sum_j e^{a_j}$ とおくと、$k=j$ では $\partial y_k/\partial a_k=y_k-y_k^2$、$k\ne j$ では $\partial y_k/\partial a_j=-y_ky_j$。まとめて</p><div class="math">$$\frac{\partial y_k}{\partial a_j}=y_k(\delta_{kj}-y_j)$$</div><h4>活性 $a_j$ について微分</h4><div class="math">$$\frac{\partial E}{\partial a_j}=-\sum_k\frac{t_k}{y_k}\frac{\partial y_k}{\partial a_j}=-\sum_k t_k(\delta_{kj}-y_j)=-t_j+y_j\sum_k t_k=y_j-t_j$$</div><p>最後に $\sum_k t_k=1$ を用いた。よって $\dfrac{\partial E}{\partial a_k}=y_k-t_k$ となり (5.18) を満たす。∎</p></div></details>
