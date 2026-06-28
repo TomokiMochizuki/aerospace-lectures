@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>PRML 第3章 §3.3.3以降 TAG 輪読ノート</title>
+<meta name="description" content="PRML 第3章 §3.3.3 等価カーネル、§3.4 ベイズモデル比較、§3.5 エビデンス近似（再推定・有効パラメータ数）、§3.6 固定基底関数の限界の輪読ノート。演習3.14・3.20・3.23の詳細解答つき。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;500;700&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script>
+MathJax={
+  tex:{
+    inlineMath:[["$","$"],["\\(","\\)"]],
+    displayMath:[["$$","$$"],["\\[","\\]"]],
+    macros:{
+      T:"^{\\mathsf T}",
+      Tr:"\\operatorname{Tr}",
+      diag:"\\operatorname{diag}",
+      E:"\\mathbb{E}",
+      R:"\\mathbb{R}"
+    }
+  },
+  svg:{fontCache:"global"}
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+<style>
+:root{--ink:#14243d;--soft:#2a3a55;--paper:#f4ede0;--warm:#ebe2cf;--deep:#ddd0b3;--rule:#b8a988;--acc:#7c3aed;--gold:#b08d3c;--warn:#b45309;--good:#047857;--muted:#6b7280}*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;font-family:'Noto Serif JP',serif;color:var(--ink);background:var(--paper);line-height:1.88;background-image:radial-gradient(circle at 18% 12%,rgba(124,58,237,.06),transparent 36%),radial-gradient(circle at 82% 76%,rgba(176,141,60,.07),transparent 40%)}.topbar{position:fixed;inset:0 0 auto 0;z-index:5;background:rgba(244,237,224,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--rule);padding:12px 28px;display:flex;justify-content:space-between;gap:20px}.brand{font-family:'Playfair Display',serif;font-style:italic;font-size:18px;white-space:nowrap}.kind{font:10px 'JetBrains Mono',monospace;border:1px solid var(--acc);color:var(--acc);padding:2px 7px;margin-left:10px;letter-spacing:.14em}.topbar nav{display:flex;gap:13px;flex-wrap:wrap}.topbar a{color:var(--soft);text-decoration:none;font-size:13px}.topbar a:hover{color:var(--acc)}.back{border:1px solid var(--acc);color:var(--acc)!important;padding:3px 10px;font-family:'JetBrains Mono',monospace}.hero{max-width:1240px;margin:0 auto;padding:120px 54px 58px;display:grid;grid-template-columns:1.25fr .75fr;gap:44px}.meta,.label,.toc-eyebrow{font-family:'JetBrains Mono',monospace;color:var(--acc);letter-spacing:.18em;text-transform:uppercase;font-size:11px}h1{font-family:'Playfair Display','Noto Serif JP',serif;font-size:clamp(40px,6vw,70px);line-height:1.04;margin:18px 0}.em{color:var(--acc);font-style:italic}.jp{display:block;font-family:'Noto Serif JP',serif;font-size:18px;color:var(--soft);font-weight:500;margin-top:12px}.lede{color:var(--soft);font-size:16px}.card{background:rgba(235,226,207,.82);border:1px solid var(--rule);padding:22px}.card h3{margin-top:0}.toc{max-width:1240px;margin:0 auto 38px;padding:22px 54px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}.toc-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px 18px}.toc a{color:var(--ink);text-decoration:none;border-left:2px solid transparent;padding-left:10px;font-size:14px}.toc a:hover{border-left-color:var(--acc);color:var(--acc)}.part{max-width:1040px;margin:0 auto;padding:58px 54px;border-top:1px solid var(--rule)}.part-header{display:flex;gap:26px;align-items:baseline;margin-bottom:24px}.num{font-family:'Playfair Display',serif;font-size:82px;line-height:1;color:var(--deep);font-weight:700;min-width:78px}h2{font-family:'Playfair Display','Noto Serif JP',serif;font-size:32px;margin:0}.en{font-family:'Playfair Display',serif;font-style:italic;color:var(--acc);font-size:17px}.content p{font-size:15px}.lead{font-size:16px!important;color:var(--soft)}h3{font-size:20px;margin:30px 0 12px;border-bottom:1px solid var(--rule);padding-bottom:5px}.math{background:rgba(255,255,255,.42);border-left:3px solid var(--acc);padding:14px 16px;margin:16px 0;overflow-x:auto;overflow-y:hidden}.math mjx-container[display="true"]{max-width:100%}.note,.problem,.solution,.warning,.mini,.result,.exercise{border:1px solid var(--rule);background:rgba(235,226,207,.78);padding:16px 18px;margin:18px 0}.result{border-left:5px solid var(--acc);background:rgba(255,255,255,.36)}.exercise{border-left:5px solid var(--gold);background:rgba(255,255,255,.34)}.problem{border-left:5px solid var(--acc);background:rgba(255,255,255,.32)}.solution{border-left:5px solid var(--good)}.warning{border-left:5px solid var(--warn)}.mini{border-left:5px solid var(--gold)}.result-title{font-family:'JetBrains Mono',monospace;color:var(--acc);letter-spacing:.12em;text-transform:uppercase;font-size:11px;margin-bottom:6px}.eqtag{font-family:'JetBrains Mono',monospace;color:var(--muted);font-size:12px}.proof{border:1px solid var(--rule);background:rgba(255,255,255,.28);margin:16px 0;padding:0}.proof>summary{cursor:pointer;list-style:none;padding:11px 14px;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--acc);letter-spacing:.1em}.proof>summary::-webkit-details-marker{display:none}.proof>summary::before{content:'+';display:inline-block;width:18px;color:var(--gold);font-weight:700}.proof[open]>summary::before{content:'−'}.proof-body{padding:0 16px 16px;border-top:1px solid var(--rule)}.controls{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.controls button{font-family:'JetBrains Mono',monospace;font-size:12px;border:1px solid var(--acc);color:var(--acc);background:transparent;padding:6px 12px;cursor:pointer}.controls button:hover{background:rgba(124,58,237,.1)}table{width:100%;border-collapse:collapse;margin:16px 0 22px;font-size:14px;background:rgba(255,255,255,.24)}th,td{border:1px solid var(--rule);padding:9px 11px;vertical-align:top}th{background:rgba(124,58,237,.08)}ul{padding-left:1.35em}.footer{max-width:1040px;margin:30px auto 70px;padding:24px 54px;border-top:1px solid var(--rule);color:var(--soft);font-size:13px}.proof-body h4{font-size:16px;margin:20px 0 8px;color:var(--soft);border:0;padding:0}.proof-body p{font-size:14.5px}code{font-family:'JetBrains Mono',monospace}@media(max-width:850px){.topbar{position:static;display:block}.topbar nav{margin-top:8px}.hero{display:block;padding:50px 24px}.toc,.part,.footer{padding-left:24px;padding-right:24px}.toc-grid{grid-template-columns:1fr}.part-header{display:block}.num{font-size:60px}.brand{white-space:normal}}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="brand"><strong>PRML</strong> · Chapter 3 <span class="kind">TAG draft</span></div><nav><a class="back" href="../">← TAG Inference</a><a href="#equiv-kernel">等価カーネル</a><a href="#model-comparison">モデル比較</a><a href="#evidence">エビデンス近似</a><a href="#limitations">基底の限界</a><a href="#exercises">演習</a></nav></div>
+
+<section class="hero"><div><div class="meta">Inference TAG · Pattern Recognition and Machine Learning</div><h1>PRML <span class="em">Chapter 3</span><span class="jp">第3章 §3.3.3 以降 — 等価カーネル・エビデンス近似</span></h1><p class="lede">前半（§3.1〜§3.3.2）で確立したベイズ線形回帰の予測分布を土台に，本資料ではその先を扱う。等価カーネルで予測がどのように「平滑化」されているかを可視化し，ベイズモデル比較・エビデンス近似によって過学習を避けながら超パラメータ $\alpha,\beta$ を自動決定する方法を整理する。最後に固定基底関数の限界を確認し，カーネル法・ニューラルネットワークへの動機づけを得る。</p><div class="controls"><button id="open-all">証明をすべて開く</button><button id="close-all">証明をすべて閉じる</button></div></div><aside class="card"><h3>作成方針</h3><ul><li>教科書（PRML 日本語版 上）の記号・式番号をそのまま用いる。</li><li>前半ノート（§3.1〜§3.3.2，平野担当）の式を参照しながら読める構成にする。</li><li>演習 3.14 / 3.20 / 3.23 の問題文を掲載し，詳細な導出を折りたたみの中で 1 ステップずつ追えるようにする。</li><li>§3.3.3 等価カーネル・§3.4 ベイズモデル比較・§3.5 エビデンス近似・§3.6 固定基底関数の限界を扱う。</li></ul></aside></section>
+
+<section class="toc"><div class="toc-eyebrow">contents</div><div class="toc-grid"><a href="#overview">00 この資料の全体像</a><a href="#equiv-kernel">01 等価カーネル</a><a href="#model-comparison">02 ベイズモデル比較</a><a href="#evidence-eval">03 エビデンス関数の評価</a><a href="#evidence-max">04 エビデンス関数の最大化</a><a href="#effective-params">05 有効パラメータ数</a><a href="#limitations">06 固定基底関数の限界</a><a href="#exercises">07 演習 3.14 / 3.20 / 3.23</a></div></section>
+
+
+<section class="part" id="overview"><div class="part-header"><div class="num">00</div><div><h2>この資料の全体像</h2><div class="en">What this document covers</div></div></div><div class="content">
+<p class="lead">§3.3.2 までで予測分布を扱った。本資料はその続きを整理する。前半ノートの主な結論として，ベイズ線形回帰の予測分布は次の形であった。</p>
+<div class="math">$$p(t\mid\mathbf{x},\mathbf{t},\alpha,\beta) = \mathcal{N}(t\mid\mathbf{m}_N\T\boldsymbol{\phi}(\mathbf{x}),\,\sigma_N^2(\mathbf{x})),\qquad \sigma_N^2(\mathbf{x}) = \beta^{-1} + \boldsymbol{\phi}(\mathbf{x})\T\mathbf{S}_N\boldsymbol{\phi}(\mathbf{x}) \tag{3.58–3.59}$$</div>
+<p>ここで $\mathbf{S}_N^{-1}=\alpha\mathbf{I}+\beta\boldsymbol{\Phi}\T\boldsymbol{\Phi}$，$\mathbf{m}_N=\beta\mathbf{S}_N\boldsymbol{\Phi}\T\mathbf{t}$（零平均等方事前分布の場合，(3.53)-(3.54)）。本資料ではこの結果を出発点として以下を扱う。</p>
+<table>
+<tr><th>節</th><th>主な内容</th><th>読みどころ</th></tr>
+<tr><td>§3.3.3 等価カーネル</td><td>予測平均 $= \sum_n k(\mathbf{x},\mathbf{x}_n)t_n$。カーネル $k$ の性質と直観。</td><td>ベイズ回帰とカーネル法の橋渡し。演習 3.14。</td></tr>
+<tr><td>§3.4 ベイズモデル比較</td><td>モデルエビデンス $p(\mathcal{D}\mid\mathcal{M}_i)$ でモデルを選択。Occam factor。</td><td>「なぜ中間複雑さが選ばれるか」の定量的説明。</td></tr>
+<tr><td>§3.5.1 エビデンス評価</td><td>$\ln p(\mathbf{t}\mid\alpha,\beta)$ の閉形式 (3.86)。</td><td>ガウス積分と平方完成の応用。</td></tr>
+<tr><td>§3.5.2 エビデンス最大化</td><td>$\alpha,\beta$ の再推定方程式 (3.92),(3.95)。演習 3.20。</td><td>固有値分解と対数行列式の微分。</td></tr>
+<tr><td>§3.5.3 有効パラメータ数</td><td>$\gamma = \sum_i \lambda_i/(\alpha+\lambda_i)$ の直観的解釈。</td><td>データに決定されているパラメータ方向の数。</td></tr>
+<tr><td>§3.6 固定基底関数の限界</td><td>次元の呪いと固定基底関数の指数的増加。</td><td>第 5・6 章（NN・カーネル法）への動機づけ。</td></tr>
+</table>
+<div class="mini"><div class="label">記号の約束（前半ノートから継続）</div><p>$\boldsymbol{\phi}(\mathbf{x})=(\phi_0(\mathbf{x}),\dots,\phi_{M-1}(\mathbf{x}))\T$，$\phi_0=1$（バイアス基底）。$\beta$ はノイズの精度（$=1/\sigma_{\rm noise}^2$），$\alpha$ は重みの事前精度。$\boldsymbol{\Phi}$（$N\times M$）は計画行列（$(n,j)$ 成分 $=\phi_j(\mathbf{x}_n)$）。$\mathbf{A}=\alpha\mathbf{I}+\beta\boldsymbol{\Phi}\T\boldsymbol{\Phi}$（式 3.81）は誤差関数のヘッセ行列。$\lambda_i$ は $\beta\boldsymbol{\Phi}\T\boldsymbol{\Phi}$ の固有値。</p></div>
+</div></section>
+
+
+<section class="part" id="equiv-kernel"><div class="part-header"><div class="num">01</div><div><h2>等価カーネル</h2><div class="en">Equivalent kernel</div></div></div><div class="content">
+<p class="lead">ベイズ線形回帰の予測平均 $y(\mathbf{x},\mathbf{m}_N)=\mathbf{m}_N\T\boldsymbol{\phi}(\mathbf{x})$ は，実は訓練データの目標値 $t_n$ の線形結合として書けることがわかる。この線形結合の「重み」を<strong>等価カーネル</strong>（equivalent kernel）または<strong>平滑化行列</strong>（smoother matrix）と呼ぶ。等価カーネルはベイズ回帰とカーネル法をつなぐ重要な概念である。</p>
+
+<h3>予測平均のカーネル表現</h3>
+<div class="result"><div class="result-title">conclusion · equivalent kernel <span class="eqtag">(3.60)–(3.62)</span></div>
+<p>零平均等方ガウス事前分布 $p(\mathbf{w})=\mathcal{N}(\mathbf{w}\mid\mathbf{0},\alpha^{-1}\mathbf{I})$ の下，事後平均は $\mathbf{m}_N=\beta\mathbf{S}_N\boldsymbol{\Phi}\T\mathbf{t}$（式 3.53）であった。これを使うと，</p>
+<div class="math">$$y(\mathbf{x},\mathbf{m}_N) = \mathbf{m}_N\T\boldsymbol{\phi}(\mathbf{x}) = \beta\boldsymbol{\phi}(\mathbf{x})\T\mathbf{S}_N\boldsymbol{\Phi}\T\mathbf{t} = \sum_{n=1}^{N}\underbrace{\beta\boldsymbol{\phi}(\mathbf{x})\T\mathbf{S}_N\boldsymbol{\phi}(\mathbf{x}_n)}_{=\,k(\mathbf{x},\mathbf{x}_n)} t_n \tag{3.60–3.61}$$</div>
+<p>ここで<strong>等価カーネル</strong>を次で定義する。</p>
+<div class="math">$$k(\mathbf{x},\mathbf{x}') = \beta\boldsymbol{\phi}(\mathbf{x})\T\mathbf{S}_N\boldsymbol{\phi}(\mathbf{x}') \tag{3.62}$$</div>
+<p>よって，予測平均は $y(\mathbf{x},\mathbf{m}_N)=\sum_{n=1}^{N}k(\mathbf{x},\mathbf{x}_n)t_n$ という<strong>カーネルによる目標値の線形結合</strong>で表せる。訓練データを「重みを決める素材」として使い，等価カーネルで平滑化した結果が予測値になる。このような回帰関数を<strong>線形平滑器</strong>（linear smoother）と呼ぶ。</p>
+</div>
+
+<div class="mini"><div class="label">なぜ S_N が訓練データに依存するのか</div>
+<p>$\mathbf{S}_N^{-1}=\alpha\mathbf{I}+\beta\boldsymbol{\Phi}\T\boldsymbol{\Phi}$ の中に $\boldsymbol{\Phi}$ が入っており，$\boldsymbol{\Phi}$ は訓練入力 $\{\mathbf{x}_n\}$ で決まる。等価カーネル $k(\mathbf{x},\mathbf{x}')$ は入力 $\mathbf{x}$ と $\mathbf{x}'$ の両方に依存するだけでなく，$\mathbf{S}_N$ を通してすべての訓練入力にも依存する。これがカーネル法の「カーネル関数」と異なる点である（詳細は第 6 章）。</p>
+</div>
+
+<h3>等価カーネルの 3 つの性質</h3>
+
+<div class="result"><div class="result-title">conclusion · property 1: covariance of predictions <span class="eqtag">(3.63)</span></div>
+<p>テスト点 $\mathbf{x}$ と $\mathbf{x}'$ における予測平均を，パラメータ $\mathbf{w}$ の事後分布の下での確率変数 $y(\mathbf{x})=\mathbf{w}\T\boldsymbol{\phi}(\mathbf{x})$，$y(\mathbf{x}')=\mathbf{w}\T\boldsymbol{\phi}(\mathbf{x}')$ と見る。これらの共分散は等価カーネルで与えられる。</p>
+<div class="math">$$\mathrm{cov}[y(\mathbf{x}),y(\mathbf{x}')] = \boldsymbol{\phi}(\mathbf{x})\T\mathbf{S}_N\boldsymbol{\phi}(\mathbf{x}') = \beta^{-1}k(\mathbf{x},\mathbf{x}') \tag{3.63}$$</div>
+<p>等価カーネルが大きい点の組では予測が強く相関しており，小さい点の組では相関が小さい。ガウス基底関数を使った場合，$k(\mathbf{x},\mathbf{x}')$ は $\mathbf{x}$ の近くで大きく，遠くで小さくなる（<strong>局所的な平滑化</strong>）。</p>
+</div>
+
+<details class="proof"><summary>証明を開く：共分散の計算 (3.63)</summary><div class="proof-body">
+<h4>事後分布で $\mathbf{w}$ を確率変数とみなす</h4>
+<p>$\mathbf{w}\sim\mathcal{N}(\mathbf{w}\mid\mathbf{m}_N,\mathbf{S}_N)$ の下で，$y(\mathbf{x})=\mathbf{w}\T\boldsymbol{\phi}(\mathbf{x})$ は平均 $\mathbf{m}_N\T\boldsymbol{\phi}(\mathbf{x})$ のガウス変数。その共分散を計算する。</p>
+<div class="math">$$\mathrm{cov}[y(\mathbf{x}),y(\mathbf{x}')] = \mathrm{E}\bigl[(y(\mathbf{x})-\mathrm{E}[y(\mathbf{x})])(y(\mathbf{x}')-\mathrm{E}[y(\mathbf{x}')])\bigr]$$</div>
+<p>$y(\mathbf{x})-\mathrm{E}[y(\mathbf{x})]=(\mathbf{w}-\mathbf{m}_N)\T\boldsymbol{\phi}(\mathbf{x})$ を代入して</p>
+<div class="math">$$= \mathrm{E}\bigl[(\mathbf{w}-\mathbf{m}_N)\T\boldsymbol{\phi}(\mathbf{x})\,\boldsymbol{\phi}(\mathbf{x}')\T(\mathbf{w}-\mathbf{m}_N)\bigr] = \boldsymbol{\phi}(\mathbf{x})\T\underbrace{\mathrm{E}\bigl[(\mathbf{w}-\mathbf{m}_N)(\mathbf{w}-\mathbf{m}_N)\T\bigr]}_{=\,\mathbf{S}_N}\boldsymbol{\phi}(\mathbf{x}')$$</div>
+<p>$k(\mathbf{x},\mathbf{x}')=\beta\boldsymbol{\phi}(\mathbf{x})\T\mathbf{S}_N\boldsymbol{\phi}(\mathbf{x}')$ の定義 (3.62) から $\boldsymbol{\phi}(\mathbf{x})\T\mathbf{S}_N\boldsymbol{\phi}(\mathbf{x}')=\beta^{-1}k(\mathbf{x},\mathbf{x}')$ となる。</p>
+</div></details>
+
+<div class="result"><div class="result-title">conclusion · property 2: kernel sums to 1 <span class="eqtag">(3.64)</span></div>
+<p>任意の $\mathbf{x}$ に対して，訓練点での等価カーネルの和は 1 になる（⇒演習 3.14）。</p>
+<div class="math">$$\sum_{n=1}^{N} k(\mathbf{x},\mathbf{x}_n) = 1 \tag{3.64}$$</div>
+<p>これは予測が「目標値の凸結合」であることを意味する。より正確には，$k(\mathbf{x},\mathbf{x}_n)$ は正の値も負の値もとりうるが，和は常に 1 である。直観的には，すべての訓練目標を同じ値 $t_n=1$ にした場合，予測も $\hat{y}(\mathbf{x})=1$ になるべきであり，これが (3.64) を要請している。</p>
+</div>
+
+<div class="result"><div class="result-title">conclusion · property 3: inner product structure <span class="eqtag">(3.65)</span></div>
+<p>等価カーネルは特徴空間での内積として表現できる。</p>
+<div class="math">$$k(\mathbf{x},\mathbf{z}) = \boldsymbol{\psi}(\mathbf{x})\T\boldsymbol{\psi}(\mathbf{z}),\qquad \boldsymbol{\psi}(\mathbf{x}) = \beta^{1/2}\mathbf{S}_N^{1/2}\boldsymbol{\phi}(\mathbf{x}) \tag{3.65}$$</div>
+<p>これは等価カーネルが（正定値）カーネル関数の条件を満たすことを示している（第 6 章のメルサーの定理参照）。この事実が，線形基底関数回帰とカーネル法を同一の枠組みで理解できることの根拠になる。</p>
+</div>
+
+<details class="proof"><summary>証明を開く：内積構造 (3.65)</summary><div class="proof-body">
+<h4>$\mathbf{S}_N$ の正定値性を使う</h4>
+<p>$\mathbf{S}_N$ は共分散行列なので正定値。したがって対称な行列平方根 $\mathbf{S}_N^{1/2}$ が存在し，$\mathbf{S}_N^{1/2}\mathbf{S}_N^{1/2}=\mathbf{S}_N$ を満たす。これを等価カーネルの定義に代入する。</p>
+<div class="math">$$k(\mathbf{x},\mathbf{z}) = \beta\boldsymbol{\phi}(\mathbf{x})\T\mathbf{S}_N\boldsymbol{\phi}(\mathbf{z}) = \beta\boldsymbol{\phi}(\mathbf{x})\T\mathbf{S}_N^{1/2}\mathbf{S}_N^{1/2}\boldsymbol{\phi}(\mathbf{z})$$</div>
+<p>$\boldsymbol{\psi}(\mathbf{x})=\beta^{1/2}\mathbf{S}_N^{1/2}\boldsymbol{\phi}(\mathbf{x})$ と定義すると，</p>
+<div class="math">$$k(\mathbf{x},\mathbf{z}) = (\beta^{1/2}\mathbf{S}_N^{1/2}\boldsymbol{\phi}(\mathbf{x}))\T(\beta^{1/2}\mathbf{S}_N^{1/2}\boldsymbol{\phi}(\mathbf{z})) = \boldsymbol{\psi}(\mathbf{x})\T\boldsymbol{\psi}(\mathbf{z})$$</div>
+<h4>正半定値性の確認</h4>
+<p>任意の点集合 $\{\mathbf{x}_i\}$ と実数 $\{c_i\}$ に対して，</p>
+<div class="math">$$\sum_{i,j}c_i c_j k(\mathbf{x}_i,\mathbf{x}_j) = \sum_{i,j}c_i c_j\boldsymbol{\psi}(\mathbf{x}_i)\T\boldsymbol{\psi}(\mathbf{x}_j) = \left\|\sum_i c_i\boldsymbol{\psi}(\mathbf{x}_i)\right\|^2 \ge 0$$</div>
+<p>よって $k$ は正半定値カーネル（valid kernel function）である。</p>
+</div></details>
+
+<div class="mini"><div class="label">等価カーネルとガウス過程</div>
+<p>等価カーネルは固定したあと，基底関数を明示せずに「カーネルを直接指定する」という発想に導く。入力 $\mathbf{x}$ に対して共分散関数 $k(\mathbf{x},\mathbf{x}')$ を与えると，関数空間上のガウス過程（第 6 章）が定まり，回帰・分類の両方に使えるフレームワークが得られる。</p>
+</div>
+</div></section>
+
+
+<section class="part" id="model-comparison"><div class="part-header"><div class="num">02</div><div><h2>ベイズモデル比較</h2><div class="en">Bayesian model comparison</div></div></div><div class="content">
+<p class="lead">第 1 章では，交差確認法で正則化パラメータを選んだ。ここでは代わりに，訓練データだけからモデルを比較する<strong>ベイズモデル比較</strong>を導入する。鍵となる量は，パラメータを積分消去した<strong>モデルエビデンス</strong>（周辺尤度）$p(\mathcal{D}\mid\mathcal{M}_i)$ であり，これが複雑さのペナルティを自動的に与える（Occam の剃刀）。</p>
+
+<h3>モデルの事後分布とエビデンス</h3>
+<div class="result"><div class="result-title">conclusion · model posterior and evidence <span class="eqtag">(3.66)–(3.68)</span></div>
+<p>モデル集合 $\{\mathcal{M}_i\}$ とその事前分布 $p(\mathcal{M}_i)$ を考える（通常は均等事前分布）。データ $\mathcal{D}$ が与えられたときのモデルの事後分布は</p>
+<div class="math">$$p(\mathcal{M}_i\mid\mathcal{D}) \propto p(\mathcal{M}_i)\,p(\mathcal{D}\mid\mathcal{M}_i) \tag{3.66}$$</div>
+<p>全体の予測分布は各モデルの予測分布の重み付き平均（混合分布）となる。</p>
+<div class="math">$$p(t\mid\mathbf{x},\mathcal{D}) = \sum_i p(t\mid\mathbf{x},\mathcal{M}_i,\mathcal{D})\,p(\mathcal{M}_i\mid\mathcal{D}) \tag{3.67}$$</div>
+<p><strong>モデルエビデンス</strong>（周辺尤度）は，パラメータ $\mathbf{w}$ を積分消去した尤度である。</p>
+<div class="math">$$p(\mathcal{D}\mid\mathcal{M}_i) = \int p(\mathcal{D}\mid\mathbf{w},\mathcal{M}_i)\,p(\mathbf{w}\mid\mathcal{M}_i)\,d\mathbf{w} \tag{3.68}$$</div>
+<p>2 モデルのエビデンス比 $p(\mathcal{D}\mid\mathcal{M}_1)/p(\mathcal{D}\mid\mathcal{M}_2)$ を<strong>ベイズ因子</strong>と呼ぶ。ベイズ因子 $> 1$ なら $\mathcal{M}_1$ が支持される。</p>
+</div>
+
+<h3>Occam 因子：複雑さへの自動ペナルティ</h3>
+<div class="result"><div class="result-title">conclusion · Occam factor <span class="eqtag">(3.70)–(3.72)</span></div>
+<p>パラメータが 1 個のモデルで考える。事後分布がモード $w_{\rm MAP}$ の近傍で幅 $\Delta w_{\rm posterior}$ の鋭い峰を持つとき，事前分布の幅を $\Delta w_{\rm prior}$ とおけば</p>
+<div class="math">$$p(\mathcal{D}) \approx p(\mathcal{D}\mid w_{\rm MAP})\frac{\Delta w_{\rm posterior}}{\Delta w_{\rm prior}} \tag{3.70}$$</div>
+<div class="math">$$\ln p(\mathcal{D}) \approx \ln p(\mathcal{D}\mid w_{\rm MAP}) + \ln\frac{\Delta w_{\rm posterior}}{\Delta w_{\rm prior}} \tag{3.71}$$</div>
+<p>第 1 項はデータへのあてはまりの良さ（最尤値と同義），第 2 項は<strong>Occam 因子</strong>（Occam factor）で，$\Delta w_{\rm posterior} < \Delta w_{\rm prior}$ なので常に負となり，モデルの複雑さにペナルティを課す。$M$ 個のパラメータすべてが同様の比を持つとき，</p>
+<div class="math">$$\ln p(\mathcal{D}) \approx \ln p(\mathcal{D}\mid\mathbf{w}_{\rm MAP}) + M\ln\frac{\Delta w_{\rm posterior}}{\Delta w_{\rm prior}} \tag{3.72}$$</div>
+<p>パラメータ数 $M$ が増えるほどペナルティが大きくなる。</p>
+</div>
+
+<h3>なぜ中間の複雑さのモデルが選ばれるか</h3>
+<div class="mini"><div class="label">エビデンスと複雑さのトレードオフ（図 3.13 に対応）</div>
+<p>モデルの複雑さ（基底関数の数 $M$ など）を増やすとどうなるか。</p>
+<ul>
+<li><strong>単純すぎるモデル（例：$M=0$，定数関数）</strong>: 多くのデータ集合にそこそこの尤度を与えるが，どのデータ集合にも強くフィットできず，データ $\mathcal{D}_0$ に対するエビデンスは相対的に小さい。</li>
+<li><strong>複雑すぎるモデル（例：$M=9$，高次多項式）</strong>: 膨大な種類のデータ集合を生成できるため，$p(\mathcal{D})$ を広い空間に分散させる。規格化条件から特定の $\mathcal{D}_0$ への確率は相対的に小さくなる。</li>
+<li><strong>中間の複雑さのモデル</strong>: 与えられた $\mathcal{D}_0$ に強くフィットしつつ，エビデンスの「重み」が適度に集中している。エビデンスが最大になりやすい。</li>
+</ul>
+<p>エビデンスは<strong>正規化条件</strong>（$\int p(\mathcal{D}\mid\mathcal{M})d\mathcal{D}=1$）を通じてこのトレードオフを自動的に実現する。複雑なモデルはより多くのデータ集合を説明できる代わりに，各データ集合への「賭け」が薄くなる。</p>
+</div>
+
+<div class="warning"><div class="label">エビデンスの限界</div>
+<p>エビデンスは事前分布の選択に強く依存する（図 3.12 参照）。特に不定事前分布（improper prior）に対してはエビデンスを定義できない。実用上は独立なテスト集合を最終評価に使うのが賢明である。</p>
+</div>
+</div></section>
+
+
+<section class="part" id="evidence-eval"><div class="part-header"><div class="num">03</div><div><h2>エビデンス関数の評価</h2><div class="en">Evaluation of the evidence function</div></div></div><div class="content">
+<p class="lead">§3.5 では，超パラメータ $\alpha,\beta$ を事前分布で積分消去する代わりに，周辺尤度（エビデンス）$p(\mathbf{t}\mid\alpha,\beta)$ を最大化することで点推定する近似を採用する。この節では，ガウス積分と平方完成を使ってエビデンスを閉形式で評価する。</p>
+
+<div class="result"><div class="result-title">conclusion · evidence function <span class="eqtag">(3.86)</span></div>
+<p>$\mathbf{w}$ に関して積分を実行すると，対数エビデンスは次の形で書ける。</p>
+<div class="math">$$\ln p(\mathbf{t}\mid\alpha,\beta) = \frac{M}{2}\ln\alpha + \frac{N}{2}\ln\beta - E(\mathbf{m}_N) - \frac{1}{2}\ln|\mathbf{A}| - \frac{N}{2}\ln(2\pi) \tag{3.86}$$</div>
+<p>ここで $M$ は基底関数の数，$N$ はデータ数，$\mathbf{A}=\alpha\mathbf{I}+\beta\boldsymbol{\Phi}\T\boldsymbol{\Phi}$，</p>
+<div class="math">$$E(\mathbf{m}_N) = \frac{\beta}{2}\|\mathbf{t}-\boldsymbol{\Phi}\mathbf{m}_N\|^2 + \frac{\alpha}{2}\mathbf{m}_N\T\mathbf{m}_N \tag{3.82}$$</div>
+<p>$\mathbf{m}_N=\beta\mathbf{A}^{-1}\boldsymbol{\Phi}\T\mathbf{t}$ は事後平均（式 3.84，$\mathbf{S}_N=\mathbf{A}^{-1}$ に対応）。</p>
+</div>
+
+<details class="proof"><summary>証明・式変形を開く：(3.86) の導出</summary><div class="proof-body">
+<h4>ステップ 1：積分の設定 (3.77)–(3.79)</h4>
+<p>周辺尤度は $\mathbf{w}$ を積分消去したもの。</p>
+<div class="math">$$p(\mathbf{t}\mid\alpha,\beta) = \int p(\mathbf{t}\mid\mathbf{w},\beta)\,p(\mathbf{w}\mid\alpha)\,d\mathbf{w} \tag{3.77}$$</div>
+<p>各因子を代入する（ガウスノイズ，等方ガウス事前分布）。</p>
+<div class="math">$$p(\mathbf{t}\mid\alpha,\beta) = \left(\frac{\beta}{2\pi}\right)^{N/2}\left(\frac{\alpha}{2\pi}\right)^{M/2}\int\exp\{-E(\mathbf{w})\}\,d\mathbf{w} \tag{3.78}$$</div>
+<p>$E(\mathbf{w})$ は誤差関数（$\mathbf{w}$ の二次形式）。</p>
+<div class="math">$$E(\mathbf{w}) = \beta E_D(\mathbf{w}) + \alpha E_W(\mathbf{w}) = \frac{\beta}{2}\|\mathbf{t}-\boldsymbol{\Phi}\mathbf{w}\|^2 + \frac{\alpha}{2}\mathbf{w}\T\mathbf{w} \tag{3.79}$$</div>
+<h4>ステップ 2：平方完成 (3.80)–(3.84)</h4>
+<p>$E(\mathbf{w})$ を $\mathbf{w}$ について平方完成する（⇒演習 3.18）。</p>
+<div class="math">$$E(\mathbf{w}) = E(\mathbf{m}_N) + \frac{1}{2}(\mathbf{w}-\mathbf{m}_N)\T\mathbf{A}(\mathbf{w}-\mathbf{m}_N) \tag{3.80}$$</div>
+<p>ここで $\mathbf{A}=\alpha\mathbf{I}+\beta\boldsymbol{\Phi}\T\boldsymbol{\Phi}$（式 3.81）はヘッセ行列，$\mathbf{m}_N=\beta\mathbf{A}^{-1}\boldsymbol{\Phi}\T\mathbf{t}$（式 3.84）。</p>
+<h4>ステップ 3：ガウス積分を実行 (3.85)</h4>
+<p>$(\mathbf{w}-\mathbf{m}_N)$ のガウス積分は標準的な多変量ガウスの積分公式（⇒演習 3.19）から</p>
+<div class="math">$$\int\exp\!\left\{-\frac{1}{2}(\mathbf{w}-\mathbf{m}_N)\T\mathbf{A}(\mathbf{w}-\mathbf{m}_N)\right\}d\mathbf{w} = (2\pi)^{M/2}|\mathbf{A}|^{-1/2}$$</div>
+<div class="math">$$\therefore\;\int\exp\{-E(\mathbf{w})\}\,d\mathbf{w} = \exp\{-E(\mathbf{m}_N)\}(2\pi)^{M/2}|\mathbf{A}|^{-1/2} \tag{3.85}$$</div>
+<h4>ステップ 4：(3.78) に代入して対数を取る</h4>
+<div class="math">$$p(\mathbf{t}\mid\alpha,\beta) = \left(\frac{\beta}{2\pi}\right)^{N/2}\left(\frac{\alpha}{2\pi}\right)^{M/2}\exp\{-E(\mathbf{m}_N)\}(2\pi)^{M/2}|\mathbf{A}|^{-1/2}$$</div>
+<p>対数を取り，$(2\pi)$ の各項を整理すると (3.86) が得られる。</p>
+</div></details>
+
+<div class="mini"><div class="label">$\mathbf{S}_N$ と $\mathbf{A}$ の対応</div>
+<p>前半ノートで定義した事後共分散行列 $\mathbf{S}_N^{-1}=\alpha\mathbf{I}+\beta\boldsymbol{\Phi}\T\boldsymbol{\Phi}$ (3.51) と，ここで定義した $\mathbf{A}=\alpha\mathbf{I}+\beta\boldsymbol{\Phi}\T\boldsymbol{\Phi}$ (3.81) は同一であり，$\mathbf{S}_N=\mathbf{A}^{-1}$ が成り立つ。また $\mathbf{m}_N=\beta\mathbf{A}^{-1}\boldsymbol{\Phi}\T\mathbf{t}$ (3.84) は，零平均事前分布の場合の (3.53) と一致する。</p>
+</div>
+</div></section>
+
+
+<section class="part" id="evidence-max"><div class="part-header"><div class="num">04</div><div><h2>エビデンス関数の最大化</h2><div class="en">Maximizing the evidence function</div></div></div><div class="content">
+<p class="lead">(3.86) の $\alpha,\beta$ に関する停留点を求めることで，訓練データだけから超パラメータを自動決定できる。導出の核心は，$\mathbf{A}=\alpha\mathbf{I}+\beta\boldsymbol{\Phi}\T\boldsymbol{\Phi}$ の固有値分解を使って $\ln|\mathbf{A}|$ の微分を計算することである（⇒演習 3.20）。</p>
+
+<h3>固有値方程式と $\ln|\mathbf{A}|$ の微分</h3>
+<div class="result"><div class="result-title">conclusion · eigenvalue setup <span class="eqtag">(3.87)–(3.88)</span></div>
+<p>$\beta\boldsymbol{\Phi}\T\boldsymbol{\Phi}$ の固有値 $\lambda_i$ と固有ベクトル $\mathbf{u}_i$ を定義する。</p>
+<div class="math">$$(\beta\boldsymbol{\Phi}\T\boldsymbol{\Phi})\mathbf{u}_i = \lambda_i\mathbf{u}_i \tag{3.87}$$</div>
+<p>$\mathbf{A}=\alpha\mathbf{I}+\beta\boldsymbol{\Phi}\T\boldsymbol{\Phi}$ は同じ固有ベクトルを持ち，固有値は $\alpha+\lambda_i$。よって</p>
+<div class="math">$$\frac{d}{d\alpha}\ln|\mathbf{A}| = \frac{d}{d\alpha}\sum_i\ln(\lambda_i+\alpha) = \sum_i\frac{1}{\lambda_i+\alpha} \tag{3.88}$$</div>
+</div>
+
+<h3>$\alpha$ の再推定方程式</h3>
+<div class="result"><div class="result-title">conclusion · α re-estimation <span class="eqtag">(3.89)–(3.92)</span></div>
+<p>(3.86) の $\alpha$ に関する停留条件（⇒演習 3.20）は</p>
+<div class="math">$$0 = \frac{M}{2\alpha} - \frac{1}{2}\mathbf{m}_N\T\mathbf{m}_N - \frac{1}{2}\sum_i\frac{1}{\lambda_i+\alpha} \tag{3.89}$$</div>
+<p>両辺に $2\alpha$ を掛けて整理すると，</p>
+<div class="math">$$\alpha\mathbf{m}_N\T\mathbf{m}_N = M - \alpha\sum_i\frac{1}{\lambda_i+\alpha} = \gamma \tag{3.90}$$</div>
+<p>ここで<strong>有効パラメータ数</strong>（effective number of parameters）</p>
+<div class="math">$$\gamma = \sum_i\frac{\lambda_i}{\alpha+\lambda_i} \tag{3.91}$$</div>
+<p>を定義すると，再推定方程式は</p>
+<div class="math">$$\alpha = \frac{\gamma}{\mathbf{m}_N\T\mathbf{m}_N} \tag{3.92}$$</div>
+<p>$\alpha$ は $\mathbf{m}_N$ および $\gamma$ に依存する（どちらも $\alpha$ の暗関数）ため，(3.53)–(3.54) と (3.92) を収束まで繰り返して解く。</p>
+</div>
+
+<details class="proof"><summary>証明を開く：(3.89) から (3.92) への導出</summary><div class="proof-body">
+<h4>$\alpha$ に依存する項の特定</h4>
+<p>(3.86) の中で $\alpha$ に依存する項は第 1 項（$\frac{M}{2}\ln\alpha$），第 3 項（$-E(\mathbf{m}_N)$），第 4 項（$-\frac{1}{2}\ln|\mathbf{A}|$）のみ。（$N,\beta,\mathbf{t}$ は $\alpha$ に依存しない。）</p>
+<h4>各項の $\alpha$ 微分</h4>
+<p>第 1 項: $\frac{d}{d\alpha}\frac{M}{2}\ln\alpha = \frac{M}{2\alpha}$。</p>
+<p>第 4 項: $-\frac{1}{2}\frac{d}{d\alpha}\ln|\mathbf{A}|=-\frac{1}{2}\sum_i\frac{1}{\lambda_i+\alpha}$（(3.88) を使用）。</p>
+<p>第 3 項 $-E(\mathbf{m}_N)$: $\mathbf{m}_N$ は $\alpha$ の関数だが，$\mathbf{m}_N$ は停留点（$\partial E/\partial\mathbf{w}\big|_{\mathbf{w}=\mathbf{m}_N}=0$）なので，$\alpha$ に関する $\mathbf{m}_N$ を通じた微分は停留点の性質から 0 になる。残る陽的な $\alpha$ 依存は $E_W$ 項のみで，$\frac{d}{d\alpha}(-\alpha E_W(\mathbf{m}_N))=-E_W(\mathbf{m}_N)=-\frac{1}{2}\mathbf{m}_N\T\mathbf{m}_N$。</p>
+<h4>停留条件 (3.89) を整理</h4>
+<div class="math">$$0 = \frac{M}{2\alpha} - \frac{1}{2}\mathbf{m}_N\T\mathbf{m}_N - \frac{1}{2}\sum_i\frac{1}{\lambda_i+\alpha}$$</div>
+<p>両辺に $2\alpha$ を掛ける。</p>
+<div class="math">$$0 = M - \alpha\mathbf{m}_N\T\mathbf{m}_N - \alpha\sum_i\frac{1}{\lambda_i+\alpha}$$</div>
+<p>$\alpha\sum_i\frac{1}{\lambda_i+\alpha}=\sum_i\frac{\alpha}{\lambda_i+\alpha}=\sum_i\left(1-\frac{\lambda_i}{\lambda_i+\alpha}\right)=M-\gamma$ を代入。</p>
+<div class="math">$$0 = M - \alpha\mathbf{m}_N\T\mathbf{m}_N - (M-\gamma) = \gamma - \alpha\mathbf{m}_N\T\mathbf{m}_N$$</div>
+<p>よって $\alpha=\gamma/(\mathbf{m}_N\T\mathbf{m}_N)$（式 3.92）。</p>
+</div></details>
+
+<h3>$\beta$ の再推定方程式</h3>
+<div class="result"><div class="result-title">conclusion · β re-estimation <span class="eqtag">(3.93)–(3.95)</span></div>
+<p>$\lambda_i$ は $\beta$ に比例する（(3.87) より $\lambda_i=\beta\mu_i$ where $\mu_i$ は $\boldsymbol{\Phi}\T\boldsymbol{\Phi}$ の固有値）ので $d\lambda_i/d\beta=\lambda_i/\beta$。これを使うと</p>
+<div class="math">$$\frac{d}{d\beta}\ln|\mathbf{A}| = \sum_i\frac{1}{\lambda_i+\alpha}\frac{d\lambda_i}{d\beta} = \frac{1}{\beta}\sum_i\frac{\lambda_i}{\lambda_i+\alpha} = \frac{\gamma}{\beta} \tag{3.93}$$</div>
+<p>(3.86) の $\beta$ に関する停留条件は（⇒演習 3.22）</p>
+<div class="math">$$0 = \frac{N}{2\beta} - \frac{1}{2}\sum_{n=1}^{N}\{t_n-\mathbf{m}_N\T\boldsymbol{\phi}(\mathbf{x}_n)\}^2 - \frac{\gamma}{2\beta} \tag{3.94}$$</div>
+<p>整理すると</p>
+<div class="math">$$\frac{1}{\beta} = \frac{1}{N-\gamma}\sum_{n=1}^{N}\{t_n - \mathbf{m}_N\T\boldsymbol{\phi}(\mathbf{x}_n)\}^2 \tag{3.95}$$</div>
+<p>右辺の和は残差の二乗平均。$\beta$ の最尤推定 (3.21) では分母が $N$ であったが，ここでは $N-\gamma$ に修正されている（§3.5.3 参照）。</p>
+</div>
+
+<h3>反復アルゴリズム</h3>
+<div class="mini"><div class="label">エビデンス最大化の手順</div>
+<ol>
+<li>$\alpha,\beta$ の初期値を設定する。</li>
+<li>(3.53)–(3.54) で $\mathbf{m}_N,\mathbf{S}_N$ を計算する。</li>
+<li>(3.87) で $\lambda_i$ を計算し，(3.91) で $\gamma$ を求める。</li>
+<li>(3.92) で $\alpha$ を再推定，(3.95) で $\beta$ を再推定する。</li>
+<li>収束まで 2〜4 を繰り返す。</li>
+</ol>
+<p>$\boldsymbol{\Phi}\T\boldsymbol{\Phi}$ は $\alpha,\beta$ によらないため，固有値 $\mu_i$（$\boldsymbol{\Phi}\T\boldsymbol{\Phi}$ の）は最初に 1 度計算するだけでよい（$\lambda_i=\beta\mu_i$ と更新する）。</p>
+</div>
+
+<div class="mini"><div class="label">大データ極限 $N\gg M$</div>
+<p>データ点数がパラメータ数よりずっと多い場合，すべてのパラメータがデータで決定されるので $\gamma\to M$。このとき再推定方程式は</p>
+<div class="math">$$\alpha \to \frac{M}{2E_W(\mathbf{m}_N)},\qquad \beta \to \frac{N}{2E_D(\mathbf{m}_N)} \tag{3.98–3.99}$$</div>
+<p>と単純化される。固有値計算が不要なため，計算コストが大幅に下がる。</p>
+</div>
+</div></section>
+
+
+<section class="part" id="effective-params"><div class="part-header"><div class="num">05</div><div><h2>有効パラメータ数</h2><div class="en">Effective number of parameters</div></div></div><div class="content">
+<p class="lead">$\gamma = \sum_i \lambda_i/(\alpha+\lambda_i)$ は「データによって実質的に決定されているパラメータ方向の数」を表す。この解釈を理解することで，エビデンス近似が何をしているかが直観的にわかる。</p>
+
+<div class="result"><div class="result-title">conclusion · interpretation of γ</div>
+<p>$\mathbf{A}=\alpha\mathbf{I}+\beta\boldsymbol{\Phi}\T\boldsymbol{\Phi}$ の固有ベクトル方向ごとに考える（図 3.15 参照）。</p>
+<table>
+<tr><th>固有値の大小</th><th>$\lambda_i/(\alpha+\lambda_i)$</th><th>意味</th></tr>
+<tr><td>$\lambda_i\gg\alpha$（尤度が事前分布より急峻）</td><td>$\approx 1$</td><td>この方向は<strong>データによって強く決定</strong>されている（well-determined）。事後分布のモードが尤度の最大点に近い。</td></tr>
+<tr><td>$\lambda_i\ll\alpha$（事前分布が尤度より急峻）</td><td>$\approx 0$</td><td>この方向は<strong>事前分布に支配</strong>されている。事後分布は事前分布にほぼ等しく，データからほぼ学習されていない。</td></tr>
+</table>
+<p>したがって $0\le\gamma\le M$ であり，$\gamma$ は「実効的に自由なパラメータ数」を表す。$\gamma=M$ は全パラメータがデータで決定されている場合，$\gamma\approx 0$ はすべてのパラメータが事前分布に制約されている場合。</p>
+</div>
+
+<div class="mini"><div class="label">最尤推定とベイズ推定の比較：$\beta$ 再推定の解釈</div>
+<p>最尤推定の $\hat\sigma^2=\frac{1}{N}\sum_n(t_n-\hat y_n)^2$（分母 $N$）はバイアスのある推定量であった。ベイズ推定のノイズ分散推定は分母が $N-\gamma$ であり，1 変数ガウス分布の不偏推定量 $S^2=\frac{1}{N-1}\sum_n(x_n-\mu_{\rm ML})^2$（分母 $N-1$）の線形回帰版に相当する。$\gamma$ 個のパラメータを平均値の決定に「使ってしまった」ため，その分の自由度を差し引く，という論理は共通している。</p>
+</div>
+</div></section>
+
+
+<section class="part" id="limitations"><div class="part-header"><div class="num">06</div><div><h2>固定基底関数の限界</h2><div class="en">Limitations of fixed basis functions</div></div></div><div class="content">
+<p class="lead">本章を通じて，固定した非線形基底関数を線形結合するモデルを扱ってきた。最小二乗法で閉じた解が得られ，ベイズ推定も解析的に進められた。しかしこのアプローチには克服しがたい限界があり，それが後続章（第 5・6 章）への動機になる。</p>
+
+<div class="result"><div class="result-title">conclusion · curse of dimensionality</div>
+<p>入力空間の次元数を $D$ とする。局所的な基底関数（ガウス基底など）を入力空間に格子状に配置するとき，次元が 1 増えるたびに基底関数の数を指数的に増やさなければならない。例えば各次元に $K$ 個の基底を置く場合，総数は $K^D$ となる。これを<strong>次元の呪い</strong>（curse of dimensionality）と呼ぶ。</p>
+</div>
+
+<h3>実際には緩和される 2 つの理由</h3>
+<div class="mini"><div class="label">理由 1: データの本質的次元は低い</div>
+<p>実際の高次元データ集合 $\{\mathbf{x}_n\}$ は，ほぼ常に入力空間の次元 $D$ よりも小さな本質的次元の非線形多様体上に乗っている（画像データは高次元だが，自然画像は低次元の多様体に集中している，など）。局所基底関数を入力空間全体に敷き詰める必要はなく，データの存在する領域にのみ配置すればよい。</p>
+</div>
+<div class="mini"><div class="label">理由 2: 目標変数の依存する方向が少ない</div>
+<p>目標変数 $t$ が少数の可能な方向にしか強く依存しない場合も多い。ニューラルネットワークは，入力空間の中で「基底関数が反応する方向」をデータから適応的に選ぶことで，この性質を活かすことができる。</p>
+</div>
+
+<h3>固定基底関数の限界を乗り越える方向</h3>
+<table>
+<tr><th>アプローチ</th><th>章</th><th>基本的なアイデア</th></tr>
+<tr><td>カーネル法（SVM など）</td><td>第 6・7 章</td><td>カーネル関数を直接定義し，訓練データ点を基底として使う双対表現。基底数がデータ数 $N$ になるが，適切なカーネルで次元の呪いを緩和できる。</td></tr>
+<tr><td>ニューラルネットワーク</td><td>第 5 章</td><td>基底関数のパラメータ（位置・方向など）を学習で適応させる。非線形の表現力と次元の呪いへの耐性を両立。</td></tr>
+<tr><td>局所的な基底配置</td><td>—</td><td>RBF ネットワークやサポートベクタマシンのように，訓練データが存在する領域にのみ局所基底を置く。</td></tr>
+</table>
+<div class="mini"><div class="label">第 3 章の位置づけ</div>
+<p>第 3 章の線形モデルは，「パラメータについて線形」という仮定のおかげで最尤推定が正規方程式で解け，ベイズ推定もガウス積分で完結した。この解析的な扱いやすさは，後続のモデル（NN，SVM）の理解の雛形を提供する。特にエビデンス近似（§3.5）の枠組みは，より一般的なモデルのハイパーパラメータ推定にも拡張できる（第 9 章の EM アルゴリズムなど）。</p>
+</div>
+</div></section>
+
+
+<section class="part" id="exercises"><div class="part-header"><div class="num">07</div><div><h2>演習問題</h2><div class="en">Selected exercises</div></div></div><div class="content">
+
+<h3 id="ex14">演習 3.14：等価カーネルの内積表現と規格化</h3>
+<div class="exercise"><div class="result-title">問題文</div>
+<p>(3.62) で定義される等価カーネルのより深い性質を調べよう。ただし $\mathbf{S}_N$ は (3.54) で定義される。基底関数 $\phi_j(\mathbf{x})$ は線形独立であると仮定し，データ点の数 $N$ は基底関数の数 $M$ よりも大きいものとする。さらに基底関数の 1 つは定数，すなわち $\phi_0(\mathbf{x})=1$ とする。これらの基底関数の適当な線形結合を取り，同じ空間を張る新しい基底関数の集合 $\{\psi_j(\mathbf{x})\}$ を生成することができる。ただし，新しい基底関数は正規直交である。</p>
+<div class="math">$$\sum_{n=1}^{N}\psi_j(\mathbf{x}_n)\psi_k(\mathbf{x}_n) = I_{jk} \tag{3.115}$$</div>
+<p>$I_{jk}$ は $j=k$ のとき 1 を取り，それ以外は 0 を取る。また $\psi_0(\mathbf{x})=1$ と定義する。このとき，$\alpha=0$ に対して，等価カーネルが $k(\mathbf{x},\mathbf{x}')=\boldsymbol{\psi}(\mathbf{x})\T\boldsymbol{\psi}(\mathbf{x}')$ と書けることを示せ。ただし $\boldsymbol{\psi}=(\psi_1,\dots,\psi_M)\T$ である。そしてこの結果を用いて，上記のカーネルが</p>
+<div class="math">$$\sum_{n=1}^{N}k(\mathbf{x},\mathbf{x}_n) = 1 \tag{3.116}$$</div>
+<p>を満たすことを示せ。</p>
+</div>
+
+<details class="proof"><summary>証明（その1）：$k(\mathbf{x},\mathbf{x}')=\boldsymbol{\psi}(\mathbf{x})\T\boldsymbol{\psi}(\mathbf{x}')$ を示す（$\alpha=0$）</summary><div class="proof-body">
+<p>新しい基底 $\psi_j$ は元の基底 $\phi_j$ の線形結合なので，ある行列 $\mathbf{A}$ によって $\boldsymbol{\psi}(\mathbf{x})=\mathbf{A}\T\boldsymbol{\phi}(\mathbf{x})$ と書ける。計画行列については $\boldsymbol{\Psi}=\boldsymbol{\Phi}\mathbf{A}$（$(n,j)$ 成分が $\psi_j(\mathbf{x}_n)$）。</p>
+<p>正規直交性 (3.115) を行列で書くと $\boldsymbol{\Psi}\T\boldsymbol{\Psi}=\mathbf{I}$，すなわち</p>
+<div class="math">$$\mathbf{A}\T\boldsymbol{\Phi}\T\boldsymbol{\Phi}\mathbf{A} = \mathbf{I} \tag{*}$$</div>
+<p>$\mathbf{A}$ は正則（$\phi_j$ が線形独立から $\boldsymbol{\Phi}$ がフルランク，変換後も正則）なので，左から $(\mathbf{A}\T)^{-1}$，右から $\mathbf{A}^{-1}$ を掛けると $\boldsymbol{\Phi}\T\boldsymbol{\Phi}=(\mathbf{A}\mathbf{A}\T)^{-1}$，つまり $(\boldsymbol{\Phi}\T\boldsymbol{\Phi})^{-1}=\mathbf{A}\mathbf{A}\T$。</p>
+<p>$\alpha=0$ のとき，$\mathbf{S}_N^{-1}=\beta\boldsymbol{\Phi}\T\boldsymbol{\Phi}$ なので $\mathbf{S}_N=\beta^{-1}\mathbf{A}\mathbf{A}\T$。等価カーネルの定義 (3.62) に代入すると，</p>
+<div class="math">$$k(\mathbf{x},\mathbf{x}') = \beta\boldsymbol{\phi}(\mathbf{x})\T\mathbf{S}_N\boldsymbol{\phi}(\mathbf{x}') = \beta\boldsymbol{\phi}(\mathbf{x})\T(\beta^{-1}\mathbf{A}\mathbf{A}\T)\boldsymbol{\phi}(\mathbf{x}') = (\mathbf{A}\T\boldsymbol{\phi}(\mathbf{x}))\T(\mathbf{A}\T\boldsymbol{\phi}(\mathbf{x}')) = \boldsymbol{\psi}(\mathbf{x})\T\boldsymbol{\psi}(\mathbf{x}') \qquad\blacksquare$$</div>
+</div></details>
+
+<details class="proof"><summary>証明（その2）：$\sum_{n=1}^{N}k(\mathbf{x},\mathbf{x}_n)=1$ を示す</summary><div class="proof-body">
+<p>（その1）の結果 $k(\mathbf{x},\mathbf{x}')=\boldsymbol{\psi}(\mathbf{x})\T\boldsymbol{\psi}(\mathbf{x}')$ を使う。</p>
+<div class="math">$$\sum_{n=1}^{N}k(\mathbf{x},\mathbf{x}_n) = \boldsymbol{\psi}(\mathbf{x})\T\sum_{n=1}^{N}\boldsymbol{\psi}(\mathbf{x}_n) = \sum_j\psi_j(\mathbf{x})\cdot\underbrace{\sum_{n=1}^{N}\psi_j(\mathbf{x}_n)}_{(\dagger)}$$</div>
+<p>$(\dagger)$ を正規直交性 (3.115) で評価する。$\psi_0(\mathbf{x}_n)=1$ であるから，$k=0$ とおいて</p>
+<div class="math">$$\sum_{n=1}^{N}\psi_j(\mathbf{x}_n)\psi_0(\mathbf{x}_n) = \sum_{n=1}^{N}\psi_j(\mathbf{x}_n)\cdot 1 = I_{j0} = \begin{cases}1 & (j=0)\\0 & (j\neq 0)\end{cases}$$</div>
+<p>よって $(\dagger)=I_{j0}$。代入すると</p>
+<div class="math">$$\sum_{n=1}^{N}k(\mathbf{x},\mathbf{x}_n) = \sum_j\psi_j(\mathbf{x})\cdot I_{j0} = \psi_0(\mathbf{x})\cdot 1 = 1 \qquad\blacksquare$$</div>
+<p>最後に $\psi_0(\mathbf{x})=1$ を使った。</p>
+</div></details>
+
+<div class="mini"><div class="label">この結果の直観</div>
+<p>正規直交条件 (3.115) は「訓練データ点上で $\psi_j$ と $\psi_k$ が直交する」という離散版直交性である。$\psi_0=1$ との直交性は「$j\neq 0$ の基底関数は訓練点上での平均が 0」を意味する。和が 1 になるのは，本質的にはモデルが定数関数 $\hat{y}(\mathbf{x})=1$ を完全に表現できることの帰結である。</p>
+</div>
+
+<h3 id="ex20" style="margin-top:48px">演習 3.20：α の再推定方程式の導出</h3>
+<div class="exercise"><div class="result-title">問題文</div>
+<p>対数周辺尤度関数 (3.86) の $\alpha$ に関する最大化が再推定方程式 (3.92) に帰着されることを示すのに必要なすべての段階を，(3.86) から始めて確かめよ。</p>
+</div>
+
+<details class="proof"><summary>証明（その1）：α 依存項の特定と各項の微分</summary><div class="proof-body">
+<h4>α に依存する項を取り出す</h4>
+<p>(3.86) で $\alpha$ に依存しない項（第 2 項 $\frac{N}{2}\ln\beta$，第 5 項 $-\frac{N}{2}\ln(2\pi)$）を除いた残りのみが停留条件に寄与する。</p>
+<div class="math">$$L(\alpha) = \frac{M}{2}\ln\alpha - E(\mathbf{m}_N) - \frac{1}{2}\ln|\mathbf{A}|$$</div>
+<h4>$-\frac{1}{2}\ln|\mathbf{A}|$ の微分</h4>
+<p>(3.87) より $\mathbf{A}=\alpha\mathbf{I}+\beta\boldsymbol{\Phi}\T\boldsymbol{\Phi}$ の固有値は $\alpha+\lambda_i$（$\lambda_i$ は $\beta\boldsymbol{\Phi}\T\boldsymbol{\Phi}$ の固有値）。$\ln|\mathbf{A}|=\sum_i\ln(\lambda_i+\alpha)$ なので</p>
+<div class="math">$$-\frac{1}{2}\frac{d}{d\alpha}\ln|\mathbf{A}| = -\frac{1}{2}\sum_i\frac{1}{\lambda_i+\alpha}$$</div>
+<h4>$-E(\mathbf{m}_N)$ の微分</h4>
+<p>$E(\mathbf{m}_N)=\frac{\beta}{2}\|\mathbf{t}-\boldsymbol{\Phi}\mathbf{m}_N\|^2+\frac{\alpha}{2}\mathbf{m}_N\T\mathbf{m}_N$（式 3.82）において，$\mathbf{m}_N$ は停留点（$\partial E/\partial\mathbf{w}\big|_{\mathbf{m}_N}=0$）なので，$\mathbf{m}_N$ を通じた $\alpha$ 微分は 0。陽的な $\alpha$ 依存のみ残る。</p>
+<div class="math">$$\frac{d}{d\alpha}(-E(\mathbf{m}_N)) = -\frac{d}{d\alpha}\frac{\alpha}{2}\mathbf{m}_N\T\mathbf{m}_N = -\frac{1}{2}\mathbf{m}_N\T\mathbf{m}_N$$</div>
+</div></details>
+
+<details class="proof"><summary>証明（その2）：停留条件から再推定式 (3.92) を導く</summary><div class="proof-body">
+<h4>停留条件 (3.89)</h4>
+<p>3 項をまとめて $dL/d\alpha=0$ とおく。</p>
+<div class="math">$$\frac{M}{2\alpha} - \frac{1}{2}\mathbf{m}_N\T\mathbf{m}_N - \frac{1}{2}\sum_i\frac{1}{\lambda_i+\alpha} = 0 \tag{3.89}$$</div>
+<h4>$\gamma$ の定義と整理</h4>
+<p>両辺に $2\alpha$ を掛ける。</p>
+<div class="math">$$M - \alpha\mathbf{m}_N\T\mathbf{m}_N - \sum_i\frac{\alpha}{\lambda_i+\alpha} = 0$$</div>
+<p>有効パラメータ数 $\gamma=\sum_i\frac{\lambda_i}{\lambda_i+\alpha}$（式 3.91）を使うと $\sum_i\frac{\alpha}{\lambda_i+\alpha}=M-\gamma$。代入すると</p>
+<div class="math">$$M - \alpha\mathbf{m}_N\T\mathbf{m}_N - (M-\gamma) = 0 \;\Longrightarrow\; \gamma = \alpha\mathbf{m}_N\T\mathbf{m}_N \;\Longrightarrow\; \alpha = \frac{\gamma}{\mathbf{m}_N\T\mathbf{m}_N} \tag{3.90, 3.92}\qquad\blacksquare$$</div>
+</div></details>
+
+<div class="mini"><div class="label">陰関数としての再推定式</div>
+<p>右辺の $\gamma$ と $\mathbf{m}_N$ はともに $\alpha$ の関数（$\mathbf{S}_N$ を通じて）。つまり (3.92) は $\alpha$ の陰関数方程式であり，直接解けない。このため，適当な初期値から始めて $\mathbf{m}_N,\gamma$ を計算し，(3.92) で $\alpha$ を更新することを収束まで繰り返す反復法が必要になる。</p>
+</div>
+
+<h3 id="ex23" style="margin-top:48px">演習 3.23：正規ガンマ事前分布のもとでのモデルエビデンス</h3>
+<div class="exercise"><div class="result-title">問題文</div>
+<p>演習問題 3.12 で説明したモデルに対するデータの周辺確率（言い換えると，モデルエビデンス）が</p>
+<div class="math">$$p(\mathbf{t}) = \frac{1}{(2\pi)^{N/2}}\frac{b_0^{a_0}}{b_N^{a_N}}\frac{\Gamma(a_N)}{\Gamma(a_0)}\frac{|\mathbf{S}_N|^{1/2}}{|\mathbf{S}_0|^{1/2}} \tag{3.118}$$</div>
+<p>で与えられることを示せ。まず最初に $\mathbf{w}$ に関して周辺化し，そして次に $\beta$ に関して周辺化するとよい。</p>
+</div>
+
+<div class="mini"><div class="label">前提：演習 3.12 のモデル設定</div>
+<p>演習 3.12 では，ノイズ精度 $\beta$ も未知として，$\mathbf{w}$ と $\beta$ の共役事前分布（正規ガンマ分布）を使う。具体的に，</p>
+<div class="math">$$p(\mathbf{w},\beta) = \mathcal{N}(\mathbf{w}\mid\mathbf{m}_0,\beta^{-1}\mathbf{S}_0)\,\mathrm{Gam}(\beta\mid a_0,b_0) \tag{3.112}$$</div>
+<p>ここでガンマ分布は $\mathrm{Gam}(\beta\mid a,b)=\Gamma(a)^{-1}b^a\beta^{a-1}e^{-b\beta}$。演習 3.12 では，この事前分布の下での事後分布が同じ正規ガンマ形になることが示されている：</p>
+<div class="math">$$p(\mathbf{w},\beta\mid\mathbf{t}) = \mathcal{N}(\mathbf{w}\mid\mathbf{m}_N,\beta^{-1}\mathbf{S}_N)\,\mathrm{Gam}(\beta\mid a_N,b_N) \tag{3.113}$$</div>
+<p>ただし（$\boldsymbol{\Phi}$ は計画行列）</p>
+<div class="math">$$\mathbf{m}_N = \mathbf{S}_N(\mathbf{S}_0^{-1}\mathbf{m}_0 + \boldsymbol{\Phi}\T\mathbf{t}),\quad \mathbf{S}_N^{-1} = \mathbf{S}_0^{-1}+\boldsymbol{\Phi}\T\boldsymbol{\Phi}$$</div>
+<div class="math">$$a_N = a_0+\frac{N}{2},\quad b_N = b_0+\frac{1}{2}\!\left(\mathbf{t}\T\mathbf{t}+\mathbf{m}_0\T\mathbf{S}_0^{-1}\mathbf{m}_0-\mathbf{m}_N\T\mathbf{S}_N^{-1}\mathbf{m}_N\right)$$</div>
+<p>（$\mathbf{S}_N$ はここでは $\beta$ に<strong>依存しない</strong>点に注意。事前分布の共分散が $\beta^{-1}\mathbf{S}_0$ という形であるため，$\beta$ が分子分母でキャンセルする。）</p>
+</div>
+
+<details class="proof"><summary>証明（その1）：積分の設定と w の積分（ガウス積分）</summary><div class="proof-body">
+<h4>積分の設定</h4>
+<div class="math">$$p(\mathbf{t}) = \int_0^\infty\int p(\mathbf{t}\mid\mathbf{w},\beta)\,p(\mathbf{w},\beta)\,d\mathbf{w}\,d\beta$$</div>
+<p>尤度 $p(\mathbf{t}\mid\mathbf{w},\beta)=\mathcal{N}(\mathbf{t}\mid\boldsymbol{\Phi}\mathbf{w},\beta^{-1}\mathbf{I})$ と事前分布 (3.112) を代入する。</p>
+<div class="math">$$p(\mathbf{t}) = \int_0^\infty\int \left(\frac{\beta}{2\pi}\right)^{N/2} e^{-\frac{\beta}{2}\|\mathbf{t}-\boldsymbol{\Phi}\mathbf{w}\|^2} \cdot \left(\frac{\beta}{2\pi}\right)^{M/2}|\mathbf{S}_0|^{-1/2}e^{-\frac{\beta}{2}(\mathbf{w}-\mathbf{m}_0)\T\mathbf{S}_0^{-1}(\mathbf{w}-\mathbf{m}_0)}\,d\mathbf{w} \cdot \frac{b_0^{a_0}}{\Gamma(a_0)}\beta^{a_0-1}e^{-b_0\beta}\,d\beta$$</div>
+<h4>w の積分</h4>
+<p>指数の $\mathbf{w}$ 依存部分を平方完成する。精度行列は $\beta(\mathbf{S}_0^{-1}+\boldsymbol{\Phi}\T\boldsymbol{\Phi})=\beta\mathbf{S}_N^{-1}$，平均は $\mathbf{m}_N$（$\beta$ がキャンセル）。</p>
+<div class="math">$$\|\mathbf{t}-\boldsymbol{\Phi}\mathbf{w}\|^2+(\mathbf{w}-\mathbf{m}_0)\T\mathbf{S}_0^{-1}(\mathbf{w}-\mathbf{m}_0) = (\mathbf{w}-\mathbf{m}_N)\T\mathbf{S}_N^{-1}(\mathbf{w}-\mathbf{m}_N) + \Delta$$</div>
+<p>ただし $\Delta = \mathbf{t}\T\mathbf{t}+\mathbf{m}_0\T\mathbf{S}_0^{-1}\mathbf{m}_0-\mathbf{m}_N\T\mathbf{S}_N^{-1}\mathbf{m}_N$（$\beta$ 非依存）。$\mathbf{w}$ 積分は精度 $\beta\mathbf{S}_N^{-1}$ のガウス積分公式から $(2\pi)^{M/2}\beta^{-M/2}|\mathbf{S}_N|^{1/2}$。よって</p>
+<div class="math">$$\int p(\mathbf{t}\mid\mathbf{w},\beta)p(\mathbf{w}\mid\beta)\,d\mathbf{w} = \left(\frac{\beta}{2\pi}\right)^{N/2}|\mathbf{S}_0|^{-1/2}|\mathbf{S}_N|^{1/2}\exp\!\left(-\frac{\beta}{2}\Delta\right)$$</div>
+</div></details>
+
+<details class="proof"><summary>証明（その2）：β の積分（ガンマ積分）と (3.118) の導出</summary><div class="proof-body">
+<p>（その1）の結果に Gamma 事前分布を掛け合わせて $\beta$ を積分する。</p>
+<div class="math">$$p(\mathbf{t}) = (2\pi)^{-N/2}|\mathbf{S}_0|^{-1/2}|\mathbf{S}_N|^{1/2}\frac{b_0^{a_0}}{\Gamma(a_0)}\int_0^\infty \beta^{N/2+a_0-1}\exp\!\left\{-\beta\!\left(b_0+\frac{\Delta}{2}\right)\right\}d\beta$$</div>
+<p>$b_N\equiv b_0+\Delta/2$ とおくと，被積分関数は $\beta^{a_N-1}e^{-b_N\beta}$（$a_N=a_0+N/2$）の形。ガンマ関数の定義 $\int_0^\infty\beta^{a-1}e^{-b\beta}d\beta=\Gamma(a)/b^a$ を使うと</p>
+<div class="math">$$p(\mathbf{t}) = \frac{1}{(2\pi)^{N/2}}\frac{b_0^{a_0}}{b_N^{a_N}}\frac{\Gamma(a_N)}{\Gamma(a_0)}\frac{|\mathbf{S}_N|^{1/2}}{|\mathbf{S}_0|^{1/2}} \tag{3.118}\qquad\blacksquare$$</div>
+</div></details>
+
+<details class="proof"><summary>補足：平方完成の詳細（$\Delta$ の導出）</summary><div class="proof-body">
+<h4>展開して $\mathbf{w}$ の項をまとめる</h4>
+<p>$\mathbf{w}$ の 2 次形式を展開する：</p>
+<div class="math">$$\|\mathbf{t}-\boldsymbol{\Phi}\mathbf{w}\|^2+(\mathbf{w}-\mathbf{m}_0)\T\mathbf{S}_0^{-1}(\mathbf{w}-\mathbf{m}_0) = \mathbf{w}\T(\boldsymbol{\Phi}\T\boldsymbol{\Phi}+\mathbf{S}_0^{-1})\mathbf{w} - 2\mathbf{w}\T(\boldsymbol{\Phi}\T\mathbf{t}+\mathbf{S}_0^{-1}\mathbf{m}_0) + \mathbf{t}\T\mathbf{t}+\mathbf{m}_0\T\mathbf{S}_0^{-1}\mathbf{m}_0$$</div>
+<h4>$\mathbf{S}_N,\mathbf{m}_N$ の定義を使って平方完成</h4>
+<p>$\mathbf{C}=\mathbf{S}_N^{-1}=\mathbf{S}_0^{-1}+\boldsymbol{\Phi}\T\boldsymbol{\Phi}$，$\mathbf{v}=\boldsymbol{\Phi}\T\mathbf{t}+\mathbf{S}_0^{-1}\mathbf{m}_0$ とおくと（$\mathbf{m}_N=\mathbf{S}_N\mathbf{v}=\mathbf{C}^{-1}\mathbf{v}$），</p>
+<div class="math">$$\mathbf{w}\T\mathbf{C}\mathbf{w}-2\mathbf{w}\T\mathbf{v}+\text{const} = (\mathbf{w}-\mathbf{m}_N)\T\mathbf{C}(\mathbf{w}-\mathbf{m}_N) - \mathbf{m}_N\T\mathbf{C}\mathbf{m}_N + \text{const}$$</div>
+<h4>$\Delta$ の整理</h4>
+<p>$\mathbf{m}_N\T\mathbf{C}\mathbf{m}_N=\mathbf{m}_N\T\mathbf{S}_N^{-1}\mathbf{m}_N$ を定数項に吸収すると，</p>
+<div class="math">$$\Delta = \mathbf{t}\T\mathbf{t}+\mathbf{m}_0\T\mathbf{S}_0^{-1}\mathbf{m}_0-\mathbf{m}_N\T\mathbf{S}_N^{-1}\mathbf{m}_N$$</div>
+<p>これは $b_N=b_0+\Delta/2$ に代入したときに $b_N$ の定義と一致することを確認できる。</p>
+</div></details>
+
+<div class="mini"><div class="label">演習 3.23 の結果の解釈</div>
+<p>得られた $p(\mathbf{t})$（式 3.118）は，$\beta$ を積分消去したモデルエビデンスである。$b_0^{a_0}/b_N^{a_N}\cdot\Gamma(a_N)/\Gamma(a_0)$ の因子は，$\beta$ の Gamma 事後分布と事前分布の比（ガンマ因子）で，データのノイズ情報を集約している。$|\mathbf{S}_N|^{1/2}/|\mathbf{S}_0|^{1/2}$ は重みの事後分布が事前分布より「集中しているか広がっているか」を表す Occam factor に対応する。さらに演習 3.13 によれば，この $p(\mathbf{t})$ から得られる新しい入力 $\mathbf{x}^*$ に対する予測分布 $p(t^*\mid\mathbf{x}^*,\mathbf{t})$ はスチューデントの $t$ 分布になる。</p>
+</div>
+</div></section>
+
+
+<div class="footer">PRML Chapter 3 §3.3.3–§3.6 · 等価カーネル・エビデンス近似 · TAG Inference draft · 担当：片倉</div>
+
+<script>
+document.getElementById('open-all').addEventListener('click',function(){document.querySelectorAll('details.proof').forEach(function(d){d.open=true});});
+document.getElementById('close-all').addEventListener('click',function(){document.querySelectorAll('details.proof').forEach(function(d){d.open=false});});
+</script>
+</body>
+</html>
