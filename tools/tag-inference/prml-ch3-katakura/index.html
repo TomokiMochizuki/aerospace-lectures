@@ -393,7 +393,7 @@ MathJax={
 </div>
 
 <div class="result"><div class="result-title">conclusion · 事後分布のパラメータ <span class="eqtag">(3.113)</span></div>
-<p>尤度の構造から共役事前分布が正規ガンマ形 (3.112) になること（⇒証明その0）を確認したうえで，事後分布も同じ正規ガンマ形になり，パラメータは次で与えられる。</p>
+<p>尤度の構造から共役事前分布が正規ガンマ形 (3.112) になること（⇒証明その1）を確認したうえで，事後分布も同じ正規ガンマ形になり，パラメータは次で与えられる。</p>
 <div class="math">$$\mathbf{S}_N^{-1} = \mathbf{S}_0^{-1}+\boldsymbol{\Phi}\T\boldsymbol{\Phi},\qquad \mathbf{m}_N = \mathbf{S}_N(\mathbf{S}_0^{-1}\mathbf{m}_0 + \boldsymbol{\Phi}\T\mathbf{t})$$</div>
 <div class="math">$$a_N = a_0+\frac{N}{2},\qquad b_N = b_0+\frac{1}{2}\!\left(\mathbf{t}\T\mathbf{t}+\mathbf{m}_0\T\mathbf{S}_0^{-1}\mathbf{m}_0-\mathbf{m}_N\T\mathbf{S}_N^{-1}\mathbf{m}_N\right)$$</div>
 <p>$\mathbf{S}_N$ が $\beta$ に依存しない点が本質的で，事前分布の共分散を $\beta^{-1}\mathbf{S}_0$ という形（$\beta$ をくくり出した形）にしたことで $\beta$ が指数の中で共通因子としてふるまい，正規ガンマ形が保たれる。</p>
@@ -403,7 +403,7 @@ MathJax={
 <p>共役事前分布は $p(\mathbf{w},\beta)=p(\mathbf{w}\mid\beta)\,p(\beta)$ と分解され，$p(\mathbf{w}\mid\beta)=\mathcal{N}(\mathbf{w}\mid\mathbf{m}_0,\beta^{-1}\mathbf{S}_0)$，$p(\beta)=\mathrm{Gam}(\beta\mid a_0,b_0)$ である。$\mathbf{w}$ の事前共分散が $\beta^{-1}\mathbf{S}_0$ と $\beta$ に結びついているのが要点で，$\beta$ が大きい（観測ノイズが小さい）ほど $\mathbf{w}$ の事前分布も狭くなる。すなわち $\mathbf{w}$ と $\beta$ は<strong>独立な事前分布ではない</strong>。この結合のおかげで，尤度を掛けても $\beta$ が指数全体の共通因子として残り，正規ガンマ形が閉じる。$\beta$ を既知に固定すれば，これは本章前半の（$\beta$ 既知の）ベイズ線形回帰 $p(\mathbf{w}\mid\mathbf{t})$ に帰着する。</p>
 </div>
 
-<details class="proof"><summary>証明（その0）：尤度の構造から共役事前分布が正規ガンマ型であることを導く</summary><div class="proof-body">
+<details class="proof"><summary>証明（その1）：尤度の構造から共役事前分布が正規ガンマ型であることを導く</summary><div class="proof-body">
 <h4>ステップ 1：尤度の $\mathbf{w},\beta$ 依存を見る</h4>
 <p>尤度 $p(\mathbf{t}\mid\mathbf{w},\beta)=\mathcal{N}(\mathbf{t}\mid\boldsymbol{\Phi}\mathbf{w},\beta^{-1}\mathbf{I})$ の $\mathbf{w},\beta$ 依存部分を取り出し，二次形式を展開する。</p>
 <div class="math">$$(\mathbf{t}-\boldsymbol{\Phi}\mathbf{w})\T(\mathbf{t}-\boldsymbol{\Phi}\mathbf{w}) = \mathbf{w}\T\boldsymbol{\Phi}\T\boldsymbol{\Phi}\mathbf{w} - 2\mathbf{w}\T\boldsymbol{\Phi}\T\mathbf{t} + \mathbf{t}\T\mathbf{t}$$</div>
@@ -427,7 +427,7 @@ MathJax={
 <p>すなわち<strong>正規ガンマ分布</strong>として書ける。これが「$\mathbf{w}$ と $\beta$ の共役事前分布が正規ガンマ分布で与えられること」の証明である。$\blacksquare$</p>
 </div></details>
 
-<details class="proof"><summary>証明（その1）：尤度×事前分布を書き下す</summary><div class="proof-body">
+<details class="proof"><summary>証明（その2）：尤度×事前分布を書き下す</summary><div class="proof-body">
 <h4>事後分布 ∝ 尤度 × 事前分布</h4>
 <p>問題文の尤度と事前分布 (3.112) をすべて代入し，$\mathbf{w},\beta$ に依存する部分だけを残す（$\beta$ に依存しない規格化定数 $b_0^{a_0}/\Gamma(a_0)$ などは比例係数に吸収）。</p>
 <div class="math">$$p(\mathbf{w},\beta\mid\mathbf{t}) \propto \left(\frac{\beta}{2\pi}\right)^{N/2}\!\!e^{-\frac{\beta}{2}\|\mathbf{t}-\boldsymbol{\Phi}\mathbf{w}\|^2}\cdot\left(\frac{\beta}{2\pi}\right)^{M/2}\!\!|\mathbf{S}_0|^{-1/2}e^{-\frac{\beta}{2}(\mathbf{w}-\mathbf{m}_0)\T\mathbf{S}_0^{-1}(\mathbf{w}-\mathbf{m}_0)}\cdot\beta^{a_0-1}e^{-b_0\beta}$$</div>
@@ -435,7 +435,7 @@ MathJax={
 <div class="math">$$\propto \beta^{N/2}\,\beta^{M/2}\,\beta^{a_0-1}\exp\!\left\{-\frac{\beta}{2}\Bigl[\|\mathbf{t}-\boldsymbol{\Phi}\mathbf{w}\|^2+(\mathbf{w}-\mathbf{m}_0)\T\mathbf{S}_0^{-1}(\mathbf{w}-\mathbf{m}_0)\Bigr]-b_0\beta\right\}$$</div>
 </div></details>
 
-<details class="proof"><summary>証明（その2）：$\mathbf{w}$ の平方完成 → $\mathbf{m}_N,\mathbf{S}_N$</summary><div class="proof-body">
+<details class="proof"><summary>証明（その3）：$\mathbf{w}$ の平方完成 → $\mathbf{m}_N,\mathbf{S}_N$</summary><div class="proof-body">
 <h4>指数部の $\mathbf{w}$ 二次形式を展開する</h4>
 <div class="math">$$\|\mathbf{t}-\boldsymbol{\Phi}\mathbf{w}\|^2+(\mathbf{w}-\mathbf{m}_0)\T\mathbf{S}_0^{-1}(\mathbf{w}-\mathbf{m}_0) = \mathbf{w}\T(\boldsymbol{\Phi}\T\boldsymbol{\Phi}+\mathbf{S}_0^{-1})\mathbf{w} - 2\mathbf{w}\T(\boldsymbol{\Phi}\T\mathbf{t}+\mathbf{S}_0^{-1}\mathbf{m}_0) + \mathbf{t}\T\mathbf{t}+\mathbf{m}_0\T\mathbf{S}_0^{-1}\mathbf{m}_0$$</div>
 <h4>$\mathbf{S}_N,\mathbf{m}_N$ を定義して平方完成</h4>
@@ -449,7 +449,7 @@ MathJax={
 <p>共分散が $\beta^{-1}\mathbf{S}_N$ となり，$\mathbf{S}_N$ 自体は $\beta$ を含まない。</p>
 </div></details>
 
-<details class="proof"><summary>証明（その3）：$\beta$ の項を集約 → $a_N,b_N$</summary><div class="proof-body">
+<details class="proof"><summary>証明（その4）：$\beta$ の項を集約 → $a_N,b_N$</summary><div class="proof-body">
 <h4>ガウス因子の規格化定数で $\beta^{M/2}$ を消費する</h4>
 <p>$\mathcal{N}(\mathbf{w}\mid\mathbf{m}_N,\beta^{-1}\mathbf{S}_N)$ の規格化定数は $(\beta/2\pi)^{M/2}|\mathbf{S}_N|^{-1/2}$。したがって（その1）の $\beta^{N/2}\beta^{M/2}$ のうち $\beta^{M/2}$ はこのガウス因子に充てられ，残る $\beta$ 依存部分は次のようにまとまる。</p>
 <div class="math">$$\beta^{N/2}\cdot\beta^{a_0-1}\cdot\exp\!\left\{-\beta\!\left(b_0+\frac{\Delta}{2}\right)\right\} = \beta^{\,(a_0+N/2)-1}\exp\!\left\{-\beta\!\left(b_0+\frac{\Delta}{2}\right)\right\}$$</div>
@@ -464,7 +464,7 @@ MathJax={
 <div class="mini"><div class="label">証明の流れ（なぜ正規ガンマなのか）</div>
 <p>本演習の要点は「事前分布を正規ガンマと<em>仮定</em>した」ことではなく，次の論理で<strong>正規ガンマが必然である</strong>ことを示した点にある。</p>
 <div class="math">$$\text{尤度の形を見る}\;\Longrightarrow\;\text{同じ形を保つ事前分布を置く}\;\Longrightarrow\;\text{平方完成すると正規ガンマになる}\;\Longrightarrow\;\text{事後分布も正規ガンマに戻る}$$</div>
-<p>尤度の $\mathbf{w},\beta$ 依存が「$\beta$ の冪 × $\exp[-\tfrac{\beta}{2}\{\mathbf{w}\text{ の二次形式}\}]$」という構造なので，これと掛けて閉じる事前分布も同じ構造を持つ必要があり，それが平方完成によって正規ガンマ分布に書ける（証明その0）。共役性の確認（証明その1〜3）と合わせて，(3.112) が共役事前分布であることが示される。</p>
+<p>尤度の $\mathbf{w},\beta$ 依存が「$\beta$ の冪 × $\exp[-\tfrac{\beta}{2}\{\mathbf{w}\text{ の二次形式}\}]$」という構造なので，これと掛けて閉じる事前分布も同じ構造を持つ必要があり，それが平方完成によって正規ガンマ分布に書ける（証明その1）。共役性の確認（証明その2〜4）と合わせて，(3.112) が共役事前分布であることが示される。</p>
 </div>
 
 <div class="mini"><div class="label">この結果と演習 3.23 のつながり</div>
