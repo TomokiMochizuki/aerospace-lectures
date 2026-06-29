@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>PRML 第3章 §3.3.3以降 TAG 輪読ノート</title>
-<meta name="description" content="PRML 第3章 §3.3.3 等価カーネル、§3.4 ベイズモデル比較、§3.5 エビデンス近似（再推定・有効パラメータ数）、§3.6 固定基底関数の限界の輪読ノート。演習3.14・3.20・3.23の詳細解答つき。">
+<meta name="description" content="PRML 第3章 §3.3.3 等価カーネル、§3.4 ベイズモデル比較、§3.5 エビデンス近似（再推定・有効パラメータ数）、§3.6 固定基底関数の限界の輪読ノート。演習3.14・3.20・3.12・3.23の詳細解答つき。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;500;700&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
@@ -33,9 +33,9 @@ MathJax={
 <body>
 <div class="topbar"><div class="brand"><strong>PRML</strong> · Chapter 3 <span class="kind">TAG draft</span></div><nav><a class="back" href="../">← TAG Inference</a><a href="#equiv-kernel">等価カーネル</a><a href="#model-comparison">モデル比較</a><a href="#evidence">エビデンス近似</a><a href="#limitations">基底の限界</a><a href="#exercises">演習</a></nav></div>
 
-<section class="hero"><div><div class="meta">Inference TAG · Pattern Recognition and Machine Learning</div><h1>PRML <span class="em">Chapter 3</span><span class="jp">第3章 §3.3.3 以降 — 等価カーネル・エビデンス近似</span></h1><p class="lede">前半（§3.1〜§3.3.2）で確立したベイズ線形回帰の予測分布を土台に，本資料ではその先を扱う。等価カーネルで予測がどのように「平滑化」されているかを可視化し，ベイズモデル比較・エビデンス近似によって過学習を避けながら超パラメータ $\alpha,\beta$ を自動決定する方法を整理する。最後に固定基底関数の限界を確認し，カーネル法・ニューラルネットワークへの動機づけを得る。</p><div class="controls"><button id="open-all">証明をすべて開く</button><button id="close-all">証明をすべて閉じる</button></div></div><aside class="card"><h3>作成方針</h3><ul><li>教科書（PRML 日本語版 上）の記号・式番号をそのまま用いる。</li><li>前半ノート（§3.1〜§3.3.2，平野担当）の式を参照しながら読める構成にする。</li><li>演習 3.14 / 3.20 / 3.23 の問題文を掲載し，詳細な導出を折りたたみの中で 1 ステップずつ追えるようにする。</li><li>§3.3.3 等価カーネル・§3.4 ベイズモデル比較・§3.5 エビデンス近似・§3.6 固定基底関数の限界を扱う。</li></ul></aside></section>
+<section class="hero"><div><div class="meta">Inference TAG · Pattern Recognition and Machine Learning</div><h1>PRML <span class="em">Chapter 3</span><span class="jp">第3章 §3.3.3 以降 — 等価カーネル・エビデンス近似</span></h1><p class="lede">前半（§3.1〜§3.3.2）で確立したベイズ線形回帰の予測分布を土台に，本資料ではその先を扱う。等価カーネルで予測がどのように「平滑化」されているかを可視化し，ベイズモデル比較・エビデンス近似によって過学習を避けながら超パラメータ $\alpha,\beta$ を自動決定する方法を整理する。最後に固定基底関数の限界を確認し，カーネル法・ニューラルネットワークへの動機づけを得る。</p><div class="controls"><button id="open-all">証明をすべて開く</button><button id="close-all">証明をすべて閉じる</button></div></div><aside class="card"><h3>作成方針</h3><ul><li>教科書（PRML 日本語版 上）の記号・式番号をそのまま用いる。</li><li>前半ノート（§3.1〜§3.3.2，hirano担当）の式を参照しながら読める構成にする。</li><li>演習 3.14 / 3.20 / 3.12 / 3.23 の問題文を掲載し，詳細な導出を折りたたみの中で 1 ステップずつ追えるようにする。</li><li>§3.3.3 等価カーネル・§3.4 ベイズモデル比較・§3.5 エビデンス近似・§3.6 固定基底関数の限界を扱う。</li></ul></aside></section>
 
-<section class="toc"><div class="toc-eyebrow">contents</div><div class="toc-grid"><a href="#overview">00 この資料の全体像</a><a href="#equiv-kernel">01 等価カーネル</a><a href="#model-comparison">02 ベイズモデル比較</a><a href="#evidence-eval">03 エビデンス関数の評価</a><a href="#evidence-max">04 エビデンス関数の最大化</a><a href="#effective-params">05 有効パラメータ数</a><a href="#limitations">06 固定基底関数の限界</a><a href="#exercises">07 演習 3.14 / 3.20 / 3.23</a></div></section>
+<section class="toc"><div class="toc-eyebrow">contents</div><div class="toc-grid"><a href="#overview">00 この資料の全体像</a><a href="#equiv-kernel">01 等価カーネル</a><a href="#model-comparison">02 ベイズモデル比較</a><a href="#evidence-eval">03 エビデンス関数の評価</a><a href="#evidence-max">04 エビデンス関数の最大化</a><a href="#effective-params">05 有効パラメータ数</a><a href="#limitations">06 固定基底関数の限界</a><a href="#exercises">07 演習 3.14 / 3.20 / 3.12 / 3.23</a></div></section>
 
 
 <section class="part" id="overview"><div class="part-header"><div class="num">00</div><div><h2>この資料の全体像</h2><div class="en">What this document covers</div></div></div><div class="content">
@@ -379,6 +379,96 @@ MathJax={
 
 <div class="mini"><div class="label">陰関数としての再推定式</div>
 <p>右辺の $\gamma$ と $\mathbf{m}_N$ はともに $\alpha$ の関数（$\mathbf{S}_N$ を通じて）。つまり (3.92) は $\alpha$ の陰関数方程式であり，直接解けない。このため，適当な初期値から始めて $\mathbf{m}_N,\gamma$ を計算し，(3.92) で $\alpha$ を更新することを収束まで繰り返す反復法が必要になる。</p>
+</div>
+
+<h3 id="ex12" style="margin-top:48px">演習 3.12：正規ガンマ共役事前分布のもとでの事後分布</h3>
+<div class="exercise"><div class="result-title">問題文</div>
+<p>2.3.6 節で見たように，平均と精度（分散の逆数）がともに未知のガウス分布に対する共役事前分布は正規ガンマ分布であった。この性質は線形回帰モデルの条件付きガウス分布 $p(t\mid\mathbf{x},\mathbf{w},\beta)=\mathcal{N}(t\mid\mathbf{w}\T\boldsymbol{\phi}(\mathbf{x}),\beta^{-1})$ に対しても成り立つ。$N$ 個の観測 $\mathbf{t}=(t_1,\dots,t_N)\T$ に対する尤度関数は</p>
+<div class="math">$$p(\mathbf{t}\mid\mathbf{w},\beta) = \prod_{n=1}^{N}\mathcal{N}\!\left(t_n\mid\mathbf{w}\T\boldsymbol{\phi}(\mathbf{x}_n),\beta^{-1}\right) = \left(\frac{\beta}{2\pi}\right)^{N/2}\exp\!\left\{-\frac{\beta}{2}\|\mathbf{t}-\boldsymbol{\Phi}\mathbf{w}\|^2\right\}$$</div>
+<p>である（$\boldsymbol{\Phi}$ は $(n,j)$ 成分が $\phi_j(\mathbf{x}_n)$ の計画行列）。このとき $\mathbf{w}$ と $\beta$ に対する共役事前分布は，正規ガンマ分布</p>
+<div class="math">$$p(\mathbf{w},\beta) = \mathcal{N}(\mathbf{w}\mid\mathbf{m}_0,\beta^{-1}\mathbf{S}_0)\,\mathrm{Gam}(\beta\mid a_0,b_0),\qquad \mathrm{Gam}(\beta\mid a_0,b_0)=\frac{1}{\Gamma(a_0)}b_0^{a_0}\beta^{a_0-1}e^{-b_0\beta} \tag{3.112}$$</div>
+<p>で与えられることを示せ。また，対応する事後分布が同じ関数形をとり，</p>
+<div class="math">$$p(\mathbf{w},\beta\mid\mathbf{t}) = \mathcal{N}(\mathbf{w}\mid\mathbf{m}_N,\beta^{-1}\mathbf{S}_N)\,\mathrm{Gam}(\beta\mid a_N,b_N) \tag{3.113}$$</div>
+<p>となることを示し，事後分布のパラメータ $\mathbf{m}_N,\mathbf{S}_N,a_N,b_N$ を求めよ。</p>
+</div>
+
+<div class="result"><div class="result-title">conclusion · 事後分布のパラメータ <span class="eqtag">(3.113)</span></div>
+<p>尤度の構造から共役事前分布が正規ガンマ形 (3.112) になること（⇒証明その1）を確認したうえで，事後分布も同じ正規ガンマ形になり，パラメータは次で与えられる。</p>
+<div class="math">$$\mathbf{S}_N^{-1} = \mathbf{S}_0^{-1}+\boldsymbol{\Phi}\T\boldsymbol{\Phi},\qquad \mathbf{m}_N = \mathbf{S}_N(\mathbf{S}_0^{-1}\mathbf{m}_0 + \boldsymbol{\Phi}\T\mathbf{t})$$</div>
+<div class="math">$$a_N = a_0+\frac{N}{2},\qquad b_N = b_0+\frac{1}{2}\!\left(\mathbf{t}\T\mathbf{t}+\mathbf{m}_0\T\mathbf{S}_0^{-1}\mathbf{m}_0-\mathbf{m}_N\T\mathbf{S}_N^{-1}\mathbf{m}_N\right)$$</div>
+<p>$\mathbf{S}_N$ が $\beta$ に依存しない点が本質的で，事前分布の共分散を $\beta^{-1}\mathbf{S}_0$ という形（$\beta$ をくくり出した形）にしたことで $\beta$ が指数の中で共通因子としてふるまい，正規ガンマ形が保たれる。</p>
+</div>
+
+<div class="mini"><div class="label">事前分布の構造：なぜ共分散が $\beta^{-1}\mathbf{S}_0$ なのか</div>
+<p>共役事前分布は $p(\mathbf{w},\beta)=p(\mathbf{w}\mid\beta)\,p(\beta)$ と分解され，$p(\mathbf{w}\mid\beta)=\mathcal{N}(\mathbf{w}\mid\mathbf{m}_0,\beta^{-1}\mathbf{S}_0)$，$p(\beta)=\mathrm{Gam}(\beta\mid a_0,b_0)$ である。$\mathbf{w}$ の事前共分散が $\beta^{-1}\mathbf{S}_0$ と $\beta$ に結びついているのが要点で，$\beta$ が大きい（観測ノイズが小さい）ほど $\mathbf{w}$ の事前分布も狭くなる。すなわち $\mathbf{w}$ と $\beta$ は<strong>独立な事前分布ではない</strong>。この結合のおかげで，尤度を掛けても $\beta$ が指数全体の共通因子として残り，正規ガンマ形が閉じる。$\beta$ を既知に固定すれば，これは本章前半の（$\beta$ 既知の）ベイズ線形回帰 $p(\mathbf{w}\mid\mathbf{t})$ に帰着する。</p>
+</div>
+
+<details class="proof"><summary>証明（その1）：尤度の構造から共役事前分布が正規ガンマ型であることを導く</summary><div class="proof-body">
+<h4>ステップ 1：尤度の $\mathbf{w},\beta$ 依存を見る</h4>
+<p>尤度 $p(\mathbf{t}\mid\mathbf{w},\beta)=\mathcal{N}(\mathbf{t}\mid\boldsymbol{\Phi}\mathbf{w},\beta^{-1}\mathbf{I})$ の $\mathbf{w},\beta$ 依存部分を取り出し，二次形式を展開する。</p>
+<div class="math">$$(\mathbf{t}-\boldsymbol{\Phi}\mathbf{w})\T(\mathbf{t}-\boldsymbol{\Phi}\mathbf{w}) = \mathbf{w}\T\boldsymbol{\Phi}\T\boldsymbol{\Phi}\mathbf{w} - 2\mathbf{w}\T\boldsymbol{\Phi}\T\mathbf{t} + \mathbf{t}\T\mathbf{t}$$</div>
+<div class="math">$$\therefore\;p(\mathbf{t}\mid\mathbf{w},\beta) \propto \beta^{N/2}\exp\!\left[-\frac{\beta}{2}\left\{\mathbf{w}\T\boldsymbol{\Phi}\T\boldsymbol{\Phi}\mathbf{w} - 2\mathbf{w}\T\boldsymbol{\Phi}\T\mathbf{t} + \mathbf{t}\T\mathbf{t}\right\}\right]$$</div>
+<p>要点は，尤度の依存が「$\beta$ の冪」×「$\exp\bigl[-\tfrac{\beta}{2}\{\mathbf{w}\text{ の二次形式}\}\bigr]$」という形をしていることである。</p>
+<h4>ステップ 2：共役のために必要な事前分布の形を置く</h4>
+<p>尤度を掛けても同じ関数族に戻る（＝共役）には，事前分布も同じ構造を持てばよい。そこで正定値行列 $\mathbf{R}$，ベクトル $\mathbf{r}$，スカラー $q$ を用いて</p>
+<div class="math">$$p(\mathbf{w},\beta) \propto \beta^{c}\exp\!\left[-\frac{\beta}{2}\left\{\mathbf{w}\T\mathbf{R}\mathbf{w} - 2\mathbf{w}\T\mathbf{r} + q\right\}\right]$$</div>
+<p>と置く。これは「正規ガンマを仮定した」のではなく，<strong>尤度と掛けた後も形が保たれるために必要な形を置いた</strong>ものである。</p>
+<h4>ステップ 3：平方完成すると正規ガンマ分布になる</h4>
+<p>$\mathbf{m}_0=\mathbf{R}^{-1}\mathbf{r}$ とおいて平方完成する。</p>
+<div class="math">$$\mathbf{w}\T\mathbf{R}\mathbf{w} - 2\mathbf{w}\T\mathbf{r} + q = (\mathbf{w}-\mathbf{m}_0)\T\mathbf{R}(\mathbf{w}-\mathbf{m}_0) + q - \mathbf{m}_0\T\mathbf{R}\mathbf{m}_0$$</div>
+<p>さらに $\mathbf{S}_0=\mathbf{R}^{-1}$（すなわち $\mathbf{R}=\mathbf{S}_0^{-1}$），$2b_0=q-\mathbf{m}_0\T\mathbf{S}_0^{-1}\mathbf{m}_0$ とおくと，</p>
+<div class="math">$$p(\mathbf{w},\beta) \propto \beta^{c}\exp\!\left[-\frac{\beta}{2}(\mathbf{w}-\mathbf{m}_0)\T\mathbf{S}_0^{-1}(\mathbf{w}-\mathbf{m}_0)\right]\exp(-b_0\beta)$$</div>
+<p>一方，正規ガンマ分布の各因子の $\mathbf{w},\beta$ 依存部分は</p>
+<div class="math">$$\mathcal{N}(\mathbf{w}\mid\mathbf{m}_0,\beta^{-1}\mathbf{S}_0) \propto \beta^{M/2}\exp\!\left[-\frac{\beta}{2}(\mathbf{w}-\mathbf{m}_0)\T\mathbf{S}_0^{-1}(\mathbf{w}-\mathbf{m}_0)\right],\qquad \mathrm{Gam}(\beta\mid a_0,b_0) \propto \beta^{a_0-1}\exp(-b_0\beta)$$</div>
+<p>であり，両者の積は</p>
+<div class="math">$$\mathcal{N}(\mathbf{w}\mid\mathbf{m}_0,\beta^{-1}\mathbf{S}_0)\,\mathrm{Gam}(\beta\mid a_0,b_0) \propto \beta^{a_0-1+M/2}\exp\!\left[-\frac{\beta}{2}(\mathbf{w}-\mathbf{m}_0)\T\mathbf{S}_0^{-1}(\mathbf{w}-\mathbf{m}_0)\right]\exp(-b_0\beta)$$</div>
+<p>となる。これは $c=a_0-1+M/2$ と同定すればステップ 2 で置いた一般形と完全に一致する。よって共役のために必要な事前分布は</p>
+<div class="math">$$p(\mathbf{w},\beta) = \mathcal{N}(\mathbf{w}\mid\mathbf{m}_0,\beta^{-1}\mathbf{S}_0)\,\mathrm{Gam}(\beta\mid a_0,b_0) \tag{3.112}$$</div>
+<p>すなわち<strong>正規ガンマ分布</strong>として書ける。これが「$\mathbf{w}$ と $\beta$ の共役事前分布が正規ガンマ分布で与えられること」の証明である。$\blacksquare$</p>
+</div></details>
+
+<details class="proof"><summary>証明（その2）：尤度×事前分布を書き下す</summary><div class="proof-body">
+<h4>事後分布 ∝ 尤度 × 事前分布</h4>
+<p>問題文の尤度と事前分布 (3.112) をすべて代入し，$\mathbf{w},\beta$ に依存する部分だけを残す（$\beta$ に依存しない規格化定数 $b_0^{a_0}/\Gamma(a_0)$ などは比例係数に吸収）。</p>
+<div class="math">$$p(\mathbf{w},\beta\mid\mathbf{t}) \propto \left(\frac{\beta}{2\pi}\right)^{N/2}\!\!e^{-\frac{\beta}{2}\|\mathbf{t}-\boldsymbol{\Phi}\mathbf{w}\|^2}\cdot\left(\frac{\beta}{2\pi}\right)^{M/2}\!\!|\mathbf{S}_0|^{-1/2}e^{-\frac{\beta}{2}(\mathbf{w}-\mathbf{m}_0)\T\mathbf{S}_0^{-1}(\mathbf{w}-\mathbf{m}_0)}\cdot\beta^{a_0-1}e^{-b_0\beta}$$</div>
+<p>ここで $M$ は基底関数の数（$\mathbf{w}\in\R^M$）。指数の肩に現れる二次形式の係数がすべて $-\beta/2$ で共通していることが，以下で $\beta$ をくくり出せる理由になる。</p>
+<div class="math">$$\propto \beta^{N/2}\,\beta^{M/2}\,\beta^{a_0-1}\exp\!\left\{-\frac{\beta}{2}\Bigl[\|\mathbf{t}-\boldsymbol{\Phi}\mathbf{w}\|^2+(\mathbf{w}-\mathbf{m}_0)\T\mathbf{S}_0^{-1}(\mathbf{w}-\mathbf{m}_0)\Bigr]-b_0\beta\right\}$$</div>
+</div></details>
+
+<details class="proof"><summary>証明（その3）：$\mathbf{w}$ の平方完成 → $\mathbf{m}_N,\mathbf{S}_N$</summary><div class="proof-body">
+<h4>指数部の $\mathbf{w}$ 二次形式を展開する</h4>
+<div class="math">$$\|\mathbf{t}-\boldsymbol{\Phi}\mathbf{w}\|^2+(\mathbf{w}-\mathbf{m}_0)\T\mathbf{S}_0^{-1}(\mathbf{w}-\mathbf{m}_0) = \mathbf{w}\T(\boldsymbol{\Phi}\T\boldsymbol{\Phi}+\mathbf{S}_0^{-1})\mathbf{w} - 2\mathbf{w}\T(\boldsymbol{\Phi}\T\mathbf{t}+\mathbf{S}_0^{-1}\mathbf{m}_0) + \mathbf{t}\T\mathbf{t}+\mathbf{m}_0\T\mathbf{S}_0^{-1}\mathbf{m}_0$$</div>
+<h4>$\mathbf{S}_N,\mathbf{m}_N$ を定義して平方完成</h4>
+<p>$\mathbf{w}$ の 2 次係数行列を $\mathbf{S}_N^{-1}$，それに対応する中心を $\mathbf{m}_N$ とおく。</p>
+<div class="math">$$\mathbf{S}_N^{-1} = \mathbf{S}_0^{-1}+\boldsymbol{\Phi}\T\boldsymbol{\Phi},\qquad \mathbf{m}_N = \mathbf{S}_N(\mathbf{S}_0^{-1}\mathbf{m}_0+\boldsymbol{\Phi}\T\mathbf{t})$$</div>
+<p>すると $\mathbf{w}\T\mathbf{S}_N^{-1}\mathbf{w}-2\mathbf{w}\T\mathbf{S}_N^{-1}\mathbf{m}_N=(\mathbf{w}-\mathbf{m}_N)\T\mathbf{S}_N^{-1}(\mathbf{w}-\mathbf{m}_N)-\mathbf{m}_N\T\mathbf{S}_N^{-1}\mathbf{m}_N$ だから，</p>
+<div class="math">$$\|\mathbf{t}-\boldsymbol{\Phi}\mathbf{w}\|^2+(\mathbf{w}-\mathbf{m}_0)\T\mathbf{S}_0^{-1}(\mathbf{w}-\mathbf{m}_0) = (\mathbf{w}-\mathbf{m}_N)\T\mathbf{S}_N^{-1}(\mathbf{w}-\mathbf{m}_N) + \Delta$$</div>
+<div class="math">$$\Delta \equiv \mathbf{t}\T\mathbf{t}+\mathbf{m}_0\T\mathbf{S}_0^{-1}\mathbf{m}_0-\mathbf{m}_N\T\mathbf{S}_N^{-1}\mathbf{m}_N \quad(\mathbf{w},\beta\text{ 非依存})$$</div>
+<h4>$\mathbf{w}$ 依存部分はガウス分布</h4>
+<div class="math">$$\exp\!\left\{-\frac{\beta}{2}(\mathbf{w}-\mathbf{m}_N)\T\mathbf{S}_N^{-1}(\mathbf{w}-\mathbf{m}_N)\right\} \;\propto\; \mathcal{N}(\mathbf{w}\mid\mathbf{m}_N,\beta^{-1}\mathbf{S}_N)$$</div>
+<p>共分散が $\beta^{-1}\mathbf{S}_N$ となり，$\mathbf{S}_N$ 自体は $\beta$ を含まない。</p>
+</div></details>
+
+<details class="proof"><summary>証明（その4）：$\beta$ の項を集約 → $a_N,b_N$</summary><div class="proof-body">
+<h4>ガウス因子の規格化定数で $\beta^{M/2}$ を消費する</h4>
+<p>$\mathcal{N}(\mathbf{w}\mid\mathbf{m}_N,\beta^{-1}\mathbf{S}_N)$ の規格化定数は $(\beta/2\pi)^{M/2}|\mathbf{S}_N|^{-1/2}$。したがって（その1）の $\beta^{N/2}\beta^{M/2}$ のうち $\beta^{M/2}$ はこのガウス因子に充てられ，残る $\beta$ 依存部分は次のようにまとまる。</p>
+<div class="math">$$\beta^{N/2}\cdot\beta^{a_0-1}\cdot\exp\!\left\{-\beta\!\left(b_0+\frac{\Delta}{2}\right)\right\} = \beta^{\,(a_0+N/2)-1}\exp\!\left\{-\beta\!\left(b_0+\frac{\Delta}{2}\right)\right\}$$</div>
+<p>これは $\mathrm{Gam}(\beta\mid a_N,b_N)\propto\beta^{a_N-1}e^{-b_N\beta}$ の核であり，係数を読み取ると</p>
+<div class="math">$$a_N = a_0+\frac{N}{2},\qquad b_N = b_0+\frac{\Delta}{2} = b_0+\frac{1}{2}\!\left(\mathbf{t}\T\mathbf{t}+\mathbf{m}_0\T\mathbf{S}_0^{-1}\mathbf{m}_0-\mathbf{m}_N\T\mathbf{S}_N^{-1}\mathbf{m}_N\right)$$</div>
+<h4>結論</h4>
+<p>以上より事後分布は</p>
+<div class="math">$$p(\mathbf{w},\beta\mid\mathbf{t}) = \mathcal{N}(\mathbf{w}\mid\mathbf{m}_N,\beta^{-1}\mathbf{S}_N)\,\mathrm{Gam}(\beta\mid a_N,b_N)$$</div>
+<p>となり，事前分布と同じ正規ガンマ形 (3.113) が保たれる。$\blacksquare$</p>
+</div></details>
+
+<div class="mini"><div class="label">証明の流れ（なぜ正規ガンマなのか）</div>
+<p>本演習の要点は「事前分布を正規ガンマと<em>仮定</em>した」ことではなく，次の論理で<strong>正規ガンマが必然である</strong>ことを示した点にある。</p>
+<div class="math">$$\text{尤度の形を見る}\;\Longrightarrow\;\text{同じ形を保つ事前分布を置く}\;\Longrightarrow\;\text{平方完成すると正規ガンマになる}\;\Longrightarrow\;\text{事後分布も正規ガンマに戻る}$$</div>
+<p>尤度の $\mathbf{w},\beta$ 依存が「$\beta$ の冪 × $\exp[-\tfrac{\beta}{2}\{\mathbf{w}\text{ の二次形式}\}]$」という構造なので，これと掛けて閉じる事前分布も同じ構造を持つ必要があり，それが平方完成によって正規ガンマ分布に書ける（証明その1）。共役性の確認（証明その2〜4）と合わせて，(3.112) が共役事前分布であることが示される。</p>
+</div>
+
+<div class="mini"><div class="label">この結果と演習 3.23 のつながり</div>
+<p>ここで得た事後パラメータ（特に $\mathbf{m}_N,\mathbf{S}_N,a_N,b_N$）と，途中で現れた定数 $\Delta=\mathbf{t}\T\mathbf{t}+\mathbf{m}_0\T\mathbf{S}_0^{-1}\mathbf{m}_0-\mathbf{m}_N\T\mathbf{S}_N^{-1}\mathbf{m}_N$ は，<a href="#ex23">演習 3.23</a>（モデルエビデンス $p(\mathbf{t})$ の導出）でそのまま使われる。3.23 はこの事後分布を出発点に，$\mathbf{w}$ と $\beta$ を順に周辺化する。なお $\mathbf{m}_0=\mathbf 0,\ \mathbf{S}_0=\alpha^{-1}\mathbf{I}$ とし $\beta$ を既知に固定すると，本章前半のベイズ線形回帰 $\mathbf{S}_N^{-1}=\alpha\mathbf{I}+\beta\boldsymbol{\Phi}\T\boldsymbol{\Phi}$（3.51）が特別な場合として復元される。</p>
 </div>
 
 <h3 id="ex23" style="margin-top:48px">演習 3.23：正規ガンマ事前分布のもとでのモデルエビデンス</h3>
