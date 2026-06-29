@@ -399,6 +399,10 @@ MathJax={
 <p>$\mathbf{S}_N$ が $\beta$ に依存しない点が本質的で，事前分布の共分散を $\beta^{-1}\mathbf{S}_0$ という形（$\beta$ をくくり出した形）にしたことで $\beta$ が指数の中で共通因子としてふるまい，正規ガンマ形が保たれる。</p>
 </div>
 
+<div class="mini"><div class="label">事前分布の構造：なぜ共分散が $\beta^{-1}\mathbf{S}_0$ なのか</div>
+<p>共役事前分布は $p(\mathbf{w},\beta)=p(\mathbf{w}\mid\beta)\,p(\beta)$ と分解され，$p(\mathbf{w}\mid\beta)=\mathcal{N}(\mathbf{w}\mid\mathbf{m}_0,\beta^{-1}\mathbf{S}_0)$，$p(\beta)=\mathrm{Gam}(\beta\mid a_0,b_0)$ である。$\mathbf{w}$ の事前共分散が $\beta^{-1}\mathbf{S}_0$ と $\beta$ に結びついているのが要点で，$\beta$ が大きい（観測ノイズが小さい）ほど $\mathbf{w}$ の事前分布も狭くなる。すなわち $\mathbf{w}$ と $\beta$ は<strong>独立な事前分布ではない</strong>。この結合のおかげで，尤度を掛けても $\beta$ が指数全体の共通因子として残り，正規ガンマ形が閉じる。$\beta$ を既知に固定すれば，これは本章前半の（$\beta$ 既知の）ベイズ線形回帰 $p(\mathbf{w}\mid\mathbf{t})$ に帰着する。</p>
+</div>
+
 <details class="proof"><summary>証明（その0）：尤度の構造から共役事前分布が正規ガンマ型であることを導く</summary><div class="proof-body">
 <p>「事前分布を正規ガンマ分布と<em>仮定する</em>」だけでは，共役事前分布が正規ガンマ分布であることを示したことにならない。ここではまず尤度の関数形を観察し，「尤度を掛けても同じ族に戻る」ために必要な事前分布の形を置いてから，それが平方完成によって正規ガンマ分布に書けることを示す。</p>
 <h4>ステップ 1：尤度の $\mathbf{w},\beta$ 依存を見る</h4>
