@@ -1,0 +1,2161 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>弾性力学 — Theory of Elasticity: Plates, Large Deflection &amp; Buckling</title>
+<meta name="description" content="弾性力学の講義資料：応力テンソル・Airy 応力関数・応力集中から、平板の曲げ（Kirchhoff–Love 理論・Navier 解）、大たわみ理論（von Kármán ひずみ・ポテンシャルエネルギ）、座屈理論（隣接平衡・安定性・エネルギ法）まで。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400;500;700&family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=JetBrains+Mono:wght@400;500&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<script>
+MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$','$$'],['\\[','\\]']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+<style>
+  :root {
+    --ink: #201c30;
+    --ink-soft: #443e5c;
+    --paper: #f2ecdf;
+    --paper-warm: #eae2cd;
+    --paper-deep: #d9cdaf;
+    --rule: #b2a488;
+    --accent: #52447c;          /* deep iris violet — stress field */
+    --accent-soft: #7e70a0;
+    --rust: #a6532a;            /* copper — exercises */
+    --rust-soft: #c47648;
+    --gold: #a8862d;
+    --teal: #2f5d5d;
+    --wine: #8e2f46;            /* deep wine — instability / buckling */
+    --yield: #8e2f46;
+    --elastic: #34506b;         /* deep navy — stable / elastic */
+    --shadow: 0 1px 0 rgba(32,28,48,0.06), 0 8px 30px rgba(32,28,48,0.06);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; scroll-padding-top: 70px; }
+  body {
+    font-family: 'Noto Serif JP', 'Cormorant Garamond', serif;
+    color: var(--ink);
+    background: var(--paper);
+    font-weight: 400;
+    line-height: 1.85;
+    font-feature-settings: "palt";
+    background-image:
+      radial-gradient(circle at 18% 10%, rgba(82,68,124,0.06) 0, transparent 40%),
+      radial-gradient(circle at 82% 68%, rgba(142,47,70,0.045) 0, transparent 40%),
+      repeating-linear-gradient(0deg, transparent 0, transparent 39px, rgba(178,164,136,0.07) 39px, rgba(178,164,136,0.07) 40px);
+  }
+
+  /* ===== Top Navigation Bar ===== */
+  .topbar {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    background: rgba(242,236,223,0.94);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--rule);
+    padding: 14px 32px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .topbar .brand {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 18px;
+    color: var(--ink);
+    letter-spacing: 0.02em;
+  }
+  .topbar .brand strong { font-weight: 900; font-style: normal; letter-spacing: -0.01em; }
+  .topbar .brand .dot { color: var(--accent); margin: 0 6px; }
+  .topbar nav { display: flex; gap: 24px; font-size: 13px; flex-wrap: wrap; }
+  .topbar nav a {
+    color: var(--ink-soft); text-decoration: none;
+    border-bottom: 1px solid transparent;
+    transition: border-color 0.2s, color 0.2s;
+    padding-bottom: 2px;
+    font-family: 'Cormorant Garamond', 'Noto Serif JP', serif;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+  }
+  .topbar nav a:hover { color: var(--accent); border-bottom-color: var(--accent); }
+  .topbar nav a.back-home {
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    padding: 4px 12px;
+    margin-right: 6px;
+    letter-spacing: 0.08em;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    border-bottom: 1px solid var(--accent);
+    transition: background 0.2s, color 0.2s;
+  }
+  .topbar nav a.back-home:hover { background: var(--accent); color: var(--paper); }
+
+  /* ===== Hero ===== */
+  .hero {
+    min-height: 100vh;
+    padding: 140px 60px 80px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 60px;
+    align-items: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: 80px; right: -200px;
+    width: 700px; height: 700px;
+    border: 1px solid var(--rule);
+    border-radius: 50%;
+    opacity: 0.5;
+    pointer-events: none;
+  }
+  .hero::after {
+    content: '';
+    position: absolute;
+    top: 180px; right: -100px;
+    width: 500px; height: 500px;
+    border: 1px solid var(--rule);
+    border-radius: 50%;
+    opacity: 0.5;
+    pointer-events: none;
+  }
+  .hero-left { position: relative; z-index: 2; }
+  .hero .meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.3em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 32px;
+    display: flex; align-items: center; gap: 14px;
+  }
+  .hero .meta::before { content: ''; width: 50px; height: 1px; background: var(--accent); }
+  .hero h1 {
+    font-family: 'Playfair Display', 'Noto Serif JP', serif;
+    font-size: clamp(46px, 6vw, 84px);
+    line-height: 0.98;
+    font-weight: 900;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    margin-bottom: 24px;
+  }
+  .hero h1 .em {
+    font-style: italic; font-weight: 400;
+    color: var(--accent);
+    display: block;
+    font-size: 0.7em;
+    margin-top: 8px;
+    letter-spacing: 0.01em;
+  }
+  .hero h1 .jp {
+    display: block;
+    font-family: 'Noto Serif JP', serif;
+    font-size: 0.30em;
+    font-weight: 500;
+    color: var(--ink-soft);
+    margin-top: 22px;
+    letter-spacing: 0.04em;
+  }
+  .hero .lede {
+    font-size: 16px;
+    line-height: 1.95;
+    color: var(--ink-soft);
+    max-width: 490px;
+    margin-top: 28px;
+    font-weight: 400;
+  }
+  .hero .stats {
+    display: flex; gap: 40px;
+    margin-top: 56px;
+    padding-top: 32px;
+    border-top: 1px solid var(--rule);
+    max-width: 500px;
+    flex-wrap: wrap;
+  }
+  .hero .stat .num {
+    font-family: 'Playfair Display', serif;
+    font-size: 34px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1;
+  }
+  .hero .stat .lbl {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    color: var(--ink-soft);
+    text-transform: uppercase;
+    margin-top: 8px;
+  }
+  .hero-right { position: relative; z-index: 1; }
+  .schematic { width: 100%; max-width: 540px; margin-left: auto; display: block; }
+
+  /* ===== TOC ===== */
+  .toc {
+    padding: 100px 60px 80px;
+    background: var(--paper-warm);
+    border-top: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule);
+  }
+  .toc-header { max-width: 1200px; margin: 0 auto 50px; text-align: center; }
+  .toc-eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.3em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  .toc-title {
+    font-family: 'Playfair Display', 'Noto Serif JP', serif;
+    font-size: 44px;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--ink);
+  }
+  .toc-grid {
+    max-width: 1200px; margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 30px;
+  }
+  .toc-col {
+    padding: 30px 26px;
+    background: var(--paper);
+    border-top: 3px solid var(--accent);
+    box-shadow: var(--shadow);
+  }
+  .toc-col.c-found { border-top-color: var(--gold); }
+  .toc-col.c-plate { border-top-color: var(--accent); }
+  .toc-col.c-large { border-top-color: var(--teal); }
+  .toc-col.c-buck  { border-top-color: var(--wine); }
+  .toc-part-label {
+    display: flex; align-items: baseline; gap: 14px;
+    margin-bottom: 20px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .toc-rom {
+    font-family: 'Playfair Display', serif;
+    font-size: 32px; font-weight: 900;
+    color: var(--ink);
+    line-height: 1;
+  }
+  .toc-part-name {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    color: var(--ink-soft);
+    text-transform: uppercase;
+  }
+  .toc-list { list-style: none; }
+  .toc-list li { margin-bottom: 12px; }
+  .toc-list a {
+    display: flex; gap: 12px; align-items: baseline;
+    text-decoration: none;
+    color: var(--ink);
+    font-size: 14px;
+    line-height: 1.5;
+    transition: color 0.2s;
+  }
+  .toc-list a:hover { color: var(--accent); }
+  .toc-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    flex-shrink: 0;
+    font-weight: 500;
+  }
+  .c-found .toc-num { color: var(--gold); }
+  .c-large .toc-num { color: var(--teal); }
+  .c-buck .toc-num  { color: var(--wine); }
+  .toc-text { font-family: 'Noto Serif JP', serif; }
+
+  /* ===== Section Layouts ===== */
+  section.part {
+    padding: 120px 60px;
+    position: relative;
+  }
+  .part-header {
+    max-width: 1200px; margin: 0 auto 60px;
+    display: grid; grid-template-columns: 1fr 2fr; gap: 60px;
+    align-items: end;
+    border-bottom: 2px solid var(--ink);
+    padding-bottom: 40px;
+  }
+  .part-num {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-weight: 400;
+    font-size: 200px;
+    line-height: 0.8;
+    color: var(--ink);
+    letter-spacing: -0.04em;
+  }
+  .part-num .pp {
+    font-size: 18px;
+    font-style: normal;
+    letter-spacing: 0.3em;
+    display: block;
+    color: var(--accent);
+    margin-bottom: 20px;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 500;
+  }
+  .part-title h2 {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 42px;
+    line-height: 1.2;
+    font-weight: 700;
+    margin-bottom: 16px;
+  }
+  .part-title .en {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 22px;
+    color: var(--ink-soft);
+    font-weight: 400;
+  }
+  .part-intro {
+    max-width: 800px;
+    margin: 0 auto 60px;
+    font-size: 17px;
+    line-height: 2;
+    color: var(--ink-soft);
+  }
+  .part-intro::first-letter {
+    font-family: 'Playfair Display', serif;
+    font-size: 64px;
+    font-weight: 900;
+    float: left;
+    line-height: 0.85;
+    margin: 6px 12px 0 0;
+    color: var(--accent);
+  }
+
+  /* ===== Chapter Cards ===== */
+  .chapters { max-width: 1200px; margin: 0 auto; }
+  .chapter {
+    background: var(--paper-warm);
+    border: 1px solid var(--rule);
+    margin-bottom: 56px;
+    padding: 56px 64px;
+    position: relative;
+    box-shadow: var(--shadow);
+  }
+  .chapter::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; width: 5px; height: 100%;
+    background: var(--accent);
+  }
+  .chapter.c-a::before { background: var(--accent); }
+  .chapter.c-g::before { background: var(--gold); }
+  .chapter.c-t::before { background: var(--teal); }
+  .chapter.c-e::before { background: var(--elastic); }
+  .chapter.c-w::before { background: var(--wine); }
+  .chapter.c-r::before { background: var(--rust); }
+
+  .chapter-head {
+    display: grid;
+    grid-template-columns: 130px 1fr;
+    gap: 32px;
+    align-items: start;
+    margin-bottom: 32px;
+    padding-bottom: 28px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .ch-num {
+    font-family: 'Playfair Display', serif;
+    font-size: 64px;
+    font-weight: 900;
+    line-height: 0.9;
+    color: var(--ink);
+    letter-spacing: -0.04em;
+  }
+  .ch-num small {
+    display: block;
+    font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 500;
+    color: var(--accent);
+    letter-spacing: 0.2em;
+    margin-bottom: 8px;
+  }
+  .chapter.c-g .ch-num small { color: var(--gold); }
+  .chapter.c-t .ch-num small { color: var(--teal); }
+  .chapter.c-e .ch-num small { color: var(--elastic); }
+  .chapter.c-w .ch-num small { color: var(--wine); }
+  .chapter.c-r .ch-num small { color: var(--rust); }
+
+  .ch-title h3 {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 1.25;
+    margin-bottom: 8px;
+    letter-spacing: 0.01em;
+  }
+  .ch-title .en {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    color: var(--ink-soft);
+    font-size: 18px;
+    font-weight: 400;
+  }
+  .ch-body { font-size: 16px; }
+  .ch-body p { margin-bottom: 16px; }
+  .ch-body h4 {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 18px;
+    font-weight: 700;
+    margin: 32px 0 14px;
+    color: var(--ink);
+    padding-left: 14px;
+    border-left: 3px solid var(--accent);
+    line-height: 1.5;
+  }
+  .ch-body h4 .en {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-weight: 400;
+    color: var(--ink-soft);
+    font-size: 0.85em;
+    margin-left: 8px;
+  }
+  .ch-body ul, .ch-body ol { padding-left: 24px; margin: 12px 0 18px; }
+  .ch-body li { margin-bottom: 8px; line-height: 1.85; }
+  .ch-body strong {
+    color: var(--ink);
+    font-weight: 700;
+    background: linear-gradient(to top, rgba(82,68,124,0.16) 0%, rgba(82,68,124,0.16) 35%, transparent 35%);
+    padding: 0 2px;
+  }
+
+  /* Callout boxes */
+  .callout {
+    margin: 24px 0;
+    padding: 24px 28px;
+    background: var(--paper);
+    border-left: 4px solid var(--gold);
+    position: relative;
+  }
+  .callout.theorem { border-left-color: var(--elastic); }
+  .callout.warn { border-left-color: var(--wine); }
+  .callout.note { border-left-color: var(--accent-soft); }
+  .callout-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--gold);
+    font-weight: 500;
+    margin-bottom: 8px;
+  }
+  .callout.theorem .callout-label { color: var(--elastic); }
+  .callout.warn .callout-label { color: var(--wine); }
+  .callout.note .callout-label { color: var(--accent-soft); }
+  .callout p:last-child { margin-bottom: 0; }
+
+  /* Equations */
+  .eq {
+    margin: 20px 0;
+    padding: 18px 28px;
+    background: rgba(32,28,48,0.025);
+    border-radius: 2px;
+    text-align: center;
+    overflow-x: auto;
+    border-top: 1px solid rgba(178,164,136,0.5);
+    border-bottom: 1px solid rgba(178,164,136,0.5);
+  }
+  .eq .eqlabel {
+    float: right;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-soft);
+    margin-top: 8px;
+  }
+
+  /* Tables */
+  .ch-body table {
+    width: 100%; border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 14px;
+  }
+  .ch-body th, .ch-body td {
+    text-align: left;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .ch-body th {
+    background: var(--ink); color: var(--paper);
+    font-weight: 500;
+    font-family: 'Noto Serif JP', serif;
+    letter-spacing: 0.02em;
+  }
+  .ch-body td.num, .ch-body th.num { text-align: center; font-family: 'JetBrains Mono', monospace; }
+
+  /* Diagrams */
+  .diagram {
+    margin: 32px auto;
+    text-align: center;
+    padding: 24px;
+    background: var(--paper);
+    border: 1px solid var(--rule);
+  }
+  .diagram svg { max-width: 100%; height: auto; }
+  .diagram-caption {
+    font-family: 'Cormorant Garamond', 'Noto Serif JP', serif;
+    font-style: italic;
+    font-size: 14px;
+    color: var(--ink-soft);
+    margin-top: 12px;
+    letter-spacing: 0.03em;
+  }
+  .diagram-caption .figno {
+    font-family: 'JetBrains Mono', monospace;
+    font-style: normal;
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 0.15em;
+    margin-right: 10px;
+  }
+
+  /* Two-column */
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 28px;
+    margin: 24px 0;
+  }
+  .col-card {
+    padding: 22px 26px;
+    background: var(--paper);
+    border-top: 3px solid var(--ink);
+  }
+  .col-card.elastic { border-top-color: var(--elastic); }
+  .col-card.warn    { border-top-color: var(--wine); }
+  .col-card.rust    { border-top-color: var(--rust); }
+  .col-card h5 {
+    font-size: 14px;
+    font-family: 'JetBrains Mono', monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--accent);
+    margin-bottom: 12px;
+    font-weight: 500;
+  }
+  .col-card.warn h5 { color: var(--wine); }
+  .col-card.rust h5 { color: var(--rust); }
+
+  /* Concept tag */
+  .tag {
+    display: inline-block;
+    padding: 3px 10px;
+    background: var(--ink);
+    color: var(--paper);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    margin: 0 4px 4px 0;
+    text-transform: uppercase;
+  }
+  .tag.accent { background: var(--accent); }
+  .tag.gold   { background: var(--gold); }
+  .tag.rust   { background: var(--rust); }
+  .tag.warn   { background: var(--wine); }
+
+  /* ===== Practice problem boxes ===== */
+  .exercise {
+    margin: 32px 0;
+    background: var(--paper);
+    border: 1px solid var(--rust);
+    border-left: 6px solid var(--rust);
+    padding: 28px 32px;
+    position: relative;
+    box-shadow: 0 1px 0 rgba(166,83,42,0.1);
+  }
+  .exercise::before {
+    content: 'EX';
+    position: absolute;
+    top: -1px; right: -1px;
+    background: var(--rust);
+    color: var(--paper);
+    padding: 4px 14px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.25em;
+    font-weight: 500;
+  }
+  .ex-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.25em;
+    color: var(--rust);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+    font-weight: 500;
+  }
+  .ex-title {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 14px;
+    color: var(--ink);
+  }
+  .exercise .ex-body p { margin-bottom: 12px; }
+  .exercise details {
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px dashed var(--rust);
+  }
+  .exercise summary {
+    cursor: pointer;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    color: var(--rust);
+    text-transform: uppercase;
+    font-weight: 500;
+    padding: 4px 0;
+    list-style: none;
+  }
+  .exercise summary::-webkit-details-marker { display: none; }
+  .exercise summary::before {
+    content: '▸ ';
+    display: inline-block;
+    margin-right: 6px;
+    transition: transform 0.2s;
+  }
+  .exercise details[open] summary::before { transform: rotate(90deg); }
+  .ex-solution {
+    margin-top: 14px;
+    font-size: 15px;
+    line-height: 1.85;
+    color: var(--ink-soft);
+  }
+  .ex-solution p { margin-bottom: 10px; }
+  .ex-solution .answer {
+    margin-top: 14px;
+    padding: 10px 16px;
+    background: rgba(166,83,42,0.08);
+    border-left: 3px solid var(--rust);
+    font-family: 'Noto Serif JP', serif;
+    color: var(--ink);
+  }
+
+  /* Part divider */
+  .part-divider {
+    text-align: center;
+    padding: 60px 60px 0;
+  }
+  .part-divider .ornament {
+    display: inline-flex;
+    align-items: center;
+    gap: 16px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.3em;
+    color: var(--accent);
+    text-transform: uppercase;
+  }
+  .part-divider .ornament::before,
+  .part-divider .ornament::after {
+    content: ''; width: 80px; height: 1px; background: var(--accent);
+  }
+
+  /* ===== Interactive Figures (JS-driven) ===== */
+  .ifig {
+    margin: 36px 0;
+    padding: 28px 30px;
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    border-left: 5px solid var(--accent);
+    box-shadow: var(--shadow);
+    position: relative;
+  }
+  .ifig::before {
+    content: 'INTERACTIVE';
+    position: absolute;
+    top: -1px; right: -1px;
+    background: var(--accent);
+    color: var(--paper);
+    padding: 4px 14px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.25em;
+    font-weight: 500;
+  }
+  .ifig-title {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 6px;
+  }
+  .ifig-sub {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    color: var(--ink-soft);
+    font-size: 13px;
+    margin-bottom: 18px;
+  }
+  .ifig-controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px 28px;
+    margin: 16px 0 22px;
+  }
+  .ifig-controls .row {
+    display: grid;
+    grid-template-columns: 110px 1fr 110px;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+  }
+  .ifig-controls .lbl {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-soft);
+    letter-spacing: 0.06em;
+  }
+  .ifig-controls input[type=range] {
+    accent-color: var(--accent);
+    width: 100%;
+  }
+  .ifig-controls .val {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--ink);
+    background: var(--paper-warm);
+    padding: 2px 8px;
+    border-radius: 2px;
+    text-align: right;
+    white-space: nowrap;
+  }
+  .ifig-controls select, .ifig-controls button {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    padding: 6px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-warm);
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .ifig-controls select { width: 100%; }
+  .ifig-controls button:hover { background: var(--accent); color: var(--paper); }
+  .ifig-stage {
+    width: 100%;
+    background: var(--paper-warm);
+    border: 1px solid var(--rule);
+    padding: 12px;
+  }
+  .ifig-stage svg { display: block; width: 100%; height: auto; }
+  .ifig-stage canvas { display: block; width: 100%; height: auto; }
+  .ifig-readout {
+    margin-top: 16px;
+    padding: 14px 18px;
+    background: var(--paper-warm);
+    border-left: 3px solid var(--rust);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--ink);
+    line-height: 1.95;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 6px 18px;
+  }
+  .ifig-readout > div { white-space: nowrap; }
+  .ifig-readout b {
+    color: var(--rust);
+    font-weight: 500;
+    margin-right: 6px;
+  }
+  .ifig-caption {
+    font-family: 'Cormorant Garamond', 'Noto Serif JP', serif;
+    font-style: italic;
+    font-size: 14px;
+    color: var(--ink-soft);
+    margin-top: 14px;
+    text-align: center;
+    letter-spacing: 0.03em;
+  }
+  .ifig-caption .figno {
+    font-family: 'JetBrains Mono', monospace;
+    font-style: normal;
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 0.15em;
+    margin-right: 10px;
+  }
+  @media (max-width: 720px) {
+    .ifig-controls { grid-template-columns: 1fr; }
+    .ifig-controls .row { grid-template-columns: 90px 1fr 60px; }
+  }
+
+  /* Section background variants */
+  #part-found { background: linear-gradient(180deg, var(--paper) 0%, #ede5d2 100%); }
+  #part-plate { background: var(--paper); }
+  #part-large { background: linear-gradient(180deg, #ede5d2 0%, var(--paper-warm) 100%); }
+  #part-buck  { background: linear-gradient(180deg, var(--paper-warm) 0%, var(--paper) 100%); }
+
+  /* Footer */
+  footer.foot {
+    background: var(--ink);
+    color: var(--paper-warm);
+    padding: 60px;
+    text-align: center;
+    font-size: 14px;
+    line-height: 2;
+  }
+  footer.foot a {
+    color: var(--rust-soft);
+    text-decoration: none;
+    border-bottom: 1px dotted var(--rust-soft);
+  }
+  footer.foot .src {
+    margin-top: 18px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    opacity: 0.6;
+  }
+
+  @media (max-width: 980px) {
+    .hero { grid-template-columns: 1fr; padding: 120px 30px 60px; }
+    .hero-right { display: none; }
+    section.part { padding: 80px 24px; }
+    .part-header { grid-template-columns: 1fr; gap: 20px; }
+    .part-num { font-size: 120px; }
+    .chapter { padding: 36px 28px; }
+    .chapter-head { grid-template-columns: 80px 1fr; gap: 18px; }
+    .ch-num { font-size: 44px; }
+    .toc { padding: 60px 24px; }
+    .toc-grid { grid-template-columns: 1fr 1fr; gap: 18px; }
+    .toc-title { font-size: 32px; }
+    .two-col { grid-template-columns: 1fr; }
+    .topbar { padding: 12px 18px; }
+    .topbar nav { gap: 12px; font-size: 12px; }
+  }
+  @media (max-width: 560px) {
+    .toc-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ===================== TOPBAR ===================== -->
+<header class="topbar">
+  <div class="brand"><strong>Aerospace</strong> Lectures <span class="dot">·</span> 弾性力学</div>
+  <nav>
+    <a class="back-home" href="../index.html">← Home</a>
+    <a href="#part-found">基礎</a>
+    <a href="#part-plate">第1章 平板の曲げ</a>
+    <a href="#part-large">第2章 大たわみ</a>
+    <a href="#part-buck">第3章 座屈</a>
+  </nav>
+</header>
+
+<!-- ===================== HERO ===================== -->
+<section class="hero">
+  <div class="hero-left">
+    <div class="meta">Aerospace Structural Mechanics — 3A</div>
+    <h1>
+      Theory of<br>Elasticity
+      <span class="em">Plates · Large Deflection · Buckling</span>
+      <span class="jp">弾性力学 — 平板の曲げ・大たわみ理論・座屈理論</span>
+    </h1>
+    <p class="lede">
+      航空機の翼も、ロケットの外殻も、その本質は「薄い板」である。
+      本講義は、材料力学で学んだ「はり」の理論を二次元へ拡張し、
+      平板の曲げ（Kirchhoff–Love 理論）から出発して、
+      たわみが大きくなったときの幾何学的非線形性（von Kármán ひずみ）、
+      そして圧縮を受ける構造が突然形を変える「座屈」の理論までを一気通貫で扱う。
+      鍵となるのは、つりあい・変形・構成則という三本柱と、
+      それらを統一するポテンシャルエネルギの変分原理である。
+    </p>
+    <div class="stats">
+      <div class="stat"><div class="num">3+序</div><div class="lbl">Chapters</div></div>
+      <div class="stat"><div class="num">100+</div><div class="lbl">Equations</div></div>
+      <div class="stat"><div class="num">7</div><div class="lbl">Interactive</div></div>
+      <div class="stat"><div class="num">3</div><div class="lbl">Exercises</div></div>
+    </div>
+  </div>
+  <div class="hero-right">
+    <svg class="schematic" viewBox="0 0 540 560" xmlns="http://www.w3.org/2000/svg" aria-label="平板の曲げと座屈の概念図">
+      <defs>
+        <linearGradient id="heroPlate" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#52447c" stop-opacity="0.14"/>
+          <stop offset="1" stop-color="#8e2f46" stop-opacity="0.10"/>
+        </linearGradient>
+      </defs>
+      <!-- deflected plate (isometric grid) -->
+      <g stroke="#52447c" stroke-width="1.2" fill="none" opacity="0.9">
+        <path d="M60,170 L270,110 L480,170 L270,230 Z" fill="url(#heroPlate)" stroke="#443e5c"/>
+        <g id="heroGrid"></g>
+      </g>
+      <!-- deflection bowl -->
+      <g stroke="#8e2f46" stroke-width="1.6" fill="none">
+        <path d="M60,170 Q270,285 480,170" stroke-dasharray="none"/>
+        <path d="M120,153 Q270,255 420,153" opacity="0.55"/>
+        <path d="M185,134 Q270,215 355,134" opacity="0.35"/>
+      </g>
+      <g font-family="JetBrains Mono, monospace" font-size="11" fill="#443e5c">
+        <text x="52" y="150">q<tspan baseline-shift="sub" font-size="8">z</tspan></text>
+        <text x="488" y="150">D∆∆w = q</text>
+        <text x="262" y="300" fill="#8e2f46">w(x, y)</text>
+      </g>
+      <g stroke="#a6532a" stroke-width="1.4">
+        <line x1="200" y1="60" x2="200" y2="100"/><path d="M196,94 L200,102 L204,94 Z" fill="#a6532a" stroke="none"/>
+        <line x1="270" y1="52" x2="270" y2="96"/><path d="M266,90 L270,98 L274,90 Z" fill="#a6532a" stroke="none"/>
+        <line x1="340" y1="60" x2="340" y2="100"/><path d="M336,94 L340,102 L344,94 Z" fill="#a6532a" stroke="none"/>
+      </g>
+      <!-- buckled column -->
+      <g transform="translate(60,340)">
+        <line x1="0" y1="90" x2="420" y2="90" stroke="#b2a488" stroke-width="1"/>
+        <path d="M0,90 C70,20 140,20 210,90 C280,160 350,160 420,90" stroke="#52447c" stroke-width="2.2" fill="none"/>
+        <path d="M0,90 C105,-5 315,185 420,90" stroke="#8e2f46" stroke-width="1.4" fill="none" opacity="0.5" stroke-dasharray="5 4"/>
+        <g stroke="#201c30" stroke-width="1.6">
+          <line x1="-34" y1="90" x2="-6" y2="90"/><path d="M-12,86 L-4,90 L-12,94 Z" fill="#201c30" stroke="none"/>
+          <line x1="454" y1="90" x2="426" y2="90"/><path d="M432,86 L424,90 L432,94 Z" fill="#201c30" stroke="none"/>
+        </g>
+        <g font-family="JetBrains Mono, monospace" font-size="11" fill="#443e5c">
+          <text x="-40" y="72">P</text><text x="446" y="72">P</text>
+          <text x="150" y="188">P<tspan baseline-shift="sub" font-size="8">cr</tspan> = π²EI/ℓ²</text>
+        </g>
+      </g>
+      <g font-family="Cormorant Garamond, serif" font-size="15" font-style="italic" fill="#443e5c">
+        <text x="60" y="472">bending of plates — instability of equilibrium</text>
+      </g>
+    </svg>
+  </div>
+</section>
+
+<!-- ===================== TOC ===================== -->
+<section class="toc" id="toc">
+  <div class="toc-header">
+    <div class="toc-eyebrow">Contents</div>
+    <div class="toc-title">講義の地図</div>
+  </div>
+  <div class="toc-grid">
+    <div class="toc-col c-found">
+      <div class="toc-part-label"><span class="toc-rom">0</span><span class="toc-part-name">Foundations</span></div>
+      <ul class="toc-list">
+        <li><a href="#sec-0-1"><span class="toc-num">0.1</span><span class="toc-text">応力テンソルと主応力</span></a></li>
+        <li><a href="#sec-0-2"><span class="toc-num">0.2</span><span class="toc-text">ひずみと構成則（平面応力）</span></a></li>
+        <li><a href="#fig-mohr"><span class="toc-num">IF-1</span><span class="toc-text">Mohr 円と応力の回転</span></a></li>
+      </ul>
+    </div>
+    <div class="toc-col c-plate">
+      <div class="toc-part-label"><span class="toc-rom">I</span><span class="toc-part-name">Plate Bending</span></div>
+      <ul class="toc-list">
+        <li><a href="#sec-1-1"><span class="toc-num">1.1</span><span class="toc-text">基礎式 — 合応力・平衡・Kirchhoff–Love</span></a></li>
+        <li><a href="#sec-1-2"><span class="toc-num">1.2</span><span class="toc-text">長方形板の解析（Navier 解）</span></a></li>
+        <li><a href="#sec-1-3"><span class="toc-num">1.3</span><span class="toc-text">極座標の板曲げ方程式</span></a></li>
+        <li><a href="#sec-1-4"><span class="toc-num">1.4</span><span class="toc-text">円筒形状の曲げ変形</span></a></li>
+      </ul>
+    </div>
+    <div class="toc-col c-large">
+      <div class="toc-part-label"><span class="toc-rom">II</span><span class="toc-part-name">Large Deflection</span></div>
+      <ul class="toc-list">
+        <li><a href="#sec-2-1"><span class="toc-num">2.1</span><span class="toc-text">棒の大たわみ理論（von Kármán ひずみ）</span></a></li>
+        <li><a href="#sec-2-2"><span class="toc-num">2.2</span><span class="toc-text">ポテンシャルエネルギと変分</span></a></li>
+        <li><a href="#sec-2-3"><span class="toc-num">2.3</span><span class="toc-text">圧縮荷重をうける柱 — Euler 座屈</span></a></li>
+        <li><a href="#sec-2-4"><span class="toc-num">2.4</span><span class="toc-text">平板の大たわみと圧縮座屈</span></a></li>
+      </ul>
+    </div>
+    <div class="toc-col c-buck">
+      <div class="toc-part-label"><span class="toc-rom">III</span><span class="toc-part-name">Buckling Theory</span></div>
+      <ul class="toc-list">
+        <li><a href="#sec-3-1"><span class="toc-num">3.1</span><span class="toc-text">柱の座屈方程式 — 隣接平衡</span></a></li>
+        <li><a href="#sec-3-2"><span class="toc-num">3.2</span><span class="toc-text">安定性 — 第2変分の符号</span></a></li>
+        <li><a href="#sec-3-3"><span class="toc-num">3.3</span><span class="toc-text">エネルギ法による座屈荷重（Rayleigh–Ritz）</span></a></li>
+      </ul>
+    </div>
+  </div>
+</section>
+<!-- ===================== PART 0 : FOUNDATIONS ===================== -->
+<section class="part" id="part-found">
+  <div class="part-header">
+    <div class="part-num"><span class="pp">PART 0 — PREREQUISITES</span>0</div>
+    <div class="part-title">
+      <h2>基礎の整理 — 応力・ひずみ・構成則</h2>
+      <div class="en">Stress, Strain &amp; Constitutive Law — a recap of Elasticity I</div>
+    </div>
+  </div>
+  <div class="part-intro">
+    弾性力学第二の主題（平板・大たわみ・座屈）に入る前に、弾性力学第一で確立した言葉を短く整理しておく。
+    応力は 2 階のテンソルであり、面の向きを与えるとその面に働く力（応力ベクトル）が決まる。
+    主応力は固有値問題として求まり、座標変換の様子は Mohr 円で一望できる。
+    そして薄板理論の出発点となるのが「平面応力状態の Hooke 則」である。
+  </div>
+
+  <div class="chapters">
+    <!-- 0.1 -->
+    <article class="chapter c-g" id="sec-0-1">
+      <div class="chapter-head">
+        <div class="ch-num"><small>SEC 0.1</small>0.1</div>
+        <div class="ch-title">
+          <h3>応力テンソルと主応力</h3>
+          <div class="en">The stress tensor &amp; principal stresses as an eigenvalue problem</div>
+        </div>
+      </div>
+      <div class="ch-body">
+        <div class="callout note">
+          <div class="callout-label">Note — 再構成についての注記</div>
+          <p>この序章は弾性力学第一の講義内容を、手元のレポート課題（主応力の固有値計算・薄肉圧力容器）と標準的な弾性論から<strong>再構成</strong>したものである。以降の第1〜3章は弾性力学第二の講義ノートに忠実に従う。</p>
+        </div>
+        <p>
+          物体内部の一点における力の伝わり方は、応力テンソル $\sigma_{ij}$（対称、独立成分 6 個）で記述される。
+          単位法線ベクトル $\boldsymbol{\nu}=(l,m,n)$ をもつ面の上の<strong>垂直応力</strong>は
+        </p>
+        <div class="eq">
+          $$\sigma_\nu=\{l\;m\;n\}\begin{Bmatrix}\sigma_x&\tau_{xy}&\tau_{xz}\\ \tau_{xy}&\sigma_y&\tau_{yz}\\ \tau_{xz}&\tau_{yz}&\sigma_z\end{Bmatrix}\begin{Bmatrix}l\\ m\\ n\end{Bmatrix}
+          =\sigma_x l^2+\sigma_y m^2+\sigma_z n^2+2\tau_{yz}mn+2\tau_{zx}nl+2\tau_{xy}lm$$
+          <span class="eqlabel">(0-1)</span>
+        </div>
+        <p>
+          で与えられる（$l^2+m^2+n^2=1$）。$\sigma_\nu$ を拘束条件つきで極値化するため
+          $\Phi=\sigma_\nu-\lambda(l^2+m^2+n^2-1)$ とおいて Lagrange の未定乗数法を使うと、
+          $\partial\Phi/\partial l=\partial\Phi/\partial m=\partial\Phi/\partial n=0$ から
+        </p>
+        <div class="eq">
+          $$\begin{bmatrix}\sigma_x-\lambda&\tau_{xy}&\tau_{xz}\\ \tau_{xy}&\sigma_y-\lambda&\tau_{yz}\\ \tau_{xz}&\tau_{yz}&\sigma_z-\lambda\end{bmatrix}\begin{Bmatrix}l\\ m\\ n\end{Bmatrix}=\begin{Bmatrix}0\\0\\0\end{Bmatrix}$$
+          <span class="eqlabel">(0-2)</span>
+        </div>
+        <p>
+          が得られる。非自明な解の条件 $\det(\boldsymbol{\sigma}-\lambda\boldsymbol{I})=0$ は $\lambda$ の 3 次方程式であり、
+          その根 $\lambda_1,\lambda_2,\lambda_3$ が<strong>主応力</strong> $\sigma_1\ge\sigma_2\ge\sigma_3$、対応する固有ベクトルが<strong>主応力方向</strong>である。
+          実際、固有ベクトル方向の面では $\sigma_i=\lambda_i(l_i^2+m_i^2+n_i^2)=\lambda_i$ が成り立つ。
+          つまり<strong>主応力を求めることは応力テンソルの固有値問題を解くことに他ならない</strong>。
+        </p>
+        <div class="callout">
+          <div class="callout-label">Example — 翼構造の応力チェック</div>
+          <p>
+            翼のある点で $(\sigma_x,\sigma_y,\sigma_z,\tau_{yz},\tau_{zx},\tau_{xy})=(203,115,29,0,0,145)$ MPa のとき、
+            固有方程式は $(29-\lambda)(\lambda^2-318\lambda+2320)=0$ となり、最大主応力は $\sigma_1=310.5$ MPa。
+            超ジュラルミン A2024-T4 の降伏応力 320 MPa に対し安全率はわずか 1.03 であり、
+            断面の増強や超々ジュラルミン A7075（降伏応力 500 MPa 級）への材料変更が必要と判断される。
+            —— 固有値問題が、そのまま構造設計の合否判定になる。
+          </p>
+        </div>
+
+        <h4>平面応力の座標変換と Mohr 円 <span class="en">plane stress rotation</span></h4>
+        <p>
+          薄板では $\sigma_z=\tau_{yz}=\tau_{zx}=0$ とみなせる（平面応力）。面内で座標を角 $\theta$ だけ回すと
+        </p>
+        <div class="eq">
+          $$\sigma_{x'}=\frac{\sigma_x+\sigma_y}{2}+\frac{\sigma_x-\sigma_y}{2}\cos 2\theta+\tau_{xy}\sin 2\theta,\qquad
+          \tau_{x'y'}=-\frac{\sigma_x-\sigma_y}{2}\sin 2\theta+\tau_{xy}\cos 2\theta$$
+          <span class="eqlabel">(0-3)</span>
+        </div>
+        <p>
+          これは $(\sigma,\tau)$ 平面上で中心 $\left(\tfrac{\sigma_x+\sigma_y}{2},0\right)$、半径
+          $R=\sqrt{\left(\tfrac{\sigma_x-\sigma_y}{2}\right)^2+\tau_{xy}^2}$ の円 —— <strong>Mohr 円</strong> —— を描く。
+          実空間で $\theta$ 回すと、Mohr 円上では $2\theta$ 回る。円が $\tau=0$ 軸を切る 2 点が主応力 $\sigma_1,\sigma_2$ である。
+        </p>
+
+        <!-- Interactive 1: Mohr circle -->
+        <div class="ifig" id="fig-mohr">
+          <div class="ifig-title">図解 IF-1 — 応力状態の回転と Mohr 円の連動</div>
+          <div class="ifig-sub">Rotate the stress element and watch the point travel around Mohr's circle</div>
+          <div class="ifig-controls">
+            <div class="row"><span class="lbl">σx [MPa]</span><input type="range" id="mo-sx" min="-100" max="200" value="120" step="1"><span class="val" id="mo-sx-v"></span></div>
+            <div class="row"><span class="lbl">σy [MPa]</span><input type="range" id="mo-sy" min="-100" max="200" value="20" step="1"><span class="val" id="mo-sy-v"></span></div>
+            <div class="row"><span class="lbl">τxy [MPa]</span><input type="range" id="mo-t" min="-100" max="100" value="45" step="1"><span class="val" id="mo-t-v"></span></div>
+            <div class="row"><span class="lbl">θ [deg]</span><input type="range" id="mo-th" min="0" max="180" value="0" step="1"><span class="val" id="mo-th-v"></span></div>
+          </div>
+          <div class="ifig-stage"><svg id="mo-svg" viewBox="0 0 720 340" xmlns="http://www.w3.org/2000/svg"></svg></div>
+          <div class="ifig-readout" id="mo-read"></div>
+          <div class="ifig-caption"><span class="figno">FIG IF-1</span>左：角 θ に切った要素に働く応力（矢印は正方向）。右：Mohr 円。要素を θ 回すと円上の点は 2θ 回り、τ = 0 になる角が主応力方向 θp。</div>
+        </div>
+      </div>
+    </article>
+
+    <!-- 0.2 -->
+    <article class="chapter c-g" id="sec-0-2">
+      <div class="chapter-head">
+        <div class="ch-num"><small>SEC 0.2</small>0.2</div>
+        <div class="ch-title">
+          <h3>ひずみと構成則（平面応力）</h3>
+          <div class="en">Strain &amp; Hooke's law in plane stress</div>
+        </div>
+      </div>
+      <div class="ch-body">
+        <p>
+          微小変形では、変位 $u_i$ に対しひずみテンソルは $\varepsilon_{ij}=\tfrac12(u_{i,j}+u_{j,i})$。
+          工学ひずみでは $\gamma_{xy}=2\varepsilon_{xy}=\partial u/\partial y+\partial v/\partial x$ を用いる。
+          等方線形弾性体の平面応力状態では Hooke 則は次の互いに等価な 2 形式で書ける。
+        </p>
+        <div class="eq">
+          $$\begin{cases}\varepsilon_x=\dfrac1E(\sigma_x-\nu\sigma_y)\\[4px] \varepsilon_y=\dfrac1E(\sigma_y-\nu\sigma_x)\\[4px] \gamma_{xy}=\dfrac1G\tau_{xy}\end{cases}
+          \iff
+          \begin{cases}\sigma_x=\dfrac{E}{1-\nu^2}(\varepsilon_x+\nu\varepsilon_y)\\[4px] \sigma_y=\dfrac{E}{1-\nu^2}(\nu\varepsilon_x+\varepsilon_y)\\[4px] \tau_{xy}=G\gamma_{xy}\end{cases}
+          \qquad G=\frac{E}{2(1+\nu)}$$
+          <span class="eqlabel">(0-4)</span>
+        </div>
+        <p>
+          右側の形（応力をひずみで表す形）が、第1章で板の合応力を組み立てるときの基本パーツになる。
+          係数 $E/(1-\nu^2)$ に注意 —— 単軸の $E$ より大きい。これは「横方向の収縮が周囲に拘束される」効果であり、
+          のちに<strong>板がはりより硬い（たわみが $1-\nu^2$ 倍小さい）</strong>という結果（§1.4）として再登場する。
+        </p>
+        <div class="exercise">
+          <div class="ex-label">Exercise 0-1</div>
+          <div class="ex-title">薄肉圧力円筒容器の主応力と板厚設計</div>
+          <div class="ex-body">
+            <p>内圧 $p=3$ MPa、内半径 $r=0.5$ m、肉厚 $t$ mm の薄肉円筒容器について、周方向・軸方向応力を求め、安全率 1.4 のもとで必要板厚を検討せよ（引張強さ：SUSF304 で 520 MPa、S10C で 310 MPa とする）。</p>
+          </div>
+          <details>
+            <summary>解答をひらく</summary>
+            <div class="ex-solution">
+              <p>対称性より $\tau_{r\theta}=\tau_{\theta z}=\tau_{zr}=0$、すなわち $\sigma_r,\sigma_\theta,\sigma_z$ がそのまま主応力になる。半割りモデルと端面のつりあいから</p>
+              <p>$$\sigma_\theta\cdot 2at=p\cdot 2ar\;\Rightarrow\;\sigma_\theta=\frac{pr}{t},\qquad \sigma_z\cdot 2\pi rt=p\cdot\pi r^2\;\Rightarrow\;\sigma_z=\frac{pr}{2t}$$</p>
+              <p>$r\gg t$ なので $\sigma_r\simeq0$ とみなせる。数値では $\sigma_\theta=1.5\times10^3/t$ MPa（$t$ は mm）が最大主応力。安全率 1.4 で $2.1\times10^3/t$ MPa に耐える材料が必要となり、SUSF304 なら $t=4.0$ mm（約 100 kg/m）、S10C なら $t=6.8$ mm（約 168 kg/m）。<span class="answer">ステンレス SUSF304 の方が板厚・重量ともに有利。</span></p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </article>
+  </div>
+</section>
+
+<div class="part-divider"><span class="ornament">Elasticity II — Chapter 1</span></div>
+<!-- ===================== PART I : PLATE BENDING ===================== -->
+<section class="part" id="part-plate">
+  <div class="part-header">
+    <div class="part-num"><span class="pp">PART I — CHAPTER 1</span>1</div>
+    <div class="part-title">
+      <h2>平板の曲げ</h2>
+      <div class="en">Bending of Plates — Kirchhoff–Love theory &amp; the Navier solution</div>
+    </div>
+  </div>
+  <div class="part-intro">
+    はりの曲げ理論（Bernoulli–Euler）を二次元に拡張する。厚さ方向に応力を積分した「合応力」でつりあいを書き、
+    Kirchhoff–Love の変形仮定でひずみをたわみ $w$ に結びつけ、平面応力の Hooke 則でつなぐと、
+    たわみに関するただ一つの 4 階偏微分方程式 $D\Delta\Delta w=q_z$ に到達する。
+    あとは境界条件の与え方（Kirchhoff の等価せん断力）と、長方形板での厳密解（Navier 解）が本章の山場である。
+  </div>
+
+  <div class="chapters">
+    <!-- 1.1 -->
+    <article class="chapter c-a" id="sec-1-1">
+      <div class="chapter-head">
+        <div class="ch-num"><small>SEC 1.1</small>1.1</div>
+        <div class="ch-title">
+          <h3>基礎式 — 合応力・平衡・Kirchhoff–Love 仮定</h3>
+          <div class="en">Stress resultants, equilibrium &amp; the Kirchhoff–Love hypothesis</div>
+        </div>
+      </div>
+      <div class="ch-body">
+        <h4>8 つの合応力（断面力）<span class="en">stress resultants per unit width</span></h4>
+        <p>
+          厚さ $h$ の板の応力を厚さ方向 $z\in[-h/2,\,h/2]$ に積分し、<strong>単位幅あたりの合力・合モーメント</strong>を定義する。
+        </p>
+        <div class="eq">
+          $$\begin{aligned}
+          &T_x=\int\sigma_x\,dz,\quad T_y=\int\sigma_y\,dz,\quad S_{xy}=\int\tau_{xy}\,dz=S_{yx}\\
+          &Q_x=\int\tau_{xz}\,dz,\quad Q_y=\int\tau_{yz}\,dz\\
+          &M_x=\int\sigma_x z\,dz,\quad M_y=\int\sigma_y z\,dz,\quad M_{xy}=\int\tau_{xy}z\,dz=M_{yx}
+          \end{aligned}$$
+          <span class="eqlabel">(1-1)</span>
+        </div>
+        <p>
+          面内力 $T_x,T_y,S_{xy}$、面外せん断力 $Q_x,Q_y$、曲げモーメント $M_x,M_y$、ねじりモーメント $M_{xy}$ —— 合わせて <strong>8 つの合応力</strong>である。
+        </p>
+
+        <h4>① 力のつりあい（平衡方程式）<span class="en">equilibrium</span></h4>
+        <p>
+          微小要素 $dx\times dy$ に単位面積あたりの外力 $q_x,q_y,q_z$（物体力・表面力）と単位面積あたりの外力モーメント $m_x,m_y$ が働くとして、力 3 成分・モーメント 2 成分のつりあいをとると
+        </p>
+        <div class="eq">
+          $$\frac{\partial T_x}{\partial x}+\frac{\partial S_{yx}}{\partial y}+q_x=0,\qquad
+            \frac{\partial S_{xy}}{\partial x}+\frac{\partial T_y}{\partial y}+q_y=0$$
+          <span class="eqlabel">(1-2,3)</span>
+        </div>
+        <div class="eq">
+          $$\frac{\partial Q_x}{\partial x}+\frac{\partial Q_y}{\partial y}+q_z=0$$
+          <span class="eqlabel">(1-4)</span>
+        </div>
+        <div class="eq">
+          $$\frac{\partial M_x}{\partial x}+\frac{\partial M_{yx}}{\partial y}-Q_x+m_x=0,\qquad
+            \frac{\partial M_{xy}}{\partial x}+\frac{\partial M_y}{\partial y}-Q_y+m_y=0$$
+          <span class="eqlabel">(1-5,6)</span>
+        </div>
+        <p>
+          <strong>8 つの合応力に対してつりあい式は 5 本</strong> —— 未知数が多く、これだけでは解けない。変形（幾何）と構成則（材料）を持ち込む必要がある。
+        </p>
+
+        <h4>② 板の曲げ変形（変位–ひずみ）<span class="en">Kirchhoff–Love kinematics</span></h4>
+        <p>
+          はりの Bernoulli–Euler 仮定に対応する板の仮定が <strong>Kirchhoff–Love の仮定</strong>である：
+        </p>
+        <div class="callout theorem">
+          <div class="callout-label">Hypothesis — Kirchhoff–Love</div>
+          <p>「中央面に垂直な直線上の点は、変形後も<strong>変形した中央面の法線上</strong>にある。」</p>
+        </div>
+        <p>中央面変位を $u_0(x,y),v_0(x,y),w_0(x,y)$ とすると、板内部の変位場は</p>
+        <div class="eq">
+          $$u(x,y,z)=u_0-z\frac{\partial w_0}{\partial x},\qquad
+            v(x,y,z)=v_0-z\frac{\partial w_0}{\partial y},\qquad
+            w(x,y,z)=w_0(x,y)$$
+          <span class="eqlabel">(1-8)</span>
+        </div>
+        <p>（以下 $w_0$ を単に $w$ と書く）。ひずみ分布は<strong>中央面ひずみ＋$z$ に比例する曲率成分</strong>に分解される：</p>
+        <div class="eq">
+          $$\varepsilon_x=\varepsilon_{x0}+zK_x,\quad \varepsilon_y=\varepsilon_{y0}+zK_y,\quad \gamma_{xy}=\gamma_{xy0}+zK_{xy}$$
+          <span class="eqlabel">(1-9)</span>
+        </div>
+        <div class="eq">
+          $$\varepsilon_{x0}=\frac{\partial u_0}{\partial x},\;\;\varepsilon_{y0}=\frac{\partial v_0}{\partial y},\;\;\gamma_{xy0}=\frac{\partial u_0}{\partial y}+\frac{\partial v_0}{\partial x};\qquad
+          K_x=-\frac{\partial^2 w}{\partial x^2},\;\;K_y=-\frac{\partial^2 w}{\partial y^2},\;\;K_{xy}=-2\frac{\partial^2 w}{\partial x\partial y}$$
+          <span class="eqlabel">(1-10)</span>
+        </div>
+
+        <!-- Interactive 2: Kirchhoff-Love kinematics -->
+        <div class="ifig" id="fig-kl">
+          <div class="ifig-title">図解 IF-2 — Kirchhoff–Love 仮定：法線は法線のまま</div>
+          <div class="ifig-sub">Cross-section normals remain normal to the deformed mid-surface</div>
+          <div class="ifig-controls">
+            <div class="row"><span class="lbl">たわみ振幅 A</span><input type="range" id="kl-a" min="0" max="40" value="22" step="1"><span class="val" id="kl-a-v"></span></div>
+            <div class="row"><span class="lbl">注目断面 x/L</span><input type="range" id="kl-x" min="5" max="95" value="30" step="1"><span class="val" id="kl-x-v"></span></div>
+          </div>
+          <div class="ifig-stage"><svg id="kl-svg" viewBox="0 0 720 300" xmlns="http://www.w3.org/2000/svg"></svg></div>
+          <div class="ifig-readout" id="kl-read"></div>
+          <div class="ifig-caption"><span class="figno">FIG IF-2</span>中央面（実線）が $w=A\sin(\pi x/L)$ でたわむと、法線（短い線分）は傾き $\partial w/\partial x$ だけ回転し、面内変位 $u=-z\,\partial w/\partial x$ が $z$ に比例して生じる（右のプロファイル）。</div>
+        </div>
+
+        <h4>③ 合応力と変位の関係（構成方程式）<span class="en">constitutive equations</span></h4>
+        <p>平面応力の Hooke 則 (0-4) を (1-9) に適用して厚さ方向に積分すると：</p>
+        <div class="eq">
+          $$T_x=\frac{Eh}{1-\nu^2}\!\left(\frac{\partial u_0}{\partial x}+\nu\frac{\partial v_0}{\partial y}\right),\quad
+            T_y=\frac{Eh}{1-\nu^2}\!\left(\frac{\partial v_0}{\partial y}+\nu\frac{\partial u_0}{\partial x}\right),\quad
+            S_{xy}=Gh\left(\frac{\partial u_0}{\partial y}+\frac{\partial v_0}{\partial x}\right)$$
+          <span class="eqlabel">(1-12a–c)</span>
+        </div>
+        <div class="eq">
+          $$M_x=-D\!\left(\frac{\partial^2 w}{\partial x^2}+\nu\frac{\partial^2 w}{\partial y^2}\right),\quad
+            M_y=-D\!\left(\frac{\partial^2 w}{\partial y^2}+\nu\frac{\partial^2 w}{\partial x^2}\right),\quad
+            M_{xy}=-D(1-\nu)\frac{\partial^2 w}{\partial x\partial y}$$
+          <span class="eqlabel">(1-12d–f)</span>
+        </div>
+        <div class="callout">
+          <div class="callout-label">Definition — 板の曲げ剛性</div>
+          <p>$$D=\frac{Eh^3}{12(1-\nu^2)}$$ はりの $EI$（単位幅で $I=h^3/12$）に対応するが、分母の $1-\nu^2$ の分だけ板は硬い。</p>
+        </div>
+
+        <h4>面内群と面外群の分離 <span class="en">membrane / bending decoupling</span></h4>
+        <ul>
+          <li><strong>面内群</strong> $\;T_x,T_y,S_{xy},u_0,v_0$ —— 式 (1-2)(1-3) と (1-12a–c)。これは<strong>平面問題</strong>（Airy の応力関数の世界）。</li>
+          <li><strong>面外群</strong> $\;M_x,M_y,M_{xy},Q_x,Q_y,w$ —— 式 (1-4)(1-5)(1-6) と (1-12d–f)。これが<strong>板の曲げ問題</strong>。</li>
+        </ul>
+        <p>
+          微小変形では両者は完全に独立に解ける。<strong>この分離が壊れるのが第2章の大たわみ理論</strong>である。
+        </p>
+
+        <h4>「曲げ」の基礎式 <span class="en">the plate equation</span></h4>
+        <p>$m_x=m_y=0$ のとき、(1-5)(1-6) にモーメントの構成式を代入して</p>
+        <div class="eq">
+          $$Q_x=-D\frac{\partial}{\partial x}\Delta w,\qquad Q_y=-D\frac{\partial}{\partial y}\Delta w$$
+          <span class="eqlabel">(1-13)</span>
+        </div>
+        <p>これを (1-4) に代入すると、たわみ $w$ の 4 階偏微分方程式に帰着する：</p>
+        <div class="eq">
+          $$D\left(\frac{\partial^4 w}{\partial x^4}+2\frac{\partial^4 w}{\partial x^2\partial y^2}+\frac{\partial^4 w}{\partial y^4}\right)=q_z
+          \qquad\Longleftrightarrow\qquad \boxed{\,D\Delta\Delta w=q_z\,}$$
+          <span class="eqlabel">(1-14)</span>
+        </div>
+        <p>4 階方程式なので、$x,y$ それぞれの端末で<strong>2 つずつの境界条件</strong>が必要になる。</p>
+
+        <h4>Kirchhoff の境界条件（等価せん断力）<span class="en">equivalent shear force</span></h4>
+        <p>
+          $x$ 断面では $w,\ \partial w/\partial x$（幾何学的条件）または $M_x,\ Q_x,\ M_{xy}$（力学的条件）を与えたいが、
+          力学的条件が <strong>3 つ</strong>あって 2 つしか課せない。そこで<strong>ねじりモーメント $M_{xy}$ をせん断力に置き換える</strong>。
+          幅 $dy$ ごとの偶力 $M_{xy}\,dy$ を上下 1 対の力とみなして隣どうしで相殺させると、正味 $\partial M_{xy}/\partial y$ の分布せん断力が残る。
+          こうして得られるのが <strong>Kirchhoff の等価せん断力</strong>：
+        </p>
+        <div class="eq">
+          $$F_x\equiv Q_x+\frac{\partial M_{xy}}{\partial y}=-D\left\{\frac{\partial^3 w}{\partial x^3}+(2-\nu)\frac{\partial^3 w}{\partial x\partial y^2}\right\},\qquad
+            F_y\equiv Q_y+\frac{\partial M_{xy}}{\partial x}=-D\left\{\frac{\partial^3 w}{\partial y^3}+(2-\nu)\frac{\partial^3 w}{\partial x^2\partial y}\right\}$$
+          <span class="eqlabel">(1-15)</span>
+        </div>
+        <p>境界条件は各辺で「$w$ または $F$」と「$\partial w/\partial n$ または $M$」の 2 組を課せばよい。</p>
+      </div>
+    </article>
+
+    <!-- 1.2 -->
+    <article class="chapter c-a" id="sec-1-2">
+      <div class="chapter-head">
+        <div class="ch-num"><small>SEC 1.2</small>1.2</div>
+        <div class="ch-title">
+          <h3>長方形板の解析 — Navier 解</h3>
+          <div class="en">Simply supported rectangular plates — the Navier solution</div>
+        </div>
+      </div>
+      <div class="ch-body">
+        <p>
+          辺長 $a\times b$、<strong>四辺単純支持</strong>の長方形板を考える。単純支持では各辺で $w=0$ かつ $M=0$ であり、
+          辺に沿って $w$ が恒等的に 0 であることを使うと
+        </p>
+        <div class="eq">
+          $$x=0,a:\;\; w=0,\;\frac{\partial^2 w}{\partial x^2}=0;\qquad
+            y=0,b:\;\; w=0,\;\frac{\partial^2 w}{\partial y^2}=0$$
+          <span class="eqlabel">(1-17,18)</span>
+        </div>
+        <p>と単純化される。この境界条件を<strong>自動的に満たす</strong>のが二重正弦級数である。</p>
+
+        <h4>例 1 — 正弦分布荷重 <span class="en">sinusoidal load</span></h4>
+        <p>$q_z=p\sin\frac{\pi x}{a}\sin\frac{\pi y}{b}$ のとき、$w=C\sin\frac{\pi x}{a}\sin\frac{\pi y}{b}$ とおいて (1-14) に代入すると</p>
+        <div class="eq">
+          $$w(x,y)=\frac{p}{\pi^4 D\left(\dfrac{1}{a^2}+\dfrac{1}{b^2}\right)^2}\sin\frac{\pi x}{a}\sin\frac{\pi y}{b}$$
+          <span class="eqlabel">(1-20)</span>
+        </div>
+        <p>モーメント分布は (1-12d–f) から直ちに得られる（$M_x,M_y$ は $\sin\cdot\sin$、$M_{xy}$ は $\cos\cdot\cos$ 型）。応力は</p>
+        <div class="eq">
+          $$\sigma_x(x,y,z)=\frac{M_x(x,y)}{h^2/6}\cdot\frac{z}{h/2},\qquad
+            \sigma_y=\frac{M_y}{h^2/6}\cdot\frac{z}{h/2},\qquad
+            \tau_{xy}=\frac{M_{xy}}{h^2/6}\cdot\frac{z}{h/2}$$
+          <span class="eqlabel">(1-23)</span>
+        </div>
+        <p>と、はりの $\sigma=Mz/I$ とまったく同じ構造で復元できる（表面 $z=\pm h/2$ で最大）。</p>
+
+        <h4>例 2・例 3 — 一般荷重への拡張 <span class="en">double Fourier expansion</span></h4>
+        <p>荷重が $q_z=P_{mn}\sin\frac{m\pi x}{a}\sin\frac{n\pi y}{b}$ なら</p>
+        <div class="eq">
+          $$w=\frac{P_{mn}}{\pi^4 D\left\{\left(\dfrac{m}{a}\right)^2+\left(\dfrac{n}{b}\right)^2\right\}^2}\sin\frac{m\pi x}{a}\sin\frac{n\pi y}{b}$$
+          <span class="eqlabel">(1-25)</span>
+        </div>
+        <p>一般の $q_z(x,y)$ は二重 Fourier 展開 $q_z=\sum_m\sum_n P_{mn}\sin\frac{m\pi x}{a}\sin\frac{n\pi y}{b}$、
+        $P_{mn}=\frac{4}{ab}\int_0^a\!\!\int_0^b q_z\sin\frac{m\pi x}{a}\sin\frac{n\pi y}{b}\,dx\,dy$ で表し、線形性から解を重ね合わせる：</p>
+        <div class="eq">
+          $$w(x,y)=\frac{1}{\pi^4 D}\sum_{m=1}^{\infty}\sum_{n=1}^{\infty}\frac{P_{mn}}{\left\{\left(\dfrac{m}{a}\right)^2+\left(\dfrac{n}{b}\right)^2\right\}^2}\sin\frac{m\pi x}{a}\sin\frac{n\pi y}{b}$$
+          <span class="eqlabel">(1-28)</span>
+        </div>
+
+        <h4>例 4 — 一様分布荷重 <span class="en">uniform load</span></h4>
+        <p>$q_z=p_0$（一定）のとき $P_{mn}=\dfrac{16p_0}{\pi^2 mn}$（$m,n$ とも奇数のときのみ非零）となり</p>
+        <div class="eq">
+          $$w(x,y)=\frac{16p_0}{\pi^6 D}\sum_{m=1,3,5\ldots}\sum_{n=1,3,5\ldots}\frac{1}{mn\left\{\left(\dfrac{m}{a}\right)^2+\left(\dfrac{n}{b}\right)^2\right\}^2}\sin\frac{m\pi x}{a}\sin\frac{n\pi y}{b}$$
+          <span class="eqlabel">(1-30)</span>
+        </div>
+
+        <!-- Interactive 3: Navier heatmap -->
+        <div class="ifig" id="fig-navier">
+          <div class="ifig-title">図解 IF-3 — 四辺単純支持板のたわみ分布（Navier 級数）</div>
+          <div class="ifig-sub">Deflection heatmap of a simply supported rectangular plate</div>
+          <div class="ifig-controls">
+            <div class="row"><span class="lbl">荷重タイプ</span><select id="nv-load"><option value="uni">一様分布 p0</option><option value="mode">単一モード (m, n)</option></select><span class="val"></span></div>
+            <div class="row"><span class="lbl">辺長比 b/a</span><input type="range" id="nv-ar" min="0.5" max="2" value="1" step="0.05"><span class="val" id="nv-ar-v"></span></div>
+            <div class="row"><span class="lbl">m（x 半波数）</span><input type="range" id="nv-m" min="1" max="5" value="1" step="1"><span class="val" id="nv-m-v"></span></div>
+            <div class="row"><span class="lbl">n（y 半波数）</span><input type="range" id="nv-n" min="1" max="5" value="1" step="1"><span class="val" id="nv-n-v"></span></div>
+          </div>
+          <div class="ifig-stage"><canvas id="nv-cv" width="720" height="420"></canvas></div>
+          <div class="ifig-readout" id="nv-read"></div>
+          <div class="ifig-caption"><span class="figno">FIG IF-3</span>濃い紫ほどたわみが大きい（下向き）。一様荷重では中央 1 山、単一モードでは $m\times n$ 個の山が交互符号で並ぶ。辺長比を変えると最大たわみ係数がどう動くかに注目。</div>
+        </div>
+
+        <h4>補足 — 単純支持板と固定板（ν = 0.3, 正方形板, 一様分布 p）</h4>
+        <table>
+          <tr><th>支持条件</th><th class="num">最大曲げモーメント</th><th class="num">最大たわみ</th></tr>
+          <tr><td>四辺固定（辺中央で |M|max）</td><td class="num">0.0513 pa²</td><td class="num">0.0138 pa⁴/Eh³</td></tr>
+          <tr><td>四辺単純支持（中央で Mmax）</td><td class="num">0.0479 pa²</td><td class="num">0.0443 pa⁴/Eh³</td></tr>
+        </table>
+        <p>
+          固定板はたわみが約 1/3 に減る一方、辺中央に大きな負モーメントが立つ。「どこが危険断面か」が支持条件で変わる点に注意。
+        </p>
+
+        <h4>補足 — 補強平板（スティフナ付き板）<span class="en">stiffened plates</span></h4>
+        <p>
+          間隔 $b_s,a_s$ でスティフナ（断面 2 次モーメント $I_y,I_x$）を並べた板は、方向で剛性が異なる<strong>直交異方性板</strong>としてならして扱える。
+          $D_{11}=EI_y/b_s$、$D_{22}=EI_x/a_s$、$D_{12}\simeq0$、$D_{66}\simeq0$ とおくと、曲げの基礎式は
+        </p>
+        <div class="eq">
+          $$D_{11}\frac{\partial^4 w}{\partial x^4}+D_{22}\frac{\partial^4 w}{\partial y^4}=q_z$$
+        </div>
+        <p>となる。航空機のリブ・ストリンガ構造の一次近似はこの形で評価される。</p>
+
+        <div class="exercise">
+          <div class="ex-label">Exercise 1-1</div>
+          <div class="ex-title">一様荷重・正方形板の中央たわみ</div>
+          <div class="ex-body">
+            <p>一辺 $a$、四辺単純支持の正方形板（$\nu=0.3$）に一様荷重 $p_0$ が働く。(1-30) の級数の第 1 項（$m=n=1$）だけで中央たわみを見積もり、厳密値 $w_{\max}=0.0443\,p_0a^4/Eh^3$ と比較せよ。</p>
+          </div>
+          <details>
+            <summary>解答をひらく</summary>
+            <div class="ex-solution">
+              <p>中央 $x=y=a/2$ で第 1 項は $\sin^2(\pi/2)=1$、分母は $1\cdot\{(1/a)^2+(1/a)^2\}^2=4/a^4$。よって</p>
+              <p>$$w_{\max}\simeq\frac{16p_0}{\pi^6 D}\cdot\frac{a^4}{4}=\frac{4p_0a^4}{\pi^6 D}=0.00416\,\frac{p_0a^4}{D}$$</p>
+              <p>$D=Eh^3/12(1-\nu^2)$ を代入すると $w_{\max}\simeq0.00416\times12\times0.91\,p_0a^4/Eh^3=0.0454\,p_0a^4/Eh^3$。</p>
+              <p class="answer">第 1 項だけで厳密値 0.0443 に対し誤差約 +2.5%。分母が $(m^2+n^2)^2 mn$ で急減するため、Navier 級数はたわみに関して極めて速く収束する（モーメントは収束が遅い）。</p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </article>
+    <!-- 1.3 -->
+    <article class="chapter c-a" id="sec-1-3">
+      <div class="chapter-head">
+        <div class="ch-num"><small>SEC 1.3</small>1.3</div>
+        <div class="ch-title">
+          <h3>極座標を用いた板の曲げ方程式</h3>
+          <div class="en">Plate bending in polar coordinates</div>
+        </div>
+      </div>
+      <div class="ch-body">
+        <p>
+          円板・円孔・扇形板を扱うには極座標 $(r,\theta)$ が便利である。合応力 $Q_r,Q_\theta,M_r,M_\theta,M_{r\theta}$ のつりあいは
+        </p>
+        <div class="eq">
+          $$\frac{\partial Q_r}{\partial r}+\frac{\partial Q_\theta}{r\partial\theta}+\frac{Q_r}{r}+q_z=0$$
+          <span class="eqlabel">(1-31)</span>
+        </div>
+        <div class="eq">
+          $$\frac{\partial M_r}{\partial r}+\frac{\partial M_{\theta r}}{r\partial\theta}+\frac{1}{r}(M_r-M_\theta)-Q_r=0,\qquad
+            \frac{\partial M_{r\theta}}{\partial r}+\frac{\partial M_\theta}{r\partial\theta}+\frac{2}{r}M_{r\theta}-Q_\theta=0$$
+          <span class="eqlabel">(1-32,33)</span>
+        </div>
+        <p>Kirchhoff–Love の変形仮定は $u=-z\,\partial w/\partial r$、$v=-z\,\partial w/(r\partial\theta)$（式 1-34）。ひずみ–変位関係（1-35）を経て、モーメントの構成式は</p>
+        <div class="eq">
+          $$\begin{aligned}
+          M_r&=-D\left\{\frac{\partial^2 w}{\partial r^2}+\nu\left(\frac{1}{r^2}\frac{\partial^2 w}{\partial\theta^2}+\frac{1}{r}\frac{\partial w}{\partial r}\right)\right\}\\
+          M_\theta&=-D\left\{\left(\frac{1}{r^2}\frac{\partial^2 w}{\partial\theta^2}+\frac{1}{r}\frac{\partial w}{\partial r}\right)+\nu\frac{\partial^2 w}{\partial r^2}\right\}\\
+          M_{r\theta}&=-(1-\nu)D\frac{\partial}{\partial r}\!\left(\frac{1}{r}\frac{\partial w}{\partial\theta}\right)
+          \end{aligned}$$
+          <span class="eqlabel">(1-36)</span>
+        </div>
+        <p>(1-32)(1-33) からせん断力は $Q_r=-D\dfrac{\partial}{\partial r}(\Delta w)$、$Q_\theta=-D\dfrac{\partial}{r\partial\theta}(\Delta w)$（式 1-37）となり、(1-31) に代入すれば</p>
+        <div class="eq">
+          $$\left(\frac{\partial^2}{\partial r^2}+\frac{1}{r}\frac{\partial}{\partial r}+\frac{1}{r^2}\frac{\partial^2}{\partial\theta^2}\right)\!\!\left(\frac{\partial^2}{\partial r^2}+\frac{1}{r}\frac{\partial}{\partial r}+\frac{1}{r^2}\frac{\partial^2}{\partial\theta^2}\right)w=\frac{q_z}{D}$$
+          <span class="eqlabel">(1-38)</span>
+        </div>
+        <p>
+          —— 直交座標と同じ<strong>重調和方程式 $\Delta\Delta w=q_z/D$</strong> であり、ラプラシアンの表現だけが変わる。
+          Kirchhoff の境界条件も同様に $M_r=\overline{M}_r$、$F_r\!\left(=Q_r+\dfrac{\partial M_{r\theta}}{r\partial\theta}\right)=\overline{Q}_r+\dfrac{\partial\overline{M}_{r\theta}}{r\partial\theta}$（式 1-39）と平行に成り立つ。
+        </p>
+      </div>
+    </article>
+
+    <!-- 1.4 -->
+    <article class="chapter c-a" id="sec-1-4">
+      <div class="chapter-head">
+        <div class="ch-num"><small>SEC 1.4</small>1.4</div>
+        <div class="ch-title">
+          <h3>円筒形状の曲げ変形 — 板 vs はり</h3>
+          <div class="en">Cylindrical bending — why a plate is stiffer than a beam</div>
+        </div>
+      </div>
+      <div class="ch-body">
+        <p>
+          荷重条件が $y$ 方向に一定で板が十分に薄いとき、変形も $y$ 方向にほぼ一定になる：$w(x,y)=w(x)$。
+          これを <strong>cylindrical bending（円筒曲げ）</strong>という。(1-14) は常微分方程式に退化する：
+        </p>
+        <div class="eq">
+          $$\frac{Eh^3}{12(1-\nu^2)}\frac{d^4w}{dx^4}=q_z,\qquad
+          \text{境界条件（例：$x=\ell$）}\;\; -\frac{Eh^3}{12(1-\nu^2)}\frac{d^2w}{dx^2}=\overline{M}_x,\;\;
+          -\frac{Eh^3}{12(1-\nu^2)}\frac{d^3w}{dx^3}=\overline{Q}_x$$
+          <span class="eqlabel">(1-40)</span>
+        </div>
+        <p>一方、単位幅のはり（$I=h^3/12$）では $EI\,d^4w/dx^4=q_z$（式 1-41）。同じ荷重 $f(x)$ に対して</p>
+        <div class="eq">
+          $$\text{cylindrical bending}:\;\;w(x)=\frac{12(1-\nu^2)}{Eh^3}f(x),\qquad
+            \text{はり}:\;\;w(x)=\frac{12}{Eh^3}f(x)$$
+        </div>
+        <div class="callout theorem">
+          <div class="callout-label">Result</div>
+          <p>板のたわみは、はりの $1-\nu^2$ 倍（$\nu=0.3$ なら約 0.91 倍）。<strong>板は同じ厚さのはりより硬い。</strong>横方向ひずみが隣接部分に拘束されるためである。</p>
+        </div>
+        <h4>anticlastic 変形と自由端の矛盾 <span class="en">anticlastic curvature</span></h4>
+        <p>
+          ただしこの結論には条件がある。$\partial w/\partial y=0$ を仮定すると $M_y=\nu M_x$、$F_y=0$ が導かれるが、
+          $y=\pm b/2$ が自由端なら本来 $M_y=0$ のはず —— $M_x\neq0$ の場合、<strong>自由端条件を満たせない</strong>。
+          実際の板は幅方向に逆向きの曲率をもつ<strong>鞍型（anticlastic）変形</strong>を起こす。
+          純粋な円筒曲げを実現するには、側端に $\overline{M}_y=\nu M_x$ を外から与えてやる必要がある。
+          幅の広い板の中央部は拘束が効いて円筒曲げに近く、端部ほど鞍型になる、というのが実像である。
+        </p>
+      </div>
+    </article>
+  </div>
+</section>
+
+<div class="part-divider"><span class="ornament">Elasticity II — Chapter 2</span></div>
+
+<!-- ===================== PART II : LARGE DEFLECTION ===================== -->
+<section class="part" id="part-large">
+  <div class="part-header">
+    <div class="part-num"><span class="pp">PART II — CHAPTER 2</span>2</div>
+    <div class="part-title">
+      <h2>大たわみ理論</h2>
+      <div class="en">Large Deflection Theory — von Kármán strain &amp; potential energy</div>
+    </div>
+  </div>
+  <div class="part-intro">
+    たわみ $w$ がある程度大きくなり、傾き $dw/dx$ が無視できなくなると、二つの新しい物理が現れる。
+    第一に、つりあいを「変形後の形」で考えなければならない —— 軸力がたわみを介して横方向のつりあいに参加する。
+    第二に、ひずみに回転の 2 次項 $\frac12(dw/dx)^2$ が入る（von Kármán ひずみ）—— 面内と面外が連成する。
+    この幾何学的非線形性こそが座屈という現象の源であり、それを最も見通しよく扱う道具がポテンシャルエネルギの変分である。
+  </div>
+
+  <div class="chapters">
+    <!-- 2.1 -->
+    <article class="chapter c-t" id="sec-2-1">
+      <div class="chapter-head">
+        <div class="ch-num"><small>SEC 2.1</small>2.1</div>
+        <div class="ch-title">
+          <h3>棒の大たわみ理論</h3>
+          <div class="en">Large deflection of bars — equilibrium in the deformed state</div>
+        </div>
+      </div>
+      <div class="ch-body">
+        <h4>変形後の状態でつりあいを考える <span class="en">equilibrium on the deformed element</span></h4>
+        <p>
+          微小変形理論では「変形後 ≒ 変形前」としてつりあいを立てた。大たわみでは要素が角 $dw/dx$ だけ回転した状態でつりあいをとる
+          （ただし $\cos\frac{dw}{dx}\simeq1$、$\sin\frac{dw}{dx}\simeq\frac{dw}{dx}$ の中程度たわみ近似）。
+          軸力 $T_x$・せん断力 $Q_x$・モーメント $M_x$ について：
+        </p>
+        <div class="eq">
+          $$x:\;\;\frac{dT_x}{dx}-\underbrace{\frac{d}{dx}\!\left(Q_x\frac{dw}{dx}\right)}_{\text{高次で無視}}+q_x=0,\qquad
+            z:\;\;\frac{dQ_x}{dx}+\underline{\frac{d}{dx}\!\left(T_x\frac{dw}{dx}\right)}+q_z=0,\qquad
+            \frac{dM_x}{dx}=Q_x$$
+          <span class="eqlabel">(2-1,2,3)</span>
+        </div>
+        <p>
+          下線部が新顔である。<strong>傾いた軸力の鉛直成分 $T_x\,dw/dx$ が横方向のつりあいに入ってくる</strong> —— これが座屈の駆動項になる。
+        </p>
+
+        <h4>von Kármán ひずみ <span class="en">the von Kármán strain</span></h4>
+        <p>変形後の微小要素の長さ $ds_x=\sqrt{\left\{(1+\frac{du}{dx})dx\right\}^2+\left(\frac{dw}{dx}dx\right)^2}$ から、2 次までの展開 $\sqrt{(1+x)^2+y^2}\simeq1+x+\frac12y^2$ を使うと</p>
+        <div class="eq">
+          $$\varepsilon_x=\frac{ds_x-dx}{dx}\simeq\frac{du}{dx}+\frac12\left(\frac{dw}{dx}\right)^{\!2}$$
+          <span class="eqlabel">(2-4)</span>
+        </div>
+        <p>Bernoulli–Euler の仮定 $u(x,z)=u_0(x)-z\,dw/dx$ を併せると</p>
+        <div class="eq">
+          $$\varepsilon_x=\underbrace{\frac{du_0}{dx}+\frac12\left(\frac{dw}{dx}\right)^{\!2}}_{\displaystyle\varepsilon_{x0}}+\;zK_x,\qquad K_x=-\frac{d^2w}{dx^2}$$
+          <span class="eqlabel">(2-6)</span>
+        </div>
+        <div class="callout warn">
+          <div class="callout-label">Key idea — 幾何学的非線形性</div>
+          <p>棒が伸びなくても（$du_0/dx=0$）、<strong>傾くだけで中央面ひずみ $\frac12(dw/dx)^2$ が生じる</strong>。面外変形 $w$ が面内の力 $T_x$ を生み、$T_x$ が (2-2) を通じて $w$ に力を返す —— 面内・面外の連成が閉じる。</p>
+        </div>
+
+        <!-- Interactive 4: von Karman strain -->
+        <div class="ifig" id="fig-vk">
+          <div class="ifig-title">図解 IF-4 — von Kármán ひずみ：回転が生む伸び</div>
+          <div class="ifig-sub">How rotation alone stretches the mid-surface</div>
+          <div class="ifig-controls">
+            <div class="row"><span class="lbl">傾き dw/dx</span><input type="range" id="vk-s" min="0" max="0.6" value="0.3" step="0.01"><span class="val" id="vk-s-v"></span></div>
+            <div class="row"><span class="lbl">軸伸び du0/dx</span><input type="range" id="vk-e" min="-0.05" max="0.05" value="0" step="0.005"><span class="val" id="vk-e-v"></span></div>
+          </div>
+          <div class="ifig-stage"><svg id="vk-svg" viewBox="0 0 720 300" xmlns="http://www.w3.org/2000/svg"></svg></div>
+          <div class="ifig-readout" id="vk-read"></div>
+          <div class="ifig-caption"><span class="figno">FIG IF-4</span>要素 $dx$（灰）が伸び $du_0/dx$ と傾き $dw/dx$ を受けたとき（青緑）の厳密ひずみ・線形ひずみ・von Kármán 近似の比較。傾きが 0.3 程度までは近似が厳密値をよく追うことを確認せよ。</div>
+        </div>
+
+        <h4>構成方程式と支配方程式 <span class="en">governing equations</span></h4>
+        <p>$\sigma_x=E\varepsilon_x$ を断面（幅 $B$、面積 $A$）で積分して</p>
+        <div class="eq">
+          $$T_x=EA\left\{\frac{du_0}{dx}+\frac12\left(\frac{dw}{dx}\right)^{\!2}\right\},\qquad
+            M_x=-EI\frac{d^2w}{dx^2},\qquad Q_x=\frac{dM_x}{dx}$$
+          <span class="eqlabel">(2-7)</span>
+        </div>
+        <p>(2-1) の第 2 項を無視した $\dfrac{dT_x}{dx}+q_x=0$（式 2-8）と (2-2) を組み合わせると、支配方程式は</p>
+        <div class="eq">
+          $$-\frac{d^2}{dx^2}\!\left(EI\frac{d^2w}{dx^2}\right)+T_x\frac{d^2w}{dx^2}-q_x\frac{dw}{dx}+q_z=0$$
+          <span class="eqlabel">(2-9)</span>
+        </div>
+        <p>
+          境界条件は、変位型 $u_0=\bar u_0,\;w=\bar w,\;\frac{dw}{dx}=\frac{d\bar w}{dx}$、
+          または荷重型 $T_x=\overline{T}_x,\;\;Q_x+T_x\frac{dw}{dx}=\overline{F}_x,\;\;M_x=\overline{M}_x$。
+          <strong>端面のせん断条件にも軸力の傾き成分が現れる</strong>点がはり理論との違いである。
+        </p>
+      </div>
+    </article>
+
+    <!-- 2.2 -->
+    <article class="chapter c-t" id="sec-2-2">
+      <div class="chapter-head">
+        <div class="ch-num"><small>SEC 2.2</small>2.2</div>
+        <div class="ch-title">
+          <h3>ポテンシャルエネルギと変分</h3>
+          <div class="en">Potential energy &amp; the theorem of stationary potential energy</div>
+        </div>
+      </div>
+      <div class="ch-body">
+        <p>単位長さあたりのひずみエネルギは $U=\int\frac12\sigma_x\varepsilon_x\,dA=\frac12E\int\varepsilon_x^2\,dA$。(2-6) を代入して $z$ 積分すると、伸びと曲げに分離する：</p>
+        <div class="eq">
+          $$U=\frac12EA\left\{\frac{du_0}{dx}+\frac12\left(\frac{dw}{dx}\right)^{\!2}\right\}^{\!2}+\frac12EI\left(\frac{d^2w}{dx^2}\right)^{\!2}$$
+          <span class="eqlabel">(2-10)</span>
+        </div>
+        <p>片持ち棒（$x=\ell$ に $\overline{T}_x,\overline{F}_x,\overline{M}_x$、分布荷重 $q_x,q_z$）の系全体のポテンシャルエネルギは</p>
+        <div class="eq">
+          $$\Pi=\int_0^\ell U\,dx-\int_0^\ell(q_xu_0+q_zw)\,dx-\left[\overline{T}_xu_0+\overline{F}_xw+\overline{M}_x\!\left(-\frac{dw}{dx}\right)\right]_{x=\ell}$$
+          <span class="eqlabel">(2-11)</span>
+        </div>
+        <p>つりあい状態 $(u_0,w)$ の近傍 $(u_0+\delta u_0,\,w+\delta w)$ とのエネルギ差を Taylor 展開すると</p>
+        <div class="eq">
+          $$\Delta\Pi=\Pi(u_0+\delta u_0,w+\delta w)-\Pi(u_0,w)=\delta\Pi+\frac{1}{2!}\delta^2\Pi+\frac{1}{3!}\delta^3\Pi+\frac{1}{4!}\delta^4\Pi$$
+        </div>
+        <p>
+          ひずみエネルギが変位の 4 次式（von Kármán 項の 2 乗）なので、<strong>展開は 4 次で厳密に打ち切れる</strong>。
+          第一変分 $\delta\Pi$ を部分積分して整理すると
+        </p>
+        <div class="eq">
+          $$\delta\Pi=-\int_0^\ell\left[\left(\frac{dT_x}{dx}+q_x\right)\delta u_0+\left\{\frac{d}{dx}\!\left(\frac{dM_x}{dx}+T_x\frac{dw}{dx}\right)+q_z\right\}\delta w\right]dx
+          +\Bigl[(T_x-\overline{T}_x)\delta u_0+\ldots\Bigr]_{x=\ell}$$
+          <span class="eqlabel">(2-14)</span>
+        </div>
+        <div class="callout theorem">
+          <div class="callout-label">Theorem — ポテンシャルエネルギ停留の定理</div>
+          <p>$\delta\Pi=0\iff$ つりあい式 (2-8)(2-9) と力学的境界条件がすべて成り立つ。<br>
+          ただし微小変形理論と違い、<strong>大たわみ理論では $\delta^2\Pi$ が正とは限らない</strong>（最小の定理ではなく停留の定理）。$\delta^2\Pi$ の符号が「安定か否か」を決める —— これが第3章の主題である。</p>
+        </div>
+      </div>
+    </article>
+    <!-- 2.3 -->
+    <article class="chapter c-t" id="sec-2-3">
+      <div class="chapter-head">
+        <div class="ch-num"><small>SEC 2.3</small>2.3</div>
+        <div class="ch-title">
+          <h3>圧縮荷重をうける柱の大たわみ — Euler 座屈</h3>
+          <div class="en">Columns under compression — the Euler buckling load</div>
+        </div>
+      </div>
+      <div class="ch-body">
+        <p>
+          両端単純支持の柱に圧縮荷重 $P$ を加える。$q_x=q_z=0$ なので (2-8) から $T_x=$ 一定 $=-P$（式 2-15）。
+          (2-9) は線形の 4 階常微分方程式になる：
+        </p>
+        <div class="eq">
+          $$\frac{d^4w}{dx^4}+\left(\frac{\beta}{\ell}\right)^{\!2}\frac{d^2w}{dx^2}=0,\qquad \beta^2\equiv\frac{P\ell^2}{EI}$$
+          <span class="eqlabel">(2-16,17)</span>
+        </div>
+        <p>一般解 $w=C_0+C_1\dfrac{x}{\ell}+C_2\sin\dfrac{\beta x}{\ell}+C_3\cos\dfrac{\beta x}{\ell}$（式 2-18）に、単純支持の境界条件 $w=w''=0$（$x=0,\ell$）を課すと 4 元連立の同次方程式（式 2-19）になる。<strong>非自明解の条件 $\det=0$</strong> から</p>
+        <div class="eq">
+          $$\sin\beta=0\;\;\Longrightarrow\;\;\beta=m\pi\;\;\Longrightarrow\;\;P=m^2\frac{\pi^2EI}{\ell^2}\quad(m=1,2,\ldots)$$
+          <span class="eqlabel">(2-20,21)</span>
+        </div>
+        <p>このとき $C_0=C_1=C_3=0$、$C_2$ は任意で、たわみ形は $w=C_2\sin\dfrac{m\pi x}{\ell}$（式 2-22）。</p>
+        <div class="callout warn">
+          <div class="callout-label">Interpretation — 解の唯一性の破れ</div>
+          <p>(2-21) の荷重では $w=0$（まっすぐ）以外の解が存在し、<strong>解の唯一性が成立しない</strong>。その最小値
+          $$P_{cr}=\frac{\pi^2EI}{\ell^2}$$
+          が<strong>座屈荷重（Euler 荷重）</strong>である。振幅 $C_2$ が定まらないのは中程度たわみ近似の帰結で、完全な大たわみ理論（elastica）では荷重と振幅の関係が定まる。</p>
+        </div>
+
+        <!-- Interactive 5: column modes -->
+        <div class="ifig" id="fig-col">
+          <div class="ifig-title">図解 IF-5 — 柱の座屈モードと固有荷重</div>
+          <div class="ifig-sub">Buckling modes of a simply supported column</div>
+          <div class="ifig-controls">
+            <div class="row"><span class="lbl">モード次数 m</span><input type="range" id="co-m" min="1" max="4" value="1" step="1"><span class="val" id="co-m-v"></span></div>
+            <div class="row"><span class="lbl">振幅（表示用）</span><input type="range" id="co-a" min="0" max="40" value="28" step="1"><span class="val" id="co-a-v"></span></div>
+          </div>
+          <div class="ifig-stage"><svg id="co-svg" viewBox="0 0 720 240" xmlns="http://www.w3.org/2000/svg"></svg></div>
+          <div class="ifig-readout" id="co-read"></div>
+          <div class="ifig-caption"><span class="figno">FIG IF-5</span>モード $m$ の座屈荷重は $m^2$ 倍で増える。実際の柱は最小の $m=1$ で座屈するが、中間支持を入れて $m=2$ を強制すれば耐荷重は 4 倍になる —— 補剛設計の原理。</div>
+        </div>
+      </div>
+    </article>
+
+    <!-- 2.4 -->
+    <article class="chapter c-t" id="sec-2-4">
+      <div class="chapter-head">
+        <div class="ch-num"><small>SEC 2.4</small>2.4</div>
+        <div class="ch-title">
+          <h3>平板の大たわみと圧縮座屈</h3>
+          <div class="en">Large deflection of plates — the von Kármán plate equation &amp; plate buckling</div>
+        </div>
+      </div>
+      <div class="ch-body">
+        <p>はりの場合（(2-2)(2-3) から）$EI\dfrac{d^4w}{dx^4}=q_z+\dfrac{d}{dx}\!\left(T_x\dfrac{dw}{dx}\right)$ だった。板もまったく同様に、面内力 3 成分がたわみを介して面外のつりあいに参加する：</p>
+        <div class="eq">
+          $$D\left(\frac{\partial^4w}{\partial x^4}+2\frac{\partial^4w}{\partial x^2\partial y^2}+\frac{\partial^4w}{\partial y^4}\right)
+          =q_z+\frac{\partial}{\partial x}\!\left(T_x\frac{\partial w}{\partial x}\right)+\frac{\partial}{\partial x}\!\left(S_{xy}\frac{\partial w}{\partial y}\right)
+          +\frac{\partial}{\partial y}\!\left(S_{xy}\frac{\partial w}{\partial x}\right)+\frac{\partial}{\partial y}\!\left(T_y\frac{\partial w}{\partial y}\right)$$
+          <span class="eqlabel">(2-23)</span>
+        </div>
+        <p>—— <strong>von Kármán の板方程式</strong>である。第1章で分離していた面内群と面外群が、右辺で連成している。</p>
+
+        <h4>四辺単純支持板の一方向圧縮 <span class="en">uniaxial compression</span></h4>
+        <p>$T_x=-P$（単位幅あたり）、$S_{xy}=T_y=0$、$q_z=0$ とすると</p>
+        <div class="eq">
+          $$D\left(\frac{\partial^4w}{\partial x^4}+2\frac{\partial^4w}{\partial x^2\partial y^2}+\frac{\partial^4w}{\partial y^4}\right)+P\frac{\partial^2w}{\partial x^2}=0$$
+        </div>
+        <p>$w=C\sin\dfrac{m\pi x}{a}\sin\dfrac{n\pi y}{b}$ とおいて代入すると（境界条件は自動的に満足）</p>
+        <div class="eq">
+          $$P=D\left(\frac{m\pi}{a}\right)^{\!-2}\left\{\left(\frac{m\pi}{a}\right)^{\!2}+\left(\frac{n\pi}{b}\right)^{\!2}\right\}^{2}$$
+        </div>
+        <p>$n$ については $n=1$（荷重直交方向は 1 半波）で最小。$m$ について整理すると</p>
+        <div class="eq">
+          $$P_{cr}=D\frac{\pi^2}{b^2}\left(\frac{mb}{a}+\frac{a}{mb}\right)^{\!2}\;\ge\;4D\frac{\pi^2}{b^2}$$
+          <span class="eqlabel">(2-24)</span>
+        </div>
+        <div class="callout">
+          <div class="callout-label">Physics — 柱との決定的な違い</div>
+          <p>座屈係数 $k=(mb/a+a/mb)^2$ は板の縦横比 $a/b$ に対して<strong>ガーランド曲線</strong>（花綱状の折れ線）を描く。$a/b=\sqrt{m(m+1)}$ でモードが切り替わり、長い板ほど「幅 $b$ 程度の正方形パネルに分割されて座屈する」。柱と違い座屈荷重が長さ $a$ にほぼ依存しないこと、そして板は<strong>座屈後も膜作用で荷重を支え続ける</strong>（有効幅の概念）ことが、航空機の薄板構造設計の基礎になっている。</p>
+        </div>
+
+        <!-- Interactive 6: garland curve -->
+        <div class="ifig" id="fig-garland">
+          <div class="ifig-title">図解 IF-6 — 板の座屈係数：ガーランド曲線</div>
+          <div class="ifig-sub">Buckling coefficient k(a/b) and mode switching</div>
+          <div class="ifig-controls">
+            <div class="row"><span class="lbl">縦横比 a/b</span><input type="range" id="ga-ab" min="0.4" max="5" value="1.6" step="0.02"><span class="val" id="ga-ab-v"></span></div>
+          </div>
+          <div class="ifig-stage"><canvas id="ga-cv" width="720" height="380"></canvas></div>
+          <div class="ifig-readout" id="ga-read"></div>
+          <div class="ifig-caption"><span class="figno">FIG IF-6</span>細線：各モード $m$ の $k=(mb/a+a/mb)^2$。太線：その下包絡線（実際の座屈係数）。下段は座屈波形の平面図（$m$ 個の半波）。$a/b=\sqrt2,\sqrt6,\sqrt{12}\ldots$ でモードが切り替わる。</div>
+        </div>
+      </div>
+    </article>
+  </div>
+</section>
+
+<div class="part-divider"><span class="ornament">Elasticity II — Chapter 3</span></div>
+
+<!-- ===================== PART III : BUCKLING ===================== -->
+<section class="part" id="part-buck">
+  <div class="part-header">
+    <div class="part-num"><span class="pp">PART III — CHAPTER 3</span>3</div>
+    <div class="part-title">
+      <h2>座屈理論</h2>
+      <div class="en">Buckling Theory — adjacent equilibrium, stability &amp; the energy method</div>
+    </div>
+  </div>
+  <div class="part-intro">
+    第2章では「たまたま」座屈荷重が求まったが、本章ではこれを体系化する。
+    座屈とは<strong>つりあいの分岐</strong>である —— 同じ荷重の下に、まっすぐな状態と曲がった状態が隣り合って存在する。
+    その条件を摂動（隣接平衡）で定式化し、安定性をポテンシャルエネルギの第 2 変分の符号で判定し、
+    最後に Rayleigh–Ritz 法で座屈荷重を近似計算する実用的な処方箋までを与える。
+  </div>
+
+  <div class="chapters">
+    <!-- 3.1 -->
+    <article class="chapter c-w" id="sec-3-1">
+      <div class="chapter-head">
+        <div class="ch-num"><small>SEC 3.1</small>3.1</div>
+        <div class="ch-title">
+          <h3>柱の座屈方程式 — 隣接平衡の方法</h3>
+          <div class="en">The buckling equation via adjacent equilibrium</div>
+        </div>
+      </div>
+      <div class="ch-body">
+        <p>大たわみ理論の支配方程式（2-8)(2-9）を出発点に、座屈の<strong>前後の状態</strong>を考える：</p>
+        <div class="eq">
+          $$\text{前：}\;u_0=\hat u_0,\;\;w=\hat w=0,\;\;T_x=\hat T_x=-P
+          \qquad\qquad
+          \text{後：}\;u_0=\hat u_0+u_0^*,\;\;w=w^*,\;\;T_x=\hat T_x+T_x^*$$
+        </div>
+        <p>
+          ハット付きは座屈直前のつりあい状態（既知）、アスタリスク付きは<strong>微小な摂動</strong>である。
+          「後」の状態も同じ支配方程式を満たすはずなので、両者を代入して差をとり、<strong>摂動の 2 次以上を無視</strong>すると：
+        </p>
+        <div class="eq">
+          $$\frac{dT_x^*}{dx}=0,\qquad T_x^*=EA\frac{du_0^*}{dx},\qquad
+          -\frac{d^2}{dx^2}\!\left(EI\frac{d^2w^*}{dx^2}\right)+\hat T_x\frac{d^2w^*}{dx^2}-q_x\frac{dw^*}{dx}=0$$
+          <span class="eqlabel">(3-1,2,3)</span>
+        </div>
+        <p>
+          (3-1)(3-2) から $T_x^*=$ 一定、$u_0^*=ax+b$（式 3-4,5）。座屈の前後で軸荷重が変化しない（荷重一定）とすれば $T_x^*=0,\;u_0^*=0$ —— <strong>面内の摂動は消え、面外の摂動 $w^*$ だけが残る</strong>。
+          $EI$ 一定、$q_x=0$、$\hat T_x=-P$ のとき (3-3) は
+        </p>
+        <div class="eq">
+          $$EI\frac{d^4w^*}{dx^4}+P\frac{d^2w^*}{dx^2}=0
+          \qquad\Longleftrightarrow\qquad
+          \frac{d^4w^*}{dx^4}+\left(\frac{\beta}{\ell}\right)^{\!2}\frac{d^2w^*}{dx^2}=0,\quad\beta^2=\frac{P\ell^2}{EI}$$
+          <span class="eqlabel">(3-6,7)</span>
+        </div>
+        <div class="callout theorem">
+          <div class="callout-label">Structure — 線形固有値問題としての座屈</div>
+          <p>第2章 (2-16) と同じ方程式だが、意味が違う。ここでの未知数は<strong>摂動 $w^*$</strong> であり、(3-7) は「非自明な $w^*$ が存在できる $P$ はいくらか」という<strong>線形固有値問題</strong>である。固有値が座屈荷重、固有関数が座屈波形を与える。非線形問題を解かずに分岐点だけを直接求める —— これが隣接平衡の方法の力である。</p>
+        </div>
+      </div>
+    </article>
+
+    <!-- 3.2 -->
+    <article class="chapter c-w" id="sec-3-2">
+      <div class="chapter-head">
+        <div class="ch-num"><small>SEC 3.2</small>3.2</div>
+        <div class="ch-title">
+          <h3>安定性 — 第 2 変分の符号</h3>
+          <div class="en">Stability &amp; the sign of the second variation</div>
+        </div>
+      </div>
+      <div class="ch-body">
+        <p>
+          座屈前後のエネルギを比べる。前の状態 $(\hat u_0,\hat w=0)$ はつりあい状態だから $\delta\Pi=0$ であり、
+        </p>
+        <div class="eq">
+          $$\Delta\Pi=\Pi(\hat u_0+u_0^*,\,\hat w+w^*)-\Pi(\hat u_0,\hat w)=\underbrace{\delta\Pi}_{=0}+\frac{1}{2!}\delta^2\Pi+\cdots
+          \;\;\Longrightarrow\;\;\Delta\Pi\simeq\frac12\delta^2\Pi$$
+        </div>
+        <p>第2章の第 2 変分 (2-13) に $\delta u_0=u_0^*$、$\delta w=w^*$、$\hat w=0$、$T_x=\hat T_x=-P$ を代入すると：</p>
+        <div class="eq">
+          $$\delta^2\Pi=\int_0^\ell\left\{EA\left(\frac{du_0^*}{dx}\right)^{\!2}-P\left(\frac{dw^*}{dx}\right)^{\!2}+EI\left(\frac{d^2w^*}{dx^2}\right)^{\!2}\right\}dx$$
+          <span class="eqlabel">(3-8)</span>
+        </div>
+        <p>
+          第 1 項（伸び）と第 3 項（曲げ）は正、<strong>圧縮 $P$ の項だけが負</strong>。$P=0$ では $\delta^2\Pi&gt;0$ で安定。
+          $P$ を増すといつ $\delta^2\Pi=0$ になり得るか？ —— 部分積分して整理すると、
+          $\delta^2\Pi=0$ となるのは<strong>摂動 $w^*$ が座屈方程式 (3-6) とその境界条件を満たすとき</strong>だとわかる。すなわち：
+        </p>
+        <div class="callout warn">
+          <div class="callout-label">Criterion — 安定判別</div>
+          <p>
+            $0&lt;P&lt;P_{cr}$：すべての摂動に対し $\delta^2\Pi&gt;0$ —— <strong>安定</strong>（エネルギの谷底）。<br>
+            $P=P_{cr}$：座屈波形の方向に $\delta^2\Pi=0$ —— <strong>中立・不安定の始まり</strong>（谷が平らになり、分岐する）。
+          </p>
+        </div>
+
+        <!-- Interactive 7: energy landscape -->
+        <div class="ifig" id="fig-energy">
+          <div class="ifig-title">図解 IF-7 — エネルギ地形と分岐（ピッチフォーク）</div>
+          <div class="ifig-sub">Energy landscape ΔΠ(A) as the load crosses the buckling point</div>
+          <div class="ifig-controls">
+            <div class="row"><span class="lbl">荷重比 P/Pcr</span><input type="range" id="en-p" min="0" max="1.6" value="0.5" step="0.01"><span class="val" id="en-p-v"></span></div>
+          </div>
+          <div class="ifig-stage"><canvas id="en-cv" width="720" height="360"></canvas></div>
+          <div class="ifig-readout" id="en-read"></div>
+          <div class="ifig-caption"><span class="figno">FIG IF-7</span>座屈モード振幅 $A$ に対するエネルギ $\Delta\Pi\propto(1-P/P_{cr})A^2+\kappa A^4$。2 次の係数は $\delta^2\Pi$、4 次項は $\delta^4\Pi$ に由来する（係数は模式的）。$P&gt;P_{cr}$ で $A=0$ は山の頂上（不安定）になり、左右に新しい谷（座屈後のつりあい）が現れる。</div>
+        </div>
+      </div>
+    </article>
+
+    <!-- 3.3 -->
+    <article class="chapter c-w" id="sec-3-3">
+      <div class="chapter-head">
+        <div class="ch-num"><small>SEC 3.3</small>3.3</div>
+        <div class="ch-title">
+          <h3>エネルギ法による座屈荷重の計算 — Rayleigh–Ritz</h3>
+          <div class="en">Computing buckling loads by the energy method</div>
+        </div>
+      </div>
+      <div class="ch-body">
+        <p>座屈の前後で荷重が変化しないとき $u_0^*=0$ なので、(3-8) は $w^*$ だけの汎関数になる：</p>
+        <div class="eq">
+          $$\Phi(w^*)\equiv\delta^2\Pi=\int_0^\ell\left\{EI\left(\frac{d^2w^*}{dx^2}\right)^{\!2}+\hat T_x\left(\frac{dw^*}{dx}\right)^{\!2}\right\}dx,\qquad \hat T_x=-P$$
+          <span class="eqlabel">(3-9)</span>
+        </div>
+        <p>$\Phi$ の $w^*$ に関する変分をとって部分積分すると（式 3-10）、停留条件 $\delta^*\Phi=0$ は</p>
+        <div class="eq">
+          $$\frac{d^2}{dx^2}\!\left(EI\frac{d^2w^*}{dx^2}\right)+P\frac{d^2w^*}{dx^2}=0,\qquad
+          \text{自然境界条件：}\;EI\frac{d^2w^*}{dx^2}=0\;(M_x^*=0),\;\;
+          \hat T_x\frac{dw^*}{dx}-\frac{d}{dx}\!\left(EI\frac{d^2w^*}{dx^2}\right)=0$$
+        </div>
+        <p>—— <strong>座屈方程式と力学的境界条件そのもの</strong>を再生する。つまり「$\Phi$ の停留 ⟺ 座屈」であり、これを近似解法に転用できる。</p>
+
+        <h4>Rayleigh–Ritz 法の処方箋 <span class="en">the Rayleigh–Ritz recipe</span></h4>
+        <ol>
+          <li>変位境界条件（幾何学的条件）を満たす試験関数系 $\varphi_i(x)$ を選ぶ：$\;w^*=\sum_{i=1}^n C_i\varphi_i(x)$（式 3-11）。力学的条件は自然条件なので満たさなくてよい。</li>
+          <li>$\Phi(C_i)=\int_0^\ell\left\{EI\Bigl(\sum C_i\varphi_i''\Bigr)^2-P\Bigl(\sum C_i\varphi_i'\Bigr)^2\right\}dx$ を計算（式 3-12）。</li>
+          <li>$\dfrac{\partial\Phi}{\partial C_i}=0\;(i=1,\ldots,n)$ —— $C_i$ の線形同次方程式（式 3-13）。係数行列の $\det=0$ から $P_{cr}$ を決定。</li>
+        </ol>
+
+        <h4>例 — 片持ち柱（先端に圧縮 P）</h4>
+        <p>$x=0$ で固定（$w^*=0,\;dw^*/dx=0$）。$\varphi_i=x^{i+1}$ をとり、$n=2$：$w^*=C_1\left(\dfrac{x}{\ell}\right)^2+C_2\left(\dfrac{x}{\ell}\right)^3$（式 3-15）。$\beta^2=P\ell^2/EI$ として</p>
+        <div class="eq">
+          $$\Phi=\frac{EI}{\ell^3}\left\{\left(4-\tfrac43\beta^2\right)C_1^2+\left(12-3\beta^2\right)C_1C_2+\left(12-\tfrac95\beta^2\right)C_2^2\right\}$$
+          <span class="eqlabel">(3-16)</span>
+        </div>
+        <p>$\partial\Phi/\partial C_1=\partial\Phi/\partial C_2=0$ の係数行列の行列式を 0 とおくと</p>
+        <div class="eq">
+          $$\frac35\beta^4-\frac{104}{5}\beta^2+48=0\;\;\Longrightarrow\;\;\beta^2=2.49,\;32.2
+          \;\;\Longrightarrow\;\;P_{cr}=2.49\frac{EI}{\ell^2}$$
+        </div>
+        <div class="callout">
+          <div class="callout-label">Check — 厳密解との比較</div>
+          <p>片持ち柱の厳密解は $P_{cr}=\dfrac{\pi^2}{4}\dfrac{EI}{\ell^2}=2.47\dfrac{EI}{\ell^2}$。2 項の多項式近似で誤差 +0.8%。Rayleigh–Ritz は変位を拘束する近似なので、<strong>必ず上から（硬めに）収束する</strong>。</p>
+        </div>
+
+        <h4>補 — 平板の場合 <span class="en">plates</span></h4>
+        <p>板では $u_0^*=v_0^*=0$ となり、第 2 変分は $w^*$ の汎関数として</p>
+        <div class="eq">
+          $$\Phi(w^*)=\iint\left\{\hat T_x\!\left(\frac{\partial w^*}{\partial x}\right)^{\!2}+\hat T_y\!\left(\frac{\partial w^*}{\partial y}\right)^{\!2}+2\hat S_{xy}\frac{\partial w^*}{\partial x}\frac{\partial w^*}{\partial y}\right\}dxdy
+          +D\iint\left[\left(\Delta w^*\right)^2-2(1-\nu)\left\{\frac{\partial^2w^*}{\partial x^2}\frac{\partial^2w^*}{\partial y^2}-\left(\frac{\partial^2w^*}{\partial x\partial y}\right)^{\!2}\right\}\right]dxdy$$
+        </div>
+        <p>と書け、$\delta^*\Phi=0$ が板の座屈方程式を与える。せん断座屈（$\hat S_{xy}$）のように厳密解が得にくい問題でも、同じ処方箋で座屈荷重を近似できる。</p>
+
+        <div class="exercise">
+          <div class="ex-label">Exercise 3-1</div>
+          <div class="ex-title">1 項近似での片持ち柱の座屈荷重</div>
+          <div class="ex-body">
+            <p>上の例で $n=1$（$w^*=C_1(x/\ell)^2$ のみ）とした場合の $P_{cr}$ を求め、$n=2$ の結果および厳密解と比較せよ。</p>
+          </div>
+          <details>
+            <summary>解答をひらく</summary>
+            <div class="ex-solution">
+              <p>$w^{*\prime\prime}=2C_1/\ell^2$、$w^{*\prime}=2C_1x/\ell^2$ より</p>
+              <p>$$\Phi=EI\int_0^\ell\frac{4C_1^2}{\ell^4}dx-P\int_0^\ell\frac{4C_1^2x^2}{\ell^4}dx=\left(\frac{4EI}{\ell^3}-\frac{4P}{3\ell}\right)C_1^2$$</p>
+              <p>$\partial\Phi/\partial C_1=0$ の非自明条件（係数 = 0）から $P_{cr}=3EI/\ell^2$。</p>
+              <p class="answer">1 項：3.00（誤差 +21%）→ 2 項：2.49（+0.8%）→ 厳密：2.47。試験関数を増やすと上から単調に収束する。</p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </article>
+  </div>
+</section>
+
+<!-- ===================== FOOTER ===================== -->
+<footer class="foot">
+  <div><strong>弾性力学</strong> — Theory of Elasticity: Plates, Large Deflection &amp; Buckling</div>
+  <div>東京大学 航空宇宙工学科 3A「弾性力学第二」講義ノート（第1〜3章）をもとに再構成した学習用資料。<br>
+  序章（Part 0）は弾性力学第一のレポート課題と標準的な弾性論から補完した。</div>
+  <div class="src">SOURCE: ELASTICITY II — CH.1 PLATE BENDING / CH.2 LARGE DEFLECTION / CH.3 BUCKLING · <a href="../index.html">Aerospace Lectures Home</a></div>
+</footer>
+<script>
+(function(){
+"use strict";
+var $ = function(id){ return document.getElementById(id); };
+var C = { ink:'#201c30', soft:'#443e5c', accent:'#52447c', teal:'#2f5d5d', wine:'#8e2f46',
+          rust:'#a6532a', gold:'#a8862d', paper:'#f2ecdf', warm:'#eae2cd', rule:'#b2a488' };
+function arrow(x1,y1,x2,y2,col,wd){
+  var dx=x2-x1, dy=y2-y1, L=Math.hypot(dx,dy); if(L<1) return '';
+  var ux=dx/L, uy=dy/L, hx=x2-ux*9, hy=y2-uy*9, px=-uy*4, py=ux*4;
+  return '<line x1="'+x1+'" y1="'+y1+'" x2="'+hx+'" y2="'+hy+'" stroke="'+col+'" stroke-width="'+(wd||2)+'"/>' +
+         '<path d="M'+x2+','+y2+' L'+(hx+px)+','+(hy+py)+' L'+(hx-px)+','+(hy-py)+' Z" fill="'+col+'"/>';
+}
+function lerpColor(c1,c2,t){
+  var a=parseInt(c1.slice(1),16), b=parseInt(c2.slice(1),16);
+  var r=Math.round(((a>>16)&255)+(((b>>16)&255)-((a>>16)&255))*t),
+      g=Math.round(((a>>8)&255)+(((b>>8)&255)-((a>>8)&255))*t),
+      bl=Math.round((a&255)+((b&255)-(a&255))*t);
+  return 'rgb('+r+','+g+','+bl+')';
+}
+function on(ids,fn){ ids.forEach(function(i){ $(i).addEventListener('input',fn); }); fn(); }
+
+/* ---------- IF-1 : Mohr circle ---------- */
+if($('mo-svg')) on(['mo-sx','mo-sy','mo-t','mo-th'], function(){
+  var sx=+$('mo-sx').value, sy=+$('mo-sy').value, t=+$('mo-t').value, th=+$('mo-th').value;
+  $('mo-sx-v').textContent=sx; $('mo-sy-v').textContent=sy; $('mo-t-v').textContent=t; $('mo-th-v').textContent=th+'°';
+  var c=(sx+sy)/2, r=Math.hypot((sx-sy)/2,t), rad=th*Math.PI/180;
+  var s1=c+r, s2=c-r, thp=0.5*Math.atan2(2*t,sx-sy)*180/Math.PI;
+  var sth=c+(sx-sy)/2*Math.cos(2*rad)+t*Math.sin(2*rad);
+  var tth=-(sx-sy)/2*Math.sin(2*rad)+t*Math.cos(2*rad);
+  var s='';
+  /* left: element */
+  var ex=175, ey=175;
+  s+='<g transform="rotate('+(-th)+' '+ex+' '+ey+')">';
+  s+='<rect x="'+(ex-55)+'" y="'+(ey-55)+'" width="110" height="110" fill="rgba(82,68,124,0.10)" stroke="'+C.ink+'" stroke-width="1.6"/>';
+  var Ls=Math.min(58,12+Math.abs(sth)*0.28), Lt=Math.min(58,12+Math.abs(2*c-sth)*0.28), Lq=Math.min(45,8+Math.abs(tth)*0.30);
+  if(Math.abs(sth)>2){ s+= (sth>=0)? arrow(ex+62,ey,ex+62+Ls,ey,C.accent)+arrow(ex-62,ey,ex-62-Ls,ey,C.accent)
+                                   : arrow(ex+62+Ls,ey,ex+62,ey,C.accent)+arrow(ex-62-Ls,ey,ex-62,ey,C.accent); }
+  var syp=2*c-sth;
+  if(Math.abs(syp)>2){ s+= (syp>=0)? arrow(ex,ey-62,ex,ey-62-Lt,C.gold)+arrow(ex,ey+62,ex,ey+62+Lt,C.gold)
+                                   : arrow(ex,ey-62-Lt,ex,ey-62,C.gold)+arrow(ex,ey+62+Lt,ex,ey+62,C.gold); }
+  if(Math.abs(tth)>2){ var sg=tth>=0?1:-1;
+    s+=arrow(ex+62,ey+sg*Lq,ex+62,ey-sg*Lq,C.wine)+arrow(ex-62,ey-sg*Lq,ex-62,ey+sg*Lq,C.wine);
+    s+=arrow(ex-sg*Lq,ey-62,ex+sg*Lq,ey-62,C.wine)+arrow(ex+sg*Lq,ey+62,ex-sg*Lq,ey+62,C.wine); }
+  s+='</g>';
+  s+='<text x="30" y="30" font-family="JetBrains Mono,monospace" font-size="12" fill="'+C.soft+'">要素（θ = '+th+'°）</text>';
+  /* right: Mohr circle */
+  var cx0=520, cy0=170, span=Math.max(2*r,60)+70, sc=280/span, X=function(v){return cx0+(v-c)*sc;}, Y=function(v){return cy0-v*sc;};
+  s+='<line x1="'+(cx0-160)+'" y1="'+cy0+'" x2="'+(cx0+160)+'" y2="'+cy0+'" stroke="'+C.rule+'" stroke-width="1"/>';
+  s+='<line x1="'+X(0)+'" y1="30" x2="'+X(0)+'" y2="310" stroke="'+C.rule+'" stroke-width="1" stroke-dasharray="4 4"/>';
+  s+='<circle cx="'+X(c)+'" cy="'+cy0+'" r="'+(r*sc)+'" fill="rgba(82,68,124,0.06)" stroke="'+C.accent+'" stroke-width="1.8"/>';
+  s+='<line x1="'+X(sth)+'" y1="'+Y(tth)+'" x2="'+X(2*c-sth)+'" y2="'+Y(-tth)+'" stroke="'+C.soft+'" stroke-width="1.2" stroke-dasharray="3 3"/>';
+  s+='<circle cx="'+X(s1)+'" cy="'+cy0+'" r="4.5" fill="'+C.gold+'"/><circle cx="'+X(s2)+'" cy="'+cy0+'" r="4.5" fill="'+C.gold+'"/>';
+  s+='<circle cx="'+X(sth)+'" cy="'+Y(tth)+'" r="6" fill="'+C.wine+'"/>';
+  s+='<text x="'+(X(s1)-8)+'" y="'+(cy0+20)+'" font-family="JetBrains Mono,monospace" font-size="11" fill="'+C.gold+'">σ1</text>';
+  s+='<text x="'+(X(s2)-8)+'" y="'+(cy0+20)+'" font-family="JetBrains Mono,monospace" font-size="11" fill="'+C.gold+'">σ2</text>';
+  s+='<text x="'+(X(sth)+9)+'" y="'+(Y(tth)-6)+'" font-family="JetBrains Mono,monospace" font-size="11" fill="'+C.wine+'">(σθ, τθ)</text>';
+  s+='<text x="'+(cx0+140)+'" y="'+(cy0-8)+'" font-family="JetBrains Mono,monospace" font-size="11" fill="'+C.soft+'">σ</text>';
+  s+='<text x="'+(X(0)+6)+'" y="42" font-family="JetBrains Mono,monospace" font-size="11" fill="'+C.soft+'">τ</text>';
+  $('mo-svg').innerHTML=s;
+  $('mo-read').innerHTML='<div><b>σθ</b>'+sth.toFixed(1)+' MPa</div><div><b>τθ</b>'+tth.toFixed(1)+' MPa</div>'+
+    '<div><b>σ1 / σ2</b>'+s1.toFixed(1)+' / '+s2.toFixed(1)+' MPa</div><div><b>θp</b>'+thp.toFixed(1)+'°</div><div><b>R (τmax)</b>'+r.toFixed(1)+' MPa</div>';
+});
+
+/* ---------- IF-2 : Kirchhoff-Love ---------- */
+if($('kl-svg')) on(['kl-a','kl-x'], function(){
+  var A=+$('kl-a').value, xs=+$('kl-x').value/100;
+  $('kl-a-v').textContent=A+' px'; $('kl-x-v').textContent=xs.toFixed(2);
+  var x0=60, x1=560, y0=160, hh=30, L=x1-x0, s='';
+  var w=function(u){return A*Math.sin(Math.PI*u);}, dw=function(u){return A*Math.PI/L*Math.cos(Math.PI*u);};
+  s+='<line x1="'+x0+'" y1="'+y0+'" x2="'+x1+'" y2="'+y0+'" stroke="'+C.rule+'" stroke-width="1" stroke-dasharray="5 4"/>';
+  s+='<rect x="'+x0+'" y="'+(y0-hh)+'" width="'+L+'" height="'+(2*hh)+'" fill="none" stroke="'+C.rule+'" stroke-width="0.8" stroke-dasharray="2 3"/>';
+  var pts='';
+  for(var i=0;i<=80;i++){ var u=i/80; pts+=(x0+u*L)+','+(y0-w(u))+' '; }
+  s+='<polyline points="'+pts+'" fill="none" stroke="'+C.accent+'" stroke-width="2.4"/>';
+  for(var k=0;k<=10;k++){
+    var u=k/10, m=dw(u), n=Math.hypot(m,1), nx=-m/n, ny=1/n;
+    var px=x0+u*L, py=y0-w(u);
+    var hl=(Math.abs(u-xs)<0.05)?hh+8:hh, col=(Math.abs(u-xs)<0.05)?C.wine:C.teal, wd=(Math.abs(u-xs)<0.05)?2.6:1.4;
+    s+='<line x1="'+(px-nx*hl)+'" y1="'+(py+ny*hl)+'" x2="'+(px+nx*hl)+'" y2="'+(py-ny*hl)+'" stroke="'+col+'" stroke-width="'+wd+'"/>';
+  }
+  /* u(z) profile at xs */
+  var m0=dw(xs), gx=650, gy=y0;
+  s+='<line x1="'+gx+'" y1="'+(gy-hh-14)+'" x2="'+gx+'" y2="'+(gy+hh+14)+'" stroke="'+C.soft+'" stroke-width="1.2"/>';
+  for(var z=-3;z<=3;z++){ var zz=z/3*hh, uu=-zz*m0*2.2;
+    if(Math.abs(uu)>1.5) s+=arrow(gx,gy+zz,gx+uu,gy+zz,C.rust,1.6);
+    s+='<circle cx="'+gx+'" cy="'+(gy+zz)+'" r="1.6" fill="'+C.soft+'"/>'; }
+  s+='<text x="'+(gx-36)+'" y="'+(gy-hh-22)+'" font-family="JetBrains Mono,monospace" font-size="11" fill="'+C.soft+'">u(z) = −z·∂w/∂x</text>';
+  $('kl-svg').innerHTML=s;
+  var kappa=A*Math.PI*Math.PI/(L*L)*Math.sin(Math.PI*xs);
+  $('kl-read').innerHTML='<div><b>w(x)</b>'+w(xs).toFixed(1)+' px</div><div><b>∂w/∂x</b>'+m0.toFixed(3)+' rad</div>'+
+    '<div><b>κx = −∂²w/∂x²</b>'+(-kappa).toExponential(2)+' /px</div><div><b>法線の回転</b>'+(m0*180/Math.PI).toFixed(1)+'°</div>';
+});
+
+/* ---------- IF-3 : Navier heatmap ---------- */
+if($('nv-cv')) on(['nv-load','nv-ar','nv-m','nv-n'], function(){
+  var mode=$('nv-load').value, ar=+$('nv-ar').value, mm=+$('nv-m').value, nn=+$('nv-n').value;
+  $('nv-ar-v').textContent=ar.toFixed(2); $('nv-m-v').textContent=mm; $('nv-n-v').textContent=nn;
+  var cv=$('nv-cv'), g=cv.getContext('2d');
+  g.fillStyle=C.warm; g.fillRect(0,0,720,420);
+  var maxW=620, maxH=330, W,H;
+  if(maxW*ar<=maxH){ W=maxW; H=maxW*ar; } else { H=maxH; W=maxH/ar; }
+  var ox=(720-W)/2, oy=(370-H)/2+10;
+  var nx=110, ny=Math.max(12,Math.round(nx*H/W));
+  function wval(xi,et){
+    if(mode==='mode') return Math.sin(mm*Math.PI*xi)*Math.sin(nn*Math.PI*et);
+    var ssum=0;
+    for(var m=1;m<=13;m+=2) for(var n=1;n<=13;n+=2)
+      ssum+=Math.sin(m*Math.PI*xi)*Math.sin(n*Math.PI*et)/(m*n*Math.pow(m*m+(n/ar)*(n/ar),2));
+    return ssum;
+  }
+  var vmax=0, grid=[];
+  for(var j=0;j<=ny;j++){ grid[j]=[]; for(var i=0;i<=nx;i++){ var v=wval(i/nx,j/ny); grid[j][i]=v; if(Math.abs(v)>vmax)vmax=Math.abs(v); } }
+  if(vmax<1e-12)vmax=1;
+  for(j=0;j<ny;j++) for(i=0;i<nx;i++){
+    var t=grid[j][i]/vmax;
+    g.fillStyle=(t>=0)?lerpColor(C.paper,C.accent,Math.pow(t,0.75)):lerpColor(C.paper,C.rust,Math.pow(-t,0.75));
+    g.fillRect(ox+i*W/nx, oy+j*H/ny, W/nx+0.7, H/ny+0.7);
+  }
+  g.strokeStyle=C.ink; g.lineWidth=1.5; g.strokeRect(ox,oy,W,H);
+  g.fillStyle=C.soft; g.font='12px JetBrains Mono,monospace';
+  g.fillText('a', ox+W/2-4, oy+H+18); g.fillText('b = '+ar.toFixed(2)+'a', ox+W+8, oy+H/2);
+  var read;
+  if(mode==='uni'){
+    var c1=16/Math.pow(Math.PI,6)*wval(0.5,0.5); /* note: exact centre uses sign alternation; grid value at centre */
+    var c1v=Math.abs(c1), c2=c1v*12*(1-0.09);
+    read='<div><b>荷重</b>一様分布 p0</div><div><b>w max</b>'+c1v.toFixed(5)+' · p0a⁴/D</div><div><b>w max</b>'+c2.toFixed(4)+' · p0a⁴/Eh³ (ν=0.3)</div>';
+  } else {
+    read='<div><b>荷重</b>単一モード sin('+mm+'πx/a)sin('+nn+'πy/b)</div><div><b>山の数</b>'+mm+' × '+nn+'（紫 = 正, 銅 = 負）</div><div><b>w ∝</b> Pmn / {(m/a)²+(n/b)²}²</div>';
+  }
+  $('nv-read').innerHTML=read;
+});
+
+/* ---------- IF-4 : von Karman strain ---------- */
+if($('vk-svg')) on(['vk-s','vk-e'], function(){
+  var sl=+$('vk-s').value, e=+$('vk-e').value;
+  $('vk-s-v').textContent=sl.toFixed(2); $('vk-e-v').textContent=e.toFixed(3);
+  var exct=Math.sqrt((1+e)*(1+e)+sl*sl)-1, lin=e, vk=e+sl*sl/2;
+  var x0=70, y0=230, L0=300, s='';
+  s+='<line x1="'+x0+'" y1="'+y0+'" x2="'+(x0+L0)+'" y2="'+y0+'" stroke="'+C.rule+'" stroke-width="7" stroke-linecap="round"/>';
+  s+='<text x="'+x0+'" y="'+(y0+26)+'" font-family="JetBrains Mono,monospace" font-size="11" fill="'+C.soft+'">dx（変形前）</text>';
+  var dx2=L0*(1+e), dy2=L0*sl;
+  s+='<line x1="'+x0+'" y1="'+y0+'" x2="'+(x0+dx2)+'" y2="'+(y0-dy2)+'" stroke="'+C.teal+'" stroke-width="7" stroke-linecap="round"/>';
+  s+='<path d="M'+(x0+70)+','+y0+' A70,70 0 0 0 '+(x0+70*Math.cos(Math.atan2(dy2,dx2)))+','+(y0-70*Math.sin(Math.atan2(dy2,dx2)))+'" fill="none" stroke="'+C.wine+'" stroke-width="1.4"/>';
+  s+='<text x="'+(x0+82)+'" y="'+(y0-14)+'" font-family="JetBrains Mono,monospace" font-size="11" fill="'+C.wine+'">dw/dx = '+sl.toFixed(2)+'</text>';
+  var bx=440, bw=230, names=['厳密 ε','線形 du/dx','von Kármán'], vals=[exct,lin,vk], cols=[C.ink,C.rust,C.teal];
+  var vscale=bw/Math.max(0.22,Math.abs(exct)*1.4);
+  for(var i=0;i<3;i++){
+    var by=70+i*62, bl=vals[i]*vscale;
+    s+='<text x="'+bx+'" y="'+(by-8)+'" font-family="JetBrains Mono,monospace" font-size="11" fill="'+C.soft+'">'+names[i]+' = '+vals[i].toFixed(4)+'</text>';
+    s+='<rect x="'+bx+'" y="'+by+'" width="'+Math.max(1,Math.abs(bl))+'" height="18" fill="'+cols[i]+'" opacity="0.85"'+(bl<0?' transform="translate('+(2*bx+bl)+',0) scale(-1,1)"':'')+'/>';
+  }
+  $('vk-svg').innerHTML=s;
+  var err=(Math.abs(exct)>1e-9)?((vk-exct)/exct*100):0;
+  $('vk-read').innerHTML='<div><b>厳密ひずみ</b>'+exct.toFixed(4)+'</div><div><b>vK 近似</b>'+vk.toFixed(4)+'</div>'+
+    '<div><b>回転由来の項 ½(dw/dx)²</b>'+(sl*sl/2).toFixed(4)+'</div><div><b>vK の相対誤差</b>'+err.toFixed(2)+' %</div>';
+});
+
+/* ---------- IF-5 : column modes ---------- */
+if($('co-svg')) on(['co-m','co-a'], function(){
+  var m=+$('co-m').value, A=+$('co-a').value;
+  $('co-m-v').textContent=m; $('co-a-v').textContent=A;
+  var x0=90, x1=630, y0=130, s='', pts='';
+  s+='<line x1="'+x0+'" y1="'+y0+'" x2="'+x1+'" y2="'+y0+'" stroke="'+C.rule+'" stroke-width="1.2" stroke-dasharray="5 4"/>';
+  for(var i=0;i<=120;i++){ var u=i/120; pts+=(x0+u*(x1-x0))+','+(y0-A*Math.sin(m*Math.PI*u))+' '; }
+  s+='<polyline points="'+pts+'" fill="none" stroke="'+C.accent+'" stroke-width="3"/>';
+  s+='<path d="M'+x0+','+y0+' l-10,16 l20,0 Z" fill="none" stroke="'+C.ink+'" stroke-width="1.5"/>';
+  s+='<path d="M'+x1+','+y0+' l-10,16 l20,0 Z" fill="none" stroke="'+C.ink+'" stroke-width="1.5"/><circle cx="'+x1+'" cy="'+(y0+22)+'" r="3.5" fill="none" stroke="'+C.ink+'"/>';
+  s+=arrow(x0-58,y0,x0-8,y0,C.wine,2.4)+arrow(x1+58,y0,x1+8,y0,C.wine,2.4);
+  s+='<text x="'+(x0-62)+'" y="'+(y0-12)+'" font-family="JetBrains Mono,monospace" font-size="12" fill="'+C.wine+'">P</text>';
+  s+='<text x="'+(x1+46)+'" y="'+(y0-12)+'" font-family="JetBrains Mono,monospace" font-size="12" fill="'+C.wine+'">P</text>';
+  for(var k=1;k<m;k++){ var nx2=x0+k/m*(x1-x0);
+    s+='<circle cx="'+nx2+'" cy="'+y0+'" r="4" fill="'+C.gold+'"/>'; }
+  $('co-svg').innerHTML=s;
+  $('co-read').innerHTML='<div><b>モード</b>w* = C sin('+m+'πx/ℓ)</div><div><b>P'+m+'</b>'+(m*m*Math.PI*Math.PI).toFixed(2)+' · EI/ℓ²</div>'+
+    '<div><b>P'+m+' / Pcr</b>'+(m*m)+'</div><div><b>節点数</b>'+(m-1)+'（金色）</div>';
+});
+
+/* ---------- IF-6 : garland curve ---------- */
+if($('ga-cv')) on(['ga-ab'], function(){
+  var ab=+$('ga-ab').value; $('ga-ab-v').textContent=ab.toFixed(2);
+  var cv=$('ga-cv'), g=cv.getContext('2d');
+  g.fillStyle=C.warm; g.fillRect(0,0,720,380);
+  var px0=60,px1=690,py0=20,py1=245, a0=0.4,a1=5, k0=3,k1=14;
+  var X=function(a){return px0+(a-a0)/(a1-a0)*(px1-px0);}, Y=function(k){return py1-(k-k0)/(k1-k0)*(py1-py0);};
+  function kf(m,a){ var v=m/a+a/m; return v*v; }
+  g.strokeStyle=C.rule; g.lineWidth=1; g.strokeRect(px0,py0,px1-px0,py1-py0);
+  g.fillStyle=C.soft; g.font='11px JetBrains Mono,monospace';
+  g.fillText('k',44,py0+10); g.fillText('a/b',px1-18,py1+16);
+  [4,6,8,10,12].forEach(function(kk){ g.strokeStyle='rgba(178,164,136,0.4)'; g.beginPath(); g.moveTo(px0,Y(kk)); g.lineTo(px1,Y(kk)); g.stroke(); g.fillText(kk,42,Y(kk)+4); });
+  for(var m=1;m<=5;m++){
+    g.strokeStyle='rgba(82,68,124,0.4)'; g.lineWidth=1.2; g.beginPath();
+    for(var i=0;i<=260;i++){ var a=a0+i/260*(a1-a0), k=kf(m,a); if(k>k1+1)continue;
+      var x=X(a), y=Y(Math.min(k,k1+1)); if(i===0)g.moveTo(x,y); else g.lineTo(x,y); }
+    g.stroke();
+  }
+  g.strokeStyle=C.wine; g.lineWidth=2.6; g.beginPath();
+  for(i=0;i<=340;i++){ var a=a0+i/340*(a1-a0), kmin=1e9;
+    for(m=1;m<=6;m++)kmin=Math.min(kmin,kf(m,a));
+    g.lineTo(X(a),Y(Math.min(kmin,k1))); }
+  g.stroke();
+  var kcr=1e9, mcr=1;
+  for(m=1;m<=6;m++){ var k=kf(m,ab); if(k<kcr){kcr=k;mcr=m;} }
+  g.strokeStyle=C.ink; g.setLineDash([5,4]); g.beginPath(); g.moveTo(X(ab),py0); g.lineTo(X(ab),py1); g.stroke(); g.setLineDash([]);
+  g.fillStyle=C.wine; g.beginPath(); g.arc(X(ab),Y(kcr),5,0,7); g.fill();
+  /* mode shape strip */
+  var Wp=Math.min(620,Math.max(50,110*ab)), Hp=85, oxp=(720-Wp)/2, oyp=278;
+  for(i=0;i<60;i++){ var xi=(i+0.5)/60, sg=Math.sin(mcr*Math.PI*xi);
+    g.fillStyle=(sg>=0)?lerpColor(C.paper,C.accent,Math.abs(sg)*0.85):lerpColor(C.paper,C.rust,Math.abs(sg)*0.85);
+    g.fillRect(oxp+i*Wp/60,oyp,Wp/60+0.6,Hp); }
+  g.strokeStyle=C.ink; g.lineWidth=1.4; g.strokeRect(oxp,oyp,Wp,Hp);
+  for(k=1;k<mcr;k++){ g.strokeStyle=C.paper; g.beginPath(); g.moveTo(oxp+k/mcr*Wp,oyp); g.lineTo(oxp+k/mcr*Wp,oyp+Hp); g.stroke(); }
+  g.fillStyle=C.soft; g.fillText('座屈波形（平面図, m = '+mcr+'）',oxp,oyp-6);
+  $('ga-read').innerHTML='<div><b>a/b</b>'+ab.toFixed(2)+'</div><div><b>臨界モード m*</b>'+mcr+'</div>'+
+    '<div><b>座屈係数 k</b>'+kcr.toFixed(3)+'</div><div><b>Pcr</b>'+kcr.toFixed(2)+' · π²D/b²</div>';
+});
+
+/* ---------- IF-7 : energy landscape ---------- */
+if($('en-cv')) on(['en-p'], function(){
+  var lam=+$('en-p').value; $('en-p-v').textContent=lam.toFixed(2);
+  var cv=$('en-cv'), g=cv.getContext('2d');
+  g.fillStyle=C.warm; g.fillRect(0,0,720,360);
+  var Amax=2.3, F=function(A){return (1-lam)*A*A+0.25*A*A*A*A;};
+  var px0=60,px1=660, py=function(f){return 250-f*70;}, px=function(A){return px0+(A+Amax)/(2*Amax)*(px1-px0);};
+  g.strokeStyle=C.rule; g.beginPath(); g.moveTo(px0,py(0)); g.lineTo(px1,py(0)); g.stroke();
+  g.beginPath(); g.moveTo(px(0),30); g.lineTo(px(0),330); g.stroke();
+  g.fillStyle=C.soft; g.font='11px JetBrains Mono,monospace';
+  g.fillText('ΔΠ',px(0)+8,40); g.fillText('A（座屈モード振幅）',px1-140,py(0)+18);
+  g.strokeStyle=C.accent; g.lineWidth=2.6; g.beginPath();
+  for(var i=0;i<=300;i++){ var A=-Amax+i/300*2*Amax, y=py(F(A));
+    if(i===0)g.moveTo(px(A),y); else g.lineTo(px(A),y); }
+  g.stroke();
+  function ball(A,stable){ g.fillStyle=stable?C.teal:C.wine; g.beginPath(); g.arc(px(A),py(F(A))-7,7,0,7); g.fill();
+    g.strokeStyle=C.ink; g.lineWidth=0.8; g.stroke(); }
+  var txt;
+  if(lam<1){ ball(0,true); txt='A = 0 のみ：谷底（δ²Π > 0, 安定）'; }
+  else if(Math.abs(lam-1)<0.005){ ball(0,false); txt='A = 0：谷が平坦（δ²Π = 0, 中立）— 座屈点'; }
+  else { var Ae=Math.sqrt(2*(lam-1)); ball(0,false); ball(Ae,true); ball(-Ae,true);
+    txt='A = 0 は山頂（不安定）。新しい谷 A = ±'+Ae.toFixed(2)+'（座屈後のつりあい）'; }
+  $('en-read').innerHTML='<div><b>P/Pcr</b>'+lam.toFixed(2)+'</div><div><b>2次係数 (1−P/Pcr)</b>'+(1-lam).toFixed(2)+'</div><div><b>状態</b>'+txt+'</div>';
+});
+
+/* hero grid decoration */
+(function(){
+  var hg=document.getElementById('heroGrid'); if(!hg)return;
+  var s='';
+  for(var i=1;i<6;i++){ var t=i/6;
+    s+='<path d="M'+(60+210*t)+','+(170-60*t)+' L'+(270+210*t)+','+(230-60*t)+'" stroke-opacity="0.35"/>';
+    s+='<path d="M'+(60+210*t)+','+(170+60*t)+' L'+(270+210*t)+','+(110+60*t)+'" stroke-opacity="0.35"/>'; }
+  hg.innerHTML=s;
+})();
+})();
+</script>
+</body>
+</html>

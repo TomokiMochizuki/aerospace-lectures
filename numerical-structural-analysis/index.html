@@ -1,0 +1,2158 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>数値構造解析 — Numerical Structural Analysis</title>
+<meta name="description" content="数値構造解析（有限要素法）の講義資料：重み付き残差法と弱形式、マトリックス構造解析、座標変換、連立1次方程式の解法、2次元弾性体の弱形式、有限要素モデルの作成、円孔板の応力集中解析まで。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400;500;700&family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=JetBrains+Mono:wght@400;500&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<script>
+MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$','$$'],['\\[','\\]']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+<style>
+  :root {
+    --ink: #16232b;
+    --ink-soft: #35505c;
+    --paper: #eef0e7;
+    --paper-warm: #e3e6d8;
+    --paper-deep: #cdd2bc;
+    --rule: #9fa88b;
+    --accent: #1f6f6b;          /* FEM teal — mesh lines / primary */
+    --accent-soft: #4f958f;
+    --indigo: #3c4f7c;          /* deep indigo — matrices / theory */
+    --heat: #b8471f;            /* heat orange — stress hotspots */
+    --heat-soft: #d0703f;
+    --gold: #9d8329;
+    --violet: #6a4a7c;          /* mapping / transformation */
+    --node: #14524e;            /* nodes / discrete quantities */
+    --rust: #a6532a;            /* exercise boxes (site convention) */
+    --rust-soft: #c47648;
+    --shadow: 0 1px 0 rgba(22,35,43,0.06), 0 8px 30px rgba(22,35,43,0.06);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; scroll-padding-top: 70px; }
+  body {
+    font-family: 'Noto Serif JP', 'Cormorant Garamond', serif;
+    color: var(--ink);
+    background: var(--paper);
+    font-weight: 400;
+    line-height: 1.85;
+    font-feature-settings: "palt";
+    background-image:
+      radial-gradient(circle at 20% 12%, rgba(31,111,107,0.06) 0, transparent 40%),
+      radial-gradient(circle at 80% 70%, rgba(60,79,124,0.05) 0, transparent 40%),
+      repeating-linear-gradient(0deg, transparent 0, transparent 39px, rgba(159,168,139,0.10) 39px, rgba(159,168,139,0.10) 40px),
+      repeating-linear-gradient(90deg, transparent 0, transparent 39px, rgba(159,168,139,0.07) 39px, rgba(159,168,139,0.07) 40px);
+  }
+
+  /* ===== Top Navigation Bar ===== */
+  .topbar {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    background: rgba(238,240,231,0.94);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--rule);
+    padding: 14px 32px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .topbar .brand {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 18px;
+    color: var(--ink);
+    letter-spacing: 0.02em;
+  }
+  .topbar .brand strong { font-weight: 900; font-style: normal; letter-spacing: -0.01em; }
+  .topbar .brand .dot { color: var(--accent); margin: 0 6px; }
+  .topbar nav { display: flex; gap: 24px; font-size: 13px; flex-wrap: wrap; }
+  .topbar nav a {
+    color: var(--ink-soft); text-decoration: none;
+    border-bottom: 1px solid transparent;
+    transition: border-color 0.2s, color 0.2s;
+    padding-bottom: 2px;
+    font-family: 'Cormorant Garamond', 'Noto Serif JP', serif;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+  }
+  .topbar nav a:hover { color: var(--accent); border-bottom-color: var(--accent); }
+  .topbar nav a.back-home {
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    padding: 4px 12px;
+    margin-right: 6px;
+    letter-spacing: 0.08em;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    border-bottom: 1px solid var(--accent);
+    transition: background 0.2s, color 0.2s;
+  }
+  .topbar nav a.back-home:hover { background: var(--accent); color: var(--paper); }
+
+  /* ===== Hero ===== */
+  .hero {
+    min-height: 100vh;
+    padding: 140px 60px 80px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 60px;
+    align-items: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: 80px; right: -200px;
+    width: 700px; height: 700px;
+    border: 1px solid var(--rule);
+    border-radius: 50%;
+    opacity: 0.5;
+    pointer-events: none;
+  }
+  .hero::after {
+    content: '';
+    position: absolute;
+    top: 180px; right: -100px;
+    width: 500px; height: 500px;
+    border: 1px solid var(--rule);
+    border-radius: 50%;
+    opacity: 0.5;
+    pointer-events: none;
+  }
+  .hero-left { position: relative; z-index: 2; }
+  .hero .meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.3em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 32px;
+    display: flex; align-items: center; gap: 14px;
+  }
+  .hero .meta::before { content: ''; width: 50px; height: 1px; background: var(--accent); }
+  .hero h1 {
+    font-family: 'Playfair Display', 'Noto Serif JP', serif;
+    font-size: clamp(46px, 6vw, 84px);
+    line-height: 0.98;
+    font-weight: 900;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    margin-bottom: 24px;
+  }
+  .hero h1 .em {
+    font-style: italic; font-weight: 400;
+    color: var(--accent);
+    display: block;
+    font-size: 0.7em;
+    margin-top: 8px;
+    letter-spacing: 0.01em;
+  }
+  .hero h1 .jp {
+    display: block;
+    font-family: 'Noto Serif JP', serif;
+    font-size: 0.30em;
+    font-weight: 500;
+    color: var(--ink-soft);
+    margin-top: 22px;
+    letter-spacing: 0.04em;
+  }
+  .hero .lede {
+    font-size: 16px;
+    line-height: 1.95;
+    color: var(--ink-soft);
+    max-width: 480px;
+    margin-top: 28px;
+    font-weight: 400;
+  }
+  .hero .stats {
+    display: flex; gap: 40px;
+    margin-top: 56px;
+    padding-top: 32px;
+    border-top: 1px solid var(--rule);
+    max-width: 480px;
+    flex-wrap: wrap;
+  }
+  .hero .stat .num {
+    font-family: 'Playfair Display', serif;
+    font-size: 38px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1;
+  }
+  .hero .stat .lbl {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    color: var(--ink-soft);
+    text-transform: uppercase;
+    margin-top: 8px;
+  }
+  .hero-right { position: relative; z-index: 1; }
+  .schematic { width: 100%; max-width: 540px; margin-left: auto; display: block; }
+
+  /* ===== TOC ===== */
+  .toc {
+    padding: 100px 60px 80px;
+    background: var(--paper-warm);
+    border-top: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule);
+  }
+  .toc-header { max-width: 1200px; margin: 0 auto 50px; text-align: center; }
+  .toc-eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.3em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  .toc-title {
+    font-family: 'Playfair Display', 'Noto Serif JP', serif;
+    font-size: 44px;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--ink);
+  }
+  .toc-grid {
+    max-width: 1200px; margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 30px;
+  }
+  .toc-col {
+    padding: 30px 26px;
+    background: var(--paper);
+    border-top: 3px solid var(--accent);
+    box-shadow: var(--shadow);
+  }
+  .toc-col.c-weak   { border-top-color: var(--accent); }
+  .toc-col.c-matrix { border-top-color: var(--indigo); }
+  .toc-col.c-elast  { border-top-color: var(--violet); }
+  .toc-col.c-prac   { border-top-color: var(--heat); }
+  .toc-part-label {
+    display: flex; align-items: baseline; gap: 14px;
+    margin-bottom: 20px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .toc-rom {
+    font-family: 'Playfair Display', serif;
+    font-size: 32px; font-weight: 900;
+    color: var(--ink);
+    line-height: 1;
+  }
+  .toc-part-name {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    color: var(--ink-soft);
+    text-transform: uppercase;
+  }
+  .toc-list { list-style: none; }
+  .toc-list li { margin-bottom: 12px; }
+  .toc-list a {
+    display: flex; gap: 12px; align-items: baseline;
+    text-decoration: none;
+    color: var(--ink);
+    font-size: 14px;
+    line-height: 1.5;
+    transition: color 0.2s;
+  }
+  .toc-list a:hover { color: var(--accent); }
+  .toc-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    flex-shrink: 0;
+    font-weight: 500;
+  }
+  .c-matrix .toc-num { color: var(--indigo); }
+  .c-elast .toc-num  { color: var(--violet); }
+  .c-prac .toc-num   { color: var(--heat); }
+  .toc-text { font-family: 'Noto Serif JP', serif; }
+
+  /* ===== Section Layouts ===== */
+  section.part {
+    padding: 120px 60px;
+    position: relative;
+  }
+  .part-header {
+    max-width: 1200px; margin: 0 auto 60px;
+    display: grid; grid-template-columns: 1fr 2fr; gap: 60px;
+    align-items: end;
+    border-bottom: 2px solid var(--ink);
+    padding-bottom: 40px;
+  }
+  .part-num {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-weight: 400;
+    font-size: 200px;
+    line-height: 0.8;
+    color: var(--ink);
+    letter-spacing: -0.04em;
+  }
+  .part-num .pp {
+    font-size: 18px;
+    font-style: normal;
+    letter-spacing: 0.3em;
+    display: block;
+    color: var(--accent);
+    margin-bottom: 20px;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 500;
+  }
+  .part-title h2 {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 42px;
+    line-height: 1.2;
+    font-weight: 700;
+    margin-bottom: 16px;
+  }
+  .part-title .en {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 22px;
+    color: var(--ink-soft);
+    font-weight: 400;
+  }
+  .part-intro {
+    max-width: 800px;
+    margin: 0 auto 60px;
+    font-size: 17px;
+    line-height: 2;
+    color: var(--ink-soft);
+  }
+  .part-intro::first-letter {
+    font-family: 'Playfair Display', serif;
+    font-size: 64px;
+    font-weight: 900;
+    float: left;
+    line-height: 0.85;
+    margin: 6px 12px 0 0;
+    color: var(--accent);
+  }
+
+  /* ===== Chapter Cards ===== */
+  .chapters { max-width: 1200px; margin: 0 auto; }
+  .chapter {
+    background: var(--paper-warm);
+    border: 1px solid var(--rule);
+    margin-bottom: 56px;
+    padding: 56px 64px;
+    position: relative;
+    box-shadow: var(--shadow);
+  }
+  .chapter::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; width: 5px; height: 100%;
+    background: var(--accent);
+  }
+  .chapter.weak::before   { background: var(--accent); }
+  .chapter.matrix::before { background: var(--indigo); }
+  .chapter.solve::before  { background: var(--gold); }
+  .chapter.elast::before  { background: var(--violet); }
+  .chapter.model::before  { background: var(--node); }
+  .chapter.prac::before   { background: var(--heat); }
+
+  .chapter-head {
+    display: grid;
+    grid-template-columns: 110px 1fr;
+    gap: 32px;
+    align-items: start;
+    margin-bottom: 32px;
+    padding-bottom: 28px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .ch-num {
+    font-family: 'Playfair Display', serif;
+    font-size: 80px;
+    font-weight: 900;
+    line-height: 0.8;
+    color: var(--ink);
+    letter-spacing: -0.04em;
+  }
+  .ch-num small {
+    display: block;
+    font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 500;
+    color: var(--accent);
+    letter-spacing: 0.2em;
+    margin-bottom: 8px;
+  }
+  .chapter.matrix .ch-num small { color: var(--indigo); }
+  .chapter.solve .ch-num small  { color: var(--gold); }
+  .chapter.elast .ch-num small  { color: var(--violet); }
+  .chapter.model .ch-num small  { color: var(--node); }
+  .chapter.prac .ch-num small   { color: var(--heat); }
+
+  .ch-title h3 {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 1.25;
+    margin-bottom: 8px;
+    letter-spacing: 0.01em;
+  }
+  .ch-title .en {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    color: var(--ink-soft);
+    font-size: 18px;
+    font-weight: 400;
+  }
+  .ch-body { font-size: 16px; }
+  .ch-body p { margin-bottom: 16px; }
+  .ch-body h4 {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 18px;
+    font-weight: 700;
+    margin: 32px 0 14px;
+    color: var(--ink);
+    padding-left: 14px;
+    border-left: 3px solid var(--accent);
+    line-height: 1.5;
+  }
+  .ch-body h4 .en {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-weight: 400;
+    color: var(--ink-soft);
+    font-size: 0.85em;
+    margin-left: 8px;
+  }
+  .ch-body ul, .ch-body ol { padding-left: 24px; margin: 12px 0 18px; }
+  .ch-body li { margin-bottom: 8px; line-height: 1.85; }
+  .ch-body strong {
+    color: var(--ink);
+    font-weight: 700;
+    background: linear-gradient(to top, rgba(31,111,107,0.18) 0%, rgba(31,111,107,0.18) 35%, transparent 35%);
+    padding: 0 2px;
+  }
+
+  /* Callout boxes */
+  .callout {
+    margin: 24px 0;
+    padding: 24px 28px;
+    background: var(--paper);
+    border-left: 4px solid var(--gold);
+    position: relative;
+  }
+  .callout.theorem { border-left-color: var(--indigo); }
+  .callout.warn { border-left-color: var(--heat); }
+  .callout-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--gold);
+    font-weight: 500;
+    margin-bottom: 8px;
+  }
+  .callout.theorem .callout-label { color: var(--indigo); }
+  .callout.warn .callout-label { color: var(--heat); }
+  .callout p:last-child { margin-bottom: 0; }
+
+  /* Equations */
+  .eq {
+    margin: 20px 0;
+    padding: 18px 28px;
+    background: rgba(22,35,43,0.025);
+    border-radius: 2px;
+    text-align: center;
+    overflow-x: auto;
+    border-top: 1px solid rgba(159,168,139,0.5);
+    border-bottom: 1px solid rgba(159,168,139,0.5);
+  }
+  .eq .eqlabel {
+    float: right;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-soft);
+    margin-top: 8px;
+  }
+
+  /* Tables */
+  .ch-body table {
+    width: 100%; border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 14px;
+  }
+  .ch-body th, .ch-body td {
+    text-align: left;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .ch-body th {
+    background: var(--ink); color: var(--paper);
+    font-weight: 500;
+    font-family: 'Noto Serif JP', serif;
+    letter-spacing: 0.02em;
+  }
+  .ch-body td.num, .ch-body th.num { text-align: center; font-family: 'JetBrains Mono', monospace; }
+
+  /* Diagrams */
+  .diagram {
+    margin: 32px auto;
+    text-align: center;
+    padding: 24px;
+    background: var(--paper);
+    border: 1px solid var(--rule);
+  }
+  .diagram svg { max-width: 100%; height: auto; }
+  .diagram-caption {
+    font-family: 'Cormorant Garamond', 'Noto Serif JP', serif;
+    font-style: italic;
+    font-size: 14px;
+    color: var(--ink-soft);
+    margin-top: 12px;
+    letter-spacing: 0.03em;
+  }
+  .diagram-caption .figno {
+    font-family: 'JetBrains Mono', monospace;
+    font-style: normal;
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 0.15em;
+    margin-right: 10px;
+  }
+
+  /* Two-column */
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 28px;
+    margin: 24px 0;
+  }
+  .col-card {
+    padding: 22px 26px;
+    background: var(--paper);
+    border-top: 3px solid var(--ink);
+  }
+  .col-card.indigo { border-top-color: var(--indigo); }
+  .col-card.heat   { border-top-color: var(--heat); }
+  .col-card.violet { border-top-color: var(--violet); }
+  .col-card.teal   { border-top-color: var(--accent); }
+  .col-card h5 {
+    font-size: 14px;
+    font-family: 'JetBrains Mono', monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--accent);
+    margin-bottom: 12px;
+    font-weight: 500;
+  }
+  .col-card.heat h5   { color: var(--heat); }
+  .col-card.indigo h5 { color: var(--indigo); }
+  .col-card.violet h5 { color: var(--violet); }
+
+  /* Concept tag */
+  .tag {
+    display: inline-block;
+    padding: 3px 10px;
+    background: var(--ink);
+    color: var(--paper);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    margin: 0 4px 4px 0;
+    text-transform: uppercase;
+  }
+  .tag.accent { background: var(--accent); }
+  .tag.indigo { background: var(--indigo); }
+  .tag.heat   { background: var(--heat); }
+  .tag.violet { background: var(--violet); }
+
+  /* ===== Practice problem boxes ===== */
+  .exercise {
+    margin: 32px 0;
+    background: var(--paper);
+    border: 1px solid var(--rust);
+    border-left: 6px solid var(--rust);
+    padding: 28px 32px;
+    position: relative;
+    box-shadow: 0 1px 0 rgba(166,83,42,0.1);
+  }
+  .exercise::before {
+    content: 'EX';
+    position: absolute;
+    top: -1px; right: -1px;
+    background: var(--rust);
+    color: var(--paper);
+    padding: 4px 14px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.25em;
+    font-weight: 500;
+  }
+  .ex-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.25em;
+    color: var(--rust);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+    font-weight: 500;
+  }
+  .ex-title {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 14px;
+    color: var(--ink);
+  }
+  .exercise .ex-body p { margin-bottom: 12px; }
+  .exercise details {
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px dashed var(--rust);
+  }
+  .exercise summary {
+    cursor: pointer;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    color: var(--rust);
+    text-transform: uppercase;
+    font-weight: 500;
+    padding: 4px 0;
+    list-style: none;
+  }
+  .exercise summary::-webkit-details-marker { display: none; }
+  .exercise summary::before {
+    content: '▸ ';
+    display: inline-block;
+    margin-right: 6px;
+    transition: transform 0.2s;
+  }
+  .exercise details[open] summary::before { transform: rotate(90deg); }
+  .ex-solution {
+    margin-top: 14px;
+    font-size: 15px;
+    line-height: 1.85;
+    color: var(--ink-soft);
+  }
+  .ex-solution p { margin-bottom: 10px; }
+  .ex-solution .answer {
+    margin-top: 14px;
+    padding: 10px 16px;
+    background: rgba(166,83,42,0.08);
+    border-left: 3px solid var(--rust);
+    font-family: 'Noto Serif JP', serif;
+    color: var(--ink);
+  }
+
+  /* Part divider */
+  .part-divider {
+    text-align: center;
+    padding: 60px 60px 0;
+  }
+  .part-divider .ornament {
+    display: inline-flex;
+    align-items: center;
+    gap: 16px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.3em;
+    color: var(--accent);
+    text-transform: uppercase;
+  }
+  .part-divider .ornament::before,
+  .part-divider .ornament::after {
+    content: ''; width: 80px; height: 1px; background: var(--accent);
+  }
+
+  /* ===== Interactive Figures (JS-driven) ===== */
+  .ifig {
+    margin: 36px 0;
+    padding: 28px 30px;
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    border-left: 5px solid var(--accent);
+    box-shadow: var(--shadow);
+    position: relative;
+  }
+  .ifig::before {
+    content: 'INTERACTIVE';
+    position: absolute;
+    top: -1px; right: -1px;
+    background: var(--accent);
+    color: var(--paper);
+    padding: 4px 14px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.25em;
+    font-weight: 500;
+  }
+  .ifig-title {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 6px;
+  }
+  .ifig-sub {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    color: var(--ink-soft);
+    font-size: 13px;
+    margin-bottom: 18px;
+  }
+  .ifig-controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px 28px;
+    margin: 16px 0 22px;
+  }
+  .ifig-controls .row {
+    display: grid;
+    grid-template-columns: 120px 1fr 110px;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+  }
+  .ifig-controls .lbl {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-soft);
+    letter-spacing: 0.06em;
+  }
+  .ifig-controls input[type=range] {
+    accent-color: var(--accent);
+    width: 100%;
+  }
+  .ifig-controls .val {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--ink);
+    background: var(--paper-warm);
+    padding: 2px 8px;
+    border-radius: 2px;
+    text-align: right;
+    white-space: nowrap;
+  }
+  .ifig-controls select, .ifig-controls button {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    padding: 6px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-warm);
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .ifig-controls select { width: 100%; }
+  .ifig-controls button:hover { background: var(--accent); color: var(--paper); }
+  .ifig-stage {
+    width: 100%;
+    background: var(--paper-warm);
+    border: 1px solid var(--rule);
+    padding: 12px;
+  }
+  .ifig-stage svg { display: block; width: 100%; height: auto; }
+  .ifig-stage canvas { display: block; width: 100%; height: auto; }
+  .ifig-readout {
+    margin-top: 16px;
+    padding: 14px 18px;
+    background: var(--paper-warm);
+    border-left: 3px solid var(--heat);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--ink);
+    line-height: 1.95;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 6px 18px;
+  }
+  .ifig-readout > div { white-space: nowrap; }
+  .ifig-readout b {
+    color: var(--heat);
+    font-weight: 500;
+    margin-right: 6px;
+  }
+  .ifig-caption {
+    font-family: 'Cormorant Garamond', 'Noto Serif JP', serif;
+    font-style: italic;
+    font-size: 14px;
+    color: var(--ink-soft);
+    margin-top: 14px;
+    text-align: center;
+    letter-spacing: 0.03em;
+  }
+  .ifig-caption .figno {
+    font-family: 'JetBrains Mono', monospace;
+    font-style: normal;
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 0.15em;
+    margin-right: 10px;
+  }
+  /* matrix display for assembly demo */
+  .mtx-wrap {
+    display: flex;
+    gap: 18px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-top: 14px;
+  }
+  .mtx {
+    border-collapse: collapse;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12.5px;
+    background: var(--paper);
+  }
+  .mtx td {
+    border: 1px solid var(--rule);
+    padding: 5px 10px;
+    text-align: center;
+    min-width: 52px;
+    transition: background 0.25s, color 0.25s;
+  }
+  .mtx td.hl  { background: rgba(31,111,107,0.22); font-weight: 500; }
+  .mtx td.hl2 { background: rgba(184,71,31,0.20); font-weight: 500; }
+  .mtx td.zero { color: rgba(22,35,43,0.35); }
+  .mtx-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-soft);
+    text-align: center;
+    letter-spacing: 0.1em;
+    margin-bottom: 6px;
+  }
+  @media (max-width: 720px) {
+    .ifig-controls { grid-template-columns: 1fr; }
+    .ifig-controls .row { grid-template-columns: 90px 1fr 60px; }
+  }
+
+  /* Section background variants */
+  #part-weak   { background: linear-gradient(180deg, var(--paper) 0%, #e7eadd 100%); }
+  #part-matrix { background: var(--paper); }
+  #part-elast  { background: linear-gradient(180deg, #e7eadd 0%, var(--paper-warm) 100%); }
+  #part-prac   { background: linear-gradient(180deg, var(--paper-warm) 0%, var(--paper) 100%); }
+
+  /* Footer */
+  footer.foot {
+    background: var(--ink);
+    color: var(--paper-warm);
+    padding: 60px;
+    text-align: center;
+    font-size: 14px;
+    line-height: 2;
+  }
+  footer.foot a {
+    color: var(--accent-soft);
+    text-decoration: none;
+    border-bottom: 1px dotted var(--accent-soft);
+  }
+  footer.foot .src {
+    margin-top: 18px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    opacity: 0.6;
+  }
+
+  @media (max-width: 980px) {
+    .hero { grid-template-columns: 1fr; padding: 120px 30px 60px; }
+    .hero-right { display: none; }
+    section.part { padding: 80px 24px; }
+    .part-header { grid-template-columns: 1fr; gap: 20px; }
+    .part-num { font-size: 120px; }
+    .chapter { padding: 36px 28px; }
+    .chapter-head { grid-template-columns: 70px 1fr; gap: 18px; }
+    .ch-num { font-size: 54px; }
+    .toc { padding: 60px 24px; }
+    .toc-grid { grid-template-columns: 1fr 1fr; gap: 18px; }
+    .toc-title { font-size: 32px; }
+    .two-col { grid-template-columns: 1fr; }
+    .topbar { padding: 12px 18px; }
+    .topbar nav { gap: 12px; font-size: 12px; }
+  }
+  @media (max-width: 560px) {
+    .toc-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============== TOP NAV ============== -->
+<div class="topbar">
+  <div class="brand"><strong>FEM</strong><span class="dot">·</span><em>講義資料</em></div>
+  <nav>
+    <a href="../index.html" class="back-home">← 講義一覧</a>
+    <a href="#hero">序</a>
+    <a href="#toc">目次</a>
+    <a href="#part-weak">弱形式</a>
+    <a href="#part-matrix">マトリックス</a>
+  </nav>
+</div>
+
+<!-- ============== HERO ============== -->
+<section class="hero" id="hero">
+  <div class="hero-left">
+    <div class="meta">Lecture Series · Numerical Structural Analysis</div>
+    <h1>
+      Divide,<br>
+      <span class="em">and solve.</span>
+      <span class="jp">数値構造解析 ── 有限要素法による構造解析の基礎</span>
+    </h1>
+    <p class="lede">
+      理論解が得られない実構造物の挙動を、どうやって予測するか。
+      微分方程式を弱形式に直し、領域を有限個の要素に分割し、
+      剛性方程式という連立 1 次方程式に落とし込む ──
+      有限要素法 (FEM) の定式化を、重み付き残差法からトラスのマトリックス構造解析、
+      2 次元弾性体の三角形要素まで、Excel での実装を交えて一歩ずつ組み立てる講義の解説版である。
+    </p>
+    <div class="stats">
+      <div class="stat"><div class="num">7</div><div class="lbl">Lectures</div></div>
+      <div class="stat"><div class="num">Kδ=f</div><div class="lbl">Stiffness Equation</div></div>
+      <div class="stat"><div class="num">∫BᵀDB</div><div class="lbl">Element Stiffness</div></div>
+    </div>
+  </div>
+  <div class="hero-right">
+    <!-- Decorative schematic: FEM mesh of a plate with a hole -->
+    <svg class="schematic" viewBox="0 0 540 540" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="270" cy="270" r="240" fill="none" stroke="#9fa88b" stroke-width="0.5" stroke-dasharray="2 4"/>
+      <circle cx="270" cy="270" r="180" fill="none" stroke="#9fa88b" stroke-width="0.5"/>
+      <circle cx="270" cy="270" r="120" fill="none" stroke="#9fa88b" stroke-width="0.5" stroke-dasharray="1 3"/>
+      <g stroke="#16232b" stroke-width="1">
+        <line x1="270" y1="20"  x2="270" y2="40"/>
+        <line x1="270" y1="500" x2="270" y2="520"/>
+        <line x1="20"  y1="270" x2="40"  y2="270"/>
+        <line x1="500" y1="270" x2="520" y2="270"/>
+      </g>
+
+      <!-- quarter plate with hole, triangulated -->
+      <g transform="translate(150 150)">
+        <path d="M 60 240 L 240 240 L 240 0 L 0 0 L 0 180 A 60 60 0 0 0 60 240 Z"
+              fill="#e3e6d8" stroke="#16232b" stroke-width="1.5"/>
+        <g stroke="#1f6f6b" stroke-width="0.8" fill="none" opacity="0.85">
+          <path d="M 0 180 L 60 180 M 60 240 L 60 180 M 17 222 L 60 180 M 42 236 L 60 180"/>
+          <path d="M 0 120 L 60 120 L 60 180 M 0 120 L 60 180 M 0 180 L 60 120 M 0 60 L 60 60 L 60 120 M 0 60 L 60 120"/>
+          <path d="M 0 0 L 60 60 M 60 0 L 60 60 M 60 0 L 0 60"/>
+          <path d="M 60 120 L 120 120 M 60 60 L 120 60 M 120 0 L 120 240 M 60 60 L 120 120 M 60 120 L 120 180 M 60 180 L 120 120 M 60 180 L 120 240 M 60 240 L 120 240 M 60 60 L 120 0"/>
+          <path d="M 120 60 L 180 60 M 120 120 L 180 120 M 120 180 L 180 180 M 180 0 L 180 240 M 120 60 L 180 120 M 120 120 L 180 180 M 120 180 L 180 240 M 120 0 L 180 60 M 120 240 L 180 240"/>
+          <path d="M 180 60 L 240 60 M 180 120 L 240 120 M 180 180 L 240 180 M 180 0 L 240 60 M 180 60 L 240 120 M 180 120 L 240 180 M 180 180 L 240 240"/>
+        </g>
+        <g fill="#14524e">
+          <circle cx="0" cy="0" r="2.6"/><circle cx="60" cy="0" r="2.6"/><circle cx="120" cy="0" r="2.6"/><circle cx="180" cy="0" r="2.6"/><circle cx="240" cy="0" r="2.6"/>
+          <circle cx="0" cy="60" r="2.6"/><circle cx="60" cy="60" r="2.6"/><circle cx="120" cy="60" r="2.6"/><circle cx="180" cy="60" r="2.6"/><circle cx="240" cy="60" r="2.6"/>
+          <circle cx="0" cy="120" r="2.6"/><circle cx="60" cy="120" r="2.6"/><circle cx="120" cy="120" r="2.6"/><circle cx="180" cy="120" r="2.6"/><circle cx="240" cy="120" r="2.6"/>
+          <circle cx="0" cy="180" r="2.6"/><circle cx="60" cy="180" r="2.6"/><circle cx="120" cy="180" r="2.6"/><circle cx="180" cy="180" r="2.6"/><circle cx="240" cy="180" r="2.6"/>
+          <circle cx="60" cy="240" r="2.6"/><circle cx="120" cy="240" r="2.6"/><circle cx="180" cy="240" r="2.6"/><circle cx="240" cy="240" r="2.6"/>
+          <circle cx="17" cy="222" r="2.6"/><circle cx="42" cy="236" r="2.6"/>
+        </g>
+        <path d="M 0 180 A 60 60 0 0 0 60 240" fill="none" stroke="#b8471f" stroke-width="2.2"/>
+        <g stroke="#b8471f" stroke-width="1.6">
+          <line x1="248" y1="30"  x2="278" y2="30"  marker-end="url(#fem-arr)"/>
+          <line x1="248" y1="120" x2="278" y2="120" marker-end="url(#fem-arr)"/>
+          <line x1="248" y1="210" x2="278" y2="210" marker-end="url(#fem-arr)"/>
+        </g>
+        <text x="290" y="125" font-family="Playfair Display" font-style="italic" font-size="14" fill="#b8471f">t̄</text>
+      </g>
+
+      <text x="130" y="130" font-family="Noto Serif JP" font-size="12" fill="#35505c">要素</text>
+      <line x1="158" y1="126" x2="240" y2="200" stroke="#35505c" stroke-width="0.6"/>
+      <text x="80" y="440" font-family="Noto Serif JP" font-size="12" fill="#35505c">節点</text>
+      <line x1="104" y1="435" x2="150" y2="392" stroke="#35505c" stroke-width="0.6"/>
+      <text x="270" y="495" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#35505c" letter-spacing="2">[K]{δ} = {f}   (stiffness equation)</text>
+      <defs>
+        <marker id="fem-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#b8471f"/>
+        </marker>
+      </defs>
+    </svg>
+  </div>
+</section>
+
+<!-- ============== TOC ============== -->
+<section class="toc" id="toc">
+  <div class="toc-header">
+    <div class="toc-eyebrow">Contents · 目次</div>
+    <h2 class="toc-title">4 つの主題で辿る数値構造解析</h2>
+  </div>
+
+  <div class="toc-grid">
+    <div class="toc-col c-weak">
+      <div class="toc-part-label"><span class="toc-rom">I</span><span class="toc-part-name">弱形式 · Weak Form</span></div>
+      <ul class="toc-list">
+        <li><a href="#ch1"><span class="toc-num">1</span><span class="toc-text">有限要素法の概要 ── なぜ FEM か</span></a></li>
+        <li><a href="#ch2"><span class="toc-num">2</span><span class="toc-text">境界値問題 ── 強形式と弱形式</span></a></li>
+        <li><a href="#ch3"><span class="toc-num">3</span><span class="toc-text">ガラーキン法と区分線形近似</span></a></li>
+      </ul>
+    </div>
+
+    <div class="toc-col c-matrix">
+      <div class="toc-part-label"><span class="toc-rom">II</span><span class="toc-part-name">マトリックス構造解析</span></div>
+      <ul class="toc-list">
+        <li><a href="#ch4"><span class="toc-num">4</span><span class="toc-text">ばねの剛性方程式と重ね合わせ</span></a></li>
+        <li><a href="#ch5"><span class="toc-num">5</span><span class="toc-text">座標変換と 2 次元トラス</span></a></li>
+        <li><a href="#ch6"><span class="toc-num">6</span><span class="toc-text">連立 1 次方程式の解法</span></a></li>
+      </ul>
+    </div>
+
+    <div class="toc-col c-elast">
+      <div class="toc-part-label"><span class="toc-rom">III</span><span class="toc-part-name">2次元弾性体 · 2D FEM</span></div>
+      <ul class="toc-list">
+        <li><span class="toc-num">7</span> <span class="toc-text">2 次元弾性問題の強形式（準備中）</span></li>
+        <li><span class="toc-num">8</span> <span class="toc-text">弱形式と仮想仕事の原理（準備中）</span></li>
+        <li><span class="toc-num">9</span> <span class="toc-text">三角形 1 次要素 ── N・B・K（準備中）</span></li>
+        <li><span class="toc-num">10</span> <span class="toc-text">等価節点力・全体剛性方程式・後処理（準備中）</span></li>
+        <li><span class="toc-num">11</span> <span class="toc-text">発展 ── 4角形要素・非線形・振動（準備中）</span></li>
+      </ul>
+    </div>
+
+    <div class="toc-col c-prac">
+      <div class="toc-part-label"><span class="toc-rom">IV</span><span class="toc-part-name">演習 · Practice</span></div>
+      <ul class="toc-list">
+        <li><span class="toc-num">12</span> <span class="toc-text">Excel による有限要素モデルの作成（準備中）</span></li>
+        <li><span class="toc-num">13</span> <span class="toc-text">レポート演習 ── 梁の曲げと円孔板の応力集中（準備中）</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================== -->
+<!-- ============== PART I: WEAK FORM ============= -->
+<!-- ============================================== -->
+<div class="part-divider"><span class="ornament">Volume I · 微分方程式を積分方程式へ</span></div>
+
+<section class="part" id="part-weak">
+  <div class="part-header">
+    <div class="part-num">I<span class="pp">Weak Form</span></div>
+    <div class="part-title">
+      <h2>弱形式 ── 境界値問題と重み付き残差法</h2>
+      <div class="en">Boundary Value Problems &amp; the Weighted Residual Method</div>
+    </div>
+  </div>
+
+  <p class="part-intro">
+    有限要素法の心臓部は「微分方程式をそのまま解く」のではなく、「<strong>等価な積分方程式（弱形式）に変換してから近似的に解く</strong>」という発想の転換にある。
+    弱形式では解に要求される微分可能性（なめらかさ）が 1 階分だけ弱められ、区分線形関数のような単純な関数を近似解の部品として使えるようになる。
+    この Part では 1 次元の境界値問題を例に、強形式 → 弱形式 → ガラーキン法 → 連立 1 次方程式、という有限要素定式化の背骨を組み立てる。
+  </p>
+
+  <div class="chapters">
+
+    <!-- =================== CHAPTER 1 =================== -->
+    <article class="chapter weak" id="ch1">
+      <div class="chapter-head">
+        <div class="ch-num"><small>CHAPTER 1</small>1</div>
+        <div class="ch-title">
+          <h3>有限要素法の概要 ── なぜ FEM か</h3>
+          <div class="en">Overview of the Finite Element Method</div>
+        </div>
+      </div>
+      <div class="ch-body">
+        <p>
+          構造物は古くは経験に基づいて「壊れないように」作られていたが、材料力学・構造力学の発展によりある程度の構造設計が可能になった。
+          しかし材料力学や構造力学で理論解が得られるのは、<strong>はりや柱の応力、無限板に円孔がある場合の応力分布など、ごく限られた問題だけ</strong>である。
+          航空宇宙構造の高度化が進むにつれ、実験や理論解析では扱えない問題に適用できる新しい手法が求められ、
+          これに応えて現れたのが <strong>有限要素法</strong>（Finite Element Method, FEM）である。
+          原理的にはどのような形状でも扱え、従来の手法では解が得られなかった問題にも適用できる。
+        </p>
+
+        <h4>要素と節点 <span class="en">Elements &amp; Nodes</span></h4>
+        <p>
+          トラス構造を解析するときは、トラスを各部材に分割し、そのおのおのの力学的挙動を簡単な代数方程式で表し、
+          それを組み合わせて全体の挙動を求める。同じ考え方をより複雑な<strong>連続体</strong>に適用し、連続体をいくつかの単純な部材に分割する。
+          この分割された各部材を「<strong>要素</strong>」、各要素の頂点を「<strong>節点</strong>」と呼び、構造の変形を節点の移動で表現する。
+        </p>
+
+        <div class="callout theorem">
+          <div class="callout-label">有限要素法の定義</div>
+          <p>
+            有限要素法とは、変形に対して<strong>無限の自由度</strong>を持つ物体を、有限の自由度をもつ要素（有限要素）の集合体として近似し、
+            この集合体に対して成立する方程式 ── <strong>連立 1 次方程式</strong> ── を解く方法である。
+          </p>
+        </div>
+
+        <h4>差分法との比較 <span class="en">FEM vs. Finite Difference Method</span></h4>
+        <p>
+          差分法は解析領域を規則正しい格子に分割し、微分を差分
+          $\dfrac{\partial u}{\partial x} \approx \dfrac{u(x+\Delta x,\,y) - u(x,\,y)}{\Delta x}$
+          で近似して微分方程式を解く。しかし差分格子の格子点は必ずしも物体の境界と一致しないため、境界条件を正確に指定することが難しい。
+          これに対し有限要素法では<strong>節点を自由に配置できる</strong>ため、
+        </p>
+        <ul>
+          <li>複雑な<strong>境界形状をよく近似</strong>できる。</li>
+          <li>詳しく調べたい領域に多くの節点を配置し、<strong>要素サイズを局所的に小さく</strong>することで解析精度を向上できる。</li>
+        </ul>
+
+        <h4>FEM のはじまりと応用 <span class="en">Origin &amp; Applications</span></h4>
+        <p>
+          FEM は航空機構造の解析を目的として 1950 年代に生まれた。原典論文には、「薄肉補強殻と中実板の中間に位置する構造のクラスに対して、
+          構造形状の大幅な単純化や人工的な拘束を避けられる<strong>近似数値解析法</strong>こそが最も必要とされている」という趣旨の問題意識が記されている。
+          現在では Abaqus に代表される汎用ソフトウェアが整備され、
+        </p>
+        <ul>
+          <li><strong>破壊プロセスのモデリング</strong>（3 次元解析、弾塑性、疲労予測）</li>
+          <li><strong>製造プロセスモデリング</strong>（温度・化学反応との連成）</li>
+          <li>流体・電磁気・熱などのシミュレーション</li>
+        </ul>
+        <p>にまで応用が広がっている。</p>
+
+        <h4>講義全体の流れ <span class="en">Course Roadmap</span></h4>
+        <ol>
+          <li>有限要素法の概要（本章）</li>
+          <li>微分方程式の境界値問題と重み付き残差法（Ch.2–3）</li>
+          <li>マトリックス構造解析（Ch.4–5）</li>
+          <li>連立 1 次方程式の解法（Ch.6）</li>
+          <li>2 次元弾性体支配方程式の弱形式（Ch.7–9）</li>
+          <li>有限要素モデルの作成 ── Excel を使って作成（Ch.10, 12–13）</li>
+        </ol>
+        <p>
+          <span class="tag accent">FEM</span><span class="tag indigo">Matrix Analysis</span><span class="tag violet">Weak Form</span><span class="tag heat">Stress Concentration</span>
+        </p>
+      </div>
+    </article>
+
+    <!-- =================== CHAPTER 2 =================== -->
+    <article class="chapter weak" id="ch2">
+      <div class="chapter-head">
+        <div class="ch-num"><small>CHAPTER 2</small>2</div>
+        <div class="ch-title">
+          <h3>境界値問題 ── 強形式と弱形式</h3>
+          <div class="en">Strong Form &amp; Weak Form of a Boundary Value Problem</div>
+        </div>
+      </div>
+      <div class="ch-body">
+        <p>
+          支配方程式と境界条件の組で表された問題を<strong>境界値問題</strong>と呼ぶ。簡単な問題なら数理解析的に解けるが、
+          一般には厳密解が得られないため有限要素法が用いられる。FEM では微分方程式を<strong>積分方程式に変換して近似的に解く</strong>。
+          例として次の 1 次元境界値問題を考える。
+        </p>
+        <div class="eq">
+          $$\frac{d^2 u}{dx^2} - f = 0 \quad (0 &lt; x &lt; 1), \qquad u(0) = a, \qquad \frac{du}{dx}(1) = b$$
+          <span class="eqlabel">(S-1)</span>
+        </div>
+        <p>
+          関数の値が規定される境界条件（$x=0$）を「<strong>基本境界条件</strong>」、微係数の値が規定される境界条件（$x=1$）を
+          「<strong>自然境界条件</strong>」という。$u$ の 2 階微分を含むこの元の方程式を「<strong>強形式</strong>（Strong form）」と呼ぶ。
+        </p>
+
+        <h4>弱形式への変換 <span class="en">Deriving the Weak Form</span></h4>
+        <p>
+          基本境界条件の境界（$x = 0$）でゼロとなる任意の関数 $v\;(v(0)=0)$ を考える。
+          (S-1) の第 1 式に $v$ を掛けて積分し、<strong>部分積分</strong>を適用すると
+        </p>
+        <div class="eq">
+          $$\int_0^1 \left( \frac{d^2 u}{dx^2} - f \right) v \, dx
+          = -\int_0^1 \frac{du}{dx}\frac{dv}{dx}\,dx + \left[\frac{du}{dx}v\right]_0^1 - \int_0^1 f v \, dx
+          = -\int_0^1 \frac{du}{dx}\frac{dv}{dx}\,dx - \int_0^1 f v \, dx + b\,v(1) = 0$$
+        </div>
+        <p>
+          となる（$v(0)=0$ と $u'(1)=b$ を使った）。これは $v(0)=0$ を満たす任意の $v$ に対して成立し、
+          逆に任意の $v$ に対して成立すれば元の強形式を満足する。すなわち
+        </p>
+        <div class="eq">
+          $$\int_0^1 \frac{du}{dx}\frac{dv}{dx}\,dx + \int_0^1 f v \, dx - b\,v(1) = 0, \qquad u(0)=a, \qquad {}^\forall v\;(v(0)=0)$$
+          <span class="eqlabel">(W-1)</span>
+        </div>
+        <p>
+          は強形式 (S-1) と<strong>等価</strong>である。(W-1) は $u$ と $v$ の 1 階微分しか含まない積分式であり、
+          「<strong>弱形式</strong>（Weak form）」と呼ばれる。
+        </p>
+
+        <div class="two-col">
+          <div class="col-card teal">
+            <h5>強形式の要求</h5>
+            <p>2 階微分が現れるため、近似解に用いる関数には <strong>2 階微分が存在</strong>しなければならない。
+            折れ線のような区分線形関数は使えない。</p>
+          </div>
+          <div class="col-card indigo">
+            <h5>弱形式の要求</h5>
+            <p>近似解には <strong>1 階微分が存在すればよい</strong>。区分線形関数（部分区間で線形に変化する関数）が使える。
+            解のなめらかさへの要求が「弱められて」いる。</p>
+          </div>
+        </div>
+
+        <div class="callout">
+          <div class="callout-label">境界条件の扱いの非対称性</div>
+          <p>
+            自然境界条件 $u'(1)=b$ は弱形式の中に <strong>$b\,v(1)$ という項として既に含まれている</strong>ため、条件として別途課す必要がない。
+            一方、基本境界条件 $u(0)=a$ は弱形式にも条件として加える必要がある。この「自然に満たされる／基本として課す」という名前の由来がここにある。
+          </p>
+        </div>
+
+        <h4>重み付き残差法としての解釈 <span class="en">Weighted Residual Interpretation</span></h4>
+        <p>
+          近似解 $\tilde{u}$ に対して、$\dfrac{d^2\tilde{u}}{dx^2} - f$ は一般にゼロにならない。これを<strong>残差</strong>（平衡条件からのずれ）と呼ぶ。
+          重み付き残差法とは、任意の<strong>重み関数</strong> $v\;(v(0)=0)$ に対して
+        </p>
+        <div class="eq">
+          $$\int_0^1 \underbrace{\left( \frac{d^2 \tilde{u}}{dx^2} - f \right)}_{\text{残差}} v \, dx
+          = -\int_0^1 \frac{d\tilde{u}}{dx}\frac{dv}{dx}\,dx - \int_0^1 f v \, dx + b\,v(1) = 0$$
+        </div>
+        <p>
+          を満たす近似解 $\tilde{u}$ を求める方法である。これは
+          $\displaystyle\int_0^1 \Bigl( \frac{d^2\tilde{u}}{dx^2} - f \Bigr)^2 dx$ が最小値（停留値）を取る条件、
+          すなわち<strong>残差の二乗が最小となる条件を一般化したもの</strong>と解釈できる。
+        </p>
+
+        <h4>物理的な対応 ── 仮想仕事の原理 <span class="en">Physical Analogy</span></h4>
+        <p>
+          この 1 次元問題は、分布荷重を受ける棒のモデルそのものである。断面積 $A$、ヤング率 $E$、分布荷重 $F$ の棒では
+        </p>
+        <div class="eq">
+          $$AE\frac{d^2 u}{dx^2} + F = 0 \quad (0 &lt; x &lt; 1), \qquad u(0)=0, \qquad E\frac{du}{dx}(1) = \sigma(1) = 0$$
+        </div>
+        <p>
+          となり、強形式＝<strong>平衡方程式</strong>、弱形式＝<strong>仮想仕事の原理</strong>という対応がつく。3 次元弾性体でも同様に、
+          応力の平衡方程式（強形式）に対して
+        </p>
+        <div class="eq">
+          $$\delta W = \int_V \{\delta\varepsilon\}^T \{\sigma\}\, dV = \int_S \{\delta u\}^T \{t\}\, dS + \int_V \{\delta u\}^T \{b\}\, dV$$
+        </div>
+        <p>
+          という仮想仕事の式が弱形式に対応する（Part III で導出する）。「変位の 2 階微分」が「変位の 1 階微分の積分」に置き換わる、という構図は共通である。
+        </p>
+      </div>
+    </article>
+
+    <!-- =================== CHAPTER 3 =================== -->
+    <article class="chapter weak" id="ch3">
+      <div class="chapter-head">
+        <div class="ch-num"><small>CHAPTER 3</small>3</div>
+        <div class="ch-title">
+          <h3>ガラーキン法と区分線形近似</h3>
+          <div class="en">Galerkin Method &amp; Piecewise-Linear Approximation</div>
+        </div>
+      </div>
+      <div class="ch-body">
+        <h4>基底関数による近似 <span class="en">Basis Expansion</span></h4>
+        <p>
+          弱形式の $u$ と $v$ を、有限個の既知関数（基底関数）の線形結合で近似する：
+        </p>
+        <div class="eq">
+          $$\tilde{u} = p_0(x) + \sum_{i=1}^{n} c_i\, p_i(x), \qquad \tilde{v} = \sum_{i=1}^{n} d_i\, p_i(x)$$
+        </div>
+        <p>
+          ここで $p_0(x)$ は基本境界条件 $p_0(0) = a$ を満たす関数、$p_i(x)$ は基本境界条件の境界でゼロ（$p_i(0)=0$）となる関数である。
+          こうすれば任意の定数 $c_i,\,d_i$ に対して $\tilde{u}(0)=a$、$\tilde{v}(0)=0$ が自動的に満たされる。
+          <strong>重み関数 $\tilde{v}$ に近似解 $\tilde{u}$ と同じ基底関数を用いる方法をガラーキン法</strong>と呼ぶ。
+        </p>
+
+        <h4>マトリックス方程式の導出 <span class="en">Deriving the Matrix Equation</span></h4>
+        <p>これを弱形式 (W-1) に代入すると</p>
+        <div class="eq">
+          $$\sum_{i,j=1}^{n} c_i d_j \int_0^1 \frac{dp_i}{dx}\frac{dp_j}{dx}\,dx
+            + \sum_{j=1}^{n} d_j \left[ \int_0^1 \left( \frac{dp_0}{dx}\frac{dp_j}{dx} + f p_j \right) dx - b\,p_j(1) \right] = 0$$
+        </div>
+        <p>
+          この式が<strong>任意の $d_j$ に対して成り立つ必要がある</strong>ので、各 $d_j$ の係数がすべてゼロ、すなわち
+        </p>
+        <div class="eq">
+          $$\left[ \int_0^1 \frac{dp_i}{dx}\frac{dp_j}{dx}\,dx \right]
+          \begin{Bmatrix} c_1 \\ \vdots \\ c_n \end{Bmatrix}
+          = \left\{ -\int_0^1 \left( \frac{dp_0}{dx}\frac{dp_j}{dx} + f p_j \right) dx + b\,p_j(1) \right\}$$
+          <span class="eqlabel">(G-1)</span>
+        </div>
+        <p>
+          という<strong>連立 1 次方程式（マトリックス方程式）</strong>が得られる。これを解いて $c_i$ を求め、$\tilde{u}$ に代入すれば近似解が得られる。
+          「微分方程式を解く」問題が「行列を解く」問題に変わった ── これが有限要素法の計算の正体である。
+        </p>
+
+        <h4>区分線形の基底関数 ── 屋根型関数 <span class="en">Piecewise-Linear (Hat) Basis</span></h4>
+        <p>
+          基底関数として、領域をいくつかの部分に分割してその接合点を「<strong>節点</strong>」とし、
+          <strong>ある節点で 1、その他の節点で 0</strong> の値をとり、節点間は線形に変化する関数（屋根型関数）を用いる。
+          区間 $[0,1]$ を等しく 2 分割すると節点は $x = 0,\ 0.5,\ 1$ で、
+        </p>
+        <div class="eq">
+          $$N_1 = \begin{cases} -2x+1 &amp; (0 &lt; x &lt; 0.5) \\ 0 &amp; (0.5 &lt; x &lt; 1) \end{cases}, \quad
+            N_2 = \begin{cases} 2x &amp; (0 &lt; x &lt; 0.5) \\ -2x+2 &amp; (0.5 &lt; x &lt; 1) \end{cases}, \quad
+            N_3 = \begin{cases} 0 &amp; (0 &lt; x &lt; 0.5) \\ 2x-1 &amp; (0.5 &lt; x &lt; 1) \end{cases}$$
+        </div>
+        <p>
+          $x=0$ に基本境界条件 $u(0)=a$ があるときは $p_0(x) = a N_1(x)$ とし、その他の $N_{i+1}(x)$ を $p_i(x)$ とする。
+          こうすると <strong>係数 $c_i$ が、対応する節点での関数の値そのもの</strong>になる ── これが「節点変位を未知数にとる」FEM の出発点である。
+        </p>
+
+        <!-- ===== IF-1: hat functions & interpolation ===== -->
+        <div class="ifig" id="if-hat">
+          <div class="ifig-title">屋根型関数による内挿 ── 節点値を動かしてみる</div>
+          <div class="ifig-sub">Hat-function interpolation: ũ(x) = Σ cᵢ Nᵢ(x). Move the nodal values.</div>
+          <div class="ifig-controls">
+            <div class="row"><span class="lbl">節点値 c₂</span><input type="range" id="hat-c2" min="-1" max="1" value="0.4" step="0.05"><span class="val" id="hat-c2v">0.40</span></div>
+            <div class="row"><span class="lbl">節点値 c₃</span><input type="range" id="hat-c3" min="-1" max="1" value="0.7" step="0.05"><span class="val" id="hat-c3v">0.70</span></div>
+            <div class="row"><span class="lbl">節点値 c₄</span><input type="range" id="hat-c4" min="-1" max="1" value="0.55" step="0.05"><span class="val" id="hat-c4v">0.55</span></div>
+            <div class="row"><span class="lbl">節点値 c₅</span><input type="range" id="hat-c5" min="-1" max="1" value="0.8" step="0.05"><span class="val" id="hat-c5v">0.80</span></div>
+          </div>
+          <div class="ifig-stage">
+            <svg id="hat-svg" viewBox="0 0 760 320" xmlns="http://www.w3.org/2000/svg">
+              <g transform="translate(50 20)">
+                <line x1="0" y1="140" x2="660" y2="140" stroke="#16232b" stroke-width="1.2"/>
+                <line x1="0" y1="280" x2="0" y2="0" stroke="#16232b" stroke-width="1.2"/>
+                <text x="668" y="144" font-family="Playfair Display" font-style="italic" font-size="14" fill="#16232b">x</text>
+                <text x="-14" y="10" font-family="Playfair Display" font-style="italic" font-size="14" fill="#16232b">u</text>
+                <g stroke="#9fa88b" stroke-width="0.5" stroke-dasharray="2 3">
+                  <line x1="165" y1="0" x2="165" y2="280"/>
+                  <line x1="330" y1="0" x2="330" y2="280"/>
+                  <line x1="495" y1="0" x2="495" y2="280"/>
+                  <line x1="660" y1="0" x2="660" y2="280"/>
+                </g>
+                <g font-family="JetBrains Mono" font-size="10" fill="#35505c">
+                  <text x="-4" y="296">0</text><text x="157" y="296">0.25</text><text x="322" y="296">0.5</text><text x="487" y="296">0.75</text><text x="654" y="296">1</text>
+                </g>
+                <!-- scaled hat functions -->
+                <path id="hat-n2" fill="none" stroke="#4f958f" stroke-width="1.2" stroke-dasharray="4 3"/>
+                <path id="hat-n3" fill="none" stroke="#3c4f7c" stroke-width="1.2" stroke-dasharray="4 3"/>
+                <path id="hat-n4" fill="none" stroke="#6a4a7c" stroke-width="1.2" stroke-dasharray="4 3"/>
+                <path id="hat-n5" fill="none" stroke="#9d8329" stroke-width="1.2" stroke-dasharray="4 3"/>
+                <!-- interpolant -->
+                <path id="hat-u" fill="none" stroke="#b8471f" stroke-width="3" stroke-linejoin="round"/>
+                <!-- nodes -->
+                <circle id="hat-p1" cx="0" cy="140" r="5.5" fill="#14524e" stroke="#eef0e7" stroke-width="1.5"/>
+                <circle id="hat-p2" cx="165" cy="140" r="5.5" fill="#14524e" stroke="#eef0e7" stroke-width="1.5"/>
+                <circle id="hat-p3" cx="330" cy="140" r="5.5" fill="#14524e" stroke="#eef0e7" stroke-width="1.5"/>
+                <circle id="hat-p4" cx="495" cy="140" r="5.5" fill="#14524e" stroke="#eef0e7" stroke-width="1.5"/>
+                <circle id="hat-p5" cx="660" cy="140" r="5.5" fill="#14524e" stroke="#eef0e7" stroke-width="1.5"/>
+                <text x="6" y="132" font-family="JetBrains Mono" font-size="10" fill="#35505c">c₁=0 (基本境界条件)</text>
+              </g>
+            </svg>
+          </div>
+          <div class="ifig-readout">
+            <div><b>ũ(x)</b><span id="hat-eq">= 0.40·N₂ + 0.70·N₃ + 0.55·N₄ + 0.80·N₅</span></div>
+            <div><b>性質</b>節点値がそのまま係数 cᵢ になる</div>
+          </div>
+          <div class="ifig-caption"><span class="figno">FIG 3.A</span>破線が係数倍された各屋根型関数 cᵢNᵢ、実線がその和（区分線形の近似解）。節点で値が一致し、要素内は直線で内挿される。</div>
+        </div>
+        <script>
+        (function(){
+          const W=660, H0=140, S=140; // scale: 1.0 -> 140px
+          const xs=[0,165,330,495,660];
+          const ids=['hat-c2','hat-c3','hat-c4','hat-c5'];
+          function hatPath(i,c){
+            // node i (1-indexed 2..5), value c; support [x_{i-1}, x_{i+1}]
+            const y=H0-c*S;
+            let d='M '+xs[i-2]+' '+H0+' L '+xs[i-1]+' '+y;
+            if(i-1<4) d+=' L '+xs[i]+' '+H0;
+            return d;
+          }
+          function update(){
+            const c=ids.map(id=>+document.getElementById(id).value);
+            ids.forEach((id,k)=>{ document.getElementById(id+'v').textContent=c[k].toFixed(2); });
+            document.getElementById('hat-n2').setAttribute('d',hatPath(2,c[0]));
+            document.getElementById('hat-n3').setAttribute('d',hatPath(3,c[1]));
+            document.getElementById('hat-n4').setAttribute('d',hatPath(4,c[2]));
+            document.getElementById('hat-n5').setAttribute('d',hatPath(5,c[3]));
+            const vals=[0].concat(c);
+            let d='M 0 '+H0;
+            for(let k=1;k<5;k++) d+=' L '+xs[k]+' '+(H0-vals[k]*S);
+            document.getElementById('hat-u').setAttribute('d',d);
+            for(let k=0;k<5;k++){
+              document.getElementById('hat-p'+(k+1)).setAttribute('cy',H0-vals[k]*S);
+            }
+            document.getElementById('hat-eq').textContent='= '+c.map((v,k)=>v.toFixed(2)+'·N'+String.fromCharCode(8322+k)).join(' + ').replace(/\+ -/g,'− ');
+          }
+          ids.forEach(id=>document.getElementById(id).addEventListener('input',update));
+          update();
+        })();
+        </script>
+
+        <h4>例題 ── 分布荷重を受ける棒 <span class="en">Worked Example</span></h4>
+        <p>次の境界値問題を、上の区分線形関数を $p_i(x)$ として解いてみる（$a=0$ なので $p_0 = 0$、$f=-1$、$b=0$）。</p>
+        <div class="eq">
+          $$\frac{d^2 u}{dx^2} + 1 = 0 \quad (0 &lt; x &lt; 1), \qquad u(0)=0, \qquad \frac{du}{dx}(1) = 0$$
+        </div>
+        <p>厳密解は積分して境界条件を入れるだけで求まる：</p>
+        <div class="eq">
+          $$u(x) = -\frac{1}{2}x^2 + x, \qquad u'(x) = -x + 1$$
+        </div>
+        <p>
+          一方、区間を 4 等分（節点 $x = 0, 1/4, 1/2, 3/4, 1$）した区分線形近似で (G-1) を組み立てると、
+          剛性項は $\int_0^1 N_i' N_j'\,dx$、荷重項は $\int_0^1 N_j\,dx$ となり
+        </p>
+        <div class="eq">
+          $$\begin{bmatrix} 8 &amp; -4 &amp; 0 &amp; 0 \\ -4 &amp; 8 &amp; -4 &amp; 0 \\ 0 &amp; -4 &amp; 8 &amp; -4 \\ 0 &amp; 0 &amp; -4 &amp; 4 \end{bmatrix}
+          \begin{Bmatrix} c_2 \\ c_3 \\ c_4 \\ c_5 \end{Bmatrix}
+          = \begin{Bmatrix} 0.25 \\ 0.25 \\ 0.25 \\ 0.125 \end{Bmatrix}
+          \quad\Longrightarrow\quad
+          \begin{Bmatrix} c_2 \\ c_3 \\ c_4 \\ c_5 \end{Bmatrix}
+          = \begin{Bmatrix} 0.21875 \\ 0.375 \\ 0.46875 \\ 0.5 \end{Bmatrix}$$
+        </div>
+        <p>
+          得られた節点値は厳密解 $u(1/4)=0.21875$、$u(1/2)=0.375$、… と<strong>完全に一致</strong>する（この問題特有の特別な性質）。
+          近似解と厳密解の差は要素内部の内挿にのみ現れ、<strong>1 階微分（＝ひずみ）の誤差が最小になる解</strong>が得られている ── これが弱形式で解くことの意味である。
+        </p>
+
+        <!-- ===== IF-2: Galerkin convergence ===== -->
+        <div class="ifig" id="if-galerkin">
+          <div class="ifig-title">要素分割数と近似解の収束</div>
+          <div class="ifig-sub">Galerkin solution of u″+1=0 — refine the mesh and watch the error shrink</div>
+          <div class="ifig-controls">
+            <div class="row"><span class="lbl">要素数 n</span><input type="range" id="gal-n" min="1" max="32" value="2" step="1"><span class="val" id="gal-nv">2</span></div>
+            <div class="row"><span class="lbl">表示</span>
+              <select id="gal-mode"><option value="u">u（変位）</option><option value="du">u′（ひずみに相当）</option></select>
+              <span class="val">切替</span>
+            </div>
+          </div>
+          <div class="ifig-stage">
+            <svg id="gal-svg" viewBox="0 0 760 330" xmlns="http://www.w3.org/2000/svg">
+              <g transform="translate(60 20)">
+                <line x1="0" y1="270" x2="640" y2="270" stroke="#16232b" stroke-width="1.2"/>
+                <line x1="0" y1="270" x2="0" y2="0" stroke="#16232b" stroke-width="1.2"/>
+                <text x="648" y="274" font-family="Playfair Display" font-style="italic" font-size="14" fill="#16232b">x</text>
+                <text id="gal-ylab" x="-14" y="10" font-family="Playfair Display" font-style="italic" font-size="14" fill="#16232b">u</text>
+                <g stroke="#9fa88b" stroke-width="0.4" stroke-dasharray="2 3">
+                  <line x1="0" y1="135" x2="640" y2="135"/>
+                  <line x1="160" y1="0" x2="160" y2="270"/>
+                  <line x1="320" y1="0" x2="320" y2="270"/>
+                  <line x1="480" y1="0" x2="480" y2="270"/>
+                  <line x1="640" y1="0" x2="640" y2="270"/>
+                </g>
+                <g font-family="JetBrains Mono" font-size="10" fill="#35505c">
+                  <text x="-4" y="286">0</text><text x="314" y="286">0.5</text><text x="634" y="286">1</text>
+                </g>
+                <path id="gal-exact" fill="none" stroke="#9fa88b" stroke-width="2" stroke-dasharray="6 4"/>
+                <path id="gal-fem" fill="none" stroke="#b8471f" stroke-width="2.6" stroke-linejoin="round"/>
+                <g id="gal-nodes"></g>
+                <text x="470" y="20" font-family="JetBrains Mono" font-size="10" fill="#9fa88b" letter-spacing="1">- - 厳密解</text>
+                <text x="470" y="36" font-family="JetBrains Mono" font-size="10" fill="#b8471f" letter-spacing="1">— FEM 近似解</text>
+              </g>
+            </svg>
+          </div>
+          <div class="ifig-readout">
+            <div><b>max|u−ũ|</b><span id="gal-errU">—</span></div>
+            <div><b>max|u′−ũ′|</b><span id="gal-errD">—</span></div>
+            <div><b>自由度</b><span id="gal-dof">—</span></div>
+          </div>
+          <div class="ifig-caption"><span class="figno">FIG 3.B</span>要素を細かく切ることで解の精度が向上する。u では節点値が厳密解に一致し、u′ は要素ごとの階段状関数として厳密解 1−x を「またぐ」ように近づく。</div>
+        </div>
+        <script>
+        (function(){
+          const nS=document.getElementById('gal-n'), modeS=document.getElementById('gal-mode');
+          const X=640, Y0=270, SU=270/0.6, SD=110; // u scale (0..0.6), u' scale (0..1.2 around baseline)
+          function solve(n){
+            // tridiagonal K c = F, K_ii=2/h (except last = 1/h), K_i,i+1=-1/h, F_i=h (last h/2)
+            const h=1/n, a=[],b=[],c=[],d=[];
+            for(let i=0;i<n;i++){
+              b.push(i<n-1 ? 2/h : 1/h);
+              a.push(-1/h); c.push(-1/h);
+              d.push(i<n-1 ? h : h/2);
+            }
+            // Thomas algorithm
+            for(let i=1;i<n;i++){
+              const m=a[i]/b[i-1];
+              b[i]-=m*c[i-1]; d[i]-=m*d[i-1];
+            }
+            const u=new Array(n);
+            u[n-1]=d[n-1]/b[n-1];
+            for(let i=n-2;i>=0;i--) u[i]=(d[i]-c[i]*u[i+1])/b[i];
+            return [0].concat(u); // nodal values incl. u(0)=0
+          }
+          function exactU(x){ return -0.5*x*x+x; }
+          function update(){
+            const n=+nS.value, mode=modeS.value;
+            document.getElementById('gal-nv').textContent=n;
+            document.getElementById('gal-dof').textContent=n+' 節点未知数';
+            const u=solve(n), h=1/n;
+            const ex=document.getElementById('gal-exact'), fem=document.getElementById('gal-fem');
+            const ng=document.getElementById('gal-nodes'); ng.innerHTML='';
+            document.getElementById('gal-ylab').textContent = mode==='u' ? 'u' : "u′";
+            if(mode==='u'){
+              let d1='';
+              for(let k=0;k<=80;k++){ const x=k/80; d1+=(k?' L ':'M ')+(x*X).toFixed(1)+' '+(Y0-exactU(x)*SU).toFixed(1); }
+              ex.setAttribute('d',d1);
+              let d2='M 0 '+Y0;
+              for(let i=1;i<=n;i++) d2+=' L '+(i*h*X).toFixed(1)+' '+(Y0-u[i]*SU).toFixed(1);
+              fem.setAttribute('d',d2);
+              for(let i=0;i<=n;i++){
+                const cc=document.createElementNS('http://www.w3.org/2000/svg','circle');
+                cc.setAttribute('cx',(i*h*X).toFixed(1)); cc.setAttribute('cy',(Y0-u[i]*SU).toFixed(1));
+                cc.setAttribute('r', n<=16?4:2.5); cc.setAttribute('fill','#14524e');
+                ng.appendChild(cc);
+              }
+            } else {
+              const B=Y0-30;
+              let d1='M 0 '+(B-1*SD).toFixed(1)+' L '+X+' '+(B-0*SD).toFixed(1);
+              ex.setAttribute('d',d1);
+              let d2='';
+              for(let i=0;i<n;i++){
+                const s=(u[i+1]-u[i])/h, y=(B-s*SD).toFixed(1);
+                d2+=(i?' L ':'M ')+(i*h*X).toFixed(1)+' '+y+' L '+((i+1)*h*X).toFixed(1)+' '+y;
+              }
+              fem.setAttribute('d',d2);
+            }
+            // errors (dense sampling)
+            let eU=0,eD=0;
+            for(let k=0;k<=400;k++){
+              const x=k/400, i=Math.min(n-1,Math.floor(x*n));
+              const xa=i*h, ui=u[i]+(u[i+1]-u[i])*(x-xa)/h;
+              eU=Math.max(eU,Math.abs(exactU(x)-ui));
+              eD=Math.max(eD,Math.abs((1-x)-(u[i+1]-u[i])/h));
+            }
+            document.getElementById('gal-errU').textContent=eU.toExponential(2);
+            document.getElementById('gal-errD').textContent=eD.toFixed(3);
+          }
+          nS.addEventListener('input',update);
+          modeS.addEventListener('input',update);
+          update();
+        })();
+        </script>
+
+        <!-- ===== Exercise 3.1 ===== -->
+        <div class="exercise">
+          <div class="ex-label">Exercise 3.1 · ガラーキン法</div>
+          <div class="ex-title">2 要素分割による近似解</div>
+          <div class="ex-body">
+            <p>境界値問題 $u'' + 1 = 0$、$u(0)=0$、$u'(1)=0$ を、区間 $[0,1]$ を 2 等分した区分線形関数で解き、厳密解と比較せよ。</p>
+            <details>
+              <summary>解答指針を見る</summary>
+              <div class="ex-solution">
+                <p>要素長 $h = 0.5$。剛性項 $\int N_i'N_j'dx$ を計算すると、隣接する屋根型関数の重なりから</p>
+                <div class="eq">$$\begin{bmatrix} 4 &amp; -2 \\ -2 &amp; 2 \end{bmatrix}\begin{Bmatrix} c_2 \\ c_3 \end{Bmatrix} = \begin{Bmatrix} 0.5 \\ 0.25 \end{Bmatrix}$$</div>
+                <p>（右辺は $\int N_j\,dx$：内部節点で $h$、端節点で $h/2$。）第 2 式より $c_3 = c_2 + 0.125$、第 1 式に代入して $c_2 = 0.375$、$c_3 = 0.5$。</p>
+                <p>厳密解は $u(0.5) = 0.375$、$u(1) = 0.5$ なので、<strong>節点値は厳密解と一致</strong>する。誤差は要素内部（直線内挿と放物線の差）にのみ現れる。</p>
+                <div class="answer">$c_2 = 0.375,\quad c_3 = 0.5$（節点値は厳密解と一致 ── FIG 3.B で確認できる）</div>
+              </div>
+            </details>
+          </div>
+        </div>
+
+        <div class="callout theorem">
+          <div class="callout-label">Part II への橋渡し</div>
+          <p>
+            まとめると：<strong>強形式 → 弱形式</strong>は「平衡方程式 → 仮想仕事の原理」に対応し、
+            <strong>区分線形関数での近似（区間内ひずみ一定）は、棒を複数のばねの直列で近似すること</strong>に等しい。
+            そこで次の Part では、ばねの集合体としての構造 ── マトリックス構造解析 ── を正面から扱う。
+          </p>
+        </div>
+      </div>
+    </article>
+
+  </div>
+</section>
+
+<!-- ============================================== -->
+<!-- ============ PART II: MATRIX ANALYSIS ======== -->
+<!-- ============================================== -->
+<div class="part-divider"><span class="ornament">Volume II · ばねから構造へ</span></div>
+
+<section class="part" id="part-matrix">
+  <div class="part-header">
+    <div class="part-num">II<span class="pp">Matrix Analysis</span></div>
+    <div class="part-title">
+      <h2>マトリックス構造解析</h2>
+      <div class="en">Matrix Structural Analysis of Springs &amp; Trusses</div>
+    </div>
+  </div>
+
+  <p class="part-intro">
+    有限要素解析の準備として、最も単純な構造要素 ── ばね ── の集合体を考える。
+    1 本のばねの力と変位の関係を <strong>剛性方程式</strong> $\{f\} = [K]\{\delta\}$ にまとめ、
+    複数のばねを「重ね合わせ」で組み上げ、座標変換で任意方向を向いた部材に拡張し、
+    境界条件を課して連立 1 次方程式を解く。この一連の手順は、そのまま 2 次元弾性体の有限要素解析の骨格になる。
+  </p>
+
+  <div class="chapters">
+
+    <!-- =================== CHAPTER 4 =================== -->
+    <article class="chapter matrix" id="ch4">
+      <div class="chapter-head">
+        <div class="ch-num"><small>CHAPTER 4</small>4</div>
+        <div class="ch-title">
+          <h3>ばねの剛性方程式と重ね合わせ</h3>
+          <div class="en">Stiffness Equation of Springs &amp; Superposition</div>
+        </div>
+      </div>
+      <div class="ch-body">
+        <h4>1 本のばね <span class="en">A Single Spring</span></h4>
+        <p>
+          ばねに加わる力を $f$、伸びを $u$ とするとフックの法則 $f = ku$ が成り立つ（$k$：ばね定数）。
+          力と変位の関係が線形なので<strong>重ね合わせの原理</strong>が成立する：変位 $u_1$ のとき $f_1 = ku_1$、$u_2$ のとき $f_2 = ku_2$ ならば、
+          変位 $u_1 + u_2$ のとき $f = f_1 + f_2 = ku_1 + ku_2$。
+        </p>
+        <p>
+          より一般に、両端の節点 1, 2 にそれぞれ力 $f_1, f_2$ が負荷され、変位 $u_1, u_2$ が生じるとする（右向き正）。
+          $u_1 = 0$ の場合と $u_2 = 0$ の場合をそれぞれ考えて重ね合わせると
+        </p>
+        <div class="eq">
+          $$\begin{cases} f_1 = k u_1 - k u_2 \\ f_2 = -k u_1 + k u_2 \;(= -f_1) \end{cases}
+          \qquad\Longrightarrow\qquad
+          \begin{Bmatrix} f_1 \\ f_2 \end{Bmatrix} = \begin{bmatrix} k &amp; -k \\ -k &amp; k \end{bmatrix}\begin{Bmatrix} u_1 \\ u_2 \end{Bmatrix}$$
+          <span class="eqlabel">(4.1)</span>
+        </div>
+        <div class="callout theorem">
+          <div class="callout-label">剛性方程式（重要！）</div>
+          <p>
+            $\{f\} = [K]\{\delta\}$ ── $\{f\}$：荷重ベクトル、$\{\delta\}$：変位ベクトル、$[K]$：<strong>剛性マトリックス</strong>。
+            ばねの伸びは両端の変位の差 $u_2 - u_1$ であり、両端での力のつり合い $f_2 = -f_1$ からも同じ式が導ける。
+          </p>
+        </div>
+
+        <h4>ばねの直列結合と重ね合わせ <span class="en">Springs in Series</span></h4>
+        <p>
+          節点 1–2 間にばね $k_a$、節点 2–3 間にばね $k_b$ をつないだ系では、3 つの特別な場合（1 つの節点のみ動かす）を重ね合わせて
+        </p>
+        <div class="eq">
+          $$\begin{Bmatrix} f_1 \\ f_2 \\ f_3 \end{Bmatrix}
+          = \begin{bmatrix} k_a &amp; -k_a &amp; 0 \\ -k_a &amp; k_a + k_b &amp; -k_b \\ 0 &amp; -k_b &amp; k_b \end{bmatrix}
+          \begin{Bmatrix} u_1 \\ u_2 \\ u_3 \end{Bmatrix}$$
+          <span class="eqlabel">(4.2)</span>
+        </div>
+        <p>この全体剛性マトリックスは、各ばねを別々に考えた剛性マトリックスの<strong>和</strong>に分解できる：</p>
+        <div class="eq">
+          $$\begin{bmatrix} k_a &amp; -k_a &amp; 0 \\ -k_a &amp; k_a+k_b &amp; -k_b \\ 0 &amp; -k_b &amp; k_b \end{bmatrix}
+          = \underbrace{\begin{bmatrix} k_a &amp; -k_a &amp; 0 \\ -k_a &amp; k_a &amp; 0 \\ 0 &amp; 0 &amp; 0 \end{bmatrix}}_{k_a\text{ のばね}}
+          + \underbrace{\begin{bmatrix} 0 &amp; 0 &amp; 0 \\ 0 &amp; k_b &amp; -k_b \\ 0 &amp; -k_b &amp; k_b \end{bmatrix}}_{k_b\text{ のばね}}$$
+        </div>
+        <div class="callout">
+          <div class="callout-label">アセンブリの原理</div>
+          <p>
+            各ばねの線形性により、<strong>全体の剛性マトリックスは各要素の剛性マトリックスの重ね合わせで作れる</strong>。
+            全体系の方程式を直接考えなくても、おのおのの要素について剛性マトリックスを求め、対応する自由度の位置に足し込めばよい。
+            これが FEM ソフトウェアの「アセンブリ」処理の正体である。
+          </p>
+        </div>
+
+        <!-- ===== IF-3: assembly stepper ===== -->
+        <div class="ifig" id="if-asm">
+          <div class="ifig-title">全体剛性マトリックスの組み立てステップ</div>
+          <div class="ifig-sub">Assemble [K] element by element, then solve with boundary conditions</div>
+          <div class="ifig-controls">
+            <div class="row"><span class="lbl">k_a (1–2)</span><input type="range" id="asm-ka" min="1" max="10" value="4" step="1"><span class="val" id="asm-kav">4</span></div>
+            <div class="row"><span class="lbl">k_b (2–3)</span><input type="range" id="asm-kb" min="1" max="10" value="2" step="1"><span class="val" id="asm-kbv">2</span></div>
+            <div class="row"><span class="lbl">k_c (1–3)</span><input type="range" id="asm-kc" min="1" max="10" value="3" step="1"><span class="val" id="asm-kcv">3</span></div>
+            <div class="row"><span class="lbl">ステップ</span><button id="asm-step" type="button">▸ 次の要素を足す</button><span class="val" id="asm-state">0 / 3</span></div>
+          </div>
+          <div class="ifig-stage">
+            <svg viewBox="0 0 760 150" xmlns="http://www.w3.org/2000/svg">
+              <g transform="translate(60 30)">
+                <!-- nodes -->
+                <circle cx="0" cy="40" r="9" fill="#14524e"/><text x="-4" y="20" font-family="JetBrains Mono" font-size="12" fill="#16232b">1</text>
+                <circle cx="320" cy="40" r="9" fill="#14524e"/><text x="316" y="20" font-family="JetBrains Mono" font-size="12" fill="#16232b">2</text>
+                <circle cx="640" cy="40" r="9" fill="#14524e"/><text x="636" y="20" font-family="JetBrains Mono" font-size="12" fill="#16232b">3</text>
+                <!-- springs -->
+                <path id="asm-sa" d="M 9 40 h 40 l 15 -12 l 30 24 l 30 -24 l 30 24 l 30 -24 l 30 24 l 15 -12 h 91" fill="none" stroke="#1f6f6b" stroke-width="2.4" opacity="0.25"/>
+                <path id="asm-sb" d="M 329 40 h 40 l 15 -12 l 30 24 l 30 -24 l 30 24 l 30 -24 l 30 24 l 15 -12 h 91" fill="none" stroke="#3c4f7c" stroke-width="2.4" opacity="0.25"/>
+                <path id="asm-sc" d="M 4 48 C 160 130, 480 130, 636 48" fill="none" stroke="#b8471f" stroke-width="2.4" opacity="0.25"/>
+                <text x="140" y="12" font-family="Playfair Display" font-style="italic" font-size="14" fill="#1f6f6b">k_a</text>
+                <text x="460" y="12" font-family="Playfair Display" font-style="italic" font-size="14" fill="#3c4f7c">k_b</text>
+                <text x="310" y="115" font-family="Playfair Display" font-style="italic" font-size="14" fill="#b8471f">k_c</text>
+                <!-- BC / load -->
+                <text x="-42" y="44" font-family="JetBrains Mono" font-size="11" fill="#35505c">u₁=0</text>
+                <line x1="652" y1="40" x2="692" y2="40" stroke="#b8471f" stroke-width="2" marker-end="url(#asm-arr)"/>
+                <text x="660" y="62" font-family="Playfair Display" font-style="italic" font-size="13" fill="#b8471f">F</text>
+                <defs><marker id="asm-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#b8471f"/></marker></defs>
+              </g>
+            </svg>
+            <div class="mtx-wrap">
+              <div>
+                <div class="mtx-label">全体剛性マトリックス [K]（自由度 u₁, u₂, u₃）</div>
+                <table class="mtx" id="asm-mtx">
+                  <tr><td>0</td><td>0</td><td>0</td></tr>
+                  <tr><td>0</td><td>0</td><td>0</td></tr>
+                  <tr><td>0</td><td>0</td><td>0</td></tr>
+                </table>
+              </div>
+            </div>
+          </div>
+          <div class="ifig-readout">
+            <div><b>u₂</b><span id="asm-u2">—</span>（F=1 として）</div>
+            <div><b>u₃</b><span id="asm-u3">—</span></div>
+            <div><b>反力 f₁</b><span id="asm-f1">—</span> → つり合い f₁ = −F を確認</div>
+          </div>
+          <div class="ifig-caption"><span class="figno">FIG 4.A</span>「次の要素を足す」を押すと、各ばねの 2×2（対応自由度）成分が全体マトリックスに足し込まれる。3 要素まで足すと系が完成し、境界条件 u₁=0 の下で自動的に解が計算される。</div>
+        </div>
+        <script>
+        (function(){
+          const kaS=document.getElementById('asm-ka'), kbS=document.getElementById('asm-kb'), kcS=document.getElementById('asm-kc');
+          const stepBtn=document.getElementById('asm-step');
+          let step=0;
+          const dofs=[[0,1],[1,2],[0,2]]; // ka:1-2, kb:2-3, kc:1-3
+          const springs=['asm-sa','asm-sb','asm-sc'];
+          function update(newStep){
+            const ka=+kaS.value, kb=+kbS.value, kc=+kcS.value;
+            document.getElementById('asm-kav').textContent=ka;
+            document.getElementById('asm-kbv').textContent=kb;
+            document.getElementById('asm-kcv').textContent=kc;
+            const ks=[ka,kb,kc];
+            const K=[[0,0,0],[0,0,0],[0,0,0]];
+            for(let e=0;e<step;e++){
+              const [i,j]=dofs[e], k=ks[e];
+              K[i][i]+=k; K[j][j]+=k; K[i][j]-=k; K[j][i]-=k;
+            }
+            const tbl=document.getElementById('asm-mtx');
+            for(let r=0;r<3;r++)for(let c=0;c<3;c++){
+              const td=tbl.rows[r].cells[c];
+              td.textContent=K[r][c];
+              td.className = K[r][c]===0 ? 'zero' : '';
+              if(newStep && step>0){
+                const [i,j]=dofs[step-1];
+                if((r===i||r===j)&&(c===i||c===j)) td.className='hl';
+              }
+            }
+            springs.forEach((id,e)=>{ document.getElementById(id).setAttribute('opacity', e<step ? '1' : '0.25'); });
+            document.getElementById('asm-state').textContent=step+' / 3';
+            if(step===3){
+              // solve with u1=0: KAA=[[K22,K23],[K32,K33]] {u2,u3} = {0,F=1}
+              const det=K[1][1]*K[2][2]-K[1][2]*K[2][1];
+              const u2=(K[1][1]*0 - K[1][2]*1)/det*-1; // via Cramer below instead
+              const u2c=( 0*K[2][2] - K[1][2]*1 )/det;
+              const u3c=( K[1][1]*1 - 0*K[2][1] )/det;
+              const f1=K[0][1]*u2c+K[0][2]*u3c;
+              document.getElementById('asm-u2').textContent=u2c.toFixed(4);
+              document.getElementById('asm-u3').textContent=u3c.toFixed(4);
+              document.getElementById('asm-f1').textContent=f1.toFixed(4);
+            } else {
+              document.getElementById('asm-u2').textContent='—（3 要素まで足すと解を計算）';
+              document.getElementById('asm-u3').textContent='—';
+              document.getElementById('asm-f1').textContent='—';
+            }
+          }
+          stepBtn.addEventListener('click',()=>{ step=(step+1)%4; update(true); });
+          [kaS,kbS,kcS].forEach(s=>s.addEventListener('input',()=>update(false)));
+          update(false);
+        })();
+        </script>
+
+        <h4>剛性マトリックスの特異性と境界条件 <span class="en">Singularity &amp; Boundary Conditions</span></h4>
+        <p>
+          剛性方程式が得られれば $\{\delta\} = [K]^{-1}\{f\}$ で変位が求まりそうだが、
+          <strong>$[K]$ に逆マトリックスは存在しない</strong>。例えば上の 3 ばね系（$k_a$: 1–2、$k_b$: 2–3、$k_c$: 1–3）の行列式を計算すると
+        </p>
+        <div class="eq">
+          $$\det[K] = (k_a{+}k_c)(k_a{+}k_b)(k_b{+}k_c) - 2k_ak_bk_c - k_c^2(k_a{+}k_b) - k_b^2(k_a{+}k_c) - k_a^2(k_b{+}k_c) = 0$$
+        </div>
+        <p>
+          これは<strong>剛体運動</strong>（系全体の平行移動）により変位が一意に定まらないことを意味する。
+          変位境界条件を課してはじめて解が定まる。各節点には、<strong>外力あるいは変位のどちらかの境界条件が必ず与えられる</strong>。
+        </p>
+
+        <h4>拘束条件による分割解法 <span class="en">Partitioned Solution</span></h4>
+        <p>
+          節点 1 を固定（$u_1 = 0$）、節点 2 は無負荷（$f_2=0$）、節点 3 に外力 $F$ を与える。
+          変位が既知（＝ゼロ）の自由度を下に並べ替えると、剛性方程式は
+        </p>
+        <div class="eq">
+          $$\begin{Bmatrix} \{f_A\} \\ \{f_B\} \end{Bmatrix}
+          = \begin{bmatrix} [K_{AA}] &amp; [K_{AB}] \\ [K_{BA}] &amp; [K_{BB}] \end{bmatrix}
+          \begin{Bmatrix} \{\delta_A\} \\ \{O\} \end{Bmatrix}
+          \qquad\Longrightarrow\qquad
+          \{\delta_A\} = [K_{AA}]^{-1}\{f_A\}, \qquad \{f_B\} = [K_{BA}]\{\delta_A\}$$
+          <span class="eqlabel">(4.3)</span>
+        </div>
+        <p>
+          第 1 式から未知変位 $\{\delta_A\}$ が、第 2 式から拘束点の<strong>未知反力</strong> $\{f_B\}$ が求まる。
+          実際に計算すると $f_1 = -F$ となり、<strong>全体のつり合いが保たれている</strong>ことが確認できる（FIG 4.A の読み出しで検算できる）。
+        </p>
+
+        <!-- ===== Exercise 4.1 ===== -->
+        <div class="exercise">
+          <div class="ex-label">Exercise 4.1 · 剛性マトリックス</div>
+          <div class="ex-title">直列＋並列ばね系の剛性マトリックス</div>
+          <div class="ex-body">
+            <p>ばね $k_a$（節点 1–2）とばね $k_b$（節点 2–3）が直列、ばね $k_c$（節点 1–3）がこれらに並列の場合について剛性マトリックスを求めよ。</p>
+            <details>
+              <summary>解答指針を見る</summary>
+              <div class="ex-solution">
+                <p>3 つの要素剛性マトリックスをそれぞれ全体の対応位置に重ね合わせる：</p>
+                <div class="eq">$$[K] = \begin{bmatrix} k_a + k_c &amp; -k_a &amp; -k_c \\ -k_a &amp; k_a + k_b &amp; -k_b \\ -k_c &amp; -k_b &amp; k_b + k_c \end{bmatrix}$$</div>
+                <p>対角成分は「その節点につながるばね定数の和」、非対角成分は「節点間を直接つなぐばね定数の符号反転」になっている。各行・各列の成分和が 0 であることも確認できる。</p>
+                <div class="answer">上式の通り。$\det[K] = 0$（境界条件が必要）。</div>
+              </div>
+            </details>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <!-- =================== CHAPTER 5 =================== -->
+    <article class="chapter matrix" id="ch5">
+      <div class="chapter-head">
+        <div class="ch-num"><small>CHAPTER 5</small>5</div>
+        <div class="ch-title">
+          <h3>座標変換と 2 次元トラス</h3>
+          <div class="en">Coordinate Transformation &amp; 2D Truss Analysis</div>
+        </div>
+      </div>
+      <div class="ch-body">
+        <h4>2 次元のばね ── 2 通りの成分分解 <span class="en">Axial vs. Global Components</span></h4>
+        <p>
+          ばねが 2 次元的に結合されている場合、両端の力と変位は 2 通りに成分分解できる：
+          <strong>$x,y$ 方向成分</strong>（$f_{xi}, f_{yi}, u_i, v_i$）と、ばねの<strong>軸方向・垂直方向成分</strong>（$f_{pi}, f_{vi}, \delta_{pi}, \delta_{vi}$）である。
+          軸方向・垂直方向成分で表すと、ばねは軸方向にしか力を出せないので
+        </p>
+        <div class="eq">
+          $$\begin{Bmatrix} f_{pi} \\ f_{vi} \\ f_{pj} \\ f_{vj} \end{Bmatrix}
+          = \begin{bmatrix} k &amp; 0 &amp; -k &amp; 0 \\ 0 &amp; 0 &amp; 0 &amp; 0 \\ -k &amp; 0 &amp; k &amp; 0 \\ 0 &amp; 0 &amp; 0 &amp; 0 \end{bmatrix}
+          \begin{Bmatrix} \delta_{pi} \\ \delta_{vi} \\ \delta_{pj} \\ \delta_{vj} \end{Bmatrix}
+          \quad\text{すなわち}\quad \{\bar{f}\} = [\bar{K}]\{\bar{\delta}\}$$
+          <span class="eqlabel">(5.1)</span>
+        </div>
+        <p>
+          垂直方向の荷重は他のばねから伝えられた場合に生じるのみで、このばね自身の変位からは生じない。
+          また垂直方向の変位は剛体変位であって、このばね自身に力を生じさせない（微小変形の仮定）。
+        </p>
+
+        <h4>座標変換マトリックス <span class="en">Transformation Matrix</span></h4>
+        <p>
+          ばねが $x$ 軸から角度 $\theta$ 傾いているとき、力の軸方向成分は単位ベクトル $\boldsymbol{e}_p = (\cos\theta, \sin\theta)$ との内積で得られ、
+          $f_{pi} = f_{xi}\cos\theta + f_{yi}\sin\theta$ などとなる。まとめると $\{\bar{f}\} = [T]\{f\}$、$\{\bar{\delta}\} = [T]\{\delta\}$ で、
+        </p>
+        <div class="eq">
+          $$[T] = \begin{bmatrix} \cos\theta &amp; \sin\theta &amp; 0 &amp; 0 \\ -\sin\theta &amp; \cos\theta &amp; 0 &amp; 0 \\ 0 &amp; 0 &amp; \cos\theta &amp; \sin\theta \\ 0 &amp; 0 &amp; -\sin\theta &amp; \cos\theta \end{bmatrix}$$
+          <span class="eqlabel">(5.2)</span>
+        </div>
+        <p>
+          を<strong>座標変換マトリックス</strong>と呼ぶ。$[T]\{f\} = [\bar{K}][T]\{\delta\}$ より、$x,y$ 成分で表した剛性方程式は
+        </p>
+        <div class="eq">
+          $$\{f\} = [T]^{-1}[\bar{K}][T]\{\delta\}, \qquad [K] = [T]^{-1}[\bar{K}][T]$$
+          <span class="eqlabel">(5.3)</span>
+        </div>
+        <p>
+          $[T]$ は回転行列なので $[T]^{-1} = [T]^T$。実際に計算すると（$c = \cos\theta$、$s = \sin\theta$ と略記）
+        </p>
+        <div class="eq">
+          $$[K] = k\begin{bmatrix} c^2 &amp; cs &amp; -c^2 &amp; -cs \\ cs &amp; s^2 &amp; -cs &amp; -s^2 \\ -c^2 &amp; -cs &amp; c^2 &amp; cs \\ -cs &amp; -s^2 &amp; cs &amp; s^2 \end{bmatrix}$$
+          <span class="eqlabel">(5.4)</span>
+        </div>
+
+        <!-- ===== IF-4: coordinate transformation ===== -->
+        <div class="ifig" id="if-rot">
+          <div class="ifig-title">要素剛性マトリックスの角度依存性</div>
+          <div class="ifig-sub">Rotate the spring and watch [K] = [T]⁻¹[K̄][T] change</div>
+          <div class="ifig-controls">
+            <div class="row"><span class="lbl">角度 θ</span><input type="range" id="rot-th" min="0" max="180" value="30" step="5"><span class="val" id="rot-thv">30°</span></div>
+            <div class="row"><span class="lbl">ばね定数 k</span><input type="range" id="rot-k" min="1" max="10" value="1" step="1"><span class="val" id="rot-kv">1</span></div>
+          </div>
+          <div class="ifig-stage" style="display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:center;">
+            <svg viewBox="0 0 260 240" xmlns="http://www.w3.org/2000/svg" style="max-width:260px;flex:0 1 240px;">
+              <g transform="translate(60 170)">
+                <line x1="-30" y1="0" x2="180" y2="0" stroke="#9fa88b" stroke-width="1"/>
+                <line x1="0" y1="30" x2="0" y2="-150" stroke="#9fa88b" stroke-width="1"/>
+                <text x="184" y="4" font-family="Playfair Display" font-style="italic" font-size="12" fill="#35505c">x</text>
+                <text x="-12" y="-152" font-family="Playfair Display" font-style="italic" font-size="12" fill="#35505c">y</text>
+                <g id="rot-g">
+                  <path d="M 0 0 h 30 l 10 -9 l 20 18 l 20 -18 l 20 18 l 20 -18 l 10 9 h 20" fill="none" stroke="#1f6f6b" stroke-width="2.4"/>
+                  <circle cx="0" cy="0" r="7" fill="#14524e"/>
+                  <circle cx="150" cy="0" r="7" fill="#14524e"/>
+                </g>
+                <path id="rot-arc" d="" fill="none" stroke="#b8471f" stroke-width="1.4"/>
+                <text id="rot-lbl" x="52" y="-12" font-family="Playfair Display" font-style="italic" font-size="13" fill="#b8471f">θ</text>
+                <text x="-8" y="16" font-family="JetBrains Mono" font-size="10" fill="#35505c">i</text>
+                <text id="rot-jlbl" x="150" y="16" font-family="JetBrains Mono" font-size="10" fill="#35505c">j</text>
+              </g>
+            </svg>
+            <div>
+              <div class="mtx-label">[K] = k·(式 5.4)　自由度 (uᵢ, vᵢ, uⱼ, vⱼ)</div>
+              <table class="mtx" id="rot-mtx">
+                <tr><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+                <tr><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+                <tr><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+                <tr><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+              </table>
+            </div>
+          </div>
+          <div class="ifig-readout">
+            <div><b>c²</b><span id="rot-c2">—</span></div>
+            <div><b>s²</b><span id="rot-s2">—</span></div>
+            <div><b>cs</b><span id="rot-cs">—</span></div>
+          </div>
+          <div class="ifig-caption"><span class="figno">FIG 5.A</span>θ = 0° では x 方向のみ、θ = 90° では y 方向のみに剛性を持つ。中間角度では uv 連成項 cs が現れる。行・列の和が常に 0 であることにも注目。</div>
+        </div>
+        <script>
+        (function(){
+          const thS=document.getElementById('rot-th'), kS=document.getElementById('rot-k');
+          function update(){
+            const th=+thS.value*Math.PI/180, k=+kS.value;
+            document.getElementById('rot-thv').textContent=thS.value+'°';
+            document.getElementById('rot-kv').textContent=k;
+            const c=Math.cos(th), s=Math.sin(th);
+            const c2=c*c*k, s2=s*s*k, cs=c*s*k;
+            const M=[[c2,cs,-c2,-cs],[cs,s2,-cs,-s2],[-c2,-cs,c2,cs],[-cs,-s2,cs,s2]];
+            const tbl=document.getElementById('rot-mtx');
+            for(let r=0;r<4;r++)for(let cc=0;cc<4;cc++){
+              const v=M[r][cc], td=tbl.rows[r].cells[cc];
+              td.textContent=v.toFixed(2);
+              td.className = Math.abs(v)<1e-9 ? 'zero' : (Math.abs(Math.abs(v)-Math.abs(cs))<1e-9 && Math.abs(cs)>1e-9 ? 'hl2' : '');
+            }
+            document.getElementById('rot-g').setAttribute('transform','rotate('+(-+thS.value)+')');
+            const R=60, x=R*Math.cos(th), y=-R*Math.sin(th);
+            document.getElementById('rot-arc').setAttribute('d','M '+R+' 0 A '+R+' '+R+' 0 0 0 '+x.toFixed(1)+' '+y.toFixed(1));
+            document.getElementById('rot-c2').textContent=(c*c).toFixed(3);
+            document.getElementById('rot-s2').textContent=(s*s).toFixed(3);
+            document.getElementById('rot-cs').textContent=(c*s).toFixed(3);
+          }
+          [thS,kS].forEach(el=>el.addEventListener('input',update));
+          update();
+        })();
+        </script>
+
+        <h4>剛性マトリックスの一般的性質 <span class="en">General Properties of [K]</span></h4>
+        <table>
+          <tr><th>性質</th><th>内容</th><th>理由</th></tr>
+          <tr><td>【1】正方</td><td>次数は系の自由度に等しい（節点数 $n$、2 次元なら $2n \times 2n$）</td><td>力と変位が 1 対 1 に対応</td></tr>
+          <tr><td>【2】対称</td><td>$k_{ij} = k_{ji}$</td><td>各要素剛性マトリックスが対称（Maxwell の相反定理）</td></tr>
+          <tr><td>【3】行・列和がゼロ</td><td>ある列（行）の成分を合計すると 0</td><td>力のつり合い（単位変位を与えても合力はゼロ）</td></tr>
+          <tr><td>【4】特異</td><td>$\det[K] = 0$、逆行列が存在しない</td><td>剛体変位が拘束されていないため。変位拘束条件で回避</td></tr>
+        </table>
+
+        <h4>トラス部材＝ばね <span class="en">Truss Member as a Spring</span></h4>
+        <p>
+          骨組構造物のうち、節点がすべて滑節（ピン接手、モーメントを生じない）で構成されるものを<strong>トラス構造物</strong>という
+          （モーメントも生じるものは<strong>ラーメン構造物</strong>）。各部材は (1) 断面積一様、(2) 長手寸法 ≫ 幅・厚み、と仮定すると
+          <strong>軸方向の応力・ひずみのみ</strong>を考えればよい。長さ $l$、断面積 $A$、ヤング率 $E$ の部材では
+        </p>
+        <div class="eq">
+          $$\varepsilon = \frac{\delta}{l}, \qquad \sigma = E\varepsilon = E\frac{\delta}{l}, \qquad
+          f = \sigma A = \frac{EA}{l}\,\delta = k\,\delta \qquad\Longrightarrow\qquad k = \frac{EA}{l}$$
+          <span class="eqlabel">(5.5)</span>
+        </div>
+        <p>
+          つまり<strong>トラス部材はばね定数 $EA/l$ のばねと等価</strong>である。
+          部材に等分布荷重 $w$ が作用する場合は、荷重を両端の節点に $wl/2$ ずつ分配して<strong>節点集中荷重</strong>として扱う。
+        </p>
+
+        <h4>全体の解析手順 <span class="en">Complete Procedure</span></h4>
+        <ol>
+          <li><strong>データ作成</strong>：部材番号・節点番号、各節点の座標、各部材両端の節点番号、断面積 $A$、材料定数 $E$、荷重条件・拘束条件。</li>
+          <li><strong>各部材の剛性マトリックス</strong>：回転角 $\theta$ → $[T]$、部材長 $l$ と $A, E$ から $k = EA/l$ → $[\bar{K}]$ → $[K]^{(m)} = [T]^{-1}[\bar{K}][T]$。</li>
+          <li><strong>アセンブリ</strong>：すべての部材の $[K]^{(m)}$ を対応する自由度位置に重ね合わせ、全体剛性マトリックスを作る。</li>
+          <li>荷重条件・拘束条件から節点力ベクトル $\{f\}$、節点変位ベクトル $\{\delta\}$ を作る。</li>
+          <li>拘束条件により行・列を並べ替え、$[K_{AA}]$、$[K_{BA}]$、$\{f_A\}$ を作る。</li>
+          <li>連立 1 次方程式 $\{f_A\} = [K_{AA}]\{\delta_A\}$ を解いて未知節点変位を求める。</li>
+          <li>拘束点の反力を $\{f_B\} = [K_{BA}]\{\delta_A\}$ から求める。<strong>必ずつり合いを確認</strong>する。</li>
+        </ol>
+        <p>
+          例えば節点 5・部材 7 の 2 次元トラスなら自由度は 10、全体剛性マトリックスは $10 \times 10$ の対称マトリックスになる。
+          各部材の $4\times4$ 剛性マトリックスを、部材両端の節点番号に対応する行・列へ足し込んでいく。
+        </p>
+
+        <!-- ===== Exercise 5.1 ===== -->
+        <div class="exercise">
+          <div class="ex-label">Exercise 5.1 · トラスの等価ばね定数</div>
+          <div class="ex-title">正方形トラスの部材剛性</div>
+          <div class="ex-body">
+            <p>1 辺 1 m の正方形の 4 辺（部材①②④⑤、断面積 $0.1\,\text{m}^2$）と対角線（部材③、断面積 $\sqrt{2}/10\,\text{m}^2$）からなるトラスがある。
+            ヤング率を 100 GPa とするとき、各部材の等価ばね定数を求めよ。</p>
+            <details>
+              <summary>解答指針を見る</summary>
+              <div class="ex-solution">
+                <p>辺の部材：$k = \dfrac{EA}{l} = \dfrac{100\times10^9 \cdot 0.1}{1} = 1.0\times10^{10}$ N/m。</p>
+                <p>対角部材：$l = \sqrt{2}$ m、$A = \sqrt{2}/10\ \text{m}^2$ なので $k = \dfrac{100\times10^9 \cdot \sqrt{2}/10}{\sqrt{2}} = 1.0\times10^{10}$ N/m。</p>
+                <p>断面積が $\sqrt{2}$ 倍になっているため、長さの増加と相殺してすべての部材が同じばね定数を持つ。あとは各部材の角度（0°, 90°, 45°）で (5.4) を評価し、重ね合わせればよい。</p>
+                <div class="answer">全部材とも $k = 1.0\times10^{10}$ N/m $= 10$ GN/m</div>
+              </div>
+            </details>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <!-- =================== CHAPTER 6 =================== -->
+    <article class="chapter solve" id="ch6">
+      <div class="chapter-head">
+        <div class="ch-num"><small>CHAPTER 6</small>6</div>
+        <div class="ch-title">
+          <h3>連立 1 次方程式の解法</h3>
+          <div class="en">Solving Linear Systems: Direct &amp; Iterative Methods</div>
+        </div>
+      </div>
+      <div class="ch-body">
+        <p>
+          剛性方程式は最終的に連立 1 次方程式 $[A]\{x\} = \{b\}$ に帰着する。逆行列を陽に求めるのは計算量が多いため、
+          実用上は<strong>直接法</strong>（ガウスの消去法、LU 分解法）または<strong>反復法</strong>（ガウス＝ザイデル法など）が用いられる。
+        </p>
+
+        <h4>ガウスの消去法 <span class="en">Gaussian Elimination</span></h4>
+        <p>
+          基本変形（各式のスカラ倍と加減）により、係数行列を上三角形に変形（<strong>前進消去</strong>）し、
+          最後の式から順に解を求める（<strong>後退代入</strong>）：
+        </p>
+        <div class="eq">
+          $$\begin{alignedat}{4} x_1 &amp;+ A'_{12}x_2 &amp;&amp;+ \cdots &amp;&amp;+ A'_{1n}x_n &amp;&amp;= b'_1 \\ &amp; \phantom{+} x_2 &amp;&amp;+ \cdots &amp;&amp;+ A'_{2n}x_n &amp;&amp;= b'_2 \\ &amp; &amp;&amp; &amp;&amp;\phantom{+} \ \ \ \, \ddots\ x_n &amp;&amp;= b'_n \end{alignedat}
+          \qquad\Longrightarrow\qquad x_n = b'_n,\ \ x_{n-1} = b'_{n-1} - A'_{n-1,n}x_n,\ \ \cdots$$
+        </div>
+        <p>例題：$2x_1+3x_2+x_3=5$、$2x_1+x_2-2x_3=1$、$x_1+2x_2+3x_3=7$ を前進消去すると</p>
+        <div class="eq">
+          $$\left[\begin{array}{ccc|c} 2 &amp; 3 &amp; 1 &amp; 5 \\ 2 &amp; 1 &amp; -2 &amp; 1 \\ 1 &amp; 2 &amp; 3 &amp; 7 \end{array}\right]
+          \;\to\;
+          \left[\begin{array}{ccc|c} 1 &amp; 3/2 &amp; 1/2 &amp; 5/2 \\ 0 &amp; 1 &amp; 3/2 &amp; 2 \\ 0 &amp; 0 &amp; 1 &amp; 2 \end{array}\right]
+          \;\Longrightarrow\; x_3 = 2,\ x_2 = -1,\ x_1 = 3$$
+        </div>
+
+        <h4>LU 分解法 <span class="en">LU Decomposition</span></h4>
+        <p>
+          正方マトリックス $[A]$ を、対角成分が 1 の下三角マトリックス $[L]$ と上三角マトリックス $[U]$ の積に分解する：
+        </p>
+        <div class="eq">
+          $$[A] = [L][U], \qquad
+          [L] = \begin{bmatrix} 1 &amp; &amp; &amp; \\ L_{21} &amp; 1 &amp; &amp; \\ L_{31} &amp; L_{32} &amp; 1 &amp; \\ \vdots &amp; &amp; &amp; \ddots \end{bmatrix}, \qquad
+          [U] = \begin{bmatrix} U_{11} &amp; U_{12} &amp; U_{13} &amp; \cdots \\ &amp; U_{22} &amp; U_{23} &amp; \cdots \\ &amp; &amp; U_{33} &amp; \cdots \\ &amp; &amp; &amp; \ddots \end{bmatrix}$$
+        </div>
+        <p>$[A]\{x\} = [L][U]\{x\} = \{b\}$ の解は、2 段階の三角行列の求解に分かれる：</p>
+        <ol>
+          <li>$[L]\{y\} = \{b\}$ を上から順に解く（$y_1 = b_1$、$y_2 = b_2 - L_{21}y_1$、…）。</li>
+          <li>$[U]\{x\} = \{y\}$ を下から順に解く（$x_n = y_n/U_{nn}$、…）。</li>
+        </ol>
+        <p>
+          分解自体は $[A]$ の成分と $[L][U]$ の積を成分比較して、$[U]$ の第 1 行 → $[L]$ の第 1 列 → $[U]$ の第 2 行 → … の順に求められる。
+        </p>
+        <div class="callout">
+          <div class="callout-label">LU 分解の使いどころ</div>
+          <p>
+            計算量のオーダはガウスの消去法と同じ（次数の 3 乗）。しかし<strong>一度 LU 分解を求めておけば、右辺ベクトル $\{b\}$ が変わっても
+            三角行列の求解 2 回（次数の 2 乗）で済む</strong>。荷重条件を何通りも変えて解析する構造解析では、この性質が効く。
+          </p>
+        </div>
+
+        <h4>反復法 ── ガウス＝ザイデル法 <span class="en">Iterative Methods: Gauss–Seidel</span></h4>
+        <p>
+          直接法に対し、解へ収束する数列を生成して解く方法を<strong>反復法（間接法）</strong>という。
+          ガウス＝ザイデル法では、第 $k$ 近似 $\{x^{(k)}\}$ が与えられたとき、各式を対応する未知数について解き、
+          <strong>求まったそばから最新の値を使って</strong>次の近似を作る：
+        </p>
+        <div class="eq">
+          $$\begin{cases} -2x_1^{(k+1)} + x_2^{(k)} = 0 \\ x_1^{(k+1)} + x_2^{(k+1)} = 3 \end{cases}
+          \qquad\text{（例：}-2x_1 + x_2 = 0,\ \ x_1 + x_2 = 3\text{）}$$
+        </div>
+        <p>
+          直接法と比較してメモリ使用量・計算量が少ない。ただし<strong>対角優位性</strong>
+          （対角項の絶対値が、その行の他の成分の絶対値の和より大きい）などの条件を満たさないと、
+          解が発散・振動して収束しないことがある。
+        </p>
+
+        <!-- ===== IF-5: Gauss-Seidel ===== -->
+        <div class="ifig" id="if-gs">
+          <div class="ifig-title">ガウス＝ザイデル反復の軌跡</div>
+          <div class="ifig-sub">Iterates zig-zag along the two equations toward the solution (1, 2)</div>
+          <div class="ifig-controls">
+            <div class="row"><span class="lbl">初期値 x₁⁽⁰⁾</span><input type="range" id="gs-x1" min="-1" max="4" value="1" step="0.25"><span class="val" id="gs-x1v">1.00</span></div>
+            <div class="row"><span class="lbl">初期値 x₂⁽⁰⁾</span><input type="range" id="gs-x2" min="-1" max="4" value="3" step="0.25"><span class="val" id="gs-x2v">3.00</span></div>
+            <div class="row"><span class="lbl">反復</span><button id="gs-step" type="button">▸ 1 ステップ進める</button><span class="val" id="gs-it">k = 0</span></div>
+            <div class="row"><span class="lbl">リセット</span><button id="gs-reset" type="button">↺ 初期値に戻す</button><span class="val" id="gs-conv">—</span></div>
+          </div>
+          <div class="ifig-stage">
+            <svg viewBox="0 0 760 380" xmlns="http://www.w3.org/2000/svg">
+              <g transform="translate(140 20)">
+                <!-- plane: x1 in [-1,4] -> 0..480, x2 in [-1,4] -> 340..0 -->
+                <rect x="0" y="0" width="480" height="340" fill="#eef0e7" stroke="#9fa88b"/>
+                <g stroke="#cdd2bc" stroke-width="0.6">
+                  <line x1="96" y1="0" x2="96" y2="340"/><line x1="192" y1="0" x2="192" y2="340"/><line x1="288" y1="0" x2="288" y2="340"/><line x1="384" y1="0" x2="384" y2="340"/>
+                  <line x1="0" y1="68" x2="480" y2="68"/><line x1="0" y1="136" x2="480" y2="136"/><line x1="0" y1="204" x2="480" y2="204"/><line x1="0" y1="272" x2="480" y2="272"/>
+                </g>
+                <!-- axes at x1=0 (px 96), x2=0 (py 272) -->
+                <line x1="96" y1="0" x2="96" y2="340" stroke="#16232b" stroke-width="1"/>
+                <line x1="0" y1="272" x2="480" y2="272" stroke="#16232b" stroke-width="1"/>
+                <text x="486" y="276" font-family="Playfair Display" font-style="italic" font-size="13" fill="#16232b">x₁</text>
+                <text x="86" y="-6" font-family="Playfair Display" font-style="italic" font-size="13" fill="#16232b">x₂</text>
+                <!-- line 1: x2 = 2 x1  from x1=-0.5..2 -->
+                <line x1="48" y1="340" x2="288" y2="0" stroke="#3c4f7c" stroke-width="1.8"/>
+                <text x="270" y="18" font-family="JetBrains Mono" font-size="11" fill="#3c4f7c">① −2x₁+x₂=0</text>
+                <!-- line 2: x2 = 3 - x1 from x1=-1..4 -->
+                <line x1="0" y1="0" x2="480" y2="340" stroke="#9d8329" stroke-width="1.8" transform="translate(0 0)"/>
+                <text x="380" y="250" font-family="JetBrains Mono" font-size="11" fill="#9d8329">② x₁+x₂=3</text>
+                <!-- solution -->
+                <circle cx="288" cy="136" r="5" fill="none" stroke="#b8471f" stroke-width="2"/>
+                <text x="298" y="132" font-family="JetBrains Mono" font-size="11" fill="#b8471f">解 (1, 2)</text>
+                <path id="gs-path" fill="none" stroke="#1f6f6b" stroke-width="2" stroke-dasharray="1 0"/>
+                <circle id="gs-dot" r="6" fill="#1f6f6b" stroke="#eef0e7" stroke-width="1.5"/>
+              </g>
+            </svg>
+          </div>
+          <div class="ifig-readout">
+            <div><b>x₁⁽ᵏ⁾</b><span id="gs-cx1">—</span></div>
+            <div><b>x₂⁽ᵏ⁾</b><span id="gs-cx2">—</span></div>
+            <div><b>誤差 ‖x−x*‖</b><span id="gs-err">—</span></div>
+          </div>
+          <div class="ifig-caption"><span class="figno">FIG 6.A</span>まず式①で x₁ を更新（横移動）、次に式②で x₂ を更新（縦移動）。ジグザグに解 (1,2) へ収束する。この係数行列は対角優位なので必ず収束する。</div>
+        </div>
+        <script>
+        (function(){
+          const x1S=document.getElementById('gs-x1'), x2S=document.getElementById('gs-x2');
+          let cur=[+x1S.value,+x2S.value], k=0, pts=[];
+          function px(x){return (x+1)/5*480;}
+          function py(y){return 340-(y+1)/5*340;}
+          function draw(){
+            document.getElementById('gs-x1v').textContent=(+x1S.value).toFixed(2);
+            document.getElementById('gs-x2v').textContent=(+x2S.value).toFixed(2);
+            let d='';
+            pts.forEach((p,i)=>{ d+=(i?' L ':'M ')+px(p[0]).toFixed(1)+' '+py(p[1]).toFixed(1); });
+            document.getElementById('gs-path').setAttribute('d',d);
+            const dot=document.getElementById('gs-dot');
+            dot.setAttribute('cx',px(cur[0]).toFixed(1)); dot.setAttribute('cy',py(cur[1]).toFixed(1));
+            document.getElementById('gs-it').textContent='k = '+k;
+            document.getElementById('gs-cx1').textContent=cur[0].toFixed(5);
+            document.getElementById('gs-cx2').textContent=cur[1].toFixed(5);
+            const err=Math.hypot(cur[0]-1,cur[1]-2);
+            document.getElementById('gs-err').textContent=err.toExponential(2);
+            document.getElementById('gs-conv').textContent = err<1e-3 ? '収束！' : '反復中';
+          }
+          function reset(){ cur=[+x1S.value,+x2S.value]; k=0; pts=[cur.slice()]; draw(); }
+          document.getElementById('gs-step').addEventListener('click',()=>{
+            // eq1: x1 = x2/2 (horizontal move), then eq2: x2 = 3 - x1 (vertical move)
+            const x1n=cur[1]/2;
+            pts.push([x1n,cur[1]]);
+            const x2n=3-x1n;
+            pts.push([x1n,x2n]);
+            cur=[x1n,x2n]; k++;
+            draw();
+          });
+          document.getElementById('gs-reset').addEventListener('click',reset);
+          [x1S,x2S].forEach(s=>s.addEventListener('input',reset));
+          reset();
+        })();
+        </script>
+
+        <div class="two-col">
+          <div class="col-card indigo">
+            <h5>直接法</h5>
+            <p>ガウスの消去法・LU 分解法。有限回の演算で厳密に解ける（丸め誤差を除く）。計算量 $O(n^3)$。
+            剛性マトリックスのような<strong>対称・帯行列</strong>には効率化した変種が使われる。</p>
+          </div>
+          <div class="col-card heat">
+            <h5>反復法</h5>
+            <p>ガウス＝ザイデル法など。メモリと計算量が少なく大規模問題向き。
+            ただし<strong>対角優位性</strong>等の条件を満たさないと収束しない。収束判定・打ち切りの管理が必要。</p>
+          </div>
+        </div>
+
+        <!-- ===== Exercise 6.1 ===== -->
+        <div class="exercise">
+          <div class="ex-label">Exercise 6.1 · LU 分解</div>
+          <div class="ex-title">LU 分解による求解</div>
+          <div class="ex-body">
+            <p>連立 1 次方程式 $2x_1+3x_2+x_3=5,\ \ 2x_1+x_2-2x_3=1,\ \ x_1+2x_2+3x_3=7$ を LU 分解を用いて解け。</p>
+            <details>
+              <summary>解答指針を見る</summary>
+              <div class="ex-solution">
+                <p>成分比較により $[U]$ の第 1 行 = $[A]$ の第 1 行、$L_{21} = 2/2 = 1$、$L_{31} = 1/2$。以下順に：</p>
+                <div class="eq">$$[L] = \begin{bmatrix} 1 &amp; 0 &amp; 0 \\ 1 &amp; 1 &amp; 0 \\ 1/2 &amp; -1/4 &amp; 1 \end{bmatrix}, \qquad [U] = \begin{bmatrix} 2 &amp; 3 &amp; 1 \\ 0 &amp; -2 &amp; -3 \\ 0 &amp; 0 &amp; 7/4 \end{bmatrix}$$</div>
+                <p>$[L]\{y\}=\{b\}$：$y_1=5$、$y_2=1-5=-4$、$y_3=7-5/2-1=7/2$。$[U]\{x\}=\{y\}$：$x_3=2$、$x_2=(-4+6)/(-2)=-1$、$x_1=(5+3-2)/2=3$。</p>
+                <div class="answer">$x_1 = 3,\quad x_2 = -1,\quad x_3 = 2$（ガウスの消去法の例題と同じ解）</div>
+              </div>
+            </details>
+          </div>
+        </div>
+      </div>
+    </article>
+
+  </div>
+</section>
+
+<div class="part-divider" style="padding-bottom:60px;">
+  <span class="ornament">Volume III · IV — 2 次元弾性体の FEM と演習は準備中</span>
+</div>
+
+<!-- ============================================== -->
+<footer class="foot">
+  <div>数値構造解析 <em>·</em> Numerical Structural Analysis</div>
+  <div>講義ノート <em>·</em> Part I–II 公開中（Part III–IV 準備中）・練習問題付き</div>
+  <div class="src">SOURCE · 東京大学 航空宇宙工学科 「数値構造解析」講義資料（全 7 回）</div>
+  <div style="margin-top:14px;">
+    <a href="../index.html">← 講義一覧へ戻る</a>
+  </div>
+</footer>
+
+</body>
+</html>

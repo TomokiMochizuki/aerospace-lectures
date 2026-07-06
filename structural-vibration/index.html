@@ -530,6 +530,10 @@ MathJax = {
     margin-top: 12px; font-size: 12.5px; line-height: 1.7; color: #9fb3cc;
     font-family: 'Noto Serif JP', serif;
   }
+  .demo-note strong { 
+    color: #d8e3f0; font-weight: 700;
+    background: linear-gradient(to top, rgba(10, 177, 168, 0.35) 0%, rgba(6, 55, 161, 0.35) 35%, rgba(0, 0, 0, 0) 35%);
+  }
   /* blue variant — Part I (approximate-methods) demos */
   .demo.blue .demo-head .demo-kicker { color: var(--accent-soft); }
   .demo.blue .demo-controls button:hover { border-color: var(--accent-soft); }
@@ -721,6 +725,27 @@ MathJax = {
   .blk-text-mono { font-family: 'JetBrains Mono', monospace; font-size: 12px; fill: var(--ink-soft); }
   .blk-arrow { stroke: var(--ink); stroke-width: 1.5; fill: none; }
 
+  /* ===== Part III (numerical example) — gold accent variants ===== */
+  #part-num { background: linear-gradient(180deg, var(--paper-warm) 0%, var(--paper) 100%); }
+  #part-num .part-num .pp { color: var(--gold); }
+  #part-num .part-intro::first-letter { color: var(--gold); }
+  #div-num .ornament { color: var(--gold); }
+  #div-num .ornament::before, #div-num .ornament::after { background: var(--gold); }
+  .chapter.num::before { background: var(--gold); }
+  .chapter.num .ch-num small { color: var(--gold); }
+  .chapter.num .ch-body h4 { border-left-color: var(--gold); }
+  .chapter.num .ch-body strong {
+    background: linear-gradient(to top, rgba(176,141,60,0.22) 0%, rgba(176,141,60,0.22) 35%, transparent 35%);
+  }
+  .toc-col.c-num { border-color: var(--gold); }
+  .toc-col.c-num .toc-rom { color: var(--gold); }
+  /* gold variant — Part III demo */
+  .demo.gold .demo-head .demo-kicker { color: var(--gold); }
+  .demo.gold .demo-controls button:hover { border-color: var(--gold); }
+  .demo.gold .demo-controls button.active { background: var(--gold); border-color: var(--gold); color: #1a1206; }
+  .demo.gold .demo-controls input[type=range] { accent-color: var(--gold); }
+  .demo.gold .demo-readout { color: #d9b96a; }
+
   /* Responsive */
   @media (max-width: 900px) {
     .topbar { padding: 12px 20px; }
@@ -752,6 +777,7 @@ MathJax = {
     <a href="#toc">目次</a>
     <a href="#part-approx">近似解法</a>
     <a href="#part-wave">波動</a>
+    <a href="#part-num">数値例</a>
   </nav>
 </div>
 
@@ -833,7 +859,7 @@ MathJax = {
 <section class="toc" id="toc">
   <div class="toc-header">
     <div class="toc-eyebrow">Contents · 目次</div>
-    <h2 class="toc-title">連続体の近似解法と波動を辿る 7 章</h2>
+    <h2 class="toc-title">連続体の近似解法と波動、そして数値例を辿る 8 章</h2>
   </div>
 
   <div class="toc-grid">
@@ -853,6 +879,13 @@ MathJax = {
         <li><a href="#ch5"><span class="toc-num">2.1</span><span class="toc-text">たて波の伝播とエネルギ</span></a></li>
         <li><a href="#ch6"><span class="toc-num">2.3</span><span class="toc-text">波動の反射と定常波・固有振動数</span></a></li>
         <li><a href="#ch7"><span class="toc-num">2.5</span><span class="toc-text">曲げ波の分散と群速度</span></a></li>
+      </ul>
+    </div>
+
+    <div class="toc-col c-num">
+      <div class="toc-part-label"><span class="toc-rom">III</span><span class="toc-part-name">数値例 · Case Study</span></div>
+      <ul class="toc-list">
+        <li><a href="#ch8"><span class="toc-num">3.1</span><span class="toc-text">数値例 ── リッツ法で解く自由-自由テーパはり</span></a></li>
       </ul>
     </div>
   </div>
@@ -1381,6 +1414,41 @@ MathJax = {
           <p>この振動数のときだけ定常波（＝固有モード）が存在できる。すなわち<strong>固有振動とは、境界で反射した波が干渉して定在化したもの</strong>に他ならない。
           第 I 部の「モード」と第 II 部の「波」は、同じ物理の異なる記述である。</p>
         </div>
+
+        <h4>異種材料の接合部での反射と透過 <span class="en">Reflection &amp; Transmission at a Material Interface</span></h4>
+        <p>
+          端部での全反射だけでなく、<strong>材質が変わる接合面</strong>でも波は部分的に反射する。
+          前進波では $\sigma=-\rho a\,v$、後退波では $\sigma=+\rho a\,v$ という応力と粒子速度の比例関係（係数 $\rho a$ が<strong>音響インピーダンス</strong>）を使い、
+          接合面で応力と速度の連続 $\sigma_I+\sigma_R=\sigma_T,\ v_I+v_R=v_T$ を課すと、応力の反射率・透過率が決まる：
+        </p>
+        <div class="eq">
+          $$\frac{\sigma_R}{\sigma_I}=\frac{\rho_2 a_2-\rho_1 a_1}{\rho_1 a_1+\rho_2 a_2},\qquad
+            \frac{\sigma_T}{\sigma_I}=\frac{2\rho_2 a_2}{\rho_1 a_1+\rho_2 a_2}$$
+        </div>
+        <p>
+          たとえばアルミ合金（$\rho_1=2.7\,\mathrm{g/cm^3},\ E_1=70\,\mathrm{GPa}$）から GFRP（$\rho_2=1.8\,\mathrm{g/cm^3},\ E_2=15\,\mathrm{GPa}$）へ入射すると
+          $\sigma_R/\sigma_I=-0.451,\ \sigma_T/\sigma_I=0.549$ ── 応力の約 45 % が符号反転して跳ね返る。
+          インピーダンス比 $z=\rho_2a_2/\rho_1a_1$ が 1 なら無反射で、$z\to\infty$（剛壁）では応力は反転せず 2 倍に、$z\to 0$ では反転して打ち消す。
+          変位で見た冒頭の固定端・自由端の関係と、応力ではちょうど<strong>役割が入れ替わる</strong>ことに注意。
+        </p>
+
+        <!-- ===== INTERACTIVE: impedance mismatch ===== -->
+        <div class="demo">
+          <div class="demo-head">
+            <div class="demo-title">応力パルスの反射・透過 ── 材料界面のインピーダンス不整合</div>
+            <div class="demo-kicker">Live · Impedance</div>
+          </div>
+          <canvas id="impedCanvas" height="175"></canvas>
+          <div class="demo-controls">
+            <button id="impPreset" class="active">Al &rarr; GFRP</button>
+            <label>インピーダンス比 z = <strong id="impZval" style="color:#cfe0f2;">0.38</strong>&nbsp;<input id="impZ" type="range" min="0.05" max="3" step="0.01" value="0.38"></label>
+            <button id="impPlay">&#9208; 一時停止</button>
+            <span class="demo-readout" id="impReadout"></span>
+          </div>
+          <p class="demo-note">材料 1（左）を進む入射応力パルスが接合面（縦線）で、反射パルス（振幅 $\sigma_R/\sigma_I$）と透過パルス（振幅 $\sigma_T/\sigma_I$、速度 $a_2$）に分かれる。
+          スライダを $z=1$ にすると無反射で素通り、小さくすると自由端型（反転）、大きくすると剛壁型（非反転・増幅）の反射に近づく。
+          プリセットは実材料値（$z=0.378,\ a_2/a_1=0.567$）。スライダ操作時は簡単のため $\rho_1=\rho_2$ とみなし $a_2/a_1=z$ で描画する。</p>
+        </div>
       </div>
     </article>
 
@@ -1457,6 +1525,211 @@ MathJax = {
   </div>
 </section>
 
+<!-- ============== PART III: NUMERICAL EXAMPLE ============== -->
+<div class="part-divider" id="div-num"><span class="ornament">Volume Three · 理論を数値で確かめる</span></div>
+
+<section class="part" id="part-num">
+  <div class="part-header">
+    <div class="part-num">III<span class="pp">Case Study</span></div>
+    <div class="part-title">
+      <h2>数値例 ── リッツ法で解く実在翼の固有振動</h2>
+      <div class="en">Case Study: Ritz Analysis of a Tapered Wing-like Beam</div>
+    </div>
+  </div>
+
+  <p class="part-intro">
+    理論は、実在スケールの構造を解いてはじめて道具になる。第 III 部では講義のレポート課題を追体験する：
+    CFRP を想定した材料（$\rho=1.6\,\mathrm{g/cm^3}$、$E=150$ GPa）・スパン $l=500$ mm のはりを対象に、
+    第 I 部で学んだ<strong>レイリー・リッツ法</strong>を<strong>自由-自由境界条件</strong>のもとで実行し、
+    一様断面はりの厳密解と、翼のように断面高さが変化する<strong>テーパ付きはり</strong>の固有振動数・固有モードを数値で比較する。
+    ページ内でリッツ法をその場で解くライブデモも用意した。
+  </p>
+
+  <div class="chapters">
+
+    <!-- ===== Chapter 8 ===== -->
+    <article class="chapter num" id="ch8">
+      <div class="chapter-head">
+        <div class="ch-num"><small>REPORT · Q1</small>8</div>
+        <div class="ch-title">
+          <h3>自由-自由テーパはりの固有振動数と固有モード</h3>
+          <div class="en">Free&ndash;Free Vibration of Uniform &amp; Tapered Beams by the Ritz Method</div>
+        </div>
+      </div>
+      <div class="ch-body">
+        <h4>問題設定 <span class="en">Problem Setup</span></h4>
+        <p>
+          2 本のはりを考える：厚さ $2h$ の<strong>一様断面はり</strong>と、厚さが $h(x)=h\,(1+2x/l)$ と $x=0$ の $h$ から $x=l$ の $3h$ まで<strong>線形に増えるテーパはり</strong>である
+          （$h=3$ mm、$l=500$ mm、奥行きは単位長さ）。境界条件は<strong>両端自由（自由-自由）</strong>、板厚が十分薄いとして回転慣性は無視する（$\rho I\approx 0$）。
+        </p>
+
+        <div class="diagram">
+          <svg viewBox="0 0 720 200" xmlns="http://www.w3.org/2000/svg">
+            <!-- uniform beam -->
+            <rect x="60" y="86" width="270" height="28" fill="none" stroke="#14243d" stroke-width="1.6"/>
+            <line x1="60" y1="100" x2="330" y2="100" stroke="#b8a988" stroke-width="1" stroke-dasharray="4 4"/>
+            <line x1="345" y1="86" x2="345" y2="114" stroke="#2a3a55" stroke-width="1"/>
+            <line x1="341" y1="86" x2="349" y2="86" stroke="#2a3a55" stroke-width="1"/>
+            <line x1="341" y1="114" x2="349" y2="114" stroke="#2a3a55" stroke-width="1"/>
+            <text x="354" y="105" class="blk-text-mono">2h</text>
+            <text x="60" y="140" class="blk-text-mono">x=0</text>
+            <text x="305" y="140" class="blk-text-mono">x=l</text>
+            <text x="140" y="70" class="blk-text">一様断面はり</text>
+            <!-- tapered beam -->
+            <polygon points="400,93 670,79 670,121 400,107" fill="none" stroke="#14243d" stroke-width="1.6"/>
+            <line x1="400" y1="100" x2="670" y2="100" stroke="#b8a988" stroke-width="1" stroke-dasharray="4 4"/>
+            <text x="376" y="105" class="blk-text-mono">h</text>
+            <text x="678" y="105" class="blk-text-mono">3h</text>
+            <text x="400" y="140" class="blk-text-mono">x=0</text>
+            <text x="645" y="140" class="blk-text-mono">x=l</text>
+            <text x="470" y="62" class="blk-text">テーパはり h(x)=h(1+2x/l)</text>
+            <text x="60" y="176" class="blk-text-mono">ρ=1.6 g/cm³, E=150 GPa, h=3 mm, l=500 mm, 両端自由</text>
+          </svg>
+          <div class="diagram-caption"><span class="figno">FIG 3.1-1</span>一様断面はり（厚さ $2h$）とテーパはり（厚さ $h\to3h$）。両端とも $M_x=Q_x=0$ の自由端。</div>
+        </div>
+
+        <div class="callout theorem">
+          <div class="callout-label">Note · なぜ「自由-自由」か</div>
+          <p>飛行中の機体や翼はどこにも支持されていない。実機の地上振動試験（GVT）でも、柔らかいバンジーで吊るして<strong>自由-自由状態を模擬</strong>して固有振動数を計測する。
+          自由-自由のはりには、変形せずに動く $\omega=0$ の<strong>剛体モード</strong>（並進・回転）が 2 つ存在し、弾性モードはその上に積み上がる。</p>
+        </div>
+
+        <h4>Step 1 ── 一様断面はりの厳密解 <span class="en">Exact Solution: Uniform Beam</span></h4>
+        <p>&sect;1 の運動方程式で外力なし・$EI$ 一定として $w(x,t)=W(x)\,q(t)$ と変数分離すると、空間分布 $W(x)$ は</p>
+        <div class="eq">
+          $$\frac{d^4W}{dx^4}-\Bigl(\frac{\lambda}{l}\Bigr)^{4}W=0,\qquad
+            \lambda^4=\frac{\mu\omega^2 l^4}{EI}$$
+          <span class="eqlabel">(3.1)</span>
+        </div>
+        <p>この一般解は双曲線関数と三角関数の重ね合わせである：</p>
+        <div class="eq">
+          $$W(x)=C_1\cosh\frac{\lambda x}{l}+C_2\sinh\frac{\lambda x}{l}
+                 +C_3\cos\frac{\lambda x}{l}+C_4\sin\frac{\lambda x}{l}$$
+          <span class="eqlabel">(3.2)</span>
+        </div>
+        <p>両端自由の境界条件は $x=0,l$ で $M_x=Q_x=0$、すなわち $W''=W'''=0$。これを (3.2) に課すと $C_1\sim C_4$ の 4 元斉次連立方程式になり、非自明な解をもつ条件（係数行列式 $=0$）から<strong>特性方程式</strong>が出る：</p>
+        <div class="eq">
+          $$1-\cosh\lambda\,\cos\lambda=0$$
+          <span class="eqlabel">(3.3)</span>
+        </div>
+        <p>この超越方程式の根を小さい順に $\lambda_r$ とすると、対応する固有モード（<strong>特性関数</strong>）は</p>
+        <div class="eq">
+          $$W_r(x)=\cosh\frac{\lambda_r x}{l}+\cos\frac{\lambda_r x}{l}
+                   -\alpha_r\Bigl(\sinh\frac{\lambda_r x}{l}+\sin\frac{\lambda_r x}{l}\Bigr),\qquad
+            \alpha_r=\frac{\sinh\lambda_r+\sin\lambda_r}{\cosh\lambda_r-\cos\lambda_r}$$
+          <span class="eqlabel">(3.4)</span>
+        </div>
+        <p>断面二次モーメント $I=(2h)^3/12=2h^3/3$、線密度 $\mu=2\rho h$ を使うと、固有振動数は</p>
+        <div class="eq">
+          $$\omega_r=\Bigl(\frac{\lambda_r}{l}\Bigr)^{2}\sqrt{\frac{EI}{\mu}}
+                    =\Bigl(\frac{\lambda_r}{l}\Bigr)^{2}\sqrt{\frac{Eh^2}{3\rho}}$$
+          <span class="eqlabel">(3.5)</span>
+        </div>
+        <table>
+          <thead><tr><th class="num">$r$</th><th class="num">$\lambda_r$</th><th class="num">$\alpha_r$</th><th class="num">$\omega_r$ [rad/s]</th><th class="num">$f_r$ [Hz]</th></tr></thead>
+          <tbody>
+            <tr><td class="num">1</td><td class="num">4.7300408</td><td class="num">0.9825022</td><td class="num">1500.8</td><td class="num">238.9</td></tr>
+            <tr><td class="num">2</td><td class="num">7.8532046</td><td class="num">1.0007773</td><td class="num">4137.1</td><td class="num">658.4</td></tr>
+            <tr><td class="num">3</td><td class="num">10.9956078</td><td class="num">0.9999664</td><td class="num">8110.4</td><td class="num">1290.8</td></tr>
+            <tr><td class="num">4</td><td class="num">14.1371655</td><td class="num">1.0000015</td><td class="num">13407.0</td><td class="num">2133.7</td></tr>
+          </tbody>
+        </table>
+        <p>片持ちはりの特性方程式が $\cosh\lambda\cos\lambda=-1$ だったのに対し、自由-自由では $\cosh\lambda\cos\lambda=+1$。$\lambda_r$ は急速に $(2r+1)\pi/2$ に漸近し、$\alpha_r\to1$ となる。</p>
+
+        <h4>Step 2 ── テーパはりへのレイリー・リッツ法 <span class="en">Ritz Method for the Tapered Beam</span></h4>
+        <p>
+          テーパがつくと $EI(x)$、$\mu(x)$ が $x$ に依存し、(3.1) は解析的に解けない。そこで &sect;3 のリッツ法の出番である。
+          許容関数として、いま求めた<strong>一様はりの特性関数</strong> (3.4) を 4 つ使い、テーパはりの振動波形を近似する：
+        </p>
+        <div class="eq">
+          $$W^*(x)=\sum_{i=1}^{4}C_i\,\phi_i(x),\qquad \phi_i(x)=W_i(x)$$
+          <span class="eqlabel">(3.6)</span>
+        </div>
+        <p>剛性・質量行列 (1.11) の積分に、テーパによる断面変化 $EI(x)=\dfrac{Eh^3}{12}\bigl(1+\tfrac{2x}{l}\bigr)^3$、$\mu(x)=\rho h\bigl(1+\tfrac{2x}{l}\bigr)$ がそのまま入る：</p>
+        <div class="eq">
+          $$k^*_{ij}=\int_0^l \frac{Eh^3}{12}\Bigl(1+\frac{2x}{l}\Bigr)^{3}\frac{d^2\phi_i}{dx^2}\frac{d^2\phi_j}{dx^2}\,dx,\qquad
+            m^*_{ij}=\int_0^l \rho h\Bigl(1+\frac{2x}{l}\Bigr)\phi_i\phi_j\,dx$$
+          <span class="eqlabel">(3.7)</span>
+        </div>
+        <p>剛性は厚さの <strong>3 乗</strong>、質量は <strong>1 乗</strong>でしか効かない ── この非対称がテーパはりの挙動を決める。あとは第 I 部と同じ一般化固有値問題を解くだけである：</p>
+        <div class="eq">
+          $$\bigl([k^*_{ij}]-\omega^2[m^*_{ij}]\bigr)\{C_j\}=\{0\}
+            \;\Longrightarrow\;
+            \det\bigl([m^*]^{-1}[k^*]-\omega^2 I\bigr)=0$$
+          <span class="eqlabel">(3.8)</span>
+        </div>
+        <p>数値積分と 4&times;4 固有値計算の結果を、一様はりの厳密解と並べる：</p>
+        <table>
+          <thead><tr><th>モード</th><th class="num">一様はり（厚さ $2h$）<br>$\omega_r$ [rad/s]</th><th class="num">テーパはり（リッツ 4 項）<br>$\omega_r^*$ [rad/s]</th><th class="num">変化</th></tr></thead>
+          <tbody>
+            <tr><td>1 次</td><td class="num">1500.8</td><td class="num">1435.2</td><td class="num">&minus;4.4 %</td></tr>
+            <tr><td>2 次</td><td class="num">4137.1</td><td class="num">4000.0</td><td class="num">&minus;3.3 %</td></tr>
+            <tr><td>3 次</td><td class="num">8110.4</td><td class="num">7936.8</td><td class="num">&minus;2.1 %</td></tr>
+            <tr><td>4 次</td><td class="num">13407.0</td><td class="num">14871.4</td><td class="num">+10.9 %（信頼度低）</td></tr>
+          </tbody>
+        </table>
+        <p>固有ベクトル $\{C_i\}$ は次のようになる（列ごとに正規化）：</p>
+        <table>
+          <thead><tr><th class="num"></th><th class="num">mode 1</th><th class="num">mode 2</th><th class="num">mode 3</th><th class="num">mode 4</th></tr></thead>
+          <tbody>
+            <tr><td class="num">$C_1$</td><td class="num">0.9874</td><td class="num">0.0814</td><td class="num">0.0113</td><td class="num">0.0283</td></tr>
+            <tr><td class="num">$C_2$</td><td class="num">0.1557</td><td class="num">0.9567</td><td class="num">&minus;0.0558</td><td class="num">0.0202</td></tr>
+            <tr><td class="num">$C_3$</td><td class="num">0.0281</td><td class="num">0.2746</td><td class="num">0.9499</td><td class="num">&minus;0.1126</td></tr>
+            <tr><td class="num">$C_4$</td><td class="num">0.0283</td><td class="num">0.0202</td><td class="num">&minus;0.1126</td><td class="num">0.9930</td></tr>
+          </tbody>
+        </table>
+        <p>対角成分が支配的で、<strong>テーパはりの $r$ 次モード &asymp; 一様はりの $r$ 次モード＋隣接モードの少量の混入</strong>という構造が読み取れる。今回のテーパは「摂動」として効いている。</p>
+
+        <h4>考察 ── テーパの効果と近似の限界 <span class="en">Discussion</span></h4>
+        <ul>
+          <li><strong>モード形状</strong>：薄い側（$x=0$）で振幅が大きく、厚い側（$x=l$）でほとんど動かない。剛性は $h^3$ で、質量は $h$ の 1 乗でしか変わらないため、薄い側は「柔らかく軽い」── 変形がそちらへ集中する。この傾向は 1〜3 次モードで顕著である。</li>
+          <li><strong>固有振動数</strong>：1〜3 次は一様はり（同じ平均厚さ $2h$、ほぼ同じ全質量）より数 % 低い。断面を薄い側へ「削って」根元側へ「足す」ことは、振幅の大きい場所の剛性を下げる方向に効く。</li>
+          <li><strong>4 次モードの異常</strong>：+10.9 % と逆に大きく上がるが、これは 4 項打ち切りの<strong>最高次モード</strong>であり信頼できない。&sect;3 で見た「$n$ 項近似の最高次に近いモードほど誤差が大きい」の実例で、4 次を正確に見積もるには $\phi_5,\phi_6,\dots$ と基底を増やす必要がある。</li>
+        </ul>
+        <div class="callout warn">
+          <div class="callout-label">Caution · 自由-自由リッツ法の落とし穴 ── 剛体モードの混入</div>
+          <p>一様はりの弾性モード $\phi_i$ は<strong>一様な</strong>質量分布に対しては剛体モードと直交するが、テーパした $\mu(x)$ に対しては直交しない。
+          剛体モード（並進 $\phi=1$・回転 $\phi\propto x$）を基底に含めない 4 項近似は、弾性モードに剛体成分が混入した分だけレイリー商を下げ、$\omega_1^*=1435$ rad/s とやや<strong>過小に</strong>見積もる。
+          剛体モード 2 つを基底に加えて収束させると $\omega_1\approx1493$ rad/s（有限要素法でも同値）── 約 4 % の差である。
+          自由-自由のリッツ法では<strong>剛体モードも基底に入れる</strong>のが安全で、下のデモはそのようにして計算している。</p>
+        </div>
+
+        <!-- ===== INTERACTIVE: free-free tapered beam Ritz ===== -->
+        <div class="demo gold">
+          <div class="demo-head">
+            <div class="demo-title">自由-自由テーパはりの固有モード ── リッツ法ライブ計算</div>
+            <div class="demo-kicker">Live · Ritz n = 10</div>
+          </div>
+          <canvas id="taperCanvas" height="240"></canvas>
+          <div class="demo-controls">
+            <span class="demo-sub">モード</span>
+            <button class="tpModeBtn active" data-m="1">1</button>
+            <button class="tpModeBtn" data-m="2">2</button>
+            <button class="tpModeBtn" data-m="3">3</button>
+            <button class="tpModeBtn" data-m="4">4</button>
+            <button class="tpModeBtn" data-m="5">5</button>
+            <button class="tpModeBtn" data-m="6">6</button>
+            <label>テーパ比 h(l)/h(0) = <strong id="tpTauVal" style="color:#f0e2c0;">3.00</strong>&nbsp;<input id="tpTau" type="range" min="0" max="3" step="0.05" value="2"></label>
+            <button id="tpPlay" class="active">&#9208; 一時停止</button>
+            <span class="demo-readout" id="tpReadout"></span>
+          </div>
+          <p class="demo-note">一様はりの特性関数 8 個＋剛体モード 2 個（並進・回転）を許容関数にとり、テーパ比に応じて $k^*_{ij},m^*_{ij}$ を数値積分 → 一般化固有値問題 $([k^*]-\omega^2[m^*])\{C\}=0$ を<strong>その場で</strong>解いて描画する（材料はレポートと同じ $E=150$ GPa、$\rho=1.6$ g/cm&sup3;、$h(0)=3$ mm、$l=500$ mm）。
+          金の破線は同次数の<strong>一様はり</strong>の厳密モード。テーパ比を上げると薄い端（左）の振幅が増し、厚い端（右）がほとんど動かなくなる。テーパ比 3.00（$h\to3h$）が本文レポートの設定に対応する。
+          固有振動数は厚さに比例するので、本文の一様はり（厚さ $2h$）の値は、テーパ比 1.00 の表示値のちょうど 2 倍になる。</p>
+        </div>
+
+        <div class="callout theorem">
+          <div class="callout-label">Takeaway · この数値例が示すこと</div>
+          <p>厳密解が存在するのは一様断面という特別な場合だけで、わずかなテーパひとつで解析解は失われる。
+          しかしリッツ法は「よく知る隣の問題の厳密解」を許容関数に流用することで、<strong>4 自由度の行列計算</strong>で実在スケールの翼の固有振動を数 % の精度で言い当てる。
+          第 I 部の理論がそのまま設計の道具になる瞬間である。</p>
+        </div>
+      </div>
+    </article>
+
+  </div>
+</section>
+
 <!-- ============== FOOTER ============== -->
 <footer class="site-footer">
   <div class="footer-inner">
@@ -1464,7 +1737,7 @@ MathJax = {
     <div class="footer-rule"></div>
     <div class="footer-mark">Structural Vibration Theory</div>
     <p class="footer-credits">
-      東京大学 工学部 航空宇宙工学科「構造振動論」（2020 年度）の講義資料を基に、内容理解の補助として要約・再構成したものです。手書き講義ノート（第 1 章「連続体の振動の近似解法」・第 2 章「波動」）を底本としています。式番号は本ページ独自に振り直しています。詳細は原資料を参照してください。
+      東京大学 工学部 航空宇宙工学科「構造振動論」（2020 年度）の講義資料を基に、内容理解の補助として要約・再構成したものです。手書き講義ノート（第 1 章「連続体の振動の近似解法」・第 2 章「波動」）を底本としています。第 III 部の数値例は、同講義のレポート課題（リッツ法によるテーパはりの固有振動解析・材料界面での波の反射透過）に基づきます。式番号は本ページ独自に振り直しています。詳細は原資料を参照してください。
     </p>
     <p class="footer-meta">
       © 2026 Tomoki Mochizuki ·
@@ -1479,7 +1752,7 @@ MathJax = {
    ============================================================ */
 (function () {
   const anchors = ['#hero','#toc','#part-approx','#ch1','#ch2','#ch3','#ch4',
-                   '#part-wave','#ch5','#ch6','#ch7'];
+                   '#part-wave','#ch5','#ch6','#ch7','#part-num','#ch8'];
   function currentIndex() {
     const y = window.scrollY + 80;
     let idx = 0;
@@ -1995,6 +2268,246 @@ function svJacobi(Ain) {
 
   updateStaticReadout();
   requestAnimationFrame(render);
+})();
+
+/* ============================================================
+   DEMO 5 — Stress pulse at a material interface (impedance)
+   ============================================================ */
+(function () {
+  const canvas = document.getElementById('impedCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  let W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  function resize() { W = canvas.clientWidth; H = 175; canvas.width = W * dpr; canvas.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
+  resize(); window.addEventListener('resize', resize);
+
+  let z = 0.378, aRatio = 0.567, playing = true, t = 0, isPreset = true;
+  const zEl = document.getElementById('impZ'), zVal = document.getElementById('impZval');
+  const presetBtn = document.getElementById('impPreset');
+  const playBtn = document.getElementById('impPlay');
+  const readout = document.getElementById('impReadout');
+
+  const xI = 0.54, x0 = 0.10, a1 = 0.34, wG = 0.038, margin = 18;
+  function R() { return (z - 1) / (z + 1); }
+  function T() { return 2 * z / (z + 1); }
+  function g(u) { return Math.exp(-u * u / (2 * wG * wG)); }
+  function field(x, tt) {
+    const xc = x0 + a1 * tt;                              // incident centre (virtual)
+    if (x <= xI) return g(x - xc) + R() * g(2 * xI - x - xc);
+    return T() * g(xI + (x - xI) / aRatio - xc);
+  }
+
+  function updateReadout() {
+    readout.textContent = 'σR/σI = ' + R().toFixed(3) + '   σT/σI = ' + T().toFixed(3) + (isPreset ? '  (Al→GFRP)' : '');
+    zVal.textContent = z.toFixed(2);
+  }
+  zEl.oninput = () => {
+    z = parseFloat(zEl.value);
+    aRatio = Math.min(2.2, Math.max(0.3, z));
+    isPreset = false; presetBtn.classList.remove('active');
+    t = 0; updateReadout();
+  };
+  presetBtn.onclick = () => {
+    z = 0.378; aRatio = 0.567; zEl.value = '0.38';
+    isPreset = true; presetBtn.classList.add('active');
+    t = 0; updateReadout();
+  };
+  playBtn.onclick = () => { playing = !playing; playBtn.textContent = playing ? '⏸ 一時停止' : '▶ 再生'; };
+  updateReadout();
+
+  function X(x) { return margin + x * (W - 2 * margin); }
+  const AMP = 44;
+
+  let last = null;
+  function frame(now) {
+    if (last == null) last = now;
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (playing) {
+      t += dt;
+      const tEnd = (xI - x0) / a1 + Math.max((xI + 0.10) / a1, (1 - xI + 0.10) / (a1 * aRatio));
+      if (t > tEnd) t = 0;
+    }
+    ctx.clearRect(0, 0, W, H);
+    // media tints
+    ctx.fillStyle = 'rgba(95,168,216,0.06)'; ctx.fillRect(0, 0, X(xI), H);
+    ctx.fillStyle = 'rgba(70,150,131,0.10)'; ctx.fillRect(X(xI), 0, W - X(xI), H);
+    // baseline + interface
+    const base = H / 2;
+    ctx.strokeStyle = '#24344f'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(X(0), base); ctx.lineTo(X(1), base); ctx.stroke();
+    ctx.strokeStyle = '#5a749a'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(X(xI), 16); ctx.lineTo(X(xI), H - 16); ctx.stroke();
+    ctx.font = '11px JetBrains Mono';
+    ctx.fillStyle = '#5fa8d8'; ctx.fillText('材料 1  ρ₁a₁', X(0.02), 20);
+    ctx.fillStyle = '#46967f'; ctx.fillText('材料 2  ρ₂a₂', X(xI) + 10, 20);
+    ctx.fillStyle = '#9fb3cc'; ctx.fillText('接合面', X(xI) - 20, H - 4);
+    // stress field
+    ctx.strokeStyle = '#eaf2fb'; ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    for (let i = 0; i <= 320; i++) {
+      const x = i / 320, y = field(x, t);
+      const px = X(x), py = base - y * AMP;
+      i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+    }
+    ctx.stroke();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+
+/* ============================================================
+   DEMO 6 — Free-free tapered beam: live Ritz modal analysis
+   ============================================================ */
+(function () {
+  const canvas = document.getElementById('taperCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  let W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  function resize() { W = canvas.clientWidth; H = 240; canvas.width = W * dpr; canvas.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
+  resize(); window.addEventListener('resize', resize);
+
+  // roots of cosh(l)cos(l)=1 (free-free), and alpha_r
+  const LAMS = [4.73004074486, 7.85320462409, 10.99560783800, 14.13716549126,
+                17.27875965740, 20.42035224563, 23.56194490204, 26.70353755551];
+  const ALPH = LAMS.map(L => (Math.sinh(L) + Math.sin(L)) / (Math.cosh(L) - Math.cos(L)));
+  const NB = 10;                                          // 2 rigid-body + 8 elastic basis functions
+  function phiB(i, s) {
+    if (i === 0) return 1;                                // rigid translation
+    if (i === 1) return 1.7320508 * (2 * s - 1);          // rigid rotation
+    const L = LAMS[i - 2], A = ALPH[i - 2];
+    return Math.cosh(L * s) + Math.cos(L * s) - A * (Math.sinh(L * s) + Math.sin(L * s));
+  }
+  function phiBdd(i, s) {
+    if (i < 2) return 0;
+    const L = LAMS[i - 2], A = ALPH[i - 2];
+    return L * L * (Math.cosh(L * s) - Math.cos(L * s) - A * (Math.sinh(L * s) - Math.sin(L * s)));
+  }
+  // report material: E = 150 GPa, rho = 1600 kg/m^3, h(0) = 3 mm, l = 0.5 m
+  const OMSCALE = Math.sqrt(150e9 * 0.003 * 0.003 / (12 * 1600 * Math.pow(0.5, 4)));   // 33.54 s^-1
+
+  let tau = 2, mode = 1, playing = true, tvis = 0;
+  let modes = [];                                          // elastic modes: { eig, C }
+  function solveRitz() {
+    const NP = 240;                                        // Simpson intervals (even)
+    const K = Array.from({ length: NB }, () => new Array(NB).fill(0));
+    const M = Array.from({ length: NB }, () => new Array(NB).fill(0));
+    for (let p = 0; p <= NP; p++) {
+      const s = p / NP;
+      const wgt = (p === 0 || p === NP) ? 1 : (p % 2 ? 4 : 2);
+      const gg = 1 + tau * s, g3 = gg * gg * gg;
+      const f = new Array(NB), fdd = new Array(NB);
+      for (let i = 0; i < NB; i++) { f[i] = phiB(i, s); fdd[i] = phiBdd(i, s); }
+      for (let i = 0; i < NB; i++) for (let j = i; j < NB; j++) {
+        K[i][j] += wgt * g3 * fdd[i] * fdd[j];
+        M[i][j] += wgt * gg * f[i] * f[j];
+      }
+    }
+    const hh = 1 / NP / 3;
+    for (let i = 0; i < NB; i++) for (let j = i; j < NB; j++) { K[i][j] *= hh; M[i][j] *= hh; K[j][i] = K[i][j]; M[j][i] = M[i][j]; }
+    // generalized eigenproblem via Cholesky of M + Jacobi
+    const L = svChol(M);
+    const Y = Array.from({ length: NB }, () => new Array(NB).fill(0));
+    for (let c = 0; c < NB; c++) { const col = K.map(r => r[c]); const y = svFwd(L, col); for (let r = 0; r < NB; r++) Y[r][c] = y[r]; }
+    const Asym = Array.from({ length: NB }, () => new Array(NB).fill(0));
+    for (let r = 0; r < NB; r++) { const wv = svFwd(L, Y[r]); for (let c = 0; c < NB; c++) Asym[r][c] = wv[c]; }
+    for (let i = 0; i < NB; i++) for (let j = 0; j < NB; j++) { const v = (Asym[i][j] + Asym[j][i]) / 2; Asym[i][j] = v; Asym[j][i] = v; }
+    const ev = svJacobi(Asym);
+    modes = ev.slice(2).map(e => ({ eig: Math.max(0, e.val), C: svBwdT(L, e.vec) }));  // drop 2 rigid modes
+  }
+  function shapeW(C, s) { let v = 0; for (let i = 0; i < NB; i++) v += C[i] * phiB(i, s); return v; }
+  function uniMode(r, s) {
+    const L = LAMS[r - 1], A = ALPH[r - 1];
+    return Math.cosh(L * s) + Math.cos(L * s) - A * (Math.sinh(L * s) + Math.sin(L * s));
+  }
+
+  const readout = document.getElementById('tpReadout');
+  function updateReadout() {
+    const om = Math.sqrt(modes[mode - 1].eig) * OMSCALE;
+    readout.innerHTML = '&omega;<sub>' + mode + '</sub> = ' + om.toFixed(1) + ' rad/s&nbsp; (f = ' + (om / (2 * Math.PI)).toFixed(1) + ' Hz)';
+  }
+
+  let last = null;
+  function frame(now) {
+    if (last == null) last = now;
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (playing) tvis += dt;
+    ctx.clearRect(0, 0, W, H);
+    const md = modes[mode - 1];
+    const x0p = 46, x1p = W - 30, cy = H * 0.56, Amp = 54;
+    const X = s => x0p + s * (x1p - x0p);
+
+    // sample shapes & normalise (align tapered sign with uniform mode)
+    const NS = 160;
+    const wT = new Array(NS + 1), wU = new Array(NS + 1);
+    let mT = 0, mU = 0, dotp = 0;
+    for (let k = 0; k <= NS; k++) {
+      const s = k / NS;
+      wT[k] = shapeW(md.C, s); wU[k] = uniMode(mode, s);
+      if (Math.abs(wT[k]) > mT) mT = Math.abs(wT[k]);
+      if (Math.abs(wU[k]) > mU) mU = Math.abs(wU[k]);
+      dotp += wT[k] * wU[k];
+    }
+    const sgn = dotp >= 0 ? 1 : -1;
+
+    // baseline
+    ctx.strokeStyle = '#24344f'; ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
+    ctx.beginPath(); ctx.moveTo(X(0), cy); ctx.lineTo(X(1), cy); ctx.stroke(); ctx.setLineDash([]);
+    // uniform exact mode (static envelope, dashed gold)
+    ctx.strokeStyle = 'rgba(217,185,106,0.85)'; ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    for (let k = 0; k <= NS; k++) {
+      const px = X(k / NS), py = cy - Amp * wU[k] / mU;
+      k ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+    }
+    ctx.stroke(); ctx.setLineDash([]);
+
+    // animated tapered beam (band whose thickness follows the taper)
+    const ph = Math.cos(2 * Math.PI * 0.45 * tvis);
+    const halfT = 4.0;
+    ctx.beginPath();
+    for (let k = 0; k <= NS; k++) {
+      const s = k / NS, yc = cy - Amp * sgn * (wT[k] / mT) * ph, hb = halfT * (1 + tau * s);
+      const px = X(s), py = yc - hb;
+      k ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+    }
+    for (let k = NS; k >= 0; k--) {
+      const s = k / NS, yc = cy - Amp * sgn * (wT[k] / mT) * ph, hb = halfT * (1 + tau * s);
+      ctx.lineTo(X(s), yc + hb);
+    }
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(234,242,251,0.13)'; ctx.fill();
+    ctx.strokeStyle = '#eaf2fb'; ctx.lineWidth = 1.6; ctx.stroke();
+
+    // labels
+    ctx.font = '11px JetBrains Mono';
+    ctx.fillStyle = '#eaf2fb'; ctx.fillText('テーパはり (Ritz, 動)', x0p + 4, 20);
+    ctx.fillStyle = 'rgba(217,185,106,0.95)'; ctx.fillText('一様はり (厳密, 静)', x0p + 4, 36);
+    ctx.fillStyle = '#7f96b3';
+    ctx.fillText('x=0 (薄・自由端)', x0p, H - 10);
+    ctx.fillText('x=l (厚・自由端)', x1p - 118, H - 10);
+    requestAnimationFrame(frame);
+  }
+
+  // controls
+  const btns = Array.prototype.slice.call(document.querySelectorAll('.tpModeBtn'));
+  btns.forEach(b => {
+    b.onclick = () => {
+      mode = parseInt(b.dataset.m, 10);
+      btns.forEach(x => x.classList.toggle('active', x === b));
+      updateReadout();
+    };
+  });
+  const tauEl = document.getElementById('tpTau'), tauVal = document.getElementById('tpTauVal');
+  tauEl.oninput = () => {
+    tau = parseFloat(tauEl.value);
+    tauVal.textContent = (1 + tau).toFixed(2);
+    solveRitz(); updateReadout();
+  };
+  const playBtn = document.getElementById('tpPlay');
+  playBtn.onclick = () => { playing = !playing; playBtn.textContent = playing ? '⏸ 一時停止' : '▶ 再生'; playBtn.classList.toggle('active', playing); };
+
+  solveRitz(); updateReadout();
+  requestAnimationFrame(frame);
 })();
 </script>
 

@@ -1,0 +1,2618 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>航空機構造力学 第一・第二 — Aircraft Structural Mechanics I &amp; II</title>
+<meta name="description" content="航空機構造力学 第一・第二の講義ノート：飛行荷重と V-n 線図、薄肉断面はりの曲げ・ねじり・せん断中心、せん断場理論とせん断遅れ、構造強度・疲労・破壊力学、継手の強度、複合材料の古典積層理論まで。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400;500;700&family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=JetBrains+Mono:wght@400;500&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<script>
+MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$','$$'],['\\[','\\]']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+<style>
+  /* =====================================================
+     Palette — “Duralumin & Rivet”
+     ジュラルミン外板の青灰色、リベットの銅色、真鍮の計器色。
+     ===================================================== */
+  :root {
+    --ink: #1b232c;             /* gun-metal */
+    --ink-soft: #3c4a58;
+    --paper: #e9ebe8;           /* aluminum white */
+    --paper-warm: #dee3de;
+    --paper-deep: #c5cdc8;
+    --rule: #9daaa6;
+    --accent: #3e6a86;          /* duralumin steel-blue — primary */
+    --accent-soft: #6e93a8;
+    --rust: #b0512d;            /* rivet copper */
+    --rust-soft: #c97e58;
+    --gold: #96803c;            /* brass instrument */
+    --teal: #31625c;
+    --yield: #8d2f2b;           /* failure crimson */
+    --elastic: #2d4a66;         /* deep navy — elastic / stable */
+    --shadow: 0 1px 0 rgba(27,35,44,0.06), 0 8px 30px rgba(27,35,44,0.07);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; scroll-padding-top: 70px; }
+  body {
+    font-family: 'Noto Serif JP', 'Cormorant Garamond', serif;
+    color: var(--ink);
+    background: var(--paper);
+    font-weight: 400;
+    line-height: 1.85;
+    font-feature-settings: "palt";
+    background-image:
+      radial-gradient(circle at 20% 12%, rgba(62,106,134,0.06) 0, transparent 40%),
+      radial-gradient(circle at 80% 70%, rgba(176,81,45,0.04) 0, transparent 40%),
+      repeating-linear-gradient(0deg, transparent 0, transparent 39px, rgba(157,170,166,0.09) 39px, rgba(157,170,166,0.09) 40px);
+  }
+
+  /* ===== Top Navigation Bar ===== */
+  .topbar {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    background: rgba(233,235,232,0.94);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--rule);
+    padding: 14px 32px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .topbar .brand {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 18px;
+    color: var(--ink);
+    letter-spacing: 0.02em;
+  }
+  .topbar .brand strong { font-weight: 900; font-style: normal; letter-spacing: -0.01em; }
+  .topbar .brand .dot { color: var(--accent); margin: 0 6px; }
+  .topbar nav { display: flex; gap: 24px; font-size: 13px; flex-wrap: wrap; }
+  .topbar nav a {
+    color: var(--ink-soft); text-decoration: none;
+    border-bottom: 1px solid transparent;
+    transition: border-color 0.2s, color 0.2s;
+    padding-bottom: 2px;
+    font-family: 'Cormorant Garamond', 'Noto Serif JP', serif;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+  }
+  .topbar nav a:hover { color: var(--accent); border-bottom-color: var(--accent); }
+  .topbar nav a.back-home {
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    padding: 4px 12px;
+    margin-right: 6px;
+    letter-spacing: 0.08em;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    border-bottom: 1px solid var(--accent);
+    transition: background 0.2s, color 0.2s;
+  }
+  .topbar nav a.back-home:hover { background: var(--accent); color: var(--paper); }
+
+  /* ===== Hero ===== */
+  .hero {
+    min-height: 100vh;
+    padding: 140px 60px 80px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 60px;
+    align-items: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: 80px; right: -200px;
+    width: 700px; height: 700px;
+    border: 1px solid var(--rule);
+    border-radius: 50%;
+    opacity: 0.5;
+    pointer-events: none;
+  }
+  .hero::after {
+    content: '';
+    position: absolute;
+    top: 180px; right: -100px;
+    width: 500px; height: 500px;
+    border: 1px solid var(--rule);
+    border-radius: 50%;
+    opacity: 0.5;
+    pointer-events: none;
+  }
+  .hero-left { position: relative; z-index: 2; }
+  .hero .meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.3em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 32px;
+    display: flex; align-items: center; gap: 14px;
+  }
+  .hero .meta::before { content: ''; width: 50px; height: 1px; background: var(--accent); }
+  .hero h1 {
+    font-family: 'Playfair Display', 'Noto Serif JP', serif;
+    font-size: clamp(46px, 6vw, 84px);
+    line-height: 0.98;
+    font-weight: 900;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    margin-bottom: 24px;
+  }
+  .hero h1 .em {
+    font-style: italic; font-weight: 400;
+    color: var(--accent);
+    display: block;
+    font-size: 0.7em;
+    margin-top: 8px;
+    letter-spacing: 0.01em;
+  }
+  .hero h1 .jp {
+    display: block;
+    font-family: 'Noto Serif JP', serif;
+    font-size: 0.26em;
+    font-weight: 500;
+    color: var(--ink-soft);
+    margin-top: 22px;
+    letter-spacing: 0.04em;
+  }
+  .hero .lede {
+    font-size: 16px;
+    line-height: 1.95;
+    color: var(--ink-soft);
+    max-width: 500px;
+    margin-top: 28px;
+    font-weight: 400;
+  }
+  .hero .stats {
+    display: flex; gap: 40px;
+    margin-top: 56px;
+    padding-top: 32px;
+    border-top: 1px solid var(--rule);
+    max-width: 500px;
+    flex-wrap: wrap;
+  }
+  .hero .stat .num {
+    font-family: 'Playfair Display', serif;
+    font-size: 38px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1;
+  }
+  .hero .stat .lbl {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    color: var(--ink-soft);
+    text-transform: uppercase;
+    margin-top: 8px;
+  }
+  .hero-right { position: relative; z-index: 1; }
+  .schematic { width: 100%; max-width: 540px; margin-left: auto; display: block; }
+
+  /* ===== TOC ===== */
+  .toc {
+    padding: 100px 60px 80px;
+    background: var(--paper-warm);
+    border-top: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule);
+  }
+  .toc-header { max-width: 1200px; margin: 0 auto 50px; text-align: center; }
+  .toc-eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.3em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  .toc-title {
+    font-family: 'Playfair Display', 'Noto Serif JP', serif;
+    font-size: 44px;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--ink);
+  }
+  .toc-grid {
+    max-width: 1200px; margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 30px;
+  }
+  .toc-col {
+    padding: 30px 26px;
+    background: var(--paper);
+    border-top: 3px solid var(--accent);
+    box-shadow: var(--shadow);
+  }
+  .toc-col.c-stress  { border-top-color: var(--accent); }
+  .toc-col.c-axial   { border-top-color: var(--gold); }
+  .toc-col.c-bending { border-top-color: var(--elastic); }
+  .toc-col.c-energy  { border-top-color: var(--rust); }
+  .toc-part-label {
+    display: flex; align-items: baseline; gap: 14px;
+    margin-bottom: 20px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .toc-rom {
+    font-family: 'Playfair Display', serif;
+    font-size: 32px; font-weight: 900;
+    color: var(--ink);
+    line-height: 1;
+  }
+  .toc-part-name {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    color: var(--ink-soft);
+    text-transform: uppercase;
+  }
+  .toc-list { list-style: none; }
+  .toc-list li { margin-bottom: 12px; }
+  .toc-list a {
+    display: flex; gap: 12px; align-items: baseline;
+    text-decoration: none;
+    color: var(--ink);
+    font-size: 14px;
+    line-height: 1.5;
+    transition: color 0.2s;
+  }
+  .toc-list a:hover { color: var(--accent); }
+  .toc-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    flex-shrink: 0;
+    font-weight: 500;
+  }
+  .c-axial .toc-num   { color: var(--gold); }
+  .c-bending .toc-num { color: var(--elastic); }
+  .c-energy .toc-num  { color: var(--rust); }
+  .toc-text { font-family: 'Noto Serif JP', serif; }
+
+  /* ===== Section Layouts ===== */
+  section.part {
+    padding: 120px 60px;
+    position: relative;
+  }
+  .part-header {
+    max-width: 1200px; margin: 0 auto 60px;
+    display: grid; grid-template-columns: 1fr 2fr; gap: 60px;
+    align-items: end;
+    border-bottom: 2px solid var(--ink);
+    padding-bottom: 40px;
+  }
+  .part-num {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-weight: 400;
+    font-size: 200px;
+    line-height: 0.8;
+    color: var(--ink);
+    letter-spacing: -0.04em;
+  }
+  .part-num .pp {
+    font-size: 18px;
+    font-style: normal;
+    letter-spacing: 0.3em;
+    display: block;
+    color: var(--accent);
+    margin-bottom: 20px;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 500;
+  }
+  .part-title h2 {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 42px;
+    line-height: 1.2;
+    font-weight: 700;
+    margin-bottom: 16px;
+  }
+  .part-title .en {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 22px;
+    color: var(--ink-soft);
+    font-weight: 400;
+  }
+  .part-intro {
+    max-width: 800px;
+    margin: 0 auto 60px;
+    font-size: 17px;
+    line-height: 2;
+    color: var(--ink-soft);
+  }
+  .part-intro::first-letter {
+    font-family: 'Playfair Display', serif;
+    font-size: 64px;
+    font-weight: 900;
+    float: left;
+    line-height: 0.85;
+    margin: 6px 12px 0 0;
+    color: var(--accent);
+  }
+
+  /* ===== Chapter Cards ===== */
+  .chapters { max-width: 1200px; margin: 0 auto; }
+  .chapter {
+    background: var(--paper-warm);
+    border: 1px solid var(--rule);
+    margin-bottom: 56px;
+    padding: 56px 64px;
+    position: relative;
+    box-shadow: var(--shadow);
+  }
+  .chapter::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; width: 5px; height: 100%;
+    background: var(--accent);
+  }
+  .chapter.basics::before  { background: var(--gold); }
+  .chapter.stress::before  { background: var(--accent); }
+  .chapter.axial::before   { background: var(--gold); }
+  .chapter.torsion::before { background: var(--teal); }
+  .chapter.plane::before   { background: var(--accent); }
+  .chapter.beam::before    { background: var(--elastic); }
+  .chapter.cyl::before     { background: var(--rust); }
+  .chapter.column::before  { background: var(--yield); }
+  .chapter.energy::before  { background: var(--rust); }
+
+  .chapter-head {
+    display: grid;
+    grid-template-columns: 110px 1fr;
+    gap: 32px;
+    align-items: start;
+    margin-bottom: 32px;
+    padding-bottom: 28px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .ch-num {
+    font-family: 'Playfair Display', serif;
+    font-size: 80px;
+    font-weight: 900;
+    line-height: 0.8;
+    color: var(--ink);
+    letter-spacing: -0.04em;
+  }
+  .ch-num small {
+    display: block;
+    font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 500;
+    color: var(--accent);
+    letter-spacing: 0.2em;
+    margin-bottom: 8px;
+  }
+  .chapter.basics .ch-num small  { color: var(--gold); }
+  .chapter.axial .ch-num small   { color: var(--gold); }
+  .chapter.torsion .ch-num small { color: var(--teal); }
+  .chapter.beam .ch-num small    { color: var(--elastic); }
+  .chapter.cyl .ch-num small     { color: var(--rust); }
+  .chapter.column .ch-num small  { color: var(--yield); }
+  .chapter.energy .ch-num small  { color: var(--rust); }
+
+  .ch-title h3 {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 1.25;
+    margin-bottom: 8px;
+    letter-spacing: 0.01em;
+  }
+  .ch-title .en {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    color: var(--ink-soft);
+    font-size: 18px;
+    font-weight: 400;
+  }
+  .ch-body { font-size: 16px; }
+  .ch-body p { margin-bottom: 16px; }
+  .ch-body h4 {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 18px;
+    font-weight: 700;
+    margin: 32px 0 14px;
+    color: var(--ink);
+    padding-left: 14px;
+    border-left: 3px solid var(--accent);
+    line-height: 1.5;
+  }
+  .ch-body h4 .en {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-weight: 400;
+    color: var(--ink-soft);
+    font-size: 0.85em;
+    margin-left: 8px;
+  }
+  .ch-body ul, .ch-body ol { padding-left: 24px; margin: 12px 0 18px; }
+  .ch-body li { margin-bottom: 8px; line-height: 1.85; }
+  .ch-body strong {
+    color: var(--ink);
+    font-weight: 700;
+    background: linear-gradient(to top, rgba(62,106,134,0.18) 0%, rgba(62,106,134,0.18) 35%, transparent 35%);
+    padding: 0 2px;
+  }
+
+  /* Callout boxes */
+  .callout {
+    margin: 24px 0;
+    padding: 24px 28px;
+    background: var(--paper);
+    border-left: 4px solid var(--gold);
+    position: relative;
+  }
+  .callout.theorem { border-left-color: var(--elastic); }
+  .callout.warn { border-left-color: var(--yield); }
+  .callout-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--gold);
+    font-weight: 500;
+    margin-bottom: 8px;
+  }
+  .callout.theorem .callout-label { color: var(--elastic); }
+  .callout.warn .callout-label { color: var(--yield); }
+  .callout p:last-child { margin-bottom: 0; }
+
+  /* Equations */
+  .eq {
+    margin: 20px 0;
+    padding: 18px 28px;
+    background: rgba(27,35,44,0.03);
+    border-radius: 2px;
+    text-align: center;
+    overflow-x: auto;
+    border-top: 1px solid rgba(157,170,166,0.55);
+    border-bottom: 1px solid rgba(157,170,166,0.55);
+  }
+  .eq .eqlabel {
+    float: right;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-soft);
+    margin-top: 8px;
+  }
+
+  /* Tables */
+  .ch-body table {
+    width: 100%; border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 14px;
+  }
+  .ch-body th, .ch-body td {
+    text-align: left;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .ch-body th {
+    background: var(--ink); color: var(--paper);
+    font-weight: 500;
+    font-family: 'Noto Serif JP', serif;
+    letter-spacing: 0.02em;
+  }
+  .ch-body td.num, .ch-body th.num { text-align: center; font-family: 'JetBrains Mono', monospace; }
+
+  /* Diagrams */
+  .diagram {
+    margin: 32px auto;
+    text-align: center;
+    padding: 24px;
+    background: var(--paper);
+    border: 1px solid var(--rule);
+  }
+  .diagram svg { max-width: 100%; height: auto; }
+  .diagram-caption {
+    font-family: 'Cormorant Garamond', 'Noto Serif JP', serif;
+    font-style: italic;
+    font-size: 14px;
+    color: var(--ink-soft);
+    margin-top: 12px;
+    letter-spacing: 0.03em;
+  }
+  .diagram-caption .figno {
+    font-family: 'JetBrains Mono', monospace;
+    font-style: normal;
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 0.15em;
+    margin-right: 10px;
+  }
+
+  /* Two-column */
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 28px;
+    margin: 24px 0;
+  }
+  .col-card {
+    padding: 22px 26px;
+    background: var(--paper);
+    border-top: 3px solid var(--ink);
+  }
+  .col-card.elastic { border-top-color: var(--elastic); }
+  .col-card.warn    { border-top-color: var(--yield); }
+  .col-card.rust    { border-top-color: var(--rust); }
+  .col-card h5 {
+    font-size: 14px;
+    font-family: 'JetBrains Mono', monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--accent);
+    margin-bottom: 12px;
+    font-weight: 500;
+  }
+  .col-card.warn h5 { color: var(--yield); }
+  .col-card.rust h5 { color: var(--rust); }
+
+  /* Concept tag */
+  .tag {
+    display: inline-block;
+    padding: 3px 10px;
+    background: var(--ink);
+    color: var(--paper);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    margin: 0 4px 4px 0;
+    text-transform: uppercase;
+  }
+  .tag.accent { background: var(--accent); }
+  .tag.gold   { background: var(--gold); }
+  .tag.rust   { background: var(--rust); }
+  .tag.warn   { background: var(--yield); }
+
+  /* ===== Practice problem boxes ===== */
+  .exercise {
+    margin: 32px 0;
+    background: var(--paper);
+    border: 1px solid var(--rust);
+    border-left: 6px solid var(--rust);
+    padding: 28px 32px;
+    position: relative;
+    box-shadow: 0 1px 0 rgba(176,81,45,0.1);
+  }
+  .exercise::before {
+    content: 'EX';
+    position: absolute;
+    top: -1px; right: -1px;
+    background: var(--rust);
+    color: var(--paper);
+    padding: 4px 14px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.25em;
+    font-weight: 500;
+  }
+  .ex-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.25em;
+    color: var(--rust);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+    font-weight: 500;
+  }
+  .ex-title {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 14px;
+    color: var(--ink);
+  }
+  .exercise .ex-body p { margin-bottom: 12px; }
+  .exercise details {
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px dashed var(--rust);
+  }
+  .exercise summary {
+    cursor: pointer;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    color: var(--rust);
+    text-transform: uppercase;
+    font-weight: 500;
+    padding: 4px 0;
+    list-style: none;
+  }
+  .exercise summary::-webkit-details-marker { display: none; }
+  .exercise summary::before {
+    content: '▸ ';
+    display: inline-block;
+    margin-right: 6px;
+    transition: transform 0.2s;
+  }
+  .exercise details[open] summary::before { transform: rotate(90deg); }
+  .ex-solution {
+    margin-top: 14px;
+    font-size: 15px;
+    line-height: 1.85;
+    color: var(--ink-soft);
+  }
+  .ex-solution p { margin-bottom: 10px; }
+  .ex-solution .answer {
+    margin-top: 14px;
+    padding: 10px 16px;
+    background: rgba(176,81,45,0.08);
+    border-left: 3px solid var(--rust);
+    font-family: 'Noto Serif JP', serif;
+    color: var(--ink);
+  }
+
+  /* Part divider */
+  .part-divider {
+    text-align: center;
+    padding: 60px 60px 0;
+  }
+  .part-divider .ornament {
+    display: inline-flex;
+    align-items: center;
+    gap: 16px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.3em;
+    color: var(--accent);
+    text-transform: uppercase;
+  }
+  .part-divider .ornament::before,
+  .part-divider .ornament::after {
+    content: ''; width: 80px; height: 1px; background: var(--accent);
+  }
+
+  /* ===== Interactive Figures (JS-driven) ===== */
+  .ifig {
+    margin: 36px 0;
+    padding: 28px 30px;
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    border-left: 5px solid var(--accent);
+    box-shadow: var(--shadow);
+    position: relative;
+  }
+  .ifig::before {
+    content: 'INTERACTIVE';
+    position: absolute;
+    top: -1px; right: -1px;
+    background: var(--accent);
+    color: var(--paper);
+    padding: 4px 14px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.25em;
+    font-weight: 500;
+  }
+  .ifig-title {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 6px;
+  }
+  .ifig-sub {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    color: var(--ink-soft);
+    font-size: 13px;
+    margin-bottom: 18px;
+  }
+  .ifig-controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px 28px;
+    margin: 16px 0 22px;
+  }
+  .ifig-controls .row {
+    display: grid;
+    grid-template-columns: 130px 1fr 110px;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+  }
+  .ifig-controls .lbl {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-soft);
+    letter-spacing: 0.06em;
+  }
+  .ifig-controls input[type=range] {
+    accent-color: var(--accent);
+    width: 100%;
+  }
+  .ifig-controls .val {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--ink);
+    background: var(--paper-warm);
+    padding: 2px 8px;
+    border-radius: 2px;
+    text-align: right;
+    white-space: nowrap;
+  }
+  .ifig-controls label.chk {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--ink);
+    display: flex; align-items: center; gap: 8px;
+    cursor: pointer;
+  }
+  .ifig-controls select {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    padding: 6px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper-warm);
+    color: var(--ink);
+    cursor: pointer;
+    width: 100%;
+  }
+  .ifig-stage {
+    width: 100%;
+    background: var(--paper-warm);
+    border: 1px solid var(--rule);
+    padding: 12px;
+  }
+  .ifig-stage svg { display: block; width: 100%; height: auto; }
+  .ifig-readout {
+    margin-top: 16px;
+    padding: 14px 18px;
+    background: var(--paper-warm);
+    border-left: 3px solid var(--rust);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--ink);
+    line-height: 1.95;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 6px 18px;
+  }
+  .ifig-readout > div { white-space: nowrap; }
+  .ifig-readout b {
+    color: var(--rust);
+    font-weight: 500;
+    margin-right: 6px;
+  }
+  .ifig-caption {
+    font-family: 'Cormorant Garamond', 'Noto Serif JP', serif;
+    font-style: italic;
+    font-size: 14px;
+    color: var(--ink-soft);
+    margin-top: 14px;
+    text-align: center;
+    letter-spacing: 0.03em;
+  }
+  .ifig-caption .figno {
+    font-family: 'JetBrains Mono', monospace;
+    font-style: normal;
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 0.15em;
+    margin-right: 10px;
+  }
+  @media (max-width: 720px) {
+    .ifig-controls { grid-template-columns: 1fr; }
+    .ifig-controls .row { grid-template-columns: 100px 1fr 65px; }
+  }
+
+  /* Section background variants */
+  #part-loads    { background: linear-gradient(180deg, var(--paper) 0%, #e0e5e1 100%); }
+  #part-thin     { background: var(--paper); }
+  #part-strength { background: linear-gradient(180deg, #e0e5e1 0%, var(--paper-warm) 100%); }
+  #part-comp     { background: linear-gradient(180deg, var(--paper-warm) 0%, var(--paper) 100%); }
+
+  /* Footer */
+  footer.foot {
+    background: var(--ink);
+    color: var(--paper-warm);
+    padding: 60px;
+    text-align: center;
+    font-size: 14px;
+    line-height: 2;
+  }
+  footer.foot a {
+    color: var(--rust-soft);
+    text-decoration: none;
+    border-bottom: 1px dotted var(--rust-soft);
+  }
+  footer.foot .src {
+    margin-top: 18px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    opacity: 0.6;
+  }
+
+  @media (max-width: 980px) {
+    .hero { grid-template-columns: 1fr; padding: 120px 30px 60px; }
+    .hero-right { display: none; }
+    section.part { padding: 80px 24px; }
+    .part-header { grid-template-columns: 1fr; gap: 20px; }
+    .part-num { font-size: 120px; }
+    .chapter { padding: 36px 28px; }
+    .chapter-head { grid-template-columns: 70px 1fr; gap: 18px; }
+    .ch-num { font-size: 54px; }
+    .toc { padding: 60px 24px; }
+    .toc-grid { grid-template-columns: 1fr 1fr; gap: 18px; }
+    .toc-title { font-size: 32px; }
+    .two-col { grid-template-columns: 1fr; }
+    .topbar { padding: 12px 18px; }
+    .topbar nav { gap: 12px; font-size: 12px; }
+  }
+  @media (max-width: 560px) {
+    .toc-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============== TOP NAV ============== -->
+<div class="topbar">
+  <div class="brand"><strong>Aircraft Structures</strong><span class="dot">·</span><em>講義資料</em></div>
+  <nav>
+    <a href="../index.html" class="back-home">← Home</a>
+    <a href="#hero">序</a>
+    <a href="#toc">目次</a>
+    <a href="#part-loads">荷重と構造</a>
+    <a href="#part-thin">薄肉はり</a>
+  </nav>
+</div>
+
+<!-- ============== HERO ============== -->
+<section class="hero" id="hero">
+  <div class="hero-left">
+    <div class="meta">Lecture Series · Aircraft Structural Mechanics I &amp; II</div>
+    <h1>
+      Thin walls,<br>
+      <span class="em">carrying the sky.</span>
+      <span class="jp">航空機構造力学 第一・第二 ── 薄肉構造の力学と強度</span>
+    </h1>
+    <p class="lede">
+      空を飛ぶ構造には、余分な 1 kg も許されない。だから機体は、薄い外板と細い補強材の集合体
+      ──「薄肉構造」── になった。飛行荷重の見積りに始まり、薄肉断面はりの曲げ・ねじり・せん断中心、
+      せん断場理論とせん断遅れ、構造強度・疲労・破壊力学、継手、そして複合材料の積層理論まで。
+      「外力から内力へ」を一本の筋として、航空機構造力学 第一・第二を一つの講義ノートに再構成した。
+    </p>
+    <div class="stats">
+      <div class="stat"><div class="num">7</div><div class="lbl">Chapters</div></div>
+      <div class="stat"><div class="num">q</div><div class="lbl">Shear Flow</div></div>
+      <div class="stat"><div class="num">×1.5</div><div class="lbl">Safety Factor</div></div>
+    </div>
+  </div>
+  <div class="hero-right">
+    <!-- Decorative schematic: semi-monocoque fuselage cross-section -->
+    <svg class="schematic" viewBox="0 0 540 540" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="270" cy="252" r="240" fill="none" stroke="#9daaa6" stroke-width="0.5" stroke-dasharray="2 4"/>
+      <circle cx="270" cy="252" r="196" fill="none" stroke="#9daaa6" stroke-width="0.5"/>
+      <g stroke="#1b232c" stroke-width="1">
+        <line x1="270" y1="8"   x2="270" y2="26"/>
+        <line x1="270" y1="478" x2="270" y2="496"/>
+        <line x1="26"  y1="252" x2="44"  y2="252"/>
+        <line x1="496" y1="252" x2="514" y2="252"/>
+      </g>
+      <!-- fuselage skin -->
+      <circle cx="270" cy="252" r="150" fill="rgba(62,106,134,0.05)" stroke="#1b232c" stroke-width="2.2"/>
+      <!-- frame -->
+      <circle cx="270" cy="252" r="139" fill="none" stroke="#3e6a86" stroke-width="1.1"/>
+      <!-- stringers (rivet dots) -->
+      <g fill="#b0512d">
+        <circle cx="270" cy="108" r="3"/><circle cx="307" cy="113" r="3"/><circle cx="341" cy="127" r="3"/>
+        <circle cx="371" cy="150" r="3"/><circle cx="394" cy="180" r="3"/><circle cx="408" cy="214" r="3"/>
+        <circle cx="414" cy="252" r="3"/><circle cx="408" cy="290" r="3"/><circle cx="394" cy="324" r="3"/>
+        <circle cx="371" cy="354" r="3"/><circle cx="341" cy="377" r="3"/><circle cx="307" cy="391" r="3"/>
+        <circle cx="270" cy="396" r="3"/><circle cx="233" cy="391" r="3"/><circle cx="199" cy="377" r="3"/>
+        <circle cx="169" cy="354" r="3"/><circle cx="146" cy="324" r="3"/><circle cx="132" cy="290" r="3"/>
+        <circle cx="126" cy="252" r="3"/><circle cx="132" cy="214" r="3"/><circle cx="146" cy="180" r="3"/>
+        <circle cx="169" cy="150" r="3"/><circle cx="199" cy="127" r="3"/><circle cx="233" cy="113" r="3"/>
+      </g>
+      <!-- floor beam -->
+      <line x1="141" y1="298" x2="399" y2="298" stroke="#1b232c" stroke-width="1.6"/>
+      <line x1="200" y1="298" x2="200" y2="392" stroke="#9daaa6" stroke-width="1"/>
+      <line x1="340" y1="298" x2="340" y2="392" stroke="#9daaa6" stroke-width="1"/>
+      <!-- internal pressure arrows -->
+      <g stroke="#3e6a86" stroke-width="1.3" marker-end="url(#heroArr)">
+        <line x1="270" y1="252" x2="270" y2="196"/>
+        <line x1="270" y1="252" x2="310" y2="212"/>
+        <line x1="270" y1="252" x2="326" y2="252"/>
+        <line x1="270" y1="252" x2="230" y2="212"/>
+        <line x1="270" y1="252" x2="214" y2="252"/>
+      </g>
+      <text x="270" y="86" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#3c4a58" letter-spacing="2">SEMI-MONOCOQUE</text>
+      <text x="352" y="243" font-family="Playfair Display" font-style="italic" font-size="13" fill="#3e6a86">Δp</text>
+      <text x="430" y="140" font-family="Playfair Display" font-style="italic" font-size="12" fill="#b0512d">stringer</text>
+      <text x="86" y="374" font-family="Playfair Display" font-style="italic" font-size="12" fill="#3e6a86">frame</text>
+      <text x="270" y="470" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#3c4a58" letter-spacing="2">σθ = Δp·r / t　·　q = Mt / 2F*</text>
+      <defs>
+        <marker id="heroArr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#3e6a86"/>
+        </marker>
+      </defs>
+    </svg>
+  </div>
+</section>
+
+<!-- ============== TOC ============== -->
+<section class="toc" id="toc">
+  <div class="toc-header">
+    <div class="toc-eyebrow">Contents · 目次</div>
+    <h2 class="toc-title">荷重から薄肉構造まで ── 第 0〜6 章</h2>
+  </div>
+
+  <div class="toc-grid">
+    <div class="toc-col c-stress">
+      <div class="toc-part-label"><span class="toc-rom">I</span><span class="toc-part-name">第一 · 荷重と機体構造</span></div>
+      <ul class="toc-list">
+        <li><a href="#ch0"><span class="toc-num">0</span><span class="toc-text">イントロダクション ── 外力から内力へ</span></a></li>
+        <li><a href="#ch1"><span class="toc-num">1</span><span class="toc-text">航空機に作用する荷重 ── 荷重倍数と V-n 線図</span></a></li>
+        <li><a href="#ch2"><span class="toc-num">2</span><span class="toc-text">航空機構造概要 ── セミモノコックと基本部材</span></a></li>
+      </ul>
+    </div>
+
+    <div class="toc-col c-bending">
+      <div class="toc-part-label"><span class="toc-rom">II</span><span class="toc-part-name">第一 · 薄肉断面はり</span></div>
+      <ul class="toc-list">
+        <li><a href="#ch3"><span class="toc-num">3</span><span class="toc-text">はりの曲げ ── 薄肉断面・せん断流・せん断中心</span></a></li>
+        <li><a href="#ch4"><span class="toc-num">4</span><span class="toc-text">補強薄肉断面はり ── ストリンガ理想化</span></a></li>
+        <li><a href="#ch5"><span class="toc-num">5</span><span class="toc-text">補強薄肉断面はりのねじり ── 弾性軸と Bredt の式</span></a></li>
+        <li><a href="#ch6"><span class="toc-num">6</span><span class="toc-text">せん断場理論 ── せん断遅れ・せん断座屈・張力場</span></a></li>
+      </ul>
+    </div>
+
+    <div class="toc-col c-energy">
+      <div class="toc-part-label"><span class="toc-rom">III</span><span class="toc-part-name">第二 · 強度と破壊</span></div>
+      <ul class="toc-list">
+        <li><span style="color:#3c4a58;"><span class="toc-num">7</span> 構造強度 ──〈準備中〉</span></li>
+        <li><span style="color:#3c4a58;"><span class="toc-num">8</span> 継手の強度 ──〈準備中〉</span></li>
+      </ul>
+    </div>
+
+    <div class="toc-col c-axial">
+      <div class="toc-part-label"><span class="toc-rom">IV</span><span class="toc-part-name">第二 · 複合材料</span></div>
+      <ul class="toc-list">
+        <li><span style="color:#3c4a58;"><span class="toc-num">9</span> 複合材料の力学 ──〈準備中〉</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================== -->
+<!-- ============ PART I: LOADS & AIRFRAME ========= -->
+<!-- ============================================== -->
+<div class="part-divider"><span class="ornament">Volume I · 航空機構造力学 第一 (前半)</span></div>
+
+<section class="part" id="part-loads">
+  <div class="part-header">
+    <div class="part-num">I<span class="pp">Loads &amp; Airframe</span></div>
+    <div class="part-title">
+      <h2>荷重と機体構造</h2>
+      <div class="en">Flight Loads and Airframe Structures</div>
+    </div>
+  </div>
+
+  <p class="part-intro">
+    構造力学の仕事は一言でいえば「<strong>外力を求め、それが機体内部をどう伝わるか（内力）を求め、それに耐えるものを作る</strong>」ことである。
+    航空機の外力は空気力と慣性力の和であり、その大きさは運動状態によって何倍にも変わる。
+    第 I 部では、飛行荷重を<strong>荷重倍数</strong>という無次元量で整理し、耐空性基準が要求する強度の枠組み（制限荷重・終局荷重・安全率 1.5）と
+    V-n 線図を学んだのち、その荷重を受け止める機体構造 ── セミモノコック構造 ── の全体像を見る。
+  </p>
+
+  <div class="chapters">
+
+    <!-- =================== CHAPTER 0 =================== -->
+    <article class="chapter basics" id="ch0">
+      <div class="chapter-head">
+        <div class="ch-num"><small>CHAPTER 0</small>0</div>
+        <div class="ch-title">
+          <h3>イントロダクション ── 外力から内力へ</h3>
+          <div class="en">Introduction · From External Loads to Internal Forces</div>
+        </div>
+      </div>
+      <div class="ch-body">
+        <p>
+          航空機には飛行中も地上走行中もさまざまな荷重がかかる。飛行中を例にとれば
+        </p>
+        <div class="eq">
+          $$\text{飛行荷重} = \text{空気力} + \text{慣性力} \;\;\Longrightarrow\;\; \text{外力}
+          \;\;\longrightarrow\;\; \text{内力（せん断力・曲げ応力など）}$$
+        </div>
+        <p>
+          この<strong>外力を求め、これに耐えられるものを作ること、あるいは内力を調節すること</strong>が構造力学の目的である。
+          「内力を調節する」とは、たとえば燃料を主翼内に積むことで翼根の曲げモーメントを減らす（後述）といった、荷重経路の設計まで含む言葉である。
+        </p>
+
+        <h4>胴体を「はり」として見る <span class="en">The Fuselage as a Beam</span></h4>
+        <p>
+          引き起こし（pull-up）などの運動中、機体各部の質量には <strong>慣性力</strong> が働く。重心の並進加速度 $a_z$ とピッチング角加速度を重ね合わせると、
+          機軸方向の位置 $x$ ごとの全加速度分布が得られ、これに質量分布 $m(x)$ を掛ければ慣性力の分布荷重になる。
+          これと主翼から入る揚力（集中荷重に近い）を合成したものが胴体の荷重分布であり、そこから
+          <strong>せん断力図（SFD）</strong> と <strong>曲げモーメント図（BMD）</strong> が描ける。つまり胴体は「翼で支えられた自由・自由のはり」である。
+        </p>
+
+        <!-- ===== INTERACTIVE FIG 0.A ===== -->
+        <div class="ifig">
+          <div class="ifig-title">胴体のせん断力図・曲げモーメント図</div>
+          <div class="ifig-sub">Fuselage SFD / BMD — 荷重倍数と主翼位置を動かすと内力分布が変わる</div>
+          <div class="ifig-controls">
+            <div class="row">
+              <span class="lbl">荷重倍数 n</span>
+              <input type="range" id="f0n" min="1" max="3.5" step="0.1" value="2.5">
+              <span class="val" id="f0nv"></span>
+            </div>
+            <div class="row">
+              <span class="lbl">主翼位置 x_w/L</span>
+              <input type="range" id="f0xw" min="0.35" max="0.60" step="0.01" value="0.45">
+              <span class="val" id="f0xwv"></span>
+            </div>
+          </div>
+          <div class="ifig-stage">
+            <svg viewBox="0 0 720 360" xmlns="http://www.w3.org/2000/svg">
+              <!-- fuselage sketch -->
+              <path d="M 70 45 Q 90 30 130 30 L 600 30 Q 640 30 650 45 Q 640 60 600 60 L 130 60 Q 90 60 70 45 Z"
+                    fill="rgba(62,106,134,0.08)" stroke="#1b232c" stroke-width="1.3"/>
+              <path d="M 600 30 L 648 8 L 655 10 L 622 32 Z" fill="rgba(62,106,134,0.15)" stroke="#1b232c" stroke-width="1"/>
+              <g id="f0wing">
+                <path d="M -14 30 L 14 30 L 8 62 L -8 62 Z" fill="rgba(176,81,45,0.25)" stroke="#b0512d" stroke-width="1.2"/>
+                <line x1="0" y1="26" x2="0" y2="-2" stroke="#b0512d" stroke-width="2" marker-end="url(#arrRust)"/>
+                <text x="6" y="6" font-family="Playfair Display" font-style="italic" font-size="12" fill="#b0512d">L_w</text>
+              </g>
+              <g id="f0tail">
+                <line x1="0" y1="26" x2="0" y2="2" stroke="#31625c" stroke-width="1.6" marker-end="url(#arrTeal)"/>
+                <text x="5" y="10" font-family="Playfair Display" font-style="italic" font-size="11" fill="#31625c">P_t</text>
+              </g>
+              <text x="70" y="80" font-family="JetBrains Mono" font-size="10" fill="#3c4a58">分布慣性荷重 n·w(x) ↓</text>
+              <!-- SFD panel -->
+              <line x1="70" y1="150" x2="650" y2="150" stroke="#9daaa6" stroke-width="1"/>
+              <polyline id="f0V" points="" fill="none" stroke="#3e6a86" stroke-width="2"/>
+              <text x="70" y="112" font-family="JetBrains Mono" font-size="10" fill="#3e6a86" letter-spacing="1.5">SHEARING FORCE  V(x)</text>
+              <line id="f0Vw" x1="330" y1="105" x2="330" y2="195" stroke="#b0512d" stroke-width="0.8" stroke-dasharray="3 3"/>
+              <!-- BMD panel -->
+              <line x1="70" y1="285" x2="650" y2="285" stroke="#9daaa6" stroke-width="1"/>
+              <polyline id="f0M" points="" fill="none" stroke="#8d2f2b" stroke-width="2"/>
+              <text x="70" y="232" font-family="JetBrains Mono" font-size="10" fill="#8d2f2b" letter-spacing="1.5">BENDING MOMENT  M(x)</text>
+              <line id="f0Mw" x1="330" y1="225" x2="330" y2="345" stroke="#b0512d" stroke-width="0.8" stroke-dasharray="3 3"/>
+              <text x="650" y="358" text-anchor="end" font-family="JetBrains Mono" font-size="9" fill="#3c4a58">x / L →</text>
+              <defs>
+                <marker id="arrRust" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                  <path d="M 0 0 L 10 5 L 0 10 z" fill="#b0512d"/>
+                </marker>
+                <marker id="arrTeal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M 0 0 L 10 5 L 0 10 z" fill="#31625c"/>
+                </marker>
+              </defs>
+            </svg>
+          </div>
+          <div class="ifig-readout">
+            <div><b>L_w</b><span id="f0lw"></span></div>
+            <div><b>P_t</b><span id="f0pt"></span></div>
+            <div><b>|V|max</b><span id="f0vm"></span></div>
+            <div><b>|M|max</b><span id="f0mm"></span></div>
+          </div>
+          <div class="ifig-caption"><span class="figno">FIG 0.A</span>
+            一様な質量分布の胴体（全備重量 $W$、全長 $L$）を主翼揚力 $L_w$ と尾翼荷重 $P_t$ で支えるモデル。
+            主翼が重心（$x=0.5L$）から離れるほど尾翼荷重が増え、SFD・BMD が変形する。
+          </div>
+        </div>
+
+        <div class="callout">
+          <div class="callout-label">燃料は「外力」も受ける</div>
+          <p>
+            翼内燃料の重量は揚力分布と逆向きの分布荷重として働くため、翼根の曲げモーメントを打ち消す（<em>bending relief</em>）。
+            同じ総荷重でも<strong>荷重分布の取り方で内力は大きく変わる</strong> ── これが「荷重分布を考えることの重要性」であり、
+            燃料の消費順序までが構造設計の変数になる。
+          </p>
+        </div>
+
+        <h4>講義の構成 <span class="en">Course Map</span></h4>
+        <div class="two-col">
+          <div class="col-card elastic">
+            <h5>第一（3S1・3S2）</h5>
+            <ul style="margin:0; padding-left:20px;">
+              <li>航空機に作用する荷重（第 1 章）</li>
+              <li>航空機構造概要（第 2 章）</li>
+              <li>薄肉断面はり・はり理論の応用（第 3 章）</li>
+              <li>補強薄肉断面はり（第 4・5 章）</li>
+              <li>せん断場理論（第 6 章）</li>
+            </ul>
+          </div>
+          <div class="col-card rust">
+            <h5>第二（3A1）</h5>
+            <ul style="margin:0; padding-left:20px;">
+              <li>構造強度・薄板構造の座屈（第 7 章）</li>
+              <li>継手の強度（第 8 章）</li>
+              <li>複合材料の力学（第 9 章）</li>
+            </ul>
+          </div>
+        </div>
+        <p>
+          構造系講義の中では、弾性力学第一・第二（連続体の場の理論）、基礎振動論・構造振動論、数値構造解析と並走し、
+          4 年夏の航空宇宙構造力学に接続する。参考書としては小林繁夫『航空機構造力学』、Peery <em>Aircraft Structures</em>、
+          Megson <em>Aircraft Structures for Engineering Students</em>、Niu <em>Airframe Stress Analysis and Sizing</em> などが挙げられている。
+        </p>
+      </div>
+    </article>
+
+    <!-- =================== CHAPTER 1 =================== -->
+    <article class="chapter stress" id="ch1">
+      <div class="chapter-head">
+        <div class="ch-num"><small>CHAPTER 1</small>1</div>
+        <div class="ch-title">
+          <h3>航空機に作用する荷重</h3>
+          <div class="en">Loads Acting on Aircraft · Load Factor and the V-n Diagram</div>
+        </div>
+      </div>
+      <div class="ch-body">
+
+        <h4>飛行中の荷重と荷重倍数 <span class="en">Flight Loads &amp; Load Factor</span></h4>
+        <p>
+          水平定常飛行では、鉛直方向のつり合い $L + P_H = W$（$P_H$：水平尾翼荷重）、水平方向 $D = T$、および全モーメントのつり合いが成り立つ。
+          これは機体を剛体と見たつり合いであり、<strong>弾性体として機体内部の力の伝達（内力）を考えるのが構造力学の基本的な考え方</strong>である。
+        </p>
+        <p>
+          運動（maneuver）中は付加的な慣性力が働く。Newton の第 2 法則 $m\,d\mathbf{v}/dt = \mathbf{L} + \mathbf{W} + \mathbf{T}$ を
+          d'Alembert の原理で書き直し、慣性力に重力も含めて空気力と分ければ、機軸に垂直な $z$ 方向成分について
+        </p>
+        <div class="eq">
+          $$m\left(\frac{d\mathbf{v}}{dt} - \mathbf{g}\right)_z = n_z W = (\mathbf{L} + \mathbf{T})_z
+          \qquad\Longrightarrow\qquad
+          n_z = \frac{1}{g}\left(\frac{dv}{dt} - g\right)_z \simeq \frac{L}{W}$$
+          <span class="eqlabel">(1.6)–(1.7)</span>
+        </div>
+        <p>
+          $n_z$ を <strong>荷重倍数（load factor）</strong>と呼ぶ。機体が水平なら $n_z = 1 + a_z/g$ であり、
+        </p>
+        <ul>
+          <li>上昇し始め（$a_z > 0$）：$n_z > 1$ ── 乗員は座席に押し付けられる</li>
+          <li>下降し始め（$a_z < 0$）：$n_z < 1$</li>
+          <li>自由落下（$a_z = -g$）：$n_z = 0$ ── 無重量状態</li>
+        </ul>
+        <p>
+          運動を伴うとき、重力に加え慣性力も同等に扱うために荷重倍数を使う。飛行荷重倍数（運動・突風）のほか、地上荷重倍数、与圧・推力などによる荷重も規定される。
+        </p>
+
+        <h4>強度規定 ── 制限荷重・終局荷重・安全率 <span class="en">Airworthiness Requirements</span></h4>
+        <p>
+          日本の航空法（耐空性基準・耐空性審査要領）は 1960 年の大改訂以降、米国 FAR（Federal Aviation Regulations）のほぼ翻訳である。
+          強度の枠組みは次の 2 つの荷重で規定される。
+        </p>
+        <div class="two-col">
+          <div class="col-card elastic">
+            <h5>制限荷重 Limit Load</h5>
+            <p>常用運用状態において予想される<strong>最大</strong>荷重。これに対し構造は<strong>有害な残留変形を生じることなく</strong>耐えること。</p>
+          </div>
+          <div class="col-card warn">
+            <h5>終局荷重 Ultimate Load</h5>
+            <p>制限荷重 × 安全率（通常 <strong>1.5</strong>）。これに対し<strong>少なくとも 3 秒間</strong>は破壊せず耐えること。原則、実物の荷重試験で証明する。</p>
+          </div>
+        </div>
+        <p>
+          安全率 1.5 は ① 過荷重の可能性、② 材料・製作上の不確実性、③ 設計の不確実性に備える設計係数である。
+          重要部品や不確実性の高い箇所には<strong>特別係数</strong>（金具係数・鋳物係数・面圧係数など）をさらに掛ける。
+          疲労に対しては、かつては安全率 1.8 でカバーしたが、現在は解析と全機疲労試験（T 類では必須）で示す。
+        </p>
+        <p>設計の「余り」を測る指標が<strong>安全余裕（margin of safety）</strong>である：</p>
+        <div class="eq">
+          $$\mathrm{MS} = \frac{F}{f} - 1
+          \qquad
+          \begin{cases}
+            F &: \text{部材の実強度（応力）}\\[2pt]
+            f &: \text{終局荷重作用時の応力}
+          \end{cases}$$
+          <span class="eqlabel">(1.9)</span>
+        </div>
+        <p>
+          終局荷重を超えて強く作ることは重量の無駄なので、<strong>MS = 0 が理想</strong>。
+          FAR Part 25（輸送類）では 25.301（荷重）、25.303（安全率 1.5）、25.305（強度と変形：制限荷重で有害変形なし・終局荷重に 3 秒）、25.307（構造の証明）が対応する。
+        </p>
+
+        <h4>V-n 線図 <span class="en">The V-n Diagram (Limit Combined Envelope)</span></h4>
+        <p>
+          航空機が運用できる速度 $V$ と制限荷重倍数 $n$ の関係を図示したものが V-n 線図で、<strong>運動包囲線図と突風包囲線図の組み合わせ</strong>で作られる。
+          空気力の機軸垂直成分を $L_N$ とすると
+        </p>
+        <div class="eq">
+          $$n = \frac{L_N}{W} = C_N\,\frac{\tfrac{1}{2}\rho V_{\mathrm{TAS}}^2 S}{W},
+          \qquad \rho\,V_{\mathrm{TAS}}^2 = \rho_0\,V_{\mathrm{EAS}}^2$$
+          <span class="eqlabel">(1.10)</span>
+        </div>
+        <p>
+          高度によらず整理できるよう、V-n 線図の横軸には<strong>等価対気速度</strong> $V_{\mathrm{EAS}}$ を使う。
+          $C_N$ の最大値（失速）で決まる放物線と、規定の最大荷重倍数 $n_{\max}$（輸送機で約 2.5、耐空類別による）の水平線が運動包囲線を作る。
+        </p>
+        <p>
+          <strong>突風</strong>については、水平定常飛行中に鉛直突風速度 $u$ に入るときの運動方程式から、突入直後（$v_z = 0$）の最大値として
+        </p>
+        <div class="eq">
+          $$n_{\max} = 1 + \frac{C_{N\alpha}\,\rho_0\, u\, V}{2\,W/S}
+          \qquad (\text{V-n 線図上では } V \text{ の 1 次式})$$
+          <span class="eqlabel">(1.16)</span>
+        </div>
+        <p>
+          傾きは突風速度 $u$ で決まり、規定では $V_G$（最大突風 $u = 30\,\mathrm{m/s}$）、$V_C$（設計巡航 $u = 15\,\mathrm{m/s}$）、
+          $V_D$（設計急降下 $u = 7.5\,\mathrm{m/s}$）の各速度に対して突風線を引く。翼面荷重 $W/S$ が小さい（軽い・翼が大きい）機体ほど突風に敏感である。
+        </p>
+
+        <!-- ===== INTERACTIVE FIG 1.A ===== -->
+        <div class="ifig">
+          <div class="ifig-title">V-n 線図を作る</div>
+          <div class="ifig-sub">Maneuver + Gust Envelope — 翼面荷重・C_Nmax・n_max・V_D を動かす</div>
+          <div class="ifig-controls">
+            <div class="row">
+              <span class="lbl">翼面荷重 W/S</span>
+              <input type="range" id="f1ws" min="2000" max="8000" step="100" value="4500">
+              <span class="val" id="f1wsv"></span>
+            </div>
+            <div class="row">
+              <span class="lbl">C_Nmax</span>
+              <input type="range" id="f1cn" min="1.0" max="2.2" step="0.05" value="1.5">
+              <span class="val" id="f1cnv"></span>
+            </div>
+            <div class="row">
+              <span class="lbl">n_max（規定）</span>
+              <input type="range" id="f1nm" min="2" max="4" step="0.1" value="2.5">
+              <span class="val" id="f1nmv"></span>
+            </div>
+            <div class="row">
+              <span class="lbl">V_D [m/s EAS]</span>
+              <input type="range" id="f1vd" min="150" max="320" step="5" value="250">
+              <span class="val" id="f1vdv"></span>
+            </div>
+          </div>
+          <div class="ifig-stage">
+            <svg viewBox="0 0 720 400" xmlns="http://www.w3.org/2000/svg">
+              <!-- axes: V 0..340 -> x 60..690 ; n -2.2..4.2 -> y 356..24 -->
+              <line x1="60" y1="24" x2="60" y2="380" stroke="#1b232c" stroke-width="1.2"/>
+              <line x1="60" y1="242" x2="695" y2="242" stroke="#1b232c" stroke-width="1.2"/>
+              <g font-family="JetBrains Mono" font-size="10" fill="#3c4a58">
+                <text x="46" y="246" text-anchor="end">0</text>
+                <text x="46" y="194" text-anchor="end">1</text>
+                <text x="46" y="142" text-anchor="end">2</text>
+                <text x="46" y="90"  text-anchor="end">3</text>
+                <text x="46" y="38"  text-anchor="end">4</text>
+                <text x="46" y="298" text-anchor="end">-1</text>
+                <text x="46" y="350" text-anchor="end">-2</text>
+                <text x="245" y="258">100</text>
+                <text x="430" y="258">200</text>
+                <text x="616" y="258">300</text>
+                <text x="688" y="272" text-anchor="end">V_EAS [m/s]</text>
+                <text x="66" y="20">n</text>
+              </g>
+              <g stroke="#9daaa6" stroke-width="0.5" stroke-dasharray="2 4">
+                <line x1="60" y1="190" x2="695" y2="190"/>
+                <line x1="60" y1="138" x2="695" y2="138"/>
+                <line x1="60" y1="86"  x2="695" y2="86"/>
+                <line x1="60" y1="294" x2="695" y2="294"/>
+                <line x1="246" y1="24" x2="246" y2="360"/>
+                <line x1="432" y1="24" x2="432" y2="360"/>
+                <line x1="618" y1="24" x2="618" y2="360"/>
+              </g>
+              <!-- gust lines -->
+              <path id="f1gust" d="" fill="none" stroke="#96803c" stroke-width="1" stroke-dasharray="5 4"/>
+              <!-- envelope -->
+              <path id="f1env" d="" fill="rgba(62,106,134,0.10)" stroke="#3e6a86" stroke-width="2.2"/>
+              <!-- markers -->
+              <line id="f1va" x1="0" y1="24" x2="0" y2="242" stroke="#b0512d" stroke-width="0.9" stroke-dasharray="3 3"/>
+              <text id="f1vaT" x="0" y="20" font-family="JetBrains Mono" font-size="10" fill="#b0512d">V_A</text>
+              <text id="f1vdT" x="0" y="20" font-family="JetBrains Mono" font-size="10" fill="#3e6a86">V_D</text>
+            </svg>
+          </div>
+          <div class="ifig-readout">
+            <div><b>失速速度 V_S1</b><span id="f1vs"></span></div>
+            <div><b>設計運動速度 V_A</b><span id="f1vav"></span></div>
+            <div><b>突風線の傾き(u=15)</b><span id="f1gs"></span></div>
+            <div><b>包囲線</b><span id="f1note"></span></div>
+          </div>
+          <div class="ifig-caption"><span class="figno">FIG 1.A</span>
+            青い実線が組み合わせ包囲線図（失速放物線＋$n_{\max}$ 水平線＋$V_D$ 垂直線）、金色の破線が突風線（$u = 30,\ 15,\ 7.5$ m/s）。
+            翼面荷重を下げると突風線の傾きが急になり、突風が設計を支配するようになる。
+          </div>
+        </div>
+
+        <h4>その他の荷重 <span class="en">Other Loads</span></h4>
+        <ul>
+          <li><strong>地上荷重</strong>：着陸荷重（T 類では離陸重量に対し沈下速度 6 fps、着陸重量に対し 10 fps）、地上走行荷重。</li>
+          <li><strong>動的荷重</strong>：フラッター（flutter）、ダイバージェンス（divergence）、バフェット（buffet）。</li>
+          <li><strong>与圧荷重</strong>：15,000 ft 以上を飛ぶ機体は与圧が要求される。旅客機はキャビンを高度 8,000 ft 相当（0.74 気圧）に保つのが普通で、
+            Boeing 787 はこれを 6,000 ft 相当にして居住性を上げている（→ 第 2 章のフープ応力）。</li>
+          <li><strong>緊急破断設計荷重（breakaway design load）</strong>：主翼下のエンジンや脚に適用。胴体・翼を壊す前に「きれいに外れる」よう設計する。</li>
+        </ul>
+
+        <!-- ===== Exercise 1.1 ===== -->
+        <div class="exercise">
+          <div class="ex-label">Exercise 1.1 · 荷重倍数</div>
+          <div class="ex-title">引き起こし時の荷重倍数</div>
+          <div class="ex-body">
+            <p>水平飛行から機体が上向きに $a_z = 1.5g$ の加速度で引き起こしを行うとき、荷重倍数 $n_z$ と、そのとき翼が支えるべき揚力 $L$（全備重量 $W$ に対する比）を求めよ。</p>
+            <details>
+              <summary>解答指針を見る</summary>
+              <div class="ex-solution">
+                <p>機体が水平なら $n_z = 1 + a_z/g = 1 + 1.5 = 2.5$。荷重倍数の定義から $L \simeq n_z W$。</p>
+                <div class="answer">$n_z = 2.5$、$L = 2.5\,W$ ── ちょうど輸送機の制限荷重倍数に相当する運動。終局ではこの 1.5 倍、$3.75\,W$ の揚力に 3 秒耐える構造が要る。</div>
+              </div>
+            </details>
+          </div>
+        </div>
+
+      </div>
+    </article>
+
+    <!-- =================== CHAPTER 2 =================== -->
+    <article class="chapter torsion" id="ch2">
+      <div class="chapter-head">
+        <div class="ch-num"><small>CHAPTER 2</small>2</div>
+        <div class="ch-title">
+          <h3>航空機構造概要 ── セミモノコックと基本部材</h3>
+          <div class="en">Overview of Airframe Structures</div>
+        </div>
+      </div>
+      <div class="ch-body">
+
+        <h4>なぜ補強材が要るのか <span class="en">Why Stiffeners?</span></h4>
+        <p>
+          薄肉構造の弱点は圧縮とせん断である。
+        </p>
+        <ul>
+          <li><strong>引張</strong>：棒でも薄板でも、基本的には材料そのものの強度まで耐荷できる。</li>
+          <li><strong>圧縮・せん断</strong>：不安定現象である<strong>座屈</strong>が生じ、材料本来の強度まで使えない。</li>
+        </ul>
+        <p>
+          座屈耐性は曲げ剛性・せん断剛性を上げれば向上する。そこで
+          ① <strong>補強材（ストリンガ・フレーム）を追加して剛性を上げる</strong>。
+          さらに薄板だけでは面外方向の荷重を導入しにくいので、
+          ② <strong>荷重は補強材を介して伝える</strong>。この 2 つが航空機構造の設計原理であり、
+          「外板＋補強材」の構成を<strong>セミモノコック構造</strong>と呼ぶ。
+        </p>
+
+        <div class="callout theorem">
+          <div class="callout-label">サンドイッチ板</div>
+          <p>
+            板の曲げでは中立面付近の応力が小さく、板の内部は材料の能力を使い切っていない。
+            そこで<strong>高強度・高剛性の表板</strong>で<strong>軽いコア材</strong>（アルミハニカムなど）を挟み、
+            同じ重量で桁違いの曲げ剛性を得るのがサンドイッチ板である。厚さを増やして剛性を稼ぐ発想を、密度を下げて実現している。
+          </p>
+        </div>
+
+        <h4>4 つの基本部材 <span class="en">Four Basic Structural Elements</span></h4>
+        <table>
+          <tr><th>部材</th><th>伝達する力</th><th class="num">構成式</th><th>剛性</th><th>弱点</th></tr>
+          <tr><td>軸力部材（棒）</td><td>軸力（引張／圧縮）</td><td class="num">$F = \sigma A = EA\,\varepsilon$</td><td>軸剛性 $EA$（断面積のみで決まる）</td><td>圧縮で座屈</td></tr>
+          <tr><td>曲げ部材（はり）</td><td>曲げモーメント・面外せん断力</td><td class="num">$M = -EI\,\dfrac{d^2 w}{dx^2}$</td><td>曲げ剛性 $EI$（$I$ は形状による）</td><td>圧縮側で座屈</td></tr>
+          <tr><td>ねじり部材（シャフト）</td><td>トルク</td><td class="num">$T = GJ\,\dfrac{d\theta}{dx}$</td><td>ねじり剛性 $GJ$（$J$ は形状による）</td><td>薄肉ではせん断座屈</td></tr>
+          <tr><td>せん断パネル（薄板）</td><td>面内せん断力</td><td class="num">$Q = \tau\, t a = G\gamma\, t a$</td><td>せん断剛性 $Gta$</td><td>せん断座屈</td></tr>
+        </table>
+        <p>
+          せん断パネルは<strong>曲面板であっても面内せん断力を伝えられる</strong>。この 4 部材の組み合わせとして機体のあらゆる場所を読むのが、以後の章の見方である。
+        </p>
+
+        <h4>胴体 ── 与圧とフープ応力 <span class="en">Fuselage &amp; Hoop Stress</span></h4>
+        <p>
+          大型機の胴体は外板（skin）・フレーム（円周方向の枠）・ストリンガ（長手方向の細い補強材）・床梁からなる。
+          外板は与圧による内圧 $\Delta p$ を受ける薄肉円筒でもあり、円周方向の<strong>フープ応力</strong>と軸方向応力は
+        </p>
+        <div class="eq">
+          $$\sigma_\theta = \frac{\Delta p\, r}{t}, \qquad \sigma_x = \frac{\Delta p\, r}{2t}$$
+          <span class="eqlabel">(2.1)</span>
+        </div>
+        <p>
+          で与えられる。地上 1 気圧 ≒ 14.7 psi ≒ 0.1 MPa。巡航高度 40,000 ft の外気圧は 0.19 気圧しかないので、
+          キャビンを 8,000 ft 相当（0.74 気圧）に保つと差圧は約 0.55 気圧に達する。この繰り返し与圧が胴体の<strong>疲労</strong>を支配する（→ 第 7 章）。
+        </p>
+
+        <!-- ===== INTERACTIVE FIG 2.A ===== -->
+        <div class="ifig">
+          <div class="ifig-title">与圧胴体のフープ応力</div>
+          <div class="ifig-sub">Cabin Pressurization — 高度・キャビン高度・半径・板厚と応力の関係</div>
+          <div class="ifig-controls">
+            <div class="row">
+              <span class="lbl">巡航高度 [ft]</span>
+              <input type="range" id="f2h" min="20000" max="45000" step="500" value="35000">
+              <span class="val" id="f2hv"></span>
+            </div>
+            <div class="row">
+              <span class="lbl">キャビン高度 [ft]</span>
+              <input type="range" id="f2c" min="0" max="8000" step="250" value="8000">
+              <span class="val" id="f2cv"></span>
+            </div>
+            <div class="row">
+              <span class="lbl">胴体半径 r [m]</span>
+              <input type="range" id="f2r" min="1.0" max="3.5" step="0.05" value="2.8">
+              <span class="val" id="f2rv"></span>
+            </div>
+            <div class="row">
+              <span class="lbl">外板厚 t [mm]</span>
+              <input type="range" id="f2t" min="0.8" max="3.0" step="0.05" value="1.6">
+              <span class="val" id="f2tv"></span>
+            </div>
+          </div>
+          <div class="ifig-stage">
+            <svg viewBox="0 0 720 300" xmlns="http://www.w3.org/2000/svg">
+              <circle id="f2skin" cx="180" cy="150" r="110" fill="rgba(62,106,134,0.06)" stroke="#3e6a86" stroke-width="4"/>
+              <g id="f2arr" stroke="#b0512d" stroke-width="1.4" marker-end="url(#arrRust)">
+                <line x1="180" y1="150" x2="180" y2="70"/>
+                <line x1="180" y1="150" x2="237" y2="93"/>
+                <line x1="180" y1="150" x2="260" y2="150"/>
+                <line x1="180" y1="150" x2="237" y2="207"/>
+                <line x1="180" y1="150" x2="180" y2="230"/>
+                <line x1="180" y1="150" x2="123" y2="207"/>
+                <line x1="180" y1="150" x2="100" y2="150"/>
+                <line x1="180" y1="150" x2="123" y2="93"/>
+              </g>
+              <text x="180" y="160" text-anchor="middle" font-family="Playfair Display" font-style="italic" font-size="15" fill="#b0512d">Δp</text>
+              <!-- hoop stress arrows tangent -->
+              <path d="M 180 28 A 122 122 0 0 1 290 122" fill="none" stroke="#8d2f2b" stroke-width="2" marker-end="url(#arrFail)"/>
+              <path d="M 180 272 A 122 122 0 0 1 70 178" fill="none" stroke="#8d2f2b" stroke-width="2" marker-end="url(#arrFail)"/>
+              <text x="300" y="70" font-family="Playfair Display" font-style="italic" font-size="15" fill="#8d2f2b">σθ</text>
+              <!-- stress bars -->
+              <g font-family="JetBrains Mono" font-size="10" fill="#3c4a58">
+                <text x="420" y="80">σθ  [MPa]</text>
+                <text x="420" y="150">σx  [MPa]</text>
+                <text x="420" y="220">Δp  [atm]</text>
+              </g>
+              <rect x="420" y="90"  width="240" height="16" fill="rgba(27,35,44,0.07)"/>
+              <rect id="f2bar1" x="420" y="90"  width="80" height="16" fill="#8d2f2b"/>
+              <rect x="420" y="160" width="240" height="16" fill="rgba(27,35,44,0.07)"/>
+              <rect id="f2bar2" x="420" y="160" width="40" height="16" fill="#3e6a86"/>
+              <rect x="420" y="230" width="240" height="16" fill="rgba(27,35,44,0.07)"/>
+              <rect id="f2bar3" x="420" y="230" width="40" height="16" fill="#96803c"/>
+              <text id="f2b1t" x="666" y="103" font-family="JetBrains Mono" font-size="11" fill="#1b232c"></text>
+              <text id="f2b2t" x="666" y="173" font-family="JetBrains Mono" font-size="11" fill="#1b232c"></text>
+              <text id="f2b3t" x="666" y="243" font-family="JetBrains Mono" font-size="11" fill="#1b232c"></text>
+              <defs>
+                <marker id="arrFail" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                  <path d="M 0 0 L 10 5 L 0 10 z" fill="#8d2f2b"/>
+                </marker>
+              </defs>
+            </svg>
+          </div>
+          <div class="ifig-readout">
+            <div><b>外気圧</b><span id="f2pa"></span></div>
+            <div><b>キャビン圧</b><span id="f2pc"></span></div>
+            <div><b>差圧 Δp</b><span id="f2dp"></span></div>
+            <div><b>フープ応力 σθ</b><span id="f2s1"></span></div>
+            <div><b>軸方向応力 σx</b><span id="f2s2"></span></div>
+            <div><b>設計目安</b><span id="f2ms"></span></div>
+          </div>
+          <div class="ifig-caption"><span class="figno">FIG 2.A</span>
+            $\sigma_\theta = \Delta p\, r / t$。半径を増すか板を薄くすると応力は比例して増える。
+            旅客機の外板応力は疲労を考慮して静強度よりはるかに低い値（目安 ~100 MPa）に抑えられる。
+          </div>
+        </div>
+
+        <h4>主翼・尾翼 <span class="en">Wing &amp; Empennage</span></h4>
+        <p>
+          主翼の一次構造は<strong>桁（spar）</strong>・<strong>小骨（rib）</strong>・<strong>外板＋ストリンガ</strong>からなり、
+          前桁と後桁（および中桁）に上下外板を組み合わせた<strong>翼ボックス（wing box）</strong>が曲げとねじりを受け持つ。
+          桁配置には 2 桁構造・3 桁構造があり、桁はウェブ＋フランジ（キャップ）の構造様式を持つ。
+          小骨は翼型を保持し、外板の座屈波長を区切り、集中荷重（脚・エンジン）を分配する。
+          翼と胴体の結合（翼胴結合）は、翼ボックスの曲げモーメントを胴体を貫通する中央翼で受けるのが大型機の定石である。
+        </p>
+
+        <h4>材料 <span class="en">Materials</span></h4>
+        <table>
+          <tr><th>材料</th><th class="num">E [GPa]</th><th class="num">σ_u [MPa]</th><th class="num">密度 [g/cm³]</th><th>用途の例</th></tr>
+          <tr><td>2024-T3（ジュラルミン系）</td><td class="num">73</td><td class="num">~440</td><td class="num">2.77</td><td>胴体外板（耐疲労・耐損傷）</td></tr>
+          <tr><td>7075-T6（超々ジュラルミン）</td><td class="num">71</td><td class="num">~530</td><td class="num">2.80</td><td>翼上面・ストリンガ（高強度）</td></tr>
+          <tr><td>Ti-6Al-4V</td><td class="num">110</td><td class="num">~900</td><td class="num">4.43</td><td>高温部・高応力金具</td></tr>
+          <tr><td>CFRP（炭素繊維強化樹脂）</td><td class="num">~140（繊維方向）</td><td class="num">~1500（繊維方向）</td><td class="num">1.6</td><td>主翼・胴体（787 以降）→ 第 9 章</td></tr>
+        </table>
+        <p>
+          比強度・比剛性で複合材料が金属を上回るため、複合材料の使用比率は年々増加し、機体の大幅な重量軽減をもたらした。
+          ただし異方性・層間はく離・継手設計など、金属とは別の力学（第 9 章）が必要になる。
+        </p>
+
+      </div>
+    </article>
+
+  </div>
+</section>
+
+<!-- ============================================== -->
+<!-- ============ PART II: THIN-WALLED BEAMS ======= -->
+<!-- ============================================== -->
+<div class="part-divider"><span class="ornament">Volume I · 航空機構造力学 第一 (後半)</span></div>
+
+<section class="part" id="part-thin">
+  <div class="part-header">
+    <div class="part-num">II<span class="pp">Thin-Walled Beams</span></div>
+    <div class="part-title">
+      <h2>薄肉断面はりの理論</h2>
+      <div class="en">Bending, Shear and Torsion of Thin-Walled Beams</div>
+    </div>
+  </div>
+
+  <p class="part-intro">
+    翼も胴体も、遠くから見れば「断面が薄肉の閉じた箱でできた片持ちはり」である。
+    第 II 部は本講義の心臓部で、任意断面（非対称断面を含む）のはり理論を組み立て、薄肉断面の<strong>せん断流</strong> $q = \tau t$ と
+    <strong>せん断中心</strong>を導き、補強材＋外板というセミモノコック構造の理想化（ストリンガ理想化）へ進む。
+    ねじりでは閉断面の圧倒的な優位（Bredt の式）を、せん断場理論では「補強材が軸力・薄板がせん断」という航空構造の分業と、
+    その帰結であるせん断遅れ・せん断座屈・張力場を学ぶ。
+  </p>
+
+  <div class="chapters">
+
+    <!-- =================== CHAPTER 3 =================== -->
+    <article class="chapter beam" id="ch3">
+      <div class="chapter-head">
+        <div class="ch-num"><small>CHAPTER 3</small>3</div>
+        <div class="ch-title">
+          <h3>はりの曲げ ── 薄肉断面・せん断流・せん断中心</h3>
+          <div class="en">Bending of Beams · Shear Flow and Shear Center</div>
+        </div>
+      </div>
+      <div class="ch-body">
+
+        <h4>基礎方程式 ── 非対称断面も扱える形で <span class="en">Governing Equations</span></h4>
+        <p>
+          $x$ 軸が断面の図心を通るように座標系 $O\text{-}xyz$ をとる（1 次の断面モーメント $I_y = \int y\,dA = 0$、$I_z = \int z\,dA = 0$）。
+          <strong>Bernoulli–Euler の仮説</strong>（変形前に中央線に垂直な断面は変形後も垂直・断面変形なし → せん断ひずみ零）を置くと、
+          断面の回転がたわみ勾配で書けて、変位場は
+        </p>
+        <div class="eq">
+          $$U(x,y,z) = -y\,\frac{dv}{dx} - z\,\frac{dw}{dx},\qquad V = v(x),\qquad W = w(x)$$
+          <span class="eqlabel">(3.6)</span>
+        </div>
+        <p>ひずみは軸方向成分のみが残り、<strong>一般化ひずみ（曲率）</strong> $\kappa_z = -v''$、$\kappa_y = -w''$ を使って</p>
+        <div class="eq">
+          $$\varepsilon_x = y\,\kappa_z + z\,\kappa_y,
+          \qquad
+          \begin{pmatrix}\kappa_z \\ \kappa_y\end{pmatrix} = \begin{pmatrix}-v'' \\ -w''\end{pmatrix}$$
+          <span class="eqlabel">(3.7)–(3.8)</span>
+        </div>
+        <p>
+          $\sigma_x = E\varepsilon_x$ を断面力の定義 $M_z = \int \sigma_x\, y\, dA$、$M_y = \int \sigma_x\, z\, dA$ に代入すると、
+          曲げモーメントと曲率が <strong>2 次の断面モーメント行列</strong>で結ばれる：
+        </p>
+        <div class="eq">
+          $$\begin{pmatrix} M_z \\ M_y \end{pmatrix}
+          = E \begin{pmatrix} I_{yy} & I_{yz} \\ I_{yz} & I_{zz} \end{pmatrix}
+          \begin{pmatrix} \kappa_z \\ \kappa_y \end{pmatrix},
+          \qquad
+          I_{yy} = \!\int\! y^2 dA,\;\; I_{yz} = \!\int\! yz\, dA,\;\; I_{zz} = \!\int\! z^2 dA$$
+          <span class="eqlabel">(3.13)–(3.14)</span>
+        </div>
+        <p>
+          つり合い式 $\dfrac{d}{dx}\{Q_y, Q_z\} + \{q_y, q_z\} = 0$、
+          $\dfrac{d}{dx}\{M_z, M_y\} + \{m_z, m_y\} = \{Q_y, Q_z\}$ と組み合わせれば、
+          変位で表した 4 階の微分方程式（$EI\,v'''' = q$ の行列版）と境界条件（幾何学的 or 力学的）が得られ、問題は閉じる。
+        </p>
+
+        <h4>曲げ応力と中立軸 <span class="en">Bending Stress &amp; Neutral Axis</span></h4>
+        <p>(3.13) の逆関係を $\sigma_x = E(y\kappa_z + z\kappa_y)$ に戻すと、非対称断面の<strong>曲げ応力の一般式</strong>：</p>
+        <div class="eq">
+          $$\sigma_x = \frac{(I_{zz} M_z - I_{yz} M_y)\,y + (I_{yy} M_y - I_{yz} M_z)\,z}{I_{yy} I_{zz} - I_{yz}^2}$$
+          <span class="eqlabel">(3.33)</span>
+        </div>
+        <p>
+          $I_{yz} = 0$（$y,z$ が断面の主軸）なら見慣れた $\sigma_x = \dfrac{M_z}{I_{yy}}y + \dfrac{M_y}{I_{zz}}z$ に戻る。
+          $\sigma_x = 0$ とおくと図心を通る直線 ── <strong>中立軸</strong> ── が得られる：
+        </p>
+        <div class="eq">
+          $$z = -\,\frac{I_{zz} M_z - I_{yz} M_y}{I_{yy} M_y - I_{yz} M_z}\; y$$
+          <span class="eqlabel">(3.35)</span>
+        </div>
+        <p>
+          中立軸は断面が同じでも<strong>荷重のかけ方（$M_y$ と $M_z$ の比）によって向きが変わる</strong>。
+          さらに $I_{yz} \neq 0$ の断面（L 形・Z 形ストリンガなど）では、モーメントの向きと中立軸が直交しない ── 荷重面外にもたわむ、が非対称断面の要点である。
+        </p>
+
+        <!-- ===== INTERACTIVE FIG 3.A ===== -->
+        <div class="ifig">
+          <div class="ifig-title">非対称断面の中立軸</div>
+          <div class="ifig-sub">Neutral Axis of an Unsymmetric Section — モーメントの向きと I_yz を動かす</div>
+          <div class="ifig-controls">
+            <div class="row">
+              <span class="lbl">モーメント方向 α</span>
+              <input type="range" id="f3b" min="-90" max="90" step="1" value="20">
+              <span class="val" id="f3bv"></span>
+            </div>
+            <div class="row">
+              <span class="lbl">結合度 I_yz/√(I_yy·I_zz)</span>
+              <input type="range" id="f3r" min="-0.8" max="0.8" step="0.05" value="0.4">
+              <span class="val" id="f3rv"></span>
+            </div>
+          </div>
+          <div class="ifig-stage">
+            <svg viewBox="0 0 720 360" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <clipPath id="f3clip"><rect x="30" y="20" width="380" height="320"/></clipPath>
+                <marker id="arrInk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                  <path d="M 0 0 L 10 5 L 0 10 z" fill="#1b232c"/>
+                </marker>
+              </defs>
+              <g clip-path="url(#f3clip)">
+                <g id="f3shade">
+                  <rect x="-400" y="0"    width="800" height="400" fill="rgba(141,47,43,0.10)"/>
+                  <rect x="-400" y="-400" width="800" height="400" fill="rgba(45,74,102,0.10)"/>
+                </g>
+              </g>
+              <!-- axes -->
+              <line x1="60" y1="180" x2="380" y2="180" stroke="#9daaa6" stroke-width="1"/>
+              <line x1="220" y1="40" x2="220" y2="320" stroke="#9daaa6" stroke-width="1"/>
+              <text x="386" y="184" font-family="Playfair Display" font-style="italic" font-size="13" fill="#3c4a58">y</text>
+              <text x="224" y="36" font-family="Playfair Display" font-style="italic" font-size="13" fill="#3c4a58">z</text>
+              <!-- L-angle backdrop -->
+              <path d="M 195 110 L 215 110 L 215 235 L 300 235 L 300 255 L 195 255 Z"
+                    fill="rgba(27,35,44,0.10)" stroke="#3c4a58" stroke-width="1"/>
+              <!-- neutral axis -->
+              <line id="f3na" x1="60" y1="180" x2="380" y2="180" stroke="#1b232c" stroke-width="2.2"/>
+              <text id="f3naT" x="70" y="170" font-family="JetBrains Mono" font-size="10" fill="#1b232c">NEUTRAL AXIS</text>
+              <!-- moment vector -->
+              <line id="f3mv" x1="220" y1="180" x2="220" y2="60" stroke="#b0512d" stroke-width="2.4" marker-end="url(#arrRust)"/>
+              <text id="f3mvT" x="230" y="70" font-family="Playfair Display" font-style="italic" font-size="14" fill="#b0512d">M</text>
+              <!-- legend -->
+              <g font-family="JetBrains Mono" font-size="11">
+                <rect x="450" y="70" width="14" height="14" fill="rgba(141,47,43,0.25)"/>
+                <text x="472" y="82" fill="#3c4a58">引張側 σx &gt; 0</text>
+                <rect x="450" y="98" width="14" height="14" fill="rgba(45,74,102,0.25)"/>
+                <text x="472" y="110" fill="#3c4a58">圧縮側 σx &lt; 0</text>
+                <line x1="450" y1="136" x2="464" y2="136" stroke="#b0512d" stroke-width="2.4"/>
+                <text x="472" y="140" fill="#3c4a58">モーメントベクトル (M_y, M_z)</text>
+                <line x1="450" y1="162" x2="464" y2="162" stroke="#1b232c" stroke-width="2.2"/>
+                <text x="472" y="166" fill="#3c4a58">中立軸（σx = 0）</text>
+                <text x="450" y="205" fill="#3c4a58">I_yz = 0 かつ主軸に沿う荷重のとき</text>
+                <text x="450" y="222" fill="#3c4a58">だけ、両者は一致する。</text>
+              </g>
+            </svg>
+          </div>
+          <div class="ifig-readout">
+            <div><b>モーメント方向</b><span id="f3a1"></span></div>
+            <div><b>中立軸の傾き</b><span id="f3a2"></span></div>
+            <div><b>ずれ角</b><span id="f3a3"></span></div>
+          </div>
+          <div class="ifig-caption"><span class="figno">FIG 3.A</span>
+            $I_{yz} \neq 0$ にすると、モーメントベクトルと中立軸が一致しなくなる。
+            L 形断面（背景の灰色）のような非対称断面は「まっすぐ曲げたつもりでも斜めにたわむ」。
+          </div>
+        </div>
+
+        <h4>断面の性質 ── 平行軸定理と主軸 <span class="en">Section Properties</span></h4>
+        <p>任意の基準系 $O'\text{-}y'z'$ で計算した量から、図心位置と図心まわりの断面モーメントは</p>
+        <div class="eq">
+          $$y_0' = \frac{I_{y'}}{A},\quad z_0' = \frac{I_{z'}}{A};
+          \qquad
+          I_{yy} = I_{y'y'} - y_0'^2 A,\quad I_{yz} = I_{y'z'} - y_0' z_0' A,\quad I_{zz} = I_{z'z'} - z_0'^2 A$$
+          <span class="eqlabel">(3.54),(3.57)</span>
+        </div>
+        <p>
+          座標を角 $\theta$ 回転すると $I_{YY}, I_{YZ}, I_{ZZ}$ は 2 倍角で変換される（応力の Mohr 円と同形）。$I_{YZ} = 0$ となる角
+        </p>
+        <div class="eq">
+          $$\theta_0 = \frac{1}{2}\tan^{-1}\!\frac{2 I_{yz}}{I_{yy} - I_{zz}},
+          \qquad
+          \frac{I_{YY}}{I_{ZZ}}\Big\} = \frac{I_{yy}+I_{zz}}{2} \pm \sqrt{\left(\frac{I_{yy}-I_{zz}}{2}\right)^2 + I_{yz}^2}$$
+          <span class="eqlabel">(3.67),(3.70)</span>
+        </div>
+        <p>が<strong>断面の主軸</strong>を与える。</p>
+
+        <h4>薄肉断面のせん断流 <span class="en">Shear Flow in Thin-Walled Sections</span></h4>
+        <p>
+          薄肉断面では、板厚方向の応力変化を無視し、中心線に沿う座標 $\eta$ で応力を代表させる。
+          軸方向応力 $\sigma_x$ とせん断応力 $\tau_{x\eta}$ の微小要素（$dx\,d\eta$）の $x$ 方向つり合い
+        </p>
+        <div class="eq">
+          $$\frac{\partial}{\partial \eta}(\tau_{x\eta} t) + \frac{\partial}{\partial x}(\sigma_x t) = 0$$
+          <span class="eqlabel">(3.75)</span>
+        </div>
+        <p>
+          に曲げ応力 (3.33) を代入し、$dM_z/dx = Q_y$、$dM_y/dx = Q_z$ を使って $\eta$ について積分すると、<strong>せん断流（shear flow）</strong> $q \equiv \tau_{x\eta} t$：
+        </p>
+        <div class="eq">
+          $$q(\eta) = q_A
+          - \frac{I_{zz} Q_y - I_{yz} Q_z}{I_{yy} I_{zz} - I_{yz}^2} \int_A^\eta y\,t\,d\eta
+          - \frac{I_{yy} Q_z - I_{yz} Q_y}{I_{yy} I_{zz} - I_{yz}^2} \int_A^\eta z\,t\,d\eta$$
+          <span class="eqlabel">(3.79)</span>
+        </div>
+        <p>
+          積分定数 $q_A$（起点 A でのせん断流）の決め方が開断面と閉断面の分かれ目である：
+        </p>
+        <div class="two-col">
+          <div class="col-card elastic">
+            <h5>開断面 Open Section</h5>
+            <p>自由縁ではせん断流は零なので、縁を起点にとれば $q_A = 0$。せん断流は (3.79) の積分だけで決まる（静定）。</p>
+          </div>
+          <div class="col-card rust">
+            <h5>閉断面 Closed Section</h5>
+            <p>一周しても変位が食い違わないという<strong>大局的適合条件</strong>
+            $\displaystyle\oint \frac{q}{Gt}\,d\eta = 0$ から $q_A$ を決める（1 次の不静定）。</p>
+          </div>
+        </div>
+
+        <h4>せん断中心 <span class="en">Shear Center</span></h4>
+        <p>
+          せん断流の合モーメントが外力 $Q_y, Q_z$ のモーメントと一致する点 $S(y_S, z_S)$ を<strong>せん断中心</strong>と呼ぶ。図心 $O$ から板の接線に下ろした垂線の長さを $p$ として
+        </p>
+        <div class="eq">
+          $$\oint p\,(\tau_{x\eta} t)\, d\eta = Q_y z_S - Q_z y_S$$
+          <span class="eqlabel">(3.80)</span>
+        </div>
+        <p>
+          <strong>せん断力がせん断中心を通れば断面はねじれない</strong>。逆に、せん断中心を外れた荷重は「せん断中心を通るせん断力＋トルク」に分解される（第 5 章）。
+          多セル閉断面（2 セル箱など）では、分岐点での $q$ の連続（$q_1 + q_2 + q_3 = 0$ の形）と各セルごとの大局的適合条件を連立して解く。
+        </p>
+
+        <!-- ===== INTERACTIVE FIG 3.B ===== -->
+        <div class="ifig">
+          <div class="ifig-title">チャンネル断面のせん断流とせん断中心</div>
+          <div class="ifig-sub">Shear Flow &amp; Shear Center of a Channel — フランジ幅と荷重位置を動かす</div>
+          <div class="ifig-controls">
+            <div class="row">
+              <span class="lbl">フランジ比 b/h</span>
+              <input type="range" id="f3w" min="0.2" max="1.0" step="0.02" value="0.5">
+              <span class="val" id="f3wv"></span>
+            </div>
+            <div class="row">
+              <span class="lbl">荷重位置 y_P/h</span>
+              <input type="range" id="f3p" min="-1.0" max="1.0" step="0.05" value="0">
+              <span class="val" id="f3pv"></span>
+            </div>
+          </div>
+          <div class="ifig-stage">
+            <svg viewBox="0 0 720 360" xmlns="http://www.w3.org/2000/svg">
+              <!-- channel: web at x=300, y 70..270 ; flanges to the right -->
+              <line x1="300" y1="70" x2="300" y2="270" stroke="#1b232c" stroke-width="5"/>
+              <line id="f3fTop" x1="300" y1="70" x2="400" y2="70" stroke="#1b232c" stroke-width="5"/>
+              <line id="f3fBot" x1="300" y1="270" x2="400" y2="270" stroke="#1b232c" stroke-width="5"/>
+              <!-- q profiles -->
+              <polygon id="f3qWeb" points="" fill="rgba(62,106,134,0.30)" stroke="#3e6a86" stroke-width="1"/>
+              <polygon id="f3qTop" points="" fill="rgba(150,128,60,0.35)" stroke="#96803c" stroke-width="1"/>
+              <polygon id="f3qBot" points="" fill="rgba(150,128,60,0.35)" stroke="#96803c" stroke-width="1"/>
+              <!-- shear center & centroid -->
+              <circle id="f3S" cx="240" cy="170" r="5" fill="#b0512d"/>
+              <text id="f3ST" x="228" y="158" font-family="Playfair Display" font-style="italic" font-size="14" fill="#b0512d">S</text>
+              <circle id="f3O" cx="320" cy="170" r="4" fill="#1b232c"/>
+              <text id="f3OT" x="330" y="176" font-family="Playfair Display" font-style="italic" font-size="13" fill="#1b232c">O</text>
+              <!-- load arrow -->
+              <g id="f3load">
+                <line x1="0" y1="-55" x2="0" y2="-8" stroke="#8d2f2b" stroke-width="2.6" marker-end="url(#arrFail)"/>
+                <text x="6" y="-38" font-family="Playfair Display" font-style="italic" font-size="14" fill="#8d2f2b">Q</text>
+              </g>
+              <!-- twist indicator -->
+              <g id="f3twist" opacity="0">
+                <path d="M 520 190 a 40 40 0 1 1 12 28" fill="none" stroke="#8d2f2b" stroke-width="2.2" marker-end="url(#arrFail)"/>
+              </g>
+              <text id="f3twT" x="560" y="290" text-anchor="middle" font-family="JetBrains Mono" font-size="11" fill="#8d2f2b"></text>
+              <text x="560" y="60" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#3c4a58" letter-spacing="1">TWIST CHECK</text>
+              <text x="90" y="340" font-family="JetBrains Mono" font-size="10" fill="#3c4a58">青: ウェブの q（放物線）　金: フランジの q（線形）</text>
+            </svg>
+          </div>
+          <div class="ifig-readout">
+            <div><b>せん断中心距離 e/h</b><span id="f3ev"></span></div>
+            <div><b>ウェブ最大 q / (Q/h)</b><span id="f3qm"></span></div>
+            <div><b>ねじりモーメント</b><span id="f3mt"></span></div>
+          </div>
+          <div class="ifig-caption"><span class="figno">FIG 3.B</span>
+            一様板厚のチャンネル断面（開断面）。$e = \dfrac{3b^2}{h + 6b}$ はウェブの<strong>外側</strong>（フランジと反対側）にある。
+            荷重位置スライダを $S$ に合わせると断面はねじれない ── 開断面はりの荷重は常にせん断中心に載せたい。
+          </div>
+        </div>
+
+      </div>
+    </article>
+
+    <!-- =================== CHAPTER 4 =================== -->
+    <article class="chapter plane" id="ch4">
+      <div class="chapter-head">
+        <div class="ch-num"><small>CHAPTER 4</small>4</div>
+        <div class="ch-title">
+          <h3>補強薄肉断面はり ── ストリンガ理想化</h3>
+          <div class="en">Stiffened Thin-Walled Beams · Boom-Panel Idealization</div>
+        </div>
+      </div>
+      <div class="ch-body">
+
+        <h4>理想化 ── 補強材は軸力、外板はせん断 <span class="en">The Idealization</span></h4>
+        <p>
+          セミモノコック断面に引張・曲げ・ねじりが作用するとき、外板が十分薄ければ<strong>外板は軸力を持たない</strong>と見なせる。そこで
+        </p>
+        <ul>
+          <li><strong>補強材（断面積 $A_i$）</strong> → 軸力のみを受け持つ（ヤング率 $E$ のみが効く）</li>
+          <li><strong>外板（板厚 $t_i$）</strong> → せん断力のみを受け持つ（$G$ のみが効く、断面積は数えない）</li>
+        </ul>
+        <p>
+          と役割を分担させる。断面の性質は補強材の離散和になり、
+          $A = \sum A_i$、$I_{yy} = \sum A_i y_i^2$、$I_{yz} = \sum A_i y_i z_i$、$I_{zz} = \sum A_i z_i^2$。
+          Bernoulli–Euler の仮説の下で補強材 $i$ の応力と軸力は第 3 章と同形：
+        </p>
+        <div class="eq">
+          $$S_i = \sigma_{xi} A_i = \left[
+          \frac{I_{zz} M_z - I_{yz} M_y}{I_{yy} I_{zz} - I_{yz}^2}\, y_i
+          + \frac{I_{yy} M_y - I_{yz} M_z}{I_{yy} I_{zz} - I_{yz}^2}\, z_i \right] A_i$$
+          <span class="eqlabel">(4.12)</span>
+        </div>
+
+        <h4>せん断流は「パネルごとに一定」 <span class="en">Piecewise-Constant Shear Flow</span></h4>
+        <p>
+          外板 $i$ の微小要素の $x$ 方向つり合いから $\partial q_i/\partial\eta = 0$、すなわち<strong>各パネル内でせん断流 $q_i$ は一定</strong>。
+          せん断流が変わるのは補強材を跨ぐときだけで、補強材 $i$ の $x$ 方向つり合い
+        </p>
+        <div class="eq">
+          $$\frac{dS_i}{dx} + q_i - q_{i-1} = 0$$
+          <span class="eqlabel">(4.30)</span>
+        </div>
+        <p>
+          に (4.12) と $dM_z/dx = Q_y$ 等を代入すれば、<strong>せん断流の段差</strong>が得られる：
+        </p>
+        <div class="eq">
+          $$q_i - q_{i-1} = -\,\frac{I_{zz} Q_y - I_{yz} Q_z}{I_{yy} I_{zz} - I_{yz}^2}\, A_i y_i
+          \;-\; \frac{I_{yy} Q_z - I_{yz} Q_y}{I_{yy} I_{zz} - I_{yz}^2}\, A_i z_i$$
+          <span class="eqlabel">(4.38)</span>
+        </div>
+        <p>
+          これを積み上げれば $q_i = q_0 + \sum_{k=1}^{i}(q_k - q_{k-1})$。積分定数 $q_0$ は
+        </p>
+        <div class="two-col">
+          <div class="col-card elastic">
+            <h5>開断面</h5>
+            <p>自由縁で $q_n = q_0 = 0$。せん断中心は、図心まわりのモーメントのつり合い
+            $Q_y z_S - Q_z y_S = \sum 2 q_i F_i^{*}$（$2F_i^{*} = \int_i p\,d\eta$：外板 $i$ が図心と張る扇形面積の 2 倍）から求まる。</p>
+          </div>
+          <div class="col-card rust">
+            <h5>閉断面</h5>
+            <p>大局的適合条件 $\displaystyle\sum_i \frac{q_i \ell_i}{t_i} = 0$（各パネルで $t_i$ 一定）から
+            $q_0 = -\dfrac{\sum (q_i - q_0)\ell_i / t_i}{\sum \ell_i / t_i}$。</p>
+          </div>
+        </div>
+
+        <h4>最小モデル ── 2 補強材はり <span class="en">The Two-Boom Beam</span></h4>
+        <p>
+          補強材 2 本（各 $A$、間隔 $h$）＋ウェブ 1 枚の断面に $Q_z$ が作用すると、$I_{zz} = A h^2/2$ から
+        </p>
+        <div class="eq">
+          $$q_1 = -\,\frac{Q_z}{h}$$
+          <span class="eqlabel">(4.c)</span>
+        </div>
+        <ul>
+          <li>この断面は $Q_y$（補強材を結ぶ方向と直交するせん断力）は<strong>受けられない</strong>。</li>
+          <li>せん断流の大きさは<strong>2 つの補強材の間の距離だけで決まる</strong> ── ウェブが平板でも曲板でも同じ。</li>
+          <li>ただし曲板は囲む面積 $F^*$ が違うので、<strong>ねじり</strong>に対する応答（せん断中心の位置）が違う。桁のウェブが「高さ」で語られる理由がこれである。</li>
+        </ul>
+
+        <h4>テーパの影響 <span class="en">Effect of Taper</span></h4>
+        <p>
+          実際の翼桁は先細り（テーパ）している。高さ $h(x)$ のテーパ桁の先端に $P$ が作用するとき、
+          $x$〜$l$ 間のモーメントと $z$ 方向のつり合いから、フランジ軸力の傾斜成分がせん断力の一部を受け持ち、
+        </p>
+        <div class="eq">
+          $$q(x) = \frac{P}{h(x)} \cdot \frac{h(l)}{h(x)}
+          \qquad\left(\text{テーパなしなら } q = \frac{P}{h(x)}\right)$$
+          <span class="eqlabel">(4.51)</span>
+        </div>
+        <div class="callout">
+          <div class="callout-label">テーパの効果</div>
+          <p>
+            軸力部材（フランジ）の負担は $1/\cos\theta_i$ 倍に<strong>増え</strong>、ウェブのせん断流は $h(l)/h(x)$ 倍に<strong>減る</strong>。
+            つまり<strong>テーパがあると軸力部材の負担が大きくなり、ウェブは楽になる</strong>。根元ほど効果が大きい。
+          </p>
+        </div>
+
+        <!-- ===== INTERACTIVE FIG 4.A ===== -->
+        <div class="ifig">
+          <div class="ifig-title">テーパ桁のせん断流と軸力</div>
+          <div class="ifig-sub">Tapered Spar — テーパ比を変えると、ウェブとフランジの分担が変わる</div>
+          <div class="ifig-controls">
+            <div class="row">
+              <span class="lbl">テーパ比 h_root/h_tip</span>
+              <input type="range" id="f4r" min="1" max="4" step="0.1" value="2.5">
+              <span class="val" id="f4rv"></span>
+            </div>
+            <div class="row">
+              <span class="lbl">スパン位置 x/l</span>
+              <input type="range" id="f4x" min="0" max="1" step="0.02" value="0.2">
+              <span class="val" id="f4xv"></span>
+            </div>
+          </div>
+          <div class="ifig-stage">
+            <svg viewBox="0 0 720 380" xmlns="http://www.w3.org/2000/svg">
+              <!-- spar sketch -->
+              <polygon id="f4spar" points="70,40 650,68 650,100 70,128" fill="rgba(62,106,134,0.10)" stroke="#1b232c" stroke-width="1.4"/>
+              <line x1="655" y1="60" x2="655" y2="104" stroke="#8d2f2b" stroke-width="2.4" marker-end="url(#arrFail)"/>
+              <text x="663" y="88" font-family="Playfair Display" font-style="italic" font-size="14" fill="#8d2f2b">P</text>
+              <text x="76" y="34" font-family="JetBrains Mono" font-size="10" fill="#3c4a58">root</text>
+              <text x="630" y="34" font-family="JetBrains Mono" font-size="10" fill="#3c4a58">tip</text>
+              <line id="f4mark" x1="186" y1="30" x2="186" y2="140" stroke="#b0512d" stroke-width="1" stroke-dasharray="3 3"/>
+              <!-- plot -->
+              <line x1="70" y1="330" x2="650" y2="330" stroke="#1b232c" stroke-width="1"/>
+              <line x1="70" y1="180" x2="70" y2="330" stroke="#1b232c" stroke-width="1"/>
+              <polyline id="f4q1" points="" fill="none" stroke="#3e6a86" stroke-width="2.2"/>
+              <polyline id="f4q0" points="" fill="none" stroke="#9daaa6" stroke-width="1.6" stroke-dasharray="6 4"/>
+              <polyline id="f4s" points="" fill="none" stroke="#b0512d" stroke-width="2"/>
+              <circle id="f4dot" cx="186" cy="300" r="4" fill="#b0512d"/>
+              <g font-family="JetBrains Mono" font-size="10">
+                <text x="80" y="176" fill="#3c4a58">正規化した内力（P/h_tip 基準）</text>
+                <text x="500" y="200" fill="#b0512d">— フランジ軸力 S(x)</text>
+                <text x="500" y="218" fill="#3e6a86">— ウェブ q(x)（テーパ考慮）</text>
+                <text x="500" y="236" fill="#9daaa6">--- q(x)（テーパ無視）</text>
+                <text x="640" y="344" text-anchor="end" fill="#3c4a58">x/l →</text>
+              </g>
+            </svg>
+          </div>
+          <div class="ifig-readout">
+            <div><b>ウェブ分担率 @x</b><span id="f4web"></span></div>
+            <div><b>フランジ分担率 @x</b><span id="f4fl"></span></div>
+            <div><b>q（テーパ考慮/無視）</b><span id="f4ratio"></span></div>
+          </div>
+          <div class="ifig-caption"><span class="figno">FIG 4.A</span>
+            ウェブが受け持つ鉛直せん断は $h(l)/h(x)$ に比例して根元ほど小さくなり、残りは傾いたフランジの軸力の鉛直成分が受け持つ。
+            テーパ比 1（一様桁）にすると 2 本の曲線が一致する。
+          </div>
+        </div>
+
+        <!-- ===== Exercise 4.1 ===== -->
+        <div class="exercise">
+          <div class="ex-label">Exercise 4.1 · 2 補強材はり</div>
+          <div class="ex-title">桁ウェブのせん断流</div>
+          <div class="ex-body">
+            <p>断面積 $A = 500\,\mathrm{mm^2}$ の補強材 2 本を間隔 $h = 400\,\mathrm{mm}$ で結ぶウェブに、せん断力 $Q_z = 40\,\mathrm{kN}$ が作用する。ウェブのせん断流 $q$ と、板厚 $t = 1.2\,\mathrm{mm}$ のときのせん断応力 $\tau$ を求めよ。</p>
+            <details>
+              <summary>解答指針を見る</summary>
+              <div class="ex-solution">
+                <p>$q = Q_z/h = 40000/400 = 100\ \mathrm{N/mm}$。$\tau = q/t = 100/1.2 \approx 83\ \mathrm{MPa}$。</p>
+                <p>$q$ は $A$ にも $t$ にも依らない ── せん断流は「距離」で決まり、板厚はせん断応力（と座屈余裕）を決める。</p>
+                <div class="answer">$q = 100\ \mathrm{N/mm}$、$\tau \approx 83\ \mathrm{MPa}$</div>
+              </div>
+            </details>
+          </div>
+        </div>
+
+      </div>
+    </article>
+
+    <!-- =================== CHAPTER 5 =================== -->
+    <article class="chapter torsion" id="ch5">
+      <div class="chapter-head">
+        <div class="ch-num"><small>CHAPTER 5</small>5</div>
+        <div class="ch-title">
+          <h3>補強薄肉断面はりのねじり ── 弾性軸と Bredt の式</h3>
+          <div class="en">Torsion of Stiffened Thin-Walled Beams</div>
+        </div>
+      </div>
+      <div class="ch-body">
+
+        <h4>弾性軸 ── せん断中心＝ねじり中心 <span class="en">The Elastic Axis</span></h4>
+        <p>
+          <strong>せん断中心</strong>はせん断力を加えてもねじれない点、<strong>ねじり中心</strong>はねじりモーメントを加えてもたわまない点である。
+          せん断中心 $S$ に $Q_z$ と $M_t$ を同時に加えたときの応答を
+          $w_s = c_{11} Q_z + c_{12} M_t$、$\theta = c_{21} Q_z + c_{22} M_t$ と書くと、
+          <strong>相反定理</strong>より $c_{12} = c_{21}$、また $Q_z$ は $S$ に作用するのでねじれず $c_{21} = 0$。ゆえに $c_{12} = 0$：
+          <strong>$M_t$ だけを加えても $S$ はたわまない</strong>。すなわちねじり中心はせん断中心と一致し、これを長手方向につないだ線を<strong>弾性軸（elastic axis）</strong>と呼ぶ。
+          空力弾性（フラッター・ダイバージェンス）で主役になる軸である。
+        </p>
+
+        <h4>閉断面だけがねじりを持てる <span class="en">Only Closed Sections Carry Torque</span></h4>
+        <p>
+          ねじりでは補強材に軸力が生じない（$dS_i/dx = 0$）ので、補強材のつり合いから $q_i = q_{i-1}$：
+          <strong>せん断流はすべてのパネルで等しい</strong>（$q_i = q_t$）。開断面では自由縁で $q = 0$ だから $q_t = 0$ ──
+          <strong>開断面はねじりを（せん断流としては）持てない</strong>。以後、閉断面を考える。
+          ねじりモーメントは、せん断中心まわりの扇形面積 $2F_{Si}^{*} = \int_i p_{\eta s}\,d\eta$ を使って
+        </p>
+        <div class="eq">
+          $$M_t = \sum_i q_i \!\int_i p_{\eta s}\, d\eta = 2\,q_t\,F^{*}
+          \qquad (F^{*}\text{：薄板が囲む面積})$$
+          <span class="eqlabel">(5.11) Bredt–Batho</span>
+        </div>
+        <p>
+          大局的適合条件 $\displaystyle q_t \oint \frac{d\eta}{t} = 2\,G\,\theta'\,F^{*}$ と組み合わせると、
+          ねじり率 $\theta'$ と<strong>サン・ブナンのねじり剛性</strong>：
+        </p>
+        <div class="eq">
+          $$M_t = GJ\,\theta',
+          \qquad
+          GJ = \frac{4\,G\,F^{*2}}{\displaystyle\sum_i \frac{\ell_i}{t_i}}$$
+          <span class="eqlabel">(5.16)–(5.17)</span>
+        </div>
+        <p>
+          補足：サン・ブナンのねじり理論では断面は面内では剛体的に回るが、面外には<strong>ウォーピング（そり）</strong> $U_0 = \theta'\,\omega_0(y,z)$ を生じる。
+          大局的適合条件は「ウォーピングが一周して元に戻る」条件 $\oint d\omega_0 = 0$ の言い換えである。
+        </p>
+
+        <!-- ===== INTERACTIVE FIG 5.A ===== -->
+        <div class="ifig">
+          <div class="ifig-title">箱桁のねじり ── 閉断面 vs 開断面</div>
+          <div class="ifig-sub">Bredt–Batho Torsion — スリット 1 本でねじり剛性は数百分の一になる</div>
+          <div class="ifig-controls">
+            <div class="row">
+              <span class="lbl">幅 b₁ [mm]</span>
+              <input type="range" id="f5b1" min="200" max="600" step="10" value="400">
+              <span class="val" id="f5b1v"></span>
+            </div>
+            <div class="row">
+              <span class="lbl">高さ b₂ [mm]</span>
+              <input type="range" id="f5b2" min="100" max="300" step="5" value="150">
+              <span class="val" id="f5b2v"></span>
+            </div>
+            <div class="row">
+              <span class="lbl">板厚 t [mm]</span>
+              <input type="range" id="f5t" min="0.8" max="4" step="0.1" value="1.5">
+              <span class="val" id="f5tv"></span>
+            </div>
+            <div class="row">
+              <span class="lbl">トルク M_t [kN·m]</span>
+              <input type="range" id="f5m" min="1" max="20" step="0.5" value="5">
+              <span class="val" id="f5mv"></span>
+            </div>
+            <div class="row" style="grid-template-columns: 1fr;">
+              <label class="chk"><input type="checkbox" id="f5open"> スリットを入れる（開断面化）</label>
+            </div>
+          </div>
+          <div class="ifig-stage">
+            <svg viewBox="0 0 720 300" xmlns="http://www.w3.org/2000/svg">
+              <rect id="f5box" x="200" y="105" width="240" height="90" fill="rgba(62,106,134,0.07)" stroke="#1b232c" stroke-width="3"/>
+              <rect id="f5flow" x="212" y="117" width="216" height="66" fill="none" stroke="#b0512d" stroke-width="2.4" stroke-dasharray="10 8"/>
+              <rect id="f5slit" x="310" y="190" width="20" height="10" fill="#dee3de" stroke="none" opacity="0"/>
+              <text id="f5qT" x="320" y="95" text-anchor="middle" font-family="Playfair Display" font-style="italic" font-size="14" fill="#b0512d">q = Mt / 2F*</text>
+              <text x="320" y="152" text-anchor="middle" font-family="Playfair Display" font-style="italic" font-size="13" fill="#3c4a58">F*</text>
+              <!-- GJ bars -->
+              <g font-family="JetBrains Mono" font-size="10" fill="#3c4a58">
+                <text x="490" y="90">GJ 閉断面</text>
+                <text x="490" y="160">GJ 開断面</text>
+              </g>
+              <rect x="490" y="100" width="200" height="16" fill="rgba(27,35,44,0.07)"/>
+              <rect id="f5gj1" x="490" y="100" width="180" height="16" fill="#31625c"/>
+              <rect x="490" y="170" width="200" height="16" fill="rgba(27,35,44,0.07)"/>
+              <rect id="f5gj2" x="490" y="170" width="4" height="16" fill="#8d2f2b"/>
+              <text id="f5gj1t" x="490" y="132" font-family="JetBrains Mono" font-size="11" fill="#31625c"></text>
+              <text id="f5gj2t" x="490" y="202" font-family="JetBrains Mono" font-size="11" fill="#8d2f2b"></text>
+              <text x="90" y="260" font-family="JetBrains Mono" font-size="10" fill="#3c4a58">破線: 一定せん断流 q が断面を一周する（アニメーション速度 ∝ τ）</text>
+            </svg>
+          </div>
+          <div class="ifig-readout">
+            <div><b>せん断流 q</b><span id="f5q"></span></div>
+            <div><b>せん断応力 τ</b><span id="f5tau"></span></div>
+            <div><b>ねじり率 θ'</b><span id="f5th"></span></div>
+            <div><b>剛性比 closed/open</b><span id="f5rr"></span></div>
+          </div>
+          <div class="ifig-caption"><span class="figno">FIG 5.A</span>
+            閉断面の $GJ = 4GF^{*2}/\sum(\ell_i/t_i)$ は囲む面積の 2 乗で効く。スリットを入れると $J$ は $\sum \ell t^3/3$ に落ち、
+            同じトルクでねじり率が桁違いに増える ── 主翼の点検口まわりに補強が要る理由。
+          </div>
+        </div>
+
+        <h4>任意の点に荷重が加わる場合 <span class="en">Loads Applied at an Arbitrary Point</span></h4>
+        <p>
+          点 $P(y_P, z_P)$ に $Q_{Py}, Q_{Pz}$ とモーメント $M_P$ が作用するときは、すべて<strong>せん断中心（＝ねじり中心）$S$ に移して</strong>
+        </p>
+        <div class="eq">
+          $$\underbrace{Q_y = Q_{Py},\;\; Q_z = Q_{Pz}}_{\text{曲げの問題(第 4 章)}}
+          \qquad
+          \underbrace{M_t = M_P + Q_{Py}(z_P - z_S) - Q_{Pz}(y_P - y_S)}_{\text{ねじりの問題(第 5 章)}}$$
+          <span class="eqlabel">(5.18)–(5.19)</span>
+        </div>
+        <p>
+          と分解する。「曲げ」と「ねじり」を独立に解いて重ね合わせる ── これがセミモノコック断面解析の標準手続きである。
+        </p>
+
+        <!-- ===== Exercise 5.1 ===== -->
+        <div class="exercise">
+          <div class="ex-label">Exercise 5.1 · Bredt の式</div>
+          <div class="ex-title">翼ボックスのせん断流</div>
+          <div class="ex-body">
+            <p>幅 $b_1 = 600\,\mathrm{mm}$、高さ $b_2 = 200\,\mathrm{mm}$ の矩形箱桁に $M_t = 12\,\mathrm{kN\,m}$ が作用する。せん断流 $q$ と、板厚 $t = 1.5\,\mathrm{mm}$ のときの $\tau$ を求めよ。</p>
+            <details>
+              <summary>解答指針を見る</summary>
+              <div class="ex-solution">
+                <p>$F^* = b_1 b_2 = 1.2\times 10^5\ \mathrm{mm^2}$。$q = M_t/(2F^*) = 12\times10^6 / (2.4\times10^5) = 50\ \mathrm{N/mm}$。$\tau = q/t \approx 33\ \mathrm{MPa}$。</p>
+                <div class="answer">$q = 50\ \mathrm{N/mm}$、$\tau \approx 33\ \mathrm{MPa}$ ── せん断流は囲む面積だけで決まり、周長にはよらない。</div>
+              </div>
+            </details>
+          </div>
+        </div>
+
+      </div>
+    </article>
+
+    <!-- =================== CHAPTER 6 =================== -->
+    <article class="chapter axial" id="ch6">
+      <div class="chapter-head">
+        <div class="ch-num"><small>CHAPTER 6</small>6</div>
+        <div class="ch-title">
+          <h3>せん断場理論 ── せん断遅れ・せん断座屈・張力場</h3>
+          <div class="en">Shear Field Theory · Shear Lag, Shear Buckling &amp; Tension Field</div>
+        </div>
+      </div>
+      <div class="ch-body">
+
+        <h4>純粋せん断場 <span class="en">The Pure Shear Field</span></h4>
+        <p>
+          補強材で囲まれた薄板（ウェブ）からなる構造で、<strong>補強材は軸力のみ・薄板はせん断のみ</strong>を受け持つ状態を
+          <strong>純粋せん断場</strong>と呼び、これを扱うのがせん断場理論である。
+          第 5 章まではせん断流が長手方向に変化しない問題だったが、ここではこれが変化する問題を扱う。
+        </p>
+        <p>
+          各領域でせん断場が一様（<strong>一様せん断場</strong>）なら、補強材のつり合い
+        </p>
+        <div class="eq">
+          $$\frac{dS_i}{dx} + q_i - q_{i-1} = 0
+          \quad\Longrightarrow\quad
+          S_i(x) = S_i(0) - (q_i - q_{i-1})\,x$$
+          <span class="eqlabel">(6.1)–(6.2)</span>
+        </div>
+        <p>
+          より<strong>補強材の軸力は線形に変化</strong>する。静定問題（片持ちのウェブ・パネル構造）なら、
+          自由体図の力とモーメントのつり合いだけで各パネルの $q$ と各補強材の $S(x)$ が順に決まる。
+          不静定問題（例：上下対称 3 パネル）は、補ひずみエネルギー
+          $e = \int \frac{S^2}{2EA}dx + \frac{ab}{2Gt}q^2$ を未知せん断流で偏微分して零とおく<strong>コンプリメンタリーエネルギー最小の定理</strong>で解く。
+          板と補強材の剛性比 $\beta = Gtb/EA$ が解の形を支配する。
+        </p>
+
+        <h4>せん断遅れ <span class="en">Shear Lag — 可変せん断場</span></h4>
+        <p>
+          一様せん断場は荷重点付近では精度が悪い。パネル内で $q = q(x)$ を許す<strong>可変せん断場</strong>で、
+          先端に $P$ を受ける上下対称パネル（縁の補強材 $A_1$ ×2、中央の補強材 $A_2$、板厚 $t$、幅 $b$）を解く。
+          つり合い $dS_1/dx = q$、$dS_2/dx = -2q$、薄板のひずみ $\gamma = (u_1 - u_2)/b$、構成式 $q = Gt\gamma$、$S_i = EA_i\,u_i'$ を組み合わせると
+        </p>
+        <div class="eq">
+          $$\frac{d^2 q}{d\xi^2} - k^2 q = 0,
+          \qquad
+          k^2 = \frac{G t b}{E}\,\frac{2A_1 + A_2}{A_1 A_2},
+          \qquad \xi = \frac{x}{b}$$
+          <span class="eqlabel">(6.10)–(6.12)</span>
+        </div>
+        <p>境界条件（根元 $\xi=0$ で $q=0$、先端 $\xi=L$ で $S_1 = 0$、$S_2 = P$）で解くと</p>
+        <div class="eq">
+          $$q(\xi) = -\frac{P}{2A_1 + A_2}\,\frac{k A_1}{b}\,\frac{\sinh k\xi}{\cosh kL},
+          \qquad
+          S_1(\xi) = \frac{P A_1}{2A_1 + A_2}\left(1 - \frac{\cosh k\xi}{\cosh kL}\right)$$
+          <span class="eqlabel">(6.16)</span>
+        </div>
+        <div class="callout warn">
+          <div class="callout-label">Shear Lag の物理</div>
+          <p>
+            板のせん断剛性 $G$ が有限なので、<strong>板のせん断変形のために、荷重点から離れた補強材が軸力を持ち始めるまでに距離がかかる</strong>。
+            これが<strong>せん断遅れ（shear lag）</strong>である。「断面全体が一様に働く」という初等はり理論の仮定は、荷重導入部・切欠き付近では成り立たない。
+          </p>
+        </div>
+
+        <!-- ===== INTERACTIVE FIG 6.A ===== -->
+        <div class="ifig">
+          <div class="ifig-title">せん断遅れ ── 軸力はどこで「追いつく」か</div>
+          <div class="ifig-sub">Shear Lag — 剛性比 k と断面積比を動かして軸力の再配分を見る</div>
+          <div class="ifig-controls">
+            <div class="row">
+              <span class="lbl">剛性比 k</span>
+              <input type="range" id="f6k" min="0.3" max="3" step="0.05" value="1.0">
+              <span class="val" id="f6kv"></span>
+            </div>
+            <div class="row">
+              <span class="lbl">断面積比 A₁/A₂</span>
+              <input type="range" id="f6a" min="0.3" max="3" step="0.05" value="1.0">
+              <span class="val" id="f6av"></span>
+            </div>
+          </div>
+          <div class="ifig-stage">
+            <svg viewBox="0 0 720 400" xmlns="http://www.w3.org/2000/svg">
+              <!-- panel sketch -->
+              <g stroke="#1b232c" stroke-width="1.2" fill="rgba(62,106,134,0.06)">
+                <rect x="70" y="30" width="580" height="30"/>
+                <rect x="70" y="60" width="580" height="30"/>
+              </g>
+              <line x1="70" y1="30" x2="650" y2="30" stroke="#3e6a86" stroke-width="3"/>
+              <line x1="70" y1="60" x2="650" y2="60" stroke="#b0512d" stroke-width="3.6"/>
+              <line x1="70" y1="90" x2="650" y2="90" stroke="#3e6a86" stroke-width="3"/>
+              <line x1="655" y1="60" x2="700" y2="60" stroke="#8d2f2b" stroke-width="2.4" marker-end="url(#arrFail)"/>
+              <text x="672" y="52" font-family="Playfair Display" font-style="italic" font-size="13" fill="#8d2f2b">P</text>
+              <text x="76" y="24" font-family="JetBrains Mono" font-size="9" fill="#3e6a86">縁の補強材 A1</text>
+              <text x="76" y="110" font-family="JetBrains Mono" font-size="9" fill="#b0512d">中央の補強材 A2（荷重が入る）</text>
+              <!-- plot -->
+              <line x1="70" y1="360" x2="650" y2="360" stroke="#1b232c" stroke-width="1"/>
+              <line x1="70" y1="150" x2="70" y2="360" stroke="#1b232c" stroke-width="1"/>
+              <polyline id="f6s1" points="" fill="none" stroke="#3e6a86" stroke-width="2.2"/>
+              <polyline id="f6s2" points="" fill="none" stroke="#b0512d" stroke-width="2.2"/>
+              <line id="f6unif" x1="70" y1="290" x2="650" y2="290" stroke="#9daaa6" stroke-width="1.2" stroke-dasharray="6 4"/>
+              <g font-family="JetBrains Mono" font-size="10">
+                <text x="80" y="146" fill="#3c4a58">軸力 S/P</text>
+                <text x="440" y="170" fill="#b0512d">— S2（荷重が入る補強材）</text>
+                <text x="440" y="188" fill="#3e6a86">— S1（縁の補強材）</text>
+                <text x="440" y="206" fill="#9daaa6">--- 一様配分の極限 A_i/(2A1+A2)</text>
+                <text x="640" y="374" text-anchor="end" fill="#3c4a58">根元 ← ξ → 先端(荷重点)</text>
+              </g>
+            </svg>
+          </div>
+          <div class="ifig-readout">
+            <div><b>根元での S2/P</b><span id="f6r1"></span></div>
+            <div><b>根元での S1/P</b><span id="f6r2"></span></div>
+            <div><b>遅れ長さ ~b/k</b><span id="f6r3"></span></div>
+          </div>
+          <div class="ifig-caption"><span class="figno">FIG 6.A</span>
+            荷重点（右端）では $S_2 = P$、$S_1 = 0$。根元へ向かうにつれ板のせん断が荷重を縁の補強材へ移す。
+            $k$ が大きい（板が硬い・補強材が細い）ほど再配分は速く、一様配分に速やかに漸近する。
+          </div>
+        </div>
+
+        <h4>せん断座屈 <span class="en">Shear Buckling of Plates</span></h4>
+        <p>
+          面内せん断流 $q$ を受ける板（曲げ剛性 $D = \dfrac{Et^3}{12(1-\nu^2)}$）の面外変位 $w$ の支配方程式は
+        </p>
+        <div class="eq">
+          $$D\left(\frac{\partial^4 w}{\partial x^4} + 2\frac{\partial^4 w}{\partial x^2 \partial y^2} + \frac{\partial^4 w}{\partial y^4}\right)
+          - 2q\,\frac{\partial^2 w}{\partial x \partial y} = 0$$
+          <span class="eqlabel">(6.18)</span>
+        </div>
+        <p>
+          周辺単純支持の $a \times b$ 板に $w = \sum C_{ij}\sin\frac{i\pi x}{a}\sin\frac{j\pi y}{b}$ を仮定し重み付き残差法（Galerkin）を適用すると、
+          係数行列の行列式 = 0 から座屈せん断応力：
+        </p>
+        <div class="eq">
+          $$\tau_{cr} = \frac{q_{cr}}{t} = k\,\frac{\pi^2 E}{12(1-\nu^2)}\left(\frac{t}{b}\right)^2$$
+          <span class="eqlabel">(6.22)</span>
+        </div>
+        <table>
+          <tr><th>a/b</th><th class="num">1</th><th class="num">2</th><th class="num">3</th><th class="num">∞</th></tr>
+          <tr><td>座屈係数 k（単純支持・せん断）</td><td class="num">9.34</td><td class="num">6.6</td><td class="num">6.1</td><td class="num">5.35</td></tr>
+        </table>
+        <p>
+          参考：一方向圧縮では同形の式で $k = 4$（$a/b$ が整数のとき）。$(t/b)^2$ で効くので、小骨・ストリンガでパネル寸法 $b$ を細かく区切ることが座屈応力を稼ぐ最短経路になる。
+        </p>
+
+        <h4>張力場 <span class="en">Tension Field</span></h4>
+        <p>
+          薄板はせん断座屈した後も壊れない。座屈で圧縮方向の（みかけの）剛性が落ち、<strong>引張方向の斜め応力だけで
+          せん断を運ぶ状態</strong>を<strong>張力場（tension field）</strong>と呼ぶ。圧縮剛性が零の極限が<strong>完全張力場</strong>で、
+          皺の寄った膜と同じ ── 弦の無数の集合であり、その方向のせん断応力は持てない。
+          張力方向の角度は $\alpha \approx 40°$〜$45°$。荷重端のつり合いから張力場の応力と縁の補強材の軸力：
+        </p>
+        <div class="eq">
+          $$\sigma = \frac{2P}{bt\sin 2\alpha},
+          \qquad
+          F(x) = \mp\frac{P\cos\alpha}{2\sin\alpha} - \frac{P}{b}(l - x)$$
+          <span class="eqlabel">(6.23),(6.25)</span>
+        </div>
+        <p>
+          第 1 項が張力場による<strong>付加的な軸圧縮</strong>、第 2 項が通常の曲げによる軸力である。
+          両者が重なる<strong>下側（圧縮側）部材の圧縮が大きくなる</strong> ── 座屈後強度を使う設計（semi-tension field beam）では、
+          ウェブは軽くなるがフランジと垂直補強材は太らせる必要がある。
+        </p>
+
+      </div>
+    </article>
+
+  </div>
+</section>
+
+<!-- ============ VOLUME II (COMING SOON) ============ -->
+<div class="part-divider" style="padding-bottom:60px;">
+  <span class="ornament">Volume II · 第二（第 7〜9 章：構造強度・継手・複合材料）は準備中</span>
+</div>
+
+<!-- ============================================== -->
+<footer class="foot">
+  <div>航空機構造力学 第一・第二 <em>·</em> Aircraft Structural Mechanics I &amp; II</div>
+  <div>講義ノート <em>·</em> 第 0〜6 章 公開中（第 7〜9 章 準備中）・インタラクティブ図 8 点</div>
+  <div class="src">SOURCE · 東京大学 航空宇宙工学科 「航空機構造力学 第一・第二」 講義資料（青木）</div>
+  <div style="margin-top:14px;">
+    <a href="../index.html">← 講義一覧へ戻る</a>
+  </div>
+</footer>
+
+<script>
+(function(){
+"use strict";
+const $ = id => document.getElementById(id);
+const fmt = (x,d) => Number(x).toFixed(d);
+function P(a){ return a.map(p => p[0].toFixed(1)+','+p[1].toFixed(1)).join(' '); }
+function on(ids, fn){
+  ids.forEach(i => { const e = $(i); if(e) e.addEventListener('input', fn); });
+  fn();
+}
+
+/* ============ FIG 0.A : Fuselage SFD/BMD ============ */
+if($('f0n')){
+  const X = u => 70 + 580*u;
+  const draw = () => {
+    const n = +$('f0n').value, xw = +$('f0xw').value, xt = 0.92;
+    $('f0nv').textContent = fmt(n,1);
+    $('f0xwv').textContent = fmt(xw,2);
+    const Pt = n*(0.5 - xw)/(xt - xw);
+    const Lw = n - Pt;
+    const N = 240, du = 1/N;
+    let V = [], M = [], m = 0, v;
+    for(let i = 0; i <= N; i++){
+      const u = i/N;
+      v = n*u - (u >= xw ? Lw : 0) - (u >= xt ? Pt : 0);
+      V.push(v);
+      m += (i ? v*du : 0);
+      M.push(m);
+    }
+    const vm = Math.max(...V.map(Math.abs), 1e-6);
+    const mm = Math.max(...M.map(Math.abs), 1e-6);
+    $('f0V').setAttribute('points', P(V.map((vv,i) => [X(i/N), 150 - vv/vm*45])));
+    $('f0M').setAttribute('points', P(M.map((mv,i) => [X(i/N), 285 - mv/mm*50])));
+    const xwp = X(xw), xtp = X(xt);
+    ['f0Vw','f0Mw'].forEach((id) => { $(id).setAttribute('x1', xwp); $(id).setAttribute('x2', xwp); });
+    $('f0wing').setAttribute('transform', 'translate('+xwp+',0)');
+    $('f0tail').setAttribute('transform', 'translate('+xtp+',0)');
+    $('f0lw').textContent = fmt(Lw,2)+' W';
+    $('f0pt').textContent = fmt(Math.abs(Pt),2)+' W ('+(Pt >= 0 ? '上向き' : '下向き')+')';
+    $('f0vm').textContent = fmt(vm,2)+' W';
+    $('f0mm').textContent = fmt(mm,3)+' W·L';
+  };
+  on(['f0n','f0xw'], draw);
+}
+
+/* ============ FIG 1.A : V-n diagram ============ */
+if($('f1ws')){
+  const rho = 1.225, CNa = 5.0;
+  const xOf = V => 60 + V*(630/340);
+  const yOf = nn => 24 + (4.2 - nn)*(332/6.4);
+  const draw = () => {
+    const WS = +$('f1ws').value, CN = +$('f1cn').value, nm = +$('f1nm').value, VD = +$('f1vd').value;
+    $('f1wsv').textContent = WS+' N/m²';
+    $('f1cnv').textContent = fmt(CN,2);
+    $('f1nmv').textContent = fmt(nm,1);
+    $('f1vdv').textContent = VD+' m/s';
+    const stall = V => rho*V*V*CN/(2*WS);
+    let VA = Math.sqrt(2*nm*WS/(rho*CN));
+    const capped = VA > VD;
+    if(capped) VA = VD;
+    // envelope path
+    let d = 'M '+xOf(0)+' '+yOf(0);
+    for(let V = 0; V <= VA; V += 2) d += ' L '+xOf(V)+' '+yOf(Math.min(stall(V), nm));
+    d += ' L '+xOf(VA)+' '+yOf(Math.min(stall(VA), nm));
+    if(!capped) d += ' L '+xOf(VD)+' '+yOf(nm);
+    d += ' L '+xOf(VD)+' '+yOf(0);
+    // negative side
+    const Vn1 = Math.sqrt(2*WS/(rho*CN*0.8));
+    const Vneg = Math.min(Vn1, VD);
+    d += ' L '+xOf(Vneg)+' '+yOf(Vneg < VD ? -1 : -stall(VD)*0.8);
+    for(let V = Math.floor(Vneg); V >= 0; V -= 2) d += ' L '+xOf(V)+' '+yOf(Math.max(-rho*V*V*CN*0.8/(2*WS), -1));
+    d += ' Z';
+    $('f1env').setAttribute('d', d);
+    // gust lines
+    let g = '';
+    [30, 15.2, 7.6].forEach(u => {
+      const s = rho*CNa*u/(2*WS);
+      const Vt = Math.min(340, 3.2/s), Vb = Math.min(340, 3.2/s);
+      g += ' M '+xOf(0)+' '+yOf(1)+' L '+xOf(Vt)+' '+yOf(1 + s*Vt);
+      g += ' M '+xOf(0)+' '+yOf(1)+' L '+xOf(Vb)+' '+yOf(1 - s*Vb);
+    });
+    $('f1gust').setAttribute('d', g);
+    // markers
+    $('f1va').setAttribute('x1', xOf(VA)); $('f1va').setAttribute('x2', xOf(VA));
+    $('f1vaT').setAttribute('x', xOf(VA) - 8);
+    $('f1vdT').setAttribute('x', xOf(VD) + 4);
+    $('f1vdT').setAttribute('y', yOf(nm) - 6);
+    const VS1 = Math.sqrt(2*WS/(rho*CN));
+    $('f1vs').textContent = fmt(VS1,0)+' m/s';
+    $('f1vav').textContent = fmt(VA,0)+' m/s'+(capped ? '（V_D で頭打ち）' : '');
+    $('f1gs').textContent = 'Δn = '+fmt(rho*CNa*15.2/(2*WS)*100,2)+' / 100 m/s';
+    $('f1note').textContent = capped ? '失速線が n_max に届かない' : '運動包囲線 完成';
+  };
+  on(['f1ws','f1cn','f1nm','f1vd'], draw);
+}
+
+/* ============ FIG 2.A : Hoop stress ============ */
+if($('f2h')){
+  const pres = hft => { const hm = hft*0.3048; return 101.325*Math.pow(1 - 2.25577e-5*hm, 5.25588); };
+  const draw = () => {
+    const h = +$('f2h').value, c = +$('f2c').value, r = +$('f2r').value, t = +$('f2t').value;
+    $('f2hv').textContent = h.toLocaleString()+' ft';
+    $('f2cv').textContent = c.toLocaleString()+' ft';
+    $('f2rv').textContent = fmt(r,2)+' m';
+    $('f2tv').textContent = fmt(t,2)+' mm';
+    const pa = pres(h), pc = pres(c);
+    const dp = Math.max(0, pc - pa);
+    const s1 = dp*r/t, s2 = s1/2;
+    $('f2skin').setAttribute('r', 40 + r/3.5*80);
+    $('f2skin').setAttribute('stroke-width', Math.max(1.5, t*2.2));
+    $('f2bar1').setAttribute('width', Math.min(240, s1/150*240));
+    $('f2bar2').setAttribute('width', Math.min(240, s2/150*240));
+    $('f2bar3').setAttribute('width', Math.min(240, dp/101.325/0.8*240));
+    $('f2b1t').textContent = fmt(s1,0);
+    $('f2b2t').textContent = fmt(s2,0);
+    $('f2b3t').textContent = fmt(dp/101.325,2);
+    $('f2pa').textContent = fmt(pa,1)+' kPa ('+fmt(pa/101.325,2)+' atm)';
+    $('f2pc').textContent = fmt(pc,1)+' kPa ('+fmt(pc/101.325,2)+' atm)';
+    $('f2dp').textContent = fmt(dp,1)+' kPa = '+fmt(dp*0.145038,1)+' psi';
+    $('f2s1').textContent = fmt(s1,1)+' MPa';
+    $('f2s2').textContent = fmt(s2,1)+' MPa';
+    $('f2ms').textContent = s1 <= 100 ? 'σθ ≤ 100 MPa：疲労設計目安内' : 'σθ > 100 MPa：目安超過（増厚を検討）';
+  };
+  on(['f2h','f2c','f2r','f2t'], draw);
+}
+
+/* ============ FIG 3.A : Neutral axis ============ */
+if($('f3b')){
+  const cx = 220, cy = 180;
+  const draw = () => {
+    const a = +$('f3b').value * Math.PI/180, rr = +$('f3r').value;
+    $('f3bv').textContent = $('f3b').value + '°';
+    $('f3rv').textContent = fmt(rr,2);
+    const Iyy = 1, Izz = 2.2, Iyz = rr*Math.sqrt(Iyy*Izz);
+    const My = Math.sin(a), Mz = Math.cos(a);
+    const det = Iyy*Izz - Iyz*Iyz;
+    const kz = (Izz*Mz - Iyz*My)/det;
+    const ky = (-Iyz*Mz + Iyy*My)/det;
+    // NA direction in screen coords: (ky, kz)
+    const L = Math.hypot(ky, kz) || 1e-9;
+    const dx = ky/L, dy = kz/L;
+    $('f3na').setAttribute('x1', cx - dx*170); $('f3na').setAttribute('y1', cy - dy*170);
+    $('f3na').setAttribute('x2', cx + dx*170); $('f3na').setAttribute('y2', cy + dy*170);
+    $('f3naT').setAttribute('x', cx - dx*150 - 30);
+    $('f3naT').setAttribute('y', cy - dy*150 - 8);
+    const phi = Math.atan2(kz, ky)*180/Math.PI;
+    $('f3shade').setAttribute('transform', 'translate('+cx+','+cy+') rotate('+fmt(phi,1)+')');
+    // moment vector: (My, Mz) -> screen (My, -Mz)
+    const mL = Math.hypot(My, Mz);
+    const mx = cx + My/mL*120, my = cy - Mz/mL*120;
+    $('f3mv').setAttribute('x2', mx); $('f3mv').setAttribute('y2', my);
+    $('f3mvT').setAttribute('x', mx + 8); $('f3mvT').setAttribute('y', my + 4);
+    // angles from y-axis (in y-z plane)
+    const angM = Math.atan2(Mz, My)*180/Math.PI;
+    const angN = Math.atan2(-kz, ky)*180/Math.PI;
+    let dev = Math.abs(angM - angN) % 180;
+    if(dev > 90) dev = 180 - dev;
+    $('f3a1').textContent = fmt(angM,1)+'°（y 軸から）';
+    $('f3a2').textContent = fmt(angN,1)+'°（y 軸から）';
+    $('f3a3').textContent = fmt(dev,1)+'°';
+  };
+  on(['f3b','f3r'], draw);
+}
+
+/* ============ FIG 3.B : Channel shear flow ============ */
+if($('f3w')){
+  const h = 100, t = 2, Q = 1000; // mm, mm, N
+  const px = mm => mm*2;
+  const draw = () => {
+    const w = +$('f3w').value, p = +$('f3p').value;
+    $('f3wv').textContent = fmt(w,2);
+    $('f3pv').textContent = fmt(p,2);
+    const b = w*h;
+    const I = t*h*h*(h + 6*b)/12;
+    const e = 3*b*b/(h + 6*b);           // mm, outside of web
+    const qc = Q*t*(h/2)*b/I;            // corner q
+    const qm = Q*t*(b*h/2 + h*h/8)/I;    // web max q
+    const S = 40/qm;
+    // flanges
+    const xw = 300, yT = 70, yB = 270, bp = px(b);
+    $('f3fTop').setAttribute('x2', xw + bp);
+    $('f3fBot').setAttribute('x2', xw + bp);
+    $('f3qTop').setAttribute('points', P([[xw+bp, yT-3],[xw, yT-3-qc*S],[xw, yT-3]]));
+    $('f3qBot').setAttribute('points', P([[xw+bp, yB+3],[xw, yB+3+qc*S],[xw, yB+3]]));
+    // web parabola
+    let pts = [[xw-4, yT]];
+    for(let i = 0; i <= 20; i++){
+      const z = -h/2 + i*h/20;
+      const q = Q*t*(b*h/2 + (h*h/4 - z*z)/2)/I;
+      pts.push([xw - 4 - q*S, 170 + px(z)]);
+    }
+    pts.push([xw-4, yB]);
+    $('f3qWeb').setAttribute('points', P(pts));
+    // markers
+    const xS = xw - px(e);
+    $('f3S').setAttribute('cx', xS);
+    $('f3ST').setAttribute('x', xS - 14);
+    const xO = xw + px(b*b/(h + 2*b));
+    $('f3O').setAttribute('cx', xO);
+    $('f3OT').setAttribute('x', xO + 8);
+    // load
+    const xL = xw + px(p*h);
+    $('f3load').setAttribute('transform', 'translate('+xL+',70)');
+    const d = p*h + e; // moment arm about S in mm
+    const Mt = Q*d/1000; // N·m
+    const twisting = Math.abs(d) > 3;
+    $('f3twist').setAttribute('opacity', twisting ? 1 : 0);
+    $('f3twist').setAttribute('transform', d < 0 ? 'translate(1120,0) scale(-1,1)' : '');
+    $('f3twT').textContent = twisting ? (d > 0 ? 'ねじれる（時計回り）' : 'ねじれる（反時計回り）') : 'ねじれなし（S を通る）';
+    $('f3ev').textContent = fmt(e/h,3)+'（e = '+fmt(e,1)+' mm）';
+    $('f3qm').textContent = fmt(qm/(Q/h),2);
+    $('f3mt').textContent = fmt(Mt,2)+' N·m / kN';
+  };
+  on(['f3w','f3p'], draw);
+}
+
+/* ============ FIG 4.A : Tapered spar ============ */
+if($('f4r')){
+  const X = u => 70 + 580*u;
+  const draw = () => {
+    const R = +$('f4r').value, xs = +$('f4x').value;
+    $('f4rv').textContent = fmt(R,1);
+    $('f4xv').textContent = fmt(xs,2);
+    const hh = u => R - (R - 1)*u;   // h(u)/h_tip, u: root 0 -> tip 1
+    const l = 5;
+    const qT = u => 1/(hh(u)*hh(u));
+    const qN = u => 1/hh(u);
+    const Sf = u => l*(1 - u)/hh(u);
+    let ymax = 1;
+    for(let i = 0; i <= 40; i++) ymax = Math.max(ymax, Sf(i/40));
+    const Y = v => 330 - v/ymax*140;
+    const mk = f => { let a = []; for(let i = 0; i <= 60; i++){ const u = i/60; a.push([X(u), Y(f(u))]); } return P(a); };
+    $('f4q1').setAttribute('points', mk(qT));
+    $('f4q0').setAttribute('points', mk(qN));
+    $('f4s').setAttribute('points', mk(Sf));
+    $('f4spar').setAttribute('points', P([[70, 84 - 11*R],[650, 73],[650, 95],[70, 84 + 11*R]]));
+    const xm = X(xs);
+    $('f4mark').setAttribute('x1', xm); $('f4mark').setAttribute('x2', xm);
+    $('f4dot').setAttribute('cx', xm); $('f4dot').setAttribute('cy', Y(qT(xs)));
+    const share = 1/hh(xs);
+    $('f4web').textContent = fmt(share*100,0)+' %';
+    $('f4fl').textContent = fmt((1 - share)*100,0)+' %';
+    $('f4ratio').textContent = fmt(1/hh(xs),2);
+  };
+  on(['f4r','f4x'], draw);
+}
+
+/* ============ FIG 5.A : Box torsion (Bredt) ============ */
+if($('f5b1')){
+  let tauNow = 30, openNow = false, off = 0;
+  const draw = () => {
+    const b1 = +$('f5b1').value, b2 = +$('f5b2').value, t = +$('f5t').value, Mt = +$('f5m').value;
+    openNow = $('f5open').checked;
+    $('f5b1v').textContent = b1+' mm';
+    $('f5b2v').textContent = b2+' mm';
+    $('f5tv').textContent = fmt(t,1)+' mm';
+    $('f5mv').textContent = fmt(Mt,1)+' kN·m';
+    const Fs = b1*b2, per = 2*(b1 + b2), G = 27000;
+    const q = Mt*1e6/(2*Fs), tau = q/t;
+    const Jc = 4*Fs*Fs*t/per, Jo = per*t*t*t/3;
+    const thC = Mt*1e6/(G*Jc)*180/Math.PI*1000;  // deg/m
+    const thO = Mt*1e6/(G*Jo)*180/Math.PI*1000;
+    const tauO = Mt*1e6*t/Jo;
+    tauNow = openNow ? 0 : tau;
+    // drawing
+    const w = b1*0.5, hp = b2*0.5;
+    $('f5box').setAttribute('x', 320 - w/2); $('f5box').setAttribute('y', 150 - hp/2);
+    $('f5box').setAttribute('width', w); $('f5box').setAttribute('height', hp);
+    $('f5flow').setAttribute('x', 320 - w/2 + 9); $('f5flow').setAttribute('y', 150 - hp/2 + 9);
+    $('f5flow').setAttribute('width', w - 18); $('f5flow').setAttribute('height', hp - 18);
+    $('f5flow').setAttribute('opacity', openNow ? 0.25 : 1);
+    $('f5slit').setAttribute('x', 310); $('f5slit').setAttribute('y', 150 + hp/2 - 5);
+    $('f5slit').setAttribute('opacity', openNow ? 1 : 0);
+    // bars (log scale 1e6..1e12 N·mm²)
+    const bw = GJ => Math.max(3, Math.min(200, (Math.log10(GJ) - 6)/6*200));
+    $('f5gj1').setAttribute('width', bw(G*Jc));
+    $('f5gj2').setAttribute('width', bw(G*Jo));
+    $('f5gj1t').textContent = (G*Jc*1e-6).toExponential(1)+' N·m²';
+    $('f5gj2t').textContent = (G*Jo*1e-6).toExponential(1)+' N·m²';
+    $('f5q').textContent = fmt(q,1)+' N/mm';
+    $('f5tau').textContent = openNow ? fmt(tauO,0)+' MPa（開断面・表面）' : fmt(tau,1)+' MPa';
+    $('f5th').textContent = openNow ? fmt(thO,1)+' °/m（開）' : fmt(thC,3)+' °/m（閉）';
+    $('f5rr').textContent = (Jc/Jo).toExponential(1)+' 倍';
+  };
+  on(['f5b1','f5b2','f5t','f5m'], draw);
+  $('f5open').addEventListener('change', draw);
+  (function anim(){
+    off -= Math.min(6, tauNow*0.04 + (tauNow > 0 ? 0.4 : 0));
+    $('f5flow').setAttribute('stroke-dashoffset', off);
+    requestAnimationFrame(anim);
+  })();
+}
+
+/* ============ FIG 6.A : Shear lag ============ */
+if($('f6k')){
+  const L = 4;
+  const X = u => 70 + 580*u;
+  const draw = () => {
+    const k = +$('f6k').value, mu = +$('f6a').value;
+    $('f6kv').textContent = fmt(k,2);
+    $('f6av').textContent = fmt(mu,2);
+    const cL = Math.cosh(k*L);
+    const S1 = xi => mu/(2*mu + 1)*(1 - Math.cosh(k*xi)/cL);
+    const S2 = xi => 1/(2*mu + 1)*(1 + 2*mu*Math.cosh(k*xi)/cL);
+    const Y = v => 360 - v*200;
+    const mk = f => { let a = []; for(let i = 0; i <= 80; i++){ const xi = i/80*L; a.push([X(i/80), Y(f(xi))]); } return P(a); };
+    $('f6s1').setAttribute('points', mk(S1));
+    $('f6s2').setAttribute('points', mk(S2));
+    const lim = 1/(2*mu + 1);
+    $('f6unif').setAttribute('y1', Y(lim)); $('f6unif').setAttribute('y2', Y(lim));
+    $('f6r1').textContent = fmt(S2(0),3)+'（一様なら '+fmt(lim,3)+'）';
+    $('f6r2').textContent = fmt(S1(0),3);
+    $('f6r3').textContent = fmt(1/k,2)+' × b';
+  };
+  on(['f6k','f6a'], draw);
+}
+
+})();
+</script>
+
+</body>
+</html>
