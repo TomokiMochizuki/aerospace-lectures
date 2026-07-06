@@ -22,7 +22,10 @@
 | **宇宙機制御工学** (Spacecraft Control Engineering) | DCM/Euler/Quaternion → 剛体ダイナミクス → 環境トルク → 姿勢安定化 4 モード → Kalman Filter → Multiplicative EKF (IRU + Star Sensor) を 7 章で一気通貫 | [`spacecraft-control/`](./spacecraft-control/) |
 | **宇宙工学演習** (Space Engineering Exercises) | 推進系 5 課題（推進効率・ロケット方程式・ペイロード比・断熱火炎温度・ノズル設計・推力係数・ターボポンプ／エンジンサイクル）＋ 静止通信衛星 1 機を ΔV からロケットサイジングまで通す最終課題 | [`space-engineering-exercises/`](./space-engineering-exercises/) |
 | **基礎材料力学** (Foundations of Strength of Materials) | 応力・ひずみ／引張・ねじり・曲げ／Mohr 円と降伏条件／はりのたわみと不静定問題／薄肉・厚肉円管／Euler 座屈／ひずみエネルギー原理・Castigliano の定理 (全 12 章) | [`basic-strength-of-materials/`](./basic-strength-of-materials/) |
-| **構造振動論** (Structural Vibration Theory) | 連続体（はり）の振動の近似解法 ── はりの曲げ振動の運動方程式・ハミルトンの原理／レイリー・リッツ法とモード解析／有限要素法（エルミートはり要素）と、波動 ── 縦波の伝播・エネルギ／波の反射・定常波・固有振動数／曲げ波の分散と群速度（$a_g=2a_B$）。FEM 梁シミュレータ（任意点に荷重 → たわみ／Newmark 自由振動）・Rayleigh-Ritz 収束・波の反射・波束のライブデモ付き | [`structural-vibration/`](./structural-vibration/) |
+| **構造振動論** (Structural Vibration Theory) | 連続体（はり）の振動の近似解法 ── はりの曲げ振動の運動方程式・ハミルトンの原理／レイリー・リッツ法とモード解析／有限要素法（エルミートはり要素）と、波動 ── 縦波の伝播・エネルギ／波の反射・定常波・固有振動数／曲げ波の分散と群速度（$a_g=2a_B$）＋ 数値例 ── リッツ法で解く自由-自由テーパはり（実在翼）の固有振動。FEM 梁シミュレータ・Rayleigh-Ritz 収束・波の反射・波束・テーパはり固有モードのリッツ法ライブ計算・材料界面の応力パルス反射透過のライブデモ付き | [`structural-vibration/`](./structural-vibration/) |
+| **航空機構造力学** (Aircraft Structural Mechanics) | 航空機に作用する荷重（突風・運動荷重、V-n 線図）／機体構造の成り立ち（セミモノコック構造）／薄肉断面はりの理論 ── 曲げ・せん断流・せん断中心・ねじり（第 0〜6 章）。スライダー連動のインタラクティブ図解付き | [`aircraft-structural-mechanics/`](./aircraft-structural-mechanics/) |
+| **弾性力学** (Theory of Elasticity) | 応力・ひずみテンソルと構成則の基礎整理／平板の曲げ（Kirchhoff-Love 理論）／大たわみ理論（von Kármán）／座屈理論。Mohr 円と応力テンソル回転の連動などライブデモ付き | [`elasticity/`](./elasticity/) |
+| **数値構造解析** (Numerical Structural Analysis) | 有限要素法の概要／境界値問題の強形式・弱形式／ガラーキン法と区分線形近似／ばねの剛性方程式と重ね合わせ／座標変換と 2 次元トラス／連立 1 次方程式の解法（ガウス消去・LU 分解・ガウス＝ザイデル法）。剛性行列の組み立てステップ・ガラーキン収束・反復法の収束軌跡など 5 つのライブデモ付き（2 次元弾性体 FEM・Excel FEM 演習の章は準備中） | [`numerical-structural-analysis/`](./numerical-structural-analysis/) |
 
 今後、別の航空宇宙関連講義のノートを順次追加予定。
 
@@ -83,6 +86,9 @@
 ├── space-engineering-exercises/index.html # 宇宙工学演習
 ├── basic-strength-of-materials/index.html # 基礎材料力学
 ├── structural-vibration/index.html       # 構造振動論
+├── aircraft-structural-mechanics/index.html # 航空機構造力学
+├── elasticity/index.html                 # 弾性力学
+├── numerical-structural-analysis/index.html # 数値構造解析
 │
 └── tools/
     ├── online-identification/index.html  # オンライン同定手法
@@ -154,7 +160,10 @@ python -m http.server 8000
 - **基礎振動論**：姫野 武洋 教授（東京大学）講義資料（2020 年度）
 - **空気力学第二（A & B）**：鈴木 宏二郎 教授ほか（東京大学 工学部 航空宇宙工学科）講義資料（2020 年度）。参考 FORTRAN プログラムの著作者は K. Suzuki (GSFS, U-Tokyo)
 - **空気力学第三（圧縮性流体）**：柳澤 潤一郎 准教授ほか（東京大学 工学部 航空宇宙工学科）講義資料（2020 年度）。参考書：松尾一泰『圧縮性流体力学』（オーム社）、佐宗章弘『圧縮性流体力学・衝撃波』（コロナ社）、Liepmann &amp; Roshko, *Elements of Gas Dynamics*
-- **構造振動論**：東京大学 工学部 航空宇宙工学科「構造振動論」（2020 年度）講義資料（手書き講義ノート 第 1 章「連続体の振動の近似解法」・第 2 章「波動」）を底本に要約・再構成
+- **構造振動論**：東京大学 工学部 航空宇宙工学科「構造振動論」（2020 年度）講義資料（手書き講義ノート 第 1 章「連続体の振動の近似解法」・第 2 章「波動」）を底本に要約・再構成。数値例はレポート課題（リッツ法によるテーパはりの固有振動解析）に基づく
+- **航空機構造力学**：東京大学 工学部 航空宇宙工学科「航空機構造力学第一」（2020 年度）講義資料（第 0〜6 章）を底本に要約・再構成
+- **弾性力学**：東京大学 工学部 航空宇宙工学科「弾性力学第二」（2020 年度）講義資料（第 1〜3 章、スキャンノート）を底本に要約・再構成。基礎の整理の章は標準的な弾性力学の内容で補完
+- **数値構造解析**：東京大学 工学部 航空宇宙工学科「数値構造解析」（2020 年度、水口 周 講師）講義資料（第 1〜3 回）を底本に要約・再構成。参考書：竹内・樫山・寺田『計算力学（第 2 版）』、吉野・天谷『Excel による有限要素法』ほか
 - **宇宙機制御工学**：Kalman (1960)、Lefferts / Markley / Shuster (1982) MEKF を主な参照軸として再構成
 - **PRML 第1〜5章ノート**：Christopher M. Bishop, *Pattern Recognition and Machine Learning*, Chapter 1–5 を底本に、輪読用にパラフレーズ・解説したもの。教科書本文の転載ではない
 - **解析ツール群**（Online Identification / CDH Memory / TRIAD &amp; QUEST / C2A Core / iLQ Family / State Estimation / Robust Control / Formation Flying / Inference TAG）：個別の論文・教科書への参照は各ページ末尾に明記
