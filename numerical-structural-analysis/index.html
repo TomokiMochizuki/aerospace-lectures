@@ -890,6 +890,8 @@ MathJax = {
     <a href="#toc">目次</a>
     <a href="#part-weak">弱形式</a>
     <a href="#part-matrix">マトリックス</a>
+    <a href="#part-elast">2次元FEM</a>
+    <a href="#part-prac">演習</a>
   </nav>
 </div>
 
@@ -1000,19 +1002,19 @@ MathJax = {
     <div class="toc-col c-elast">
       <div class="toc-part-label"><span class="toc-rom">III</span><span class="toc-part-name">2次元弾性体 · 2D FEM</span></div>
       <ul class="toc-list">
-        <li><span class="toc-num">7</span> <span class="toc-text">2 次元弾性問題の強形式（準備中）</span></li>
-        <li><span class="toc-num">8</span> <span class="toc-text">弱形式と仮想仕事の原理（準備中）</span></li>
-        <li><span class="toc-num">9</span> <span class="toc-text">三角形 1 次要素 ── N・B・K（準備中）</span></li>
-        <li><span class="toc-num">10</span> <span class="toc-text">等価節点力・全体剛性方程式・後処理（準備中）</span></li>
-        <li><span class="toc-num">11</span> <span class="toc-text">発展 ── 4角形要素・非線形・振動（準備中）</span></li>
+        <li><a href="#ch7"><span class="toc-num">7</span><span class="toc-text">2 次元弾性問題の強形式</span></a></li>
+        <li><a href="#ch8"><span class="toc-num">8</span><span class="toc-text">弱形式と仮想仕事の原理</span></a></li>
+        <li><a href="#ch9"><span class="toc-num">9</span><span class="toc-text">三角形 1 次要素 ── 形状関数と B マトリックス</span></a></li>
+        <li><a href="#ch10"><span class="toc-num">10</span><span class="toc-text">要素剛性方程式・等価節点力・全体剛性方程式</span></a></li>
+        <li><a href="#ch11"><span class="toc-num">11</span><span class="toc-text">発展 ── 対称性・4角形要素・非線形・振動</span></a></li>
       </ul>
     </div>
 
     <div class="toc-col c-prac">
       <div class="toc-part-label"><span class="toc-rom">IV</span><span class="toc-part-name">演習 · Practice</span></div>
       <ul class="toc-list">
-        <li><span class="toc-num">12</span> <span class="toc-text">Excel による有限要素モデルの作成（準備中）</span></li>
-        <li><span class="toc-num">13</span> <span class="toc-text">レポート演習 ── 梁の曲げと円孔板の応力集中（準備中）</span></li>
+        <li><a href="#ch12"><span class="toc-num">12</span><span class="toc-text">Excel による有限要素モデルの作成</span></a></li>
+        <li><a href="#ch13"><span class="toc-num">13</span><span class="toc-text">レポート演習 ── 梁の曲げと円孔板の応力集中</span></a></li>
       </ul>
     </div>
   </div>
@@ -2140,14 +2142,1563 @@ MathJax = {
   </div>
 </section>
 
-<div class="part-divider" style="padding-bottom:60px;">
-  <span class="ornament">Volume III · IV — 2 次元弾性体の FEM と演習は準備中</span>
-</div>
+<!-- ============================================== -->
+<!-- ============ PART III: 2D ELASTICITY ========= -->
+<!-- ============================================== -->
+<div class="part-divider"><span class="ornament">Volume III · 連続体を要素の集合体へ</span></div>
+
+<section class="part" id="part-elast">
+  <div class="part-header">
+    <div class="part-num">III<span class="pp">2D Elasticity</span></div>
+    <div class="part-title">
+      <h2>2 次元弾性体の有限要素法</h2>
+      <div class="en">Finite Element Formulation of 2D Elastic Bodies</div>
+    </div>
+  </div>
+
+  <p class="part-intro">
+    いよいよ本丸の 2 次元弾性体である。手順は Part I の 1 次元問題とまったく同じ ──
+    <strong>強形式（応力のつり合い方程式）を弱形式（仮想仕事の原理）に変換し、区分的な多項式で近似して連立 1 次方程式に落とす</strong>。
+    1 次元の「屋根型関数」の役を担うのが三角形 1 次要素の形状関数 $N_i$ であり、
+    「ばね定数 $EA/l$」の役を担うのが要素剛性マトリックス $[K_m] = \int [B]^T[D][B]\,dV$ である。
+    この Part では 2 次元弾性の支配方程式から出発し、$[N]$・$[B]$・$[K_m]$・等価節点力を順に組み立て、
+    全体剛性方程式の求解と後処理までの一連の定式化を完成させる。
+  </p>
+
+  <div class="chapters">
+
+    <!-- =================== CHAPTER 7 =================== -->
+    <article class="chapter elast" id="ch7">
+      <div class="chapter-head">
+        <div class="ch-num"><small>CHAPTER 7</small>7</div>
+        <div class="ch-title">
+          <h3>2 次元弾性問題の強形式</h3>
+          <div class="en">Strong Form of the 2D Elasticity Problem</div>
+        </div>
+      </div>
+      <div class="ch-body">
+        <p>
+          固体の静的なつり合い問題は、<strong>応力のつり合い方程式・ひずみ－変位関係式・応力－ひずみ関係式</strong>、
+          および境界条件により支配される境界値問題である。未知場は変位 $(u, v)$、ひずみ $(\varepsilon_x, \varepsilon_y, \gamma_{xy})$、
+          応力 $(\sigma_x, \sigma_y, \tau_{xy})$ の計 8 個で、以下の 8 本の方程式（つり合い 2 ＋ ひずみ－変位 3 ＋ 構成則 3）で閉じる。
+        </p>
+
+        <h4>応力のつり合い方程式 <span class="en">Equilibrium Equations</span></h4>
+        <p>
+          微小要素 $dx \times dy$ に働く力（応力×面積と物体力 $b_x, b_y$）の $x$・$y$ 方向のつり合いから
+        </p>
+        <div class="eq">
+          $$\frac{\partial \sigma_x}{\partial x} + \frac{\partial \tau_{xy}}{\partial y} + b_x = 0, \qquad
+            \frac{\partial \tau_{xy}}{\partial x} + \frac{\partial \sigma_y}{\partial y} + b_y = 0$$
+          <span class="eqlabel">(7.1)</span>
+        </div>
+        <p>
+          これが 1 次元問題の $u'' - f = 0$ に対応する<strong>強形式の支配方程式</strong>である。
+          変位で書けば 2 階の偏微分方程式になる。
+        </p>
+
+        <h4>ひずみ－変位関係式 <span class="en">Strain–Displacement Relations</span></h4>
+        <p>微小変形を仮定すると、微小四角形 ABCD の辺の伸びと角度変化から</p>
+        <div class="eq">
+          $$\varepsilon_x = \frac{\partial u}{\partial x}, \qquad
+            \varepsilon_y = \frac{\partial v}{\partial y}, \qquad
+            \gamma_{xy} = \frac{\partial v}{\partial x} + \frac{\partial u}{\partial y}$$
+          <span class="eqlabel">(7.2)</span>
+        </div>
+
+        <h4>応力－ひずみ関係式と [D] マトリックス <span class="en">Constitutive Law &amp; the [D] Matrix</span></h4>
+        <p>
+          薄板の面内問題では板厚方向の応力を無視できる（<strong>平面応力</strong>：$\sigma_z = 0$）。
+          フックの法則 $\varepsilon_x = \sigma_x/E - \nu\sigma_y/E$ 等を応力について解き直すと
+        </p>
+        <div class="eq">
+          $$\begin{Bmatrix} \sigma_x \\ \sigma_y \\ \tau_{xy} \end{Bmatrix}
+          = \frac{E}{1-\nu^2}
+          \begin{bmatrix} 1 &amp; \nu &amp; 0 \\ \nu &amp; 1 &amp; 0 \\ 0 &amp; 0 &amp; \dfrac{1-\nu}{2} \end{bmatrix}
+          \begin{Bmatrix} \varepsilon_x \\ \varepsilon_y \\ \gamma_{xy} \end{Bmatrix}
+          = [D] \begin{Bmatrix} \varepsilon_x \\ \varepsilon_y \\ \gamma_{xy} \end{Bmatrix}$$
+          <span class="eqlabel">(7.3)</span>
+        </div>
+        <p>
+          $[D]$ を<strong>弾性係数マトリックス</strong>と呼ぶ。$(3,3)$ 成分は $G/E$ 換算で常に $\dfrac{E}{2(1+\nu)} = G$（せん断弾性係数）である。
+        </p>
+
+        <div class="two-col">
+          <div class="col-card violet">
+            <h5>平面応力（σz = 0）</h5>
+            <p>薄い板の面内負荷。板厚方向の応力はゼロだが、<strong>板厚方向ひずみはゼロでない</strong>：
+            $\varepsilon_z = -\dfrac{\nu}{1-\nu}(\varepsilon_x + \varepsilon_y)$（ポアソン効果による板厚変化）。</p>
+          </div>
+          <div class="col-card indigo">
+            <h5>平面ひずみ（εz = 0）</h5>
+            <p>ダムや長い胴体など奥行きの長い構造の断面。(7.3) の $[D]$ で
+            $E \to \dfrac{E}{1-\nu^2}$、$\nu \to \dfrac{\nu}{1-\nu}$ と置き換えれば平面ひずみの $[D]$ が得られる。
+            板厚方向応力 $\sigma_z = \dfrac{\nu E}{(1+\nu)(1-2\nu)}(\varepsilon_x + \varepsilon_y) \neq 0$。</p>
+          </div>
+        </div>
+
+        <!-- ===== IF 7.A: D-matrix explorer ===== -->
+        <div class="ifig" id="if-dmat">
+          <div class="ifig-title">弾性係数マトリックス [D] の中身を見る</div>
+          <div class="ifig-sub">Explore [D]/E for plane stress vs. plane strain as ν varies</div>
+          <div class="ifig-controls">
+            <div class="row"><span class="lbl">ポアソン比 ν</span><input type="range" id="dm-nu" min="0" max="0.45" value="0.3" step="0.01"><span class="val" id="dm-nuv">0.30</span></div>
+            <div class="row"><span class="lbl">仮定</span>
+              <select id="dm-mode"><option value="ps">平面応力（σz = 0）</option><option value="pe">平面ひずみ（εz = 0）</option></select>
+              <span class="val">切替</span>
+            </div>
+          </div>
+          <div class="ifig-stage">
+            <div class="mtx-wrap">
+              <div>
+                <div class="mtx-label" id="dm-label">[D] / E　（平面応力）</div>
+                <table class="mtx" id="dm-mtx">
+                  <tr><td>0</td><td>0</td><td>0</td></tr>
+                  <tr><td>0</td><td>0</td><td>0</td></tr>
+                  <tr><td>0</td><td>0</td><td>0</td></tr>
+                </table>
+              </div>
+            </div>
+          </div>
+          <div class="ifig-readout">
+            <div><b>G/E = D₃₃/E</b><span id="dm-g">—</span></div>
+            <div><b>連成 D₁₂/D₁₁</b><span id="dm-c">—</span></div>
+            <div><b>面外</b><span id="dm-z">—</span></div>
+          </div>
+          <div class="ifig-caption"><span class="figno">FIG 7.A</span>ν を上げると垂直成分どうしの連成（非対角項）が強まる。平面ひずみでは ν → 0.5（非圧縮）で全成分が発散する ── 体積変化を許さない拘束が無限に固くなるためである。</div>
+        </div>
+        <script>
+        (function(){
+          const nuS=document.getElementById('dm-nu'), modeS=document.getElementById('dm-mode');
+          function update(){
+            const nu=+nuS.value, ps=modeS.value==='ps';
+            document.getElementById('dm-nuv').textContent=nu.toFixed(2);
+            document.getElementById('dm-label').textContent='[D] / E　（'+(ps?'平面応力':'平面ひずみ')+'）';
+            let M;
+            if(ps){
+              const f=1/(1-nu*nu);
+              M=[[f,f*nu,0],[f*nu,f,0],[0,0,f*(1-nu)/2]];
+            } else {
+              const g=1/((1+nu)*(1-2*nu));
+              M=[[g*(1-nu),g*nu,0],[g*nu,g*(1-nu),0],[0,0,g*(1-2*nu)/2]];
+            }
+            const tbl=document.getElementById('dm-mtx');
+            for(let r=0;r<3;r++)for(let c=0;c<3;c++){
+              const td=tbl.rows[r].cells[c], v=M[r][c];
+              td.textContent=v.toFixed(3);
+              td.className = v===0 ? 'zero' : (r!==c && v!==0 ? 'hl' : '');
+            }
+            document.getElementById('dm-g').textContent=(1/(2*(1+nu))).toFixed(3)+'（仮定によらず同じ）';
+            document.getElementById('dm-c').textContent=(M[0][1]/M[0][0]).toFixed(3);
+            document.getElementById('dm-z').textContent = ps
+              ? 'εz = −'+(nu/(1-nu)).toFixed(3)+'·(εx+εy)'
+              : 'σz/E = '+(nu/((1+nu)*(1-2*nu))).toFixed(3)+'·(εx+εy)';
+          }
+          [nuS,modeS].forEach(el=>el.addEventListener('input',update));
+          update();
+        })();
+        </script>
+
+        <h4>境界条件 <span class="en">Boundary Conditions</span></h4>
+        <p>
+          境界 $\Gamma$ は変位を規定する部分 $\Gamma_u$ と、表面力を規定する部分 $\Gamma_\sigma$ に分かれる。
+        </p>
+        <div class="eq">
+          $$\text{幾何学的境界条件：}\ u = \bar{u},\quad v = \bar{v} \ \ \text{on } \Gamma_u
+          \qquad\qquad
+          \text{力学的境界条件：}\
+          \begin{cases} t_x = \sigma_x n_x + \tau_{xy} n_y = \bar{t}_x \\ t_y = \tau_{xy} n_x + \sigma_y n_y = \bar{t}_y \end{cases}
+          \text{on } \Gamma_\sigma$$
+          <span class="eqlabel">(7.4)</span>
+        </div>
+        <p>
+          ここで $\boldsymbol{n} = (n_x, n_y)$ は境界の外向き単位法線ベクトル、$\boldsymbol{t}$ は<strong>表面力（トラクション）</strong>である。
+          幾何学的境界条件が 1 次元問題の「基本境界条件」に、力学的境界条件が「自然境界条件」に対応する ──
+          後者は次章で見るように<strong>弱形式の中に自動的に取り込まれる</strong>。
+        </p>
+
+        <!-- ===== Exercise 7.1 ===== -->
+        <div class="exercise">
+          <div class="ex-label">Exercise 7.1 · 平面応力の面外ひずみ</div>
+          <div class="ex-title">ε&#x7a; を面内ひずみで表す</div>
+          <div class="ex-body">
+            <p>平面応力（$\sigma_z = 0$）のとき、板厚方向ひずみ $\varepsilon_z$ を面内ひずみ $\varepsilon_x, \varepsilon_y$ で表せ。</p>
+            <details>
+              <summary>解答指針を見る</summary>
+              <div class="ex-solution">
+                <p>3 次元のフックの法則で $\sigma_z = 0$ とすると $\varepsilon_z = -\dfrac{\nu}{E}(\sigma_x + \sigma_y)$。一方、面内の 2 式を足すと</p>
+                <div class="eq">$$\varepsilon_x + \varepsilon_y = \frac{1-\nu}{E}(\sigma_x + \sigma_y) \qquad\Longrightarrow\qquad \sigma_x + \sigma_y = \frac{E}{1-\nu}(\varepsilon_x + \varepsilon_y)$$</div>
+                <p>これを代入して</p>
+                <div class="answer">$\varepsilon_z = -\dfrac{\nu}{1-\nu}\,(\varepsilon_x + \varepsilon_y)$　── 面内で伸ばすと板厚は<strong>減る</strong>（負号に注意）</div>
+              </div>
+            </details>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <!-- =================== CHAPTER 8 =================== -->
+    <article class="chapter elast" id="ch8">
+      <div class="chapter-head">
+        <div class="ch-num"><small>CHAPTER 8</small>8</div>
+        <div class="ch-title">
+          <h3>弱形式と仮想仕事の原理</h3>
+          <div class="en">Weak Form &amp; the Principle of Virtual Work</div>
+        </div>
+      </div>
+      <div class="ch-body">
+        <p>
+          1 次元問題（Ch.2）と同じ手順で強形式を弱形式に変換する。変位境界 $\Gamma_u$ 上でゼロとなる任意の関数
+          $u^*, v^*$（$u^* = v^* = 0$ on $\Gamma_u$）をつり合い式 (7.1) に掛けて、領域全体で積分する：
+        </p>
+        <div class="eq">
+          $$\int_\Omega \left[ u^* \left( \frac{\partial \sigma_x}{\partial x} + \frac{\partial \tau_{xy}}{\partial y} + b_x \right)
+          + v^* \left( \frac{\partial \tau_{xy}}{\partial x} + \frac{\partial \sigma_y}{\partial y} + b_y \right) \right] dV = 0$$
+          <span class="eqlabel">(8.1)</span>
+        </div>
+
+        <h4>ガウスの発散定理 ── 部分積分の 2 次元版 <span class="en">Gauss Divergence Theorem</span></h4>
+        <p>
+          1 次元の部分積分に対応するのが<strong>ガウスの発散定理</strong>である：
+        </p>
+        <div class="eq">
+          $$\int_\Omega \mathrm{div}\,\boldsymbol{F}\, dV = \int_\Gamma \boldsymbol{F}\cdot\boldsymbol{n}\, dS, \qquad
+          \int_\Omega \left( \frac{\partial F_x}{\partial x} + \frac{\partial F_y}{\partial y} \right) dV
+          = \int_\Gamma \left( F_x n_x + F_y n_y \right) dS$$
+        </div>
+        <p>
+          「領域全体での増減 ＝ 領域表面から出入りした量の差」という物理的な意味を持つ。
+          例えば $F_x = \sigma_x u^*$ とおくと
+        </p>
+        <div class="eq">
+          $$\int_\Omega u^* \frac{\partial \sigma_x}{\partial x}\, dV
+          = \int_\Gamma \sigma_x u^* n_x\, dS - \int_\Omega \sigma_x \frac{\partial u^*}{\partial x}\, dV$$
+        </div>
+        <p>
+          となり、<strong>微分が $\sigma_x$ から重み関数 $u^*$ に移り、境界積分が現れる</strong>。
+          $\sigma_y v^*$、$\tau_{xy} u^*$、$\tau_{xy} v^*$ についても同様に適用する。
+        </p>
+
+        <h4>弱形式の完成 <span class="en">The Weak Form</span></h4>
+        <p>
+          境界積分は、$\Gamma_u$ 上では $u^* = v^* = 0$ により消え、$\Gamma_\sigma$ 上では力学的境界条件 (7.4) により
+          規定表面力 $\bar{t}_x, \bar{t}_y$ に置き換わる。整理すると
+        </p>
+        <div class="eq">
+          $$\int_\Omega \left( \frac{\partial u^*}{\partial x}\sigma_x + \frac{\partial v^*}{\partial y}\sigma_y
+          + \left( \frac{\partial u^*}{\partial y} + \frac{\partial v^*}{\partial x} \right)\tau_{xy} \right) dV
+          = \int_{\Gamma_\sigma} \left( u^* \bar{t}_x + v^* \bar{t}_y \right) dS
+          + \int_\Omega \left( u^* b_x + v^* b_y \right) dV$$
+          <span class="eqlabel">(8.2)</span>
+        </div>
+        <p>マトリックス形式では、重み関数側のひずみを $\{\varepsilon^*\}$ と書いて</p>
+        <div class="eq">
+          $$\int_\Omega \{\varepsilon^*\}^T [D] \{\varepsilon\}\, dV
+          = \int_{\Gamma_\sigma} \{u^*\}^T \{\bar{t}\}\, dS + \int_\Omega \{u^*\}^T \{b\}\, dV$$
+          <span class="eqlabel">(8.3)</span>
+        </div>
+
+        <ul>
+          <li>強形式は<strong>領域の各点</strong>で成立する必要があるが、弱形式は<strong>積分（平均的なつり合い）</strong>が満たされていればよい。</li>
+          <li>変位の 2 階微分が消え、<strong>1 階微分だけ</strong>になった ── 区分線形の近似関数が使える。</li>
+          <li>基本境界条件（変位）は条件として課すが、自然境界条件（表面力）は右辺第 1 項として<strong>すでに式の中に入っている</strong>。</li>
+        </ul>
+
+        <div class="callout theorem">
+          <div class="callout-label">仮想仕事の原理</div>
+          <p>
+            任意関数 $u^*, v^*$ を<strong>仮想変位</strong>と同一視すれば、(8.3) の左辺は内部仮想仕事（応力×仮想ひずみ）、
+            右辺は外部仮想仕事（外力×仮想変位）であり、弱形式は<strong>仮想仕事の式そのもの</strong>である。
+            「重み付き残差法の数学」と「仮想仕事の力学」が同じ式にたどり着く。
+          </p>
+        </div>
+
+        <!-- ===== IF 8.A: traction vector ===== -->
+        <div class="ifig" id="if-trac">
+          <div class="ifig-title">表面力ベクトル t = σn ── 境界に現れる力</div>
+          <div class="ifig-sub">Traction on the boundary: rotate the outward normal and change the stress state</div>
+          <div class="ifig-controls">
+            <div class="row"><span class="lbl">σx</span><input type="range" id="tr-sx" min="-2" max="2" value="1.5" step="0.1"><span class="val" id="tr-sxv">1.5</span></div>
+            <div class="row"><span class="lbl">σy</span><input type="range" id="tr-sy" min="-2" max="2" value="0.5" step="0.1"><span class="val" id="tr-syv">0.5</span></div>
+            <div class="row"><span class="lbl">τxy</span><input type="range" id="tr-txy" min="-2" max="2" value="0.5" step="0.1"><span class="val" id="tr-txyv">0.5</span></div>
+            <div class="row"><span class="lbl">境界点の角度 θ</span><input type="range" id="tr-th" min="0" max="360" value="30" step="5"><span class="val" id="tr-thv">30°</span></div>
+          </div>
+          <div class="ifig-stage" style="display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:center;">
+            <svg viewBox="0 0 420 340" xmlns="http://www.w3.org/2000/svg" style="max-width:420px;flex:0 1 400px;">
+              <defs>
+                <marker id="tr-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#b8471f"/></marker>
+                <marker id="tr-arrn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#35505c"/></marker>
+              </defs>
+              <g transform="translate(210 175)">
+                <circle cx="0" cy="0" r="115" fill="#e3e6d8" stroke="#16232b" stroke-width="1.4"/>
+                <text x="-16" y="6" font-family="Playfair Display" font-style="italic" font-size="18" fill="#35505c">Ω</text>
+                <text x="70" y="106" font-family="Playfair Display" font-style="italic" font-size="14" fill="#35505c">Γ</text>
+                <line id="tr-nline" x1="0" y1="0" x2="0" y2="0" stroke="#35505c" stroke-width="1.6" marker-end="url(#tr-arrn)"/>
+                <line id="tr-tline" x1="0" y1="0" x2="0" y2="0" stroke="#b8471f" stroke-width="2.4" marker-end="url(#tr-arr)"/>
+                <circle id="tr-pt" cx="115" cy="0" r="5" fill="#14524e" stroke="#eef0e7" stroke-width="1.4"/>
+                <text id="tr-nlbl" x="0" y="0" font-family="Playfair Display" font-style="italic" font-size="13" fill="#35505c">n</text>
+                <text id="tr-tlbl" x="0" y="0" font-family="Playfair Display" font-style="italic" font-size="14" fill="#b8471f">t</text>
+              </g>
+            </svg>
+            <div>
+              <div class="mtx-label">応力状態 [σ]</div>
+              <table class="mtx" id="tr-mtx">
+                <tr><td>0</td><td>0</td></tr>
+                <tr><td>0</td><td>0</td></tr>
+              </table>
+            </div>
+          </div>
+          <div class="ifig-readout">
+            <div><b>tx = σx·nx + τxy·ny</b><span id="tr-tx">—</span></div>
+            <div><b>ty = τxy·nx + σy·ny</b><span id="tr-ty">—</span></div>
+            <div><b>|t|</b><span id="tr-tt">—</span></div>
+          </div>
+          <div class="ifig-caption"><span class="figno">FIG 8.A</span>同じ応力状態でも、境界の向き（法線 n）が変わると表面力 t は変わる。この t が力学的境界条件 t = t̄ として弱形式の右辺 ∫ u*ᵀ t̄ dS に入る。</div>
+        </div>
+        <script>
+        (function(){
+          const sxS=document.getElementById('tr-sx'), syS=document.getElementById('tr-sy'),
+                txyS=document.getElementById('tr-txy'), thS=document.getElementById('tr-th');
+          const R=115, SN=52, ST=42; // px lengths: normal fixed, traction per unit
+          function update(){
+            const sx=+sxS.value, sy=+syS.value, txy=+txyS.value, th=+thS.value*Math.PI/180;
+            document.getElementById('tr-sxv').textContent=sx.toFixed(1);
+            document.getElementById('tr-syv').textContent=sy.toFixed(1);
+            document.getElementById('tr-txyv').textContent=txy.toFixed(1);
+            document.getElementById('tr-thv').textContent=thS.value+'°';
+            const nx=Math.cos(th), ny=Math.sin(th);
+            const tx=sx*nx+txy*ny, ty=txy*nx+sy*ny;
+            const px=R*nx, py=-R*ny;             // SVG y down
+            const pt=document.getElementById('tr-pt');
+            pt.setAttribute('cx',px.toFixed(1)); pt.setAttribute('cy',py.toFixed(1));
+            const nl=document.getElementById('tr-nline');
+            nl.setAttribute('x1',px.toFixed(1)); nl.setAttribute('y1',py.toFixed(1));
+            nl.setAttribute('x2',(px+SN*nx).toFixed(1)); nl.setAttribute('y2',(py-SN*ny).toFixed(1));
+            const tl=document.getElementById('tr-tline');
+            tl.setAttribute('x1',px.toFixed(1)); tl.setAttribute('y1',py.toFixed(1));
+            tl.setAttribute('x2',(px+ST*tx).toFixed(1)); tl.setAttribute('y2',(py-ST*ty).toFixed(1));
+            const nlbl=document.getElementById('tr-nlbl');
+            nlbl.setAttribute('x',(px+(SN+16)*nx-4).toFixed(1)); nlbl.setAttribute('y',(py-(SN+16)*ny+5).toFixed(1));
+            const tlbl=document.getElementById('tr-tlbl');
+            tlbl.setAttribute('x',(px+ST*tx+10).toFixed(1)); tlbl.setAttribute('y',(py-ST*ty-6).toFixed(1));
+            const tbl=document.getElementById('tr-mtx');
+            const M=[[sx,txy],[txy,sy]];
+            for(let r=0;r<2;r++)for(let c=0;c<2;c++){
+              const td=tbl.rows[r].cells[c];
+              td.textContent=M[r][c].toFixed(1);
+              td.className = M[r][c]===0 ? 'zero' : (r!==c ? 'hl2' : '');
+            }
+            document.getElementById('tr-tx').textContent=tx.toFixed(3);
+            document.getElementById('tr-ty').textContent=ty.toFixed(3);
+            document.getElementById('tr-tt').textContent=Math.hypot(tx,ty).toFixed(3);
+          }
+          [sxS,syS,txyS,thS].forEach(el=>el.addEventListener('input',update));
+          update();
+        })();
+        </script>
+      </div>
+    </article>
+
+    <!-- =================== CHAPTER 9 =================== -->
+    <article class="chapter elast" id="ch9">
+      <div class="chapter-head">
+        <div class="ch-num"><small>CHAPTER 9</small>9</div>
+        <div class="ch-title">
+          <h3>三角形 1 次要素 ── 形状関数と B マトリックス</h3>
+          <div class="en">The Linear Triangle: Shape Functions &amp; the B-Matrix</div>
+        </div>
+      </div>
+      <div class="ch-body">
+        <p>
+          領域 $\Omega$ を三角形要素に分割し、要素内部の任意の点 $\mathrm{P}(x, y)$ の変位を
+          <strong>$x, y$ の完全 1 次式</strong>で近似する（1 次元の「節点間を直線で内挿」の 2 次元版）：
+        </p>
+        <div class="eq">
+          $$u = a + bx + cy, \qquad v = d + ex + fy$$
+          <span class="eqlabel">(9.1)</span>
+        </div>
+        <p>
+          係数 $a, b, c$ は「3 つの節点で $u$ が節点変位 $u_1, u_2, u_3$ に一致する」という条件で決まる。
+        </p>
+
+        <h4>形状関数の導出 <span class="en">Deriving the Shape Functions</span></h4>
+        <p>3 節点の座標と節点変位を (9.1) に代入してマトリックス表示すると</p>
+        <div class="eq">
+          $$\begin{Bmatrix} u_1 \\ u_2 \\ u_3 \end{Bmatrix}
+          = \begin{bmatrix} 1 &amp; x_1 &amp; y_1 \\ 1 &amp; x_2 &amp; y_2 \\ 1 &amp; x_3 &amp; y_3 \end{bmatrix}
+          \begin{Bmatrix} a \\ b \\ c \end{Bmatrix} = [A]\begin{Bmatrix} a \\ b \\ c \end{Bmatrix}$$
+        </div>
+        <p>これを $a, b, c$ について解いて (9.1) に戻し、$u_1, u_2, u_3$ の係数として整理すると</p>
+        <div class="eq">
+          $$u = N_1 u_1 + N_2 u_2 + N_3 u_3, \qquad
+          N_1 = \frac{1}{\det A}\bigl[ (x_2 y_3 - x_3 y_2) + (y_2 - y_3)x + (x_3 - x_2)y \bigr]$$
+          <span class="eqlabel">(9.2)</span>
+        </div>
+        <p>
+          （$N_2, N_3$ は添字の巡回置換 $1 \to 2 \to 3 \to 1$ で得られる。）ここで
+        </p>
+        <div class="eq">
+          $$\det A = x_2 y_3 + x_1 y_2 + x_3 y_1 - x_1 y_3 - x_2 y_1 - x_3 y_2$$
+          <span class="eqlabel">(9.3)</span>
+        </div>
+        <p>
+          $y$ 方向変位 $v$ も<strong>同じ形状関数</strong>で $v = N_1 v_1 + N_2 v_2 + N_3 v_3$ と表せる。まとめると
+        </p>
+        <div class="eq">
+          $$\begin{Bmatrix} u \\ v \end{Bmatrix}
+          = \begin{bmatrix} N_1 &amp; 0 &amp; N_2 &amp; 0 &amp; N_3 &amp; 0 \\ 0 &amp; N_1 &amp; 0 &amp; N_2 &amp; 0 &amp; N_3 \end{bmatrix}
+          \begin{Bmatrix} u_1 \\ v_1 \\ u_2 \\ v_2 \\ u_3 \\ v_3 \end{Bmatrix}
+          = [N_m(x,y)]\,\{u_m\}$$
+          <span class="eqlabel">(9.4)</span>
+        </div>
+
+        <div class="callout theorem">
+          <div class="callout-label">形状関数の性質</div>
+          <p>
+            $N_i$ は<strong>節点 $i$ で 1、他の節点で 0</strong>（$N_i(x_j, y_j) = \delta_{ij}$）となる平面であり、
+            $N_1 + N_2 + N_3 = 1$（剛体並進を正確に表せる条件）。1 次元の屋根型関数の性質がそのまま 2 次元に持ち上がっている。
+            また $\det A$ は<strong>三角形の面積の 2 倍</strong>（$A_\triangle = \det A / 2$、サラスの公式）に等しい。
+          </p>
+        </div>
+
+        <!-- ===== IF 9.A: shape functions ===== -->
+        <div class="ifig" id="if-shape">
+          <div class="ifig-title">形状関数 Nᵢ ── 「節点 i で 1、他で 0」の平面</div>
+          <div class="ifig-sub">Contours of Nᵢ over the triangle; move P and read the barycentric values</div>
+          <div class="ifig-controls">
+            <div class="row"><span class="lbl">表示する Nᵢ</span>
+              <select id="sh-node"><option value="0">N₁</option><option value="1">N₂</option><option value="2">N₃</option></select>
+              <span class="val">等高線</span>
+            </div>
+            <div class="row"><span class="lbl">P の N₂ 成分</span><input type="range" id="sh-n2" min="0" max="1" value="0.3" step="0.01"><span class="val" id="sh-n2v">0.30</span></div>
+            <div class="row"><span class="lbl">P の N₃ 成分</span><input type="range" id="sh-n3" min="0" max="1" value="0.25" step="0.01"><span class="val" id="sh-n3v">0.25</span></div>
+          </div>
+          <div class="ifig-stage">
+            <svg viewBox="0 0 700 400" xmlns="http://www.w3.org/2000/svg">
+              <g>
+                <polygon points="80,330 620,300 280,60" fill="#e3e6d8" stroke="#16232b" stroke-width="1.6"/>
+                <g id="sh-ctr"></g>
+                <circle cx="80" cy="330" r="7" fill="#14524e"/><text x="58" y="350" font-family="JetBrains Mono" font-size="12" fill="#16232b">1</text>
+                <circle cx="620" cy="300" r="7" fill="#14524e"/><text x="632" y="316" font-family="JetBrains Mono" font-size="12" fill="#16232b">2</text>
+                <circle cx="280" cy="60" r="7" fill="#14524e"/><text x="268" y="44" font-family="JetBrains Mono" font-size="12" fill="#16232b">3</text>
+                <circle id="sh-p" cx="0" cy="0" r="6.5" fill="#b8471f" stroke="#eef0e7" stroke-width="1.6"/>
+                <text id="sh-plbl" x="0" y="0" font-family="Playfair Display" font-style="italic" font-size="14" fill="#b8471f">P</text>
+              </g>
+            </svg>
+          </div>
+          <div class="ifig-readout">
+            <div><b>N₁(P)</b><span id="sh-v1">—</span></div>
+            <div><b>N₂(P)</b><span id="sh-v2">—</span></div>
+            <div><b>N₃(P)</b><span id="sh-v3">—</span></div>
+            <div><b>N₁+N₂+N₃</b><span id="sh-sum">—</span></div>
+          </div>
+          <div class="ifig-caption"><span class="figno">FIG 9.A</span>Nᵢ の等高線は節点 i の対辺に平行な直線で、対辺上で 0、節点 i で 1 になる。P の位置における (N₁, N₂, N₃) はいわゆる面積座標（重心座標）そのものである。</div>
+        </div>
+        <script>
+        (function(){
+          const V=[[80,330],[620,300],[280,60]];
+          const cols=['#1f6f6b','#3c4f7c','#6a4a7c'];
+          const nodeS=document.getElementById('sh-node'),
+                n2S=document.getElementById('sh-n2'), n3S=document.getElementById('sh-n3');
+          function update(){
+            const i=+nodeS.value;
+            let n2=+n2S.value, n3=+n3S.value;
+            const s=n2+n3;
+            if(s>1){ n2/=s; n3/=s; }
+            const n1=1-n2-n3;
+            document.getElementById('sh-n2v').textContent=n2.toFixed(2);
+            document.getElementById('sh-n3v').textContent=n3.toFixed(2);
+            // contours of N_i: level c line joins c*Vi+(1-c)*Vj and c*Vi+(1-c)*Vk
+            const j=(i+1)%3, k=(i+2)%3;
+            let html='';
+            for(let c=1;c<=9;c++){
+              const t=c/10;
+              const ax=t*V[i][0]+(1-t)*V[j][0], ay=t*V[i][1]+(1-t)*V[j][1];
+              const bx=t*V[i][0]+(1-t)*V[k][0], by=t*V[i][1]+(1-t)*V[k][1];
+              html+='<line x1="'+ax.toFixed(1)+'" y1="'+ay.toFixed(1)+'" x2="'+bx.toFixed(1)+'" y2="'+by.toFixed(1)+'" stroke="'+cols[i]+'" stroke-width="'+(c===5?1.6:0.8)+'" opacity="'+(0.35+0.06*c)+'"/>'
+                  +(c%2===0?'':'<text x="'+((ax+bx)/2).toFixed(1)+'" y="'+((ay+by)/2-4).toFixed(1)+'" font-family="JetBrains Mono" font-size="9" fill="'+cols[i]+'">'+t.toFixed(1)+'</text>');
+            }
+            document.getElementById('sh-ctr').innerHTML=html;
+            const px=n1*V[0][0]+n2*V[1][0]+n3*V[2][0];
+            const py=n1*V[0][1]+n2*V[1][1]+n3*V[2][1];
+            const p=document.getElementById('sh-p');
+            p.setAttribute('cx',px.toFixed(1)); p.setAttribute('cy',py.toFixed(1));
+            const pl=document.getElementById('sh-plbl');
+            pl.setAttribute('x',(px+12).toFixed(1)); pl.setAttribute('y',(py-8).toFixed(1));
+            document.getElementById('sh-v1').textContent=n1.toFixed(3);
+            document.getElementById('sh-v2').textContent=n2.toFixed(3);
+            document.getElementById('sh-v3').textContent=n3.toFixed(3);
+            document.getElementById('sh-sum').textContent='1.000（常に）';
+          }
+          [nodeS,n2S,n3S].forEach(el=>el.addEventListener('input',update));
+          update();
+        })();
+        </script>
+
+        <h4>B マトリックス ── ひずみと節点変位をつなぐ <span class="en">The B-Matrix</span></h4>
+        <p>
+          (9.4) をひずみの定義式 (7.2) に代入する。例えば
+          $\dfrac{\partial N_1}{\partial x} = \dfrac{y_2 - y_3}{\det A}$、
+          $\dfrac{\partial N_1}{\partial y} = \dfrac{x_3 - x_2}{\det A}$ のように形状関数の微分は<strong>定数</strong>になるので
+        </p>
+        <div class="eq">
+          $$\begin{Bmatrix} \varepsilon_x \\ \varepsilon_y \\ \gamma_{xy} \end{Bmatrix}
+          = \frac{1}{\det A}
+          \begin{bmatrix}
+            y_2 - y_3 &amp; 0 &amp; y_3 - y_1 &amp; 0 &amp; y_1 - y_2 &amp; 0 \\
+            0 &amp; x_3 - x_2 &amp; 0 &amp; x_1 - x_3 &amp; 0 &amp; x_2 - x_1 \\
+            x_3 - x_2 &amp; y_2 - y_3 &amp; x_1 - x_3 &amp; y_3 - y_1 &amp; x_2 - x_1 &amp; y_1 - y_2
+          \end{bmatrix}
+          \{u_m\}
+          = [B_m]\{u_m\}$$
+          <span class="eqlabel">(9.5)</span>
+        </div>
+        <ul>
+          <li>$[B_m]$ は<strong>要素の形状だけで決まる</strong>マトリックスで、材料特性には無関係。</li>
+          <li>$[B_m]$ に座標 $x, y$ が含まれない ── <strong>要素内でひずみ（したがって応力）が一定</strong>であることを意味する。
+              このため三角形 1 次要素は<strong>定ひずみ要素</strong>（CST: Constant Strain Triangle）と呼ばれる。</li>
+          <li>要素内の変位を 1 次関数で近似したこの要素を<strong>三角形 1 次要素</strong>と呼ぶ。</li>
+        </ul>
+
+        <div class="callout warn">
+          <div class="callout-label">節点番号は必ず反時計回りに</div>
+          <p>
+            節点番号を時計回りに振ると $\det A &lt; 0$ となり、$[B_m]$ 経由で計算される<strong>剛性マトリックスの正負が逆転</strong>してしまう。
+            要素の節点は必ず反時計回りに番号付けすること（FEM 実装の典型的なバグ源）。
+          </p>
+        </div>
+
+        <!-- ===== IF 9.B: constant strain ===== -->
+        <div class="ifig" id="if-bstrain">
+          <div class="ifig-title">節点変位 → 要素内一定ひずみ ── B マトリックスを動かす</div>
+          <div class="ifig-sub">{ε} = [B]{u} for the triangle (0,0)–(1,0)–(0,1): strain is uniform inside</div>
+          <div class="ifig-controls">
+            <div class="row"><span class="lbl">u₂（節点2 x）</span><input type="range" id="bs-u2" min="-0.3" max="0.3" value="0.1" step="0.01"><span class="val" id="bs-u2v">0.10</span></div>
+            <div class="row"><span class="lbl">v₂（節点2 y）</span><input type="range" id="bs-v2" min="-0.3" max="0.3" value="0" step="0.01"><span class="val" id="bs-v2v">0.00</span></div>
+            <div class="row"><span class="lbl">u₃（節点3 x）</span><input type="range" id="bs-u3" min="-0.3" max="0.3" value="0" step="0.01"><span class="val" id="bs-u3v">0.00</span></div>
+            <div class="row"><span class="lbl">v₃（節点3 y）</span><input type="range" id="bs-v3" min="-0.3" max="0.3" value="0" step="0.01"><span class="val" id="bs-v3v">0.00</span></div>
+            <div class="row"><span class="lbl">プリセット</span><button id="bs-rot" type="button">↻ 微小剛体回転を与える</button><span class="val">ε = 0 ?</span></div>
+          </div>
+          <div class="ifig-stage">
+            <svg viewBox="0 0 700 400" xmlns="http://www.w3.org/2000/svg">
+              <g transform="translate(160 360)">
+                <line x1="-40" y1="0" x2="480" y2="0" stroke="#9fa88b" stroke-width="1"/>
+                <line x1="0" y1="40" x2="0" y2="-340" stroke="#9fa88b" stroke-width="1"/>
+                <text x="486" y="4" font-family="Playfair Display" font-style="italic" font-size="13" fill="#35505c">x</text>
+                <text x="-14" y="-342" font-family="Playfair Display" font-style="italic" font-size="13" fill="#35505c">y</text>
+                <polygon points="0,0 260,0 0,-260" fill="none" stroke="#1f6f6b" stroke-width="1.6" stroke-dasharray="6 4"/>
+                <polygon id="bs-def" points="0,0 260,0 0,-260" fill="rgba(184,71,31,0.14)" stroke="#b8471f" stroke-width="2.2"/>
+                <circle cx="0" cy="0" r="6" fill="#14524e"/><text x="-24" y="18" font-family="JetBrains Mono" font-size="11" fill="#16232b">1(0,0)</text>
+                <circle id="bs-p2" cx="260" cy="0" r="6" fill="#b8471f"/><text x="252" y="24" font-family="JetBrains Mono" font-size="11" fill="#16232b">2(1,0)</text>
+                <circle id="bs-p3" cx="0" cy="-260" r="6" fill="#b8471f"/><text x="14" y="-262" font-family="JetBrains Mono" font-size="11" fill="#16232b">3(0,1)</text>
+                <text x="290" y="-200" font-family="JetBrains Mono" font-size="10" fill="#1f6f6b" letter-spacing="1">- - 変形前</text>
+                <text x="290" y="-182" font-family="JetBrains Mono" font-size="10" fill="#b8471f" letter-spacing="1">— 変形後（節点1 固定）</text>
+              </g>
+            </svg>
+          </div>
+          <div class="ifig-readout">
+            <div><b>εx</b><span id="bs-ex">—</span></div>
+            <div><b>εy</b><span id="bs-ey">—</span></div>
+            <div><b>γxy</b><span id="bs-g">—</span></div>
+            <div><b>det A</b><span id="bs-det">1.000（反時計回り ✓）</span></div>
+          </div>
+          <div class="ifig-caption"><span class="figno">FIG 9.B</span>どの節点をどう動かしても、要素内のひずみは場所によらず一定（塗りが均一なのはそのため）。「微小剛体回転」ボタンでは v₂ = +0.15、u₃ = −0.15 の回転変位を与えるが、ひずみは γxy = 0.15 − 0.15 = 0 ── 剛体運動はひずみを生まない。</div>
+        </div>
+        <script>
+        (function(){
+          const S=260; // px per unit
+          const ids=['bs-u2','bs-v2','bs-u3','bs-v3'];
+          // B for nodes (0,0),(1,0),(0,1): detA = 1
+          // eps_x = u2 - u1, eps_y = v3 - v1, gam = (v2 - v1) + (u3 - u1)
+          function update(){
+            const [u2,v2,u3,v3]=ids.map(id=>+document.getElementById(id).value);
+            ids.forEach((id,k)=>{ document.getElementById(id+'v').textContent=[u2,v2,u3,v3][k].toFixed(2); });
+            const p2x=(1+u2)*S, p2y=-v2*S, p3x=u3*S, p3y=-(1+v3)*S;
+            document.getElementById('bs-def').setAttribute('points','0,0 '+p2x.toFixed(1)+','+p2y.toFixed(1)+' '+p3x.toFixed(1)+','+p3y.toFixed(1));
+            const q2=document.getElementById('bs-p2'); q2.setAttribute('cx',p2x.toFixed(1)); q2.setAttribute('cy',p2y.toFixed(1));
+            const q3=document.getElementById('bs-p3'); q3.setAttribute('cx',p3x.toFixed(1)); q3.setAttribute('cy',p3y.toFixed(1));
+            document.getElementById('bs-ex').textContent=u2.toFixed(3)+'（= u₂ − u₁）';
+            document.getElementById('bs-ey').textContent=v3.toFixed(3)+'（= v₃ − v₁）';
+            document.getElementById('bs-g').textContent=(v2+u3).toFixed(3)+'（= v₂ + u₃）';
+          }
+          ids.forEach(id=>document.getElementById(id).addEventListener('input',update));
+          document.getElementById('bs-rot').addEventListener('click',()=>{
+            document.getElementById('bs-u2').value=0;
+            document.getElementById('bs-v2').value=0.15;
+            document.getElementById('bs-u3').value=-0.15;
+            document.getElementById('bs-v3').value=0;
+            update();
+          });
+          update();
+        })();
+        </script>
+
+        <!-- ===== Exercise 9.1 ===== -->
+        <div class="exercise">
+          <div class="ex-label">Exercise 9.1 · B マトリックス</div>
+          <div class="ex-title">単位直角三角形のひずみ</div>
+          <div class="ex-body">
+            <p>節点座標を 1: $(0,0)$、2: $(1,0)$、3: $(0,1)$ とする三角形 1 次要素で、節点 2 にのみ変位 $(0.1,\ 0)$ を与えたときの要素内ひずみを求めよ（講義中の Excel 課題）。</p>
+            <details>
+              <summary>解答指針を見る</summary>
+              <div class="ex-solution">
+                <p>$\det A = x_2 y_3 = 1$。(9.5) に座標を代入すると</p>
+                <div class="eq">$$[B_m] = \begin{bmatrix} -1 &amp; 0 &amp; 1 &amp; 0 &amp; 0 &amp; 0 \\ 0 &amp; -1 &amp; 0 &amp; 0 &amp; 0 &amp; 1 \\ -1 &amp; -1 &amp; 0 &amp; 1 &amp; 1 &amp; 0 \end{bmatrix}$$</div>
+                <p>$\{u_m\} = (0,\,0,\,0.1,\,0,\,0,\,0)^T$ を掛けて $\varepsilon_x = 0.1$、$\varepsilon_y = 0$、$\gamma_{xy} = 0$。
+                $y$ 方向に $(0,\,0.1)$ を与えれば $\gamma_{xy} = 0.1$ のみが生じる（FIG 9.B で確認できる）。</p>
+                <div class="answer">$\varepsilon_x = 0.1,\quad \varepsilon_y = 0,\quad \gamma_{xy} = 0$（要素内のどこでも同じ値）</div>
+              </div>
+            </details>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <!-- =================== CHAPTER 10 =================== -->
+    <article class="chapter model" id="ch10">
+      <div class="chapter-head">
+        <div class="ch-num"><small>CHAPTER 10</small>10</div>
+        <div class="ch-title">
+          <h3>要素剛性方程式・等価節点力・全体剛性方程式</h3>
+          <div class="en">Element Stiffness, Equivalent Nodal Forces &amp; Assembly</div>
+        </div>
+      </div>
+      <div class="ch-body">
+        <h4>要素剛性マトリックス [K&#x2098;] = ∫ BᵀDB dV <span class="en">Element Stiffness Matrix</span></h4>
+        <p>
+          ガラーキン法に従い、重み関数（仮想変位）にも同じ形状関数を用いる：$\{u^*\} = [N_m]\{u_m^*\}$、
+          したがって $\{\varepsilon^*\} = [B_m]\{u_m^*\}$。弱形式 (8.3) の左辺に代入すると
+        </p>
+        <div class="eq">
+          $$\int_\Omega \{\varepsilon^*\}^T [D] \{\varepsilon\}\, dV
+          = \{u_m^*\}^T \underbrace{\left( \int_\Omega [B_m]^T [D] [B_m]\, dV \right)}_{[K_m]} \{u_m\}$$
+          <span class="eqlabel">(10.1)</span>
+        </div>
+        <p>
+          $[K_m]$ が<strong>要素剛性マトリックス</strong>（$6\times6$、対称）である。三角形 1 次要素では
+          $[B_m]$ も $[D]$ も要素内で定数なので<strong>積分は不要</strong>で、板厚 $t$ と三角形の面積 $A_\triangle = \det A/2$ を掛けるだけでよい：
+        </p>
+        <div class="eq">
+          $$[K_m] = t\,\frac{\det A}{2}\,[B_m]^T [D] [B_m]$$
+          <span class="eqlabel">(10.2)</span>
+        </div>
+        <p>
+          Part II のばねの $k = EA/l$ がここまで一般化された。$\det A$ の符号（＝節点番号の回り方）に引き続き注意すること。
+        </p>
+
+        <h4>等価節点力 <span class="en">Equivalent Nodal Forces</span></h4>
+        <p>弱形式の右辺（外力項）も同様に代入すると、表面力と物体力が<strong>節点に働く力</strong>に変換される：</p>
+        <div class="eq">
+          $$\{F_m^t\} = \int_{\Gamma_\sigma} [N_m]^T \begin{Bmatrix} \bar{t}_x \\ \bar{t}_y \end{Bmatrix} dS, \qquad
+            \{F_m^b\} = \int_\Omega [N_m]^T \begin{Bmatrix} b_x \\ b_y \end{Bmatrix} dV, \qquad
+            \{F_m\} = \{F_m^t\} + \{F_m^b\}$$
+          <span class="eqlabel">(10.3)</span>
+        </div>
+        <p>
+          物体力・表面力が一定なら、$\int_\Omega N_i\, dV = A_\triangle t/3$、辺上で $\int N_i\, dS = L/2$ を使って具体的に計算できる：
+        </p>
+        <ul>
+          <li><strong>一定の物体力</strong>（自重など）：$\{F_m^b\} = \dfrac{A_\triangle t}{3} (b_x,\ b_y,\ b_x,\ b_y,\ b_x,\ b_y)^T$ ── 各節点に 1/3 ずつ等分。</li>
+          <li><strong>辺上の一定表面力</strong>：辺の長さを $L$ とすると、その辺の両端節点に $\dfrac{Lt}{2}\bar{t}$ ずつ配分（辺に属さない節点はゼロ）。
+            等分布荷重 $w$ を受けるトラス部材の「両端に $wl/2$ ずつ」（Ch.5）と同じ結果である。</li>
+        </ul>
+
+        <h4>全体剛性方程式 <span class="en">Global Stiffness Equation</span></h4>
+        <p>
+          任意の $\{u_m^*\}$ に対して $\{u_m^*\}^T [K_m] \{u_m\} = \{u_m^*\}^T \{F_m\}$ が成り立つ必要があるので
+        </p>
+        <div class="eq">
+          $$[K_m]\{u_m\} = \{F_m\}
+          \qquad\xrightarrow{\ \text{重ね合わせ（アセンブリ）}\ }\qquad
+          [K]\{U\} = \{F\}$$
+          <span class="eqlabel">(10.4)</span>
+        </div>
+        <p>
+          要素間の境界で互いに及ぼし合う内力（表面力）は作用・反作用で<strong>打ち消し合う</strong>ため、
+          重ね合わせ後の右辺に残るのは外表面の外力（と物体力）だけになる。
+          各要素の $6\times6$ マトリックスを、大局自由度（節点 $n$ の $x$ 方向 → $2n{-}1$ 行、$y$ 方向 → $2n$ 行）へ足し込む手順は
+          Part II のばね・トラスとまったく同じである。
+        </p>
+
+        <h4>求解と後処理 <span class="en">Solution &amp; Post-Processing</span></h4>
+        <p>
+          変位境界条件で行・列を並べ替えて $\{ \delta_A \} = [K_{AA}]^{-1}\{f_A\}$ を解き（Ch.4 式 (4.3)、Ch.6 の解法）、
+          そのあとに<strong>後処理</strong>で工学量を取り出す：
+        </p>
+        <ol>
+          <li><strong>変形図</strong>：$x^{new} = x^{old} + M u$、$y^{new} = y^{old} + M v$（$M$：変形拡大率。変位は微小なので拡大して描く）。</li>
+          <li><strong>要素ごとのひずみ・応力</strong>：$\{\varepsilon_m\} = [B_m]\{u_m\}$、$\{\sigma_m\} = [D]\{\varepsilon_m\}$（要素内で一定値）。</li>
+          <li><strong>板厚方向（$z$ 方向）</strong>：平面応力では $\sigma_z = 0$、$\varepsilon_z = -\dfrac{\nu}{1-\nu}(\varepsilon_x + \varepsilon_y)$。
+            平面ひずみでは $\varepsilon_z = 0$、$\sigma_z = \dfrac{\nu E}{(1+\nu)(1-2\nu)}(\varepsilon_x + \varepsilon_y)$。</li>
+          <li><strong>反力の確認</strong>：$\{f_B\} = [K_{BA}]\{\delta_A\}$ を計算し、外力との<strong>つり合いを必ず検算</strong>する。</li>
+        </ol>
+
+        <!-- ===== IF 10.A: two-element plate ===== -->
+        <div class="ifig" id="if-plate">
+          <div class="ifig-title">2 要素の正方形板を解く ── 定式化のフルコース</div>
+          <div class="ifig-sub">Assemble → apply BCs → solve → post-process, live (E = 200,000 MPa, t = 1 m)</div>
+          <div class="ifig-controls">
+            <div class="row"><span class="lbl">節点荷重 F</span><input type="range" id="pl-F" min="0" max="20" value="10" step="1"><span class="val" id="pl-Fv">10 MN</span></div>
+            <div class="row"><span class="lbl">ポアソン比 ν</span><input type="range" id="pl-nu" min="0" max="0.45" value="0.3" step="0.01"><span class="val" id="pl-nuv">0.30</span></div>
+            <div class="row"><span class="lbl">変形倍率 M</span><input type="range" id="pl-M" min="100" max="3000" value="1000" step="100"><span class="val" id="pl-Mv">×1000</span></div>
+          </div>
+          <div class="ifig-stage">
+            <svg viewBox="0 0 760 380" xmlns="http://www.w3.org/2000/svg">
+              <defs><marker id="pl-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#b8471f"/></marker></defs>
+              <g transform="translate(120 40)">
+                <!-- undeformed mesh: 1(0,0)BL 2(0,1)TL 3(1,0)BR 4(1,1)TR, scale 280 -->
+                <g stroke="#1f6f6b" stroke-width="1.2" fill="none" stroke-dasharray="5 4" opacity="0.8">
+                  <polygon points="0,280 280,280 0,0"/>
+                  <polygon points="280,280 280,0 0,0"/>
+                </g>
+                <polygon id="pl-e1" points="0,280 280,280 0,0" fill="rgba(184,71,31,0.10)" stroke="#b8471f" stroke-width="2"/>
+                <polygon id="pl-e2" points="280,280 280,0 0,0" fill="rgba(184,71,31,0.10)" stroke="#b8471f" stroke-width="2"/>
+                <!-- BC glyphs -->
+                <g font-family="JetBrains Mono" font-size="10" fill="#35505c">
+                  <text x="-92" y="286">u₁=v₁=0</text>
+                  <text x="-64" y="6">u₂=0</text>
+                </g>
+                <!-- load arrows -->
+                <line id="pl-a3" x1="292" y1="280" x2="342" y2="280" stroke="#b8471f" stroke-width="2" marker-end="url(#pl-arr)"/>
+                <line id="pl-a4" x1="292" y1="0" x2="342" y2="0" stroke="#b8471f" stroke-width="2" marker-end="url(#pl-arr)"/>
+                <text x="350" y="284" font-family="Playfair Display" font-style="italic" font-size="13" fill="#b8471f">F</text>
+                <text x="350" y="4" font-family="Playfair Display" font-style="italic" font-size="13" fill="#b8471f">F</text>
+                <!-- node labels -->
+                <g font-family="JetBrains Mono" font-size="11" fill="#16232b">
+                  <text x="-16" y="298">1</text><text x="-16" y="-6">2</text><text x="286" y="298">3</text><text x="286" y="-6">4</text>
+                </g>
+                <text x="66" y="200" font-family="JetBrains Mono" font-size="11" fill="#1f6f6b">①</text>
+                <text x="196" y="90" font-family="JetBrains Mono" font-size="11" fill="#1f6f6b">②</text>
+                <text x="90" y="330" font-family="JetBrains Mono" font-size="10" fill="#35505c">1 m × 1 m ・ 厚さ 1 m ・ 平面応力</text>
+              </g>
+            </svg>
+          </div>
+          <div class="ifig-readout">
+            <div><b>u₃ = u₄</b><span id="pl-u3">—</span></div>
+            <div><b>v₂（ポアソン収縮）</b><span id="pl-v2">—</span></div>
+            <div><b>要素① σx, σy, τxy</b><span id="pl-sig">—</span></div>
+            <div><b>εz（板厚方向）</b><span id="pl-ez">—</span></div>
+            <div><b>反力合計（左辺）</b><span id="pl-rx">—</span></div>
+          </div>
+          <div class="ifig-caption"><span class="figno">FIG 10.A</span>講義の演習問題そのもの。F = 10 MN（計 20 MN）で σx = 20 MPa の一軸引張状態になり、2 つの要素の応力は完全に一致する ── 一様なひずみ場は 1 次要素で厳密に表現できるからである。反力合計 = −2F でつり合いも確認できる。</div>
+        </div>
+        <script>
+        (function(){
+          const FS=document.getElementById('pl-F'), nuS=document.getElementById('pl-nu'), MS=document.getElementById('pl-M');
+          const E=200000, t=1, SC=280; // px per m
+          const XY=[[0,0],[0,1],[1,0],[1,1]];       // 1 BL, 2 TL, 3 BR, 4 TR
+          const elems=[[0,2,1],[2,3,1]];             // CCW
+          function cstK(x1,y1,x2,y2,x3,y3,nu){
+            const detA=x2*y3+x1*y2+x3*y1-x1*y3-x2*y1-x3*y2;
+            const b=[y2-y3,y3-y1,y1-y2], c=[x3-x2,x1-x3,x2-x1];
+            const B=[[b[0],0,b[1],0,b[2],0],[0,c[0],0,c[1],0,c[2]],[c[0],b[0],c[1],b[1],c[2],b[2]]].map(r=>r.map(v=>v/detA));
+            const f=E/(1-nu*nu);
+            const D=[[f,f*nu,0],[f*nu,f,0],[0,0,f*(1-nu)/2]];
+            const Ke=[]; for(let i=0;i<6;i++)Ke.push(new Array(6).fill(0));
+            for(let i=0;i<6;i++)for(let j=0;j<6;j++){let s=0;for(let p=0;p<3;p++)for(let q=0;q<3;q++)s+=B[p][i]*D[p][q]*B[q][j];Ke[i][j]=s*t*detA/2;}
+            return {Ke,B,D};
+          }
+          function gauss(A,b){
+            const n=b.length, M=A.map((r,i)=>r.concat([b[i]]));
+            for(let k=0;k<n;k++){
+              let p=k; for(let i=k+1;i<n;i++) if(Math.abs(M[i][k])>Math.abs(M[p][k])) p=i;
+              const tmp=M[k]; M[k]=M[p]; M[p]=tmp;
+              for(let i=k+1;i<n;i++){ const m=M[i][k]/M[k][k]; for(let j=k;j<=n;j++) M[i][j]-=m*M[k][j]; }
+            }
+            const x=new Array(n);
+            for(let i=n-1;i>=0;i--){ let s=M[i][n]; for(let j=i+1;j<n;j++) s-=M[i][j]*x[j]; x[i]=s/M[i][i]; }
+            return x;
+          }
+          function px(x){return x*SC;} function py(y){return (1-y)*SC;}
+          function update(){
+            const F=+FS.value, nu=+nuS.value, M=+MS.value;
+            document.getElementById('pl-Fv').textContent=F+' MN';
+            document.getElementById('pl-nuv').textContent=nu.toFixed(2);
+            document.getElementById('pl-Mv').textContent='×'+M;
+            const K=[]; for(let i=0;i<8;i++)K.push(new Array(8).fill(0));
+            const parts=elems.map(el=>{
+              const [a,b,c]=el;
+              const r=cstK(XY[a][0],XY[a][1],XY[b][0],XY[b][1],XY[c][0],XY[c][1],nu);
+              const map=[2*a,2*a+1,2*b,2*b+1,2*c,2*c+1];
+              for(let i=0;i<6;i++)for(let j=0;j<6;j++)K[map[i]][map[j]]+=r.Ke[i][j];
+              return r;
+            });
+            const free=[3,4,5,6,7];                  // fixed: u1,v1,u2
+            const f=new Array(8).fill(0); f[4]=F; f[6]=F;
+            const x=gauss(free.map(i=>free.map(j=>K[i][j])), free.map(i=>f[i]));
+            const U=new Array(8).fill(0); free.forEach((d,i)=>U[d]=x[i]);
+            // deformed polygons
+            function P(n){return px(XY[n][0]+M*U[2*n]).toFixed(1)+','+py(XY[n][1]+M*U[2*n+1]).toFixed(1);}
+            document.getElementById('pl-e1').setAttribute('points',P(0)+' '+P(2)+' '+P(1));
+            document.getElementById('pl-e2').setAttribute('points',P(2)+' '+P(3)+' '+P(1));
+            // element 1 stress
+            const el=elems[0], map=[2*el[0],2*el[0]+1,2*el[1],2*el[1]+1,2*el[2],2*el[2]+1];
+            const ue=map.map(d=>U[d]);
+            const eps=[0,1,2].map(r=>parts[0].B[r].reduce((s,v,i)=>s+v*ue[i],0));
+            const sig=[0,1,2].map(r=>parts[0].D[r].reduce((s,v,i)=>s+v*eps[i],0));
+            // reactions at fixed dofs
+            const rx=[0,2].reduce((s,d)=>s+K[d].reduce((ss,v,j)=>ss+v*U[j],0),0);
+            document.getElementById('pl-u3').textContent=U[4].toExponential(3)+' m';
+            document.getElementById('pl-v2').textContent=U[3].toExponential(3)+' m';
+            document.getElementById('pl-sig').textContent=sig.map(v=>v.toFixed(2)).join(' / ')+' MPa';
+            document.getElementById('pl-ez').textContent=(-nu/(1-nu)*(eps[0]+eps[1])).toExponential(3);
+            document.getElementById('pl-rx').textContent=rx.toFixed(2)+' MN（= −2F）';
+            // arrows scale with F
+            const L=20+3*F;
+            document.getElementById('pl-a3').setAttribute('x2',(292+L));
+            document.getElementById('pl-a4').setAttribute('x2',(292+L));
+          }
+          [FS,nuS,MS].forEach(el=>el.addEventListener('input',update));
+          update();
+        })();
+        </script>
+
+        <!-- ===== Exercise 10.1 ===== -->
+        <div class="exercise">
+          <div class="ex-label">Exercise 10.1 · 全体剛性方程式</div>
+          <div class="ex-title">2 要素モデルの一軸引張（講義の演習問題）</div>
+          <div class="ex-body">
+            <p>1 m × 1 m、厚さ 1 m の正方形板（$E = 200{,}000$ MPa、$\nu = 0.3$、平面応力）を対角線で 2 つの三角形要素に分け、
+            左辺の節点 1 $(0,0)$ を完全固定、節点 2 $(0,1)$ を $x$ 方向のみ固定し、右辺の節点 3・4 に $x$ 方向 10 MN ずつ負荷する。
+            各節点変位・反力と要素の応力を求めよ。</p>
+            <details>
+              <summary>解答指針を見る</summary>
+              <div class="ex-solution">
+                <p>各要素の $[K_m]$ を (10.2) で作り、$8\times8$ の全体マトリックスへ足し込む（MPa を m² で積分しているので単位は MN）。
+                既知変位（$u_1 = v_1 = u_2 = 0$）の行・列を分離し、残る $5\times5$ を解くと：</p>
+                <p>右辺の変位 $u_3 = u_4 = \dfrac{\sigma L}{E} = \dfrac{20 \times 1}{200{,}000} = 1.0\times10^{-4}$ m、
+                上辺の変位 $v_2 = v_4 = -\nu\, u_3 = -3.0\times10^{-5}$ m（ポアソン収縮）。</p>
+                <p>どちらの要素でも $\{\sigma\} = (20,\ 0,\ 0)^T$ MPa ── <strong>20 MPa の一軸引張</strong>が正確に再現される。
+                反力は左辺に合計 $-20$ MN でつり合う。</p>
+                <div class="answer">$u_3 = 1.0\times10^{-4}$ m、$\sigma_x = 20$ MPa（一様）── FIG 10.A の初期値そのまま</div>
+              </div>
+            </details>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <!-- =================== CHAPTER 11 =================== -->
+    <article class="chapter model" id="ch11">
+      <div class="chapter-head">
+        <div class="ch-num"><small>CHAPTER 11</small>11</div>
+        <div class="ch-title">
+          <h3>発展 ── 対称性・4角形要素・非線形・動的解析</h3>
+          <div class="en">Advanced Topics: Symmetry, Quads, Nonlinearity &amp; Dynamics</div>
+        </div>
+      </div>
+      <div class="ch-body">
+        <h4>対称性を用いたモデルの簡略化 <span class="en">Exploiting Symmetry</span></h4>
+        <p>
+          解析モデルに（形状・材料・荷重すべての）対称性がある場合には、全体を解析せず<strong>一部を解析するだけで十分</strong>である。
+          上下・左右対称なら <strong>1/4 モデル</strong>でよく、自由度も 1/4 になる。切り出した対称面には
+          「面に垂直な変位を拘束し、面内はフリー（ローラー支持）」という境界条件を課す。
+          浮いた計算資源で<strong>重要な部分の要素を細かくして精度を高める</strong>ことができる。
+          ただし対称面をまたぐ外力の扱い（半分にする等）には注意が必要である ── Ch.13 の円孔板で実際に使う。
+        </p>
+
+        <h4>4 角形アイソパラメトリック要素 <span class="en">Quadrilateral Isoparametric Elements</span></h4>
+        <p>
+          三角形 1 次要素は単純だが要素内ひずみ一定という強い制約を持つ。4 角形要素は自然座標系 $(\xi, \eta) \in [-1, 1]^2$ 上で
+        </p>
+        <div class="eq">
+          $$N_1 = \tfrac{1}{4}(1-\xi)(1-\eta), \quad N_2 = \tfrac{1}{4}(1+\xi)(1-\eta), \quad
+            N_3 = \tfrac{1}{4}(1+\xi)(1+\eta), \quad N_4 = \tfrac{1}{4}(1-\xi)(1+\eta)$$
+          <span class="eqlabel">(11.1)</span>
+        </div>
+        <p>
+          という双 1 次形状関数を用い、<strong>座標も変位も同じ $N_i$ で内挿する</strong>：
+          $x = \sum N_i x_i$、$u = \sum N_i u_i$。この「同じ（iso）パラメータで表す」性質から
+          <strong>アイソパラメトリック要素</strong>と呼ばれる。要素内でひずみが変化できるため三角形より要素数が少なくて済むが、
+          $[B]$ が $(\xi,\eta)$ に依存するため $[K_m]$ の積分は<strong>ガウス数値積分</strong>で評価する。
+        </p>
+
+        <!-- ===== IF 11.A: isoparametric mapping ===== -->
+        <div class="ifig" id="if-iso">
+          <div class="ifig-title">アイソパラメトリック写像 ── (ξ, η) の正方形から歪んだ 4 角形へ</div>
+          <div class="ifig-sub">The same bilinear Nᵢ map both coordinates and displacements</div>
+          <div class="ifig-controls">
+            <div class="row"><span class="lbl">ξ</span><input type="range" id="iso-xi" min="-1" max="1" value="0.3" step="0.05"><span class="val" id="iso-xiv">0.30</span></div>
+            <div class="row"><span class="lbl">η</span><input type="range" id="iso-eta" min="-1" max="1" value="-0.2" step="0.05"><span class="val" id="iso-etav">−0.20</span></div>
+          </div>
+          <div class="ifig-stage">
+            <svg viewBox="0 0 760 340" xmlns="http://www.w3.org/2000/svg">
+              <!-- natural coords panel -->
+              <g transform="translate(50 40)">
+                <rect x="0" y="0" width="240" height="240" fill="#e3e6d8" stroke="#16232b" stroke-width="1.4"/>
+                <line id="iso-lx1" x1="0" y1="0" x2="0" y2="0" stroke="#6a4a7c" stroke-width="1" stroke-dasharray="4 3"/>
+                <line id="iso-le1" x1="0" y1="0" x2="0" y2="0" stroke="#9d8329" stroke-width="1" stroke-dasharray="4 3"/>
+                <circle id="iso-p1" cx="0" cy="0" r="6" fill="#b8471f" stroke="#eef0e7" stroke-width="1.4"/>
+                <g font-family="JetBrains Mono" font-size="10" fill="#35505c">
+                  <text x="-14" y="254">1</text><text x="244" y="254">2</text><text x="244" y="-4">3</text><text x="-14" y="-4">4</text>
+                </g>
+                <text x="86" y="278" font-family="Playfair Display" font-style="italic" font-size="13" fill="#16232b">(ξ, η) 自然座標</text>
+              </g>
+              <!-- physical panel -->
+              <g transform="translate(420 20)">
+                <polygon id="iso-quad" points="20,290 300,265 275,60 75,105" fill="#e3e6d8" stroke="#16232b" stroke-width="1.4"/>
+                <polyline id="iso-lx2" points="" fill="none" stroke="#6a4a7c" stroke-width="1" stroke-dasharray="4 3"/>
+                <polyline id="iso-le2" points="" fill="none" stroke="#9d8329" stroke-width="1" stroke-dasharray="4 3"/>
+                <circle id="iso-p2" cx="0" cy="0" r="6" fill="#b8471f" stroke="#eef0e7" stroke-width="1.4"/>
+                <g font-family="JetBrains Mono" font-size="10" fill="#35505c">
+                  <text x="2" y="306">1</text><text x="304" y="280">2</text><text x="280" y="52">3</text><text x="58" y="98">4</text>
+                </g>
+                <text x="90" y="322" font-family="Playfair Display" font-style="italic" font-size="13" fill="#16232b">(x, y) 実座標</text>
+              </g>
+            </svg>
+          </div>
+          <div class="ifig-readout">
+            <div><b>N₁</b><span id="iso-n1">—</span></div>
+            <div><b>N₂</b><span id="iso-n2">—</span></div>
+            <div><b>N₃</b><span id="iso-n3">—</span></div>
+            <div><b>N₄</b><span id="iso-n4">—</span></div>
+          </div>
+          <div class="ifig-caption"><span class="figno">FIG 11.A</span>自然座標の点 (ξ, η) が、x = Σ Nᵢxᵢ によって歪んだ 4 角形内の点に写る。ξ 一定・η 一定の線（破線）は実要素内でも直線に写る。ΣNᵢ = 1 は常に成立。</div>
+        </div>
+        <script>
+        (function(){
+          const xiS=document.getElementById('iso-xi'), etS=document.getElementById('iso-eta');
+          const Q=[[20,290],[300,265],[275,60],[75,105]];  // physical nodes 1-4 (SVG px)
+          function N(xi,eta){
+            return [0.25*(1-xi)*(1-eta),0.25*(1+xi)*(1-eta),0.25*(1+xi)*(1+eta),0.25*(1-xi)*(1+eta)];
+          }
+          function mapPt(xi,eta){
+            const n=N(xi,eta);
+            let x=0,y=0;
+            for(let i=0;i<4;i++){x+=n[i]*Q[i][0];y+=n[i]*Q[i][1];}
+            return [x,y];
+          }
+          function update(){
+            const xi=+xiS.value, eta=+etS.value;
+            document.getElementById('iso-xiv').textContent=xi.toFixed(2).replace('-','−');
+            document.getElementById('iso-etav').textContent=eta.toFixed(2).replace('-','−');
+            // natural panel: xi -> (xi+1)*120, eta -> (1-eta)*120
+            const nx=(xi+1)*120, ny=(1-eta)*120;
+            const p1=document.getElementById('iso-p1');
+            p1.setAttribute('cx',nx.toFixed(1)); p1.setAttribute('cy',ny.toFixed(1));
+            const lx1=document.getElementById('iso-lx1');
+            lx1.setAttribute('x1',nx.toFixed(1)); lx1.setAttribute('y1',0); lx1.setAttribute('x2',nx.toFixed(1)); lx1.setAttribute('y2',240);
+            const le1=document.getElementById('iso-le1');
+            le1.setAttribute('x1',0); le1.setAttribute('y1',ny.toFixed(1)); le1.setAttribute('x2',240); le1.setAttribute('y2',ny.toFixed(1));
+            // physical panel
+            const p=mapPt(xi,eta);
+            const p2=document.getElementById('iso-p2');
+            p2.setAttribute('cx',p[0].toFixed(1)); p2.setAttribute('cy',p[1].toFixed(1));
+            const a=mapPt(xi,-1), b=mapPt(xi,1);
+            document.getElementById('iso-lx2').setAttribute('points',a[0].toFixed(1)+','+a[1].toFixed(1)+' '+b[0].toFixed(1)+','+b[1].toFixed(1));
+            const c=mapPt(-1,eta), d=mapPt(1,eta);
+            document.getElementById('iso-le2').setAttribute('points',c[0].toFixed(1)+','+c[1].toFixed(1)+' '+d[0].toFixed(1)+','+d[1].toFixed(1));
+            const n=N(xi,eta);
+            ['iso-n1','iso-n2','iso-n3','iso-n4'].forEach((id,i)=>{document.getElementById(id).textContent=n[i].toFixed(3);});
+          }
+          [xiS,etS].forEach(el=>el.addEventListener('input',update));
+          update();
+        })();
+        </script>
+
+        <h4>非線形解析 <span class="en">Nonlinear Analysis</span></h4>
+        <p>
+          材料に非線形性（塑性・破壊）が生じると剛性マトリックスが変位に依存し、剛性方程式は増分形
+          $[K(u)]\{du\} = \{dF\}$ になる。解き方は 2 系統ある：
+        </p>
+        <div class="two-col">
+          <div class="col-card teal">
+            <h5>陽解法</h5>
+            <p>現時刻の $[K]$ で次の増分後の変位を求めることを繰り返す。増分ごとに誤差が生じるため
+            <strong>増分を小さくする必要があり計算回数が膨大</strong>になるが、1 ステップは軽い。</p>
+          </div>
+          <div class="col-card indigo">
+            <h5>陰解法</h5>
+            <p>増分後の時点でつり合い式を満足するよう<strong>収束計算</strong>（ニュートン・ラフソン法など）を行う。
+            得た変位から応力を計算し、残差力を繰り返し計算で消していく。大きな増分を取れるが 1 ステップが重い。</p>
+          </div>
+        </div>
+
+        <h4>振動問題の動的有限要素解析 <span class="en">Dynamic FEM</span></h4>
+        <p>
+          強形式を単位体積の運動方程式（つり合い式の右辺に慣性項 $\rho\,\partial^2 u/\partial t^2$）に置き換えると、
+          弱形式には慣性の仮想仕事が加わり、ガラーキン法から<strong>質量マトリックス</strong>が現れる：
+        </p>
+        <div class="eq">
+          $$[M_m] = \int_\Omega \rho\, [N_m]^T [N_m]\, dV
+          \qquad\Longrightarrow\qquad
+          [M]\{\ddot{u}\} + [K]\{u\} = \{F\}$$
+          <span class="eqlabel">(11.2)</span>
+        </div>
+        <p>
+          時間方向は差分法で離散化する。<strong>中心差分</strong>（2 次精度）
+          $\ \ddot{u}^n \approx \dfrac{u^{n+1} - 2u^n + u^{n-1}}{\Delta t^2}\ $ を代入して整理すると
+        </p>
+        <div class="eq">
+          $$\frac{1}{\Delta t^2}[M]\{u^{n+1}\}
+          = \{F^n\} - \left( [K] - \frac{2}{\Delta t^2}[M] \right)\{u^n\} - \frac{1}{\Delta t^2}[M]\{u^{n-1}\}$$
+          <span class="eqlabel">(11.3)</span>
+        </div>
+        <p>
+          現在のステップ $n$ と 1 つ前のステップ $n{-}1$ の値から $\Delta t$ 後の変位を<strong>陽的に</strong>求め、以降繰り返す。
+          ただし陽解法は<strong>条件付き安定</strong>で、時間刻みが大きすぎると解が発散する（1 自由度系では $\omega\Delta t \le 2$ が安定限界）。
+        </p>
+
+        <!-- ===== IF 11.B: central difference ===== -->
+        <div class="ifig" id="if-cd">
+          <div class="ifig-title">中心差分の安定限界 ── Δt を大きくすると何が起こるか</div>
+          <div class="ifig-sub">Central-difference integration of ü + ω²u = 0 (T = 1 s): stable iff ωΔt ≤ 2</div>
+          <div class="ifig-controls">
+            <div class="row"><span class="lbl">時間刻み Δt</span><input type="range" id="cd-dt" min="0.02" max="0.40" value="0.10" step="0.01"><span class="val" id="cd-dtv">0.10 s</span></div>
+          </div>
+          <div class="ifig-stage">
+            <svg viewBox="0 0 760 320" xmlns="http://www.w3.org/2000/svg">
+              <g transform="translate(50 20)">
+                <rect x="0" y="0" width="680" height="260" fill="#eef0e7" stroke="#9fa88b"/>
+                <line x1="0" y1="130" x2="680" y2="130" stroke="#16232b" stroke-width="0.8"/>
+                <g font-family="JetBrains Mono" font-size="10" fill="#35505c">
+                  <text x="-8" y="290">0</text><text x="330" y="290">3 s</text><text x="668" y="290">6 s</text>
+                  <text x="-30" y="18">+2</text><text x="-30" y="252">−2</text>
+                </g>
+                <path id="cd-exact" fill="none" stroke="#9fa88b" stroke-width="1.8" stroke-dasharray="6 4"/>
+                <path id="cd-num" fill="none" stroke="#b8471f" stroke-width="2.2" stroke-linejoin="round"/>
+                <g id="cd-dots"></g>
+                <text x="480" y="22" font-family="JetBrains Mono" font-size="10" fill="#9fa88b" letter-spacing="1">- - 厳密解 cos ωt</text>
+                <text x="480" y="38" font-family="JetBrains Mono" font-size="10" fill="#b8471f" letter-spacing="1">— 中心差分</text>
+              </g>
+            </svg>
+          </div>
+          <div class="ifig-readout">
+            <div><b>ωΔt</b><span id="cd-om">—</span></div>
+            <div><b>安定限界</b>ωΔt = 2（Δt = 0.318 s）</div>
+            <div><b>判定</b><span id="cd-st">—</span></div>
+          </div>
+          <div class="ifig-caption"><span class="figno">FIG 11.B</span>ωΔt ≤ 2 では位相が少しずつ遅れるだけだが、限界を超えた瞬間に振幅が指数的に成長して発散する。実用の動解析ではモデル中の最高固有振動数（＝最小要素）が Δt を支配する。</div>
+        </div>
+        <script>
+        (function(){
+          const dtS=document.getElementById('cd-dt');
+          const W=680,Hc=130,SA=60; // px, center, amplitude scale (u=1 -> 60px)
+          const om=2*Math.PI, T=6;
+          function update(){
+            const dt=+dtS.value;
+            document.getElementById('cd-dtv').textContent=dt.toFixed(2)+' s';
+            const odt=om*dt;
+            document.getElementById('cd-om').textContent=odt.toFixed(2);
+            document.getElementById('cd-st').textContent = odt<=2 ? '安定（位相誤差のみ）' : '発散！';
+            // exact
+            let d1='';
+            for(let k=0;k<=240;k++){
+              const tt=k/240*T;
+              d1+=(k?' L ':'M ')+(tt/T*W).toFixed(1)+' '+(Hc-Math.cos(om*tt)*SA).toFixed(1);
+            }
+            document.getElementById('cd-exact').setAttribute('d',d1);
+            // central difference: u0=1, u1 = u0 - (odt^2)/2 (zero initial velocity)
+            const n=Math.floor(T/dt);
+            let up=1, u=1-odt*odt/2, d2='M 0 '+(Hc-SA).toFixed(1), dots='';
+            const pts=[[0,1],[dt,u]];
+            for(let k=2;k<=n;k++){
+              const un=(2-odt*odt)*u-up;
+              up=u; u=un;
+              pts.push([k*dt,u]);
+            }
+            pts.forEach((p,i)=>{
+              const yv=Math.max(-2.1,Math.min(2.1,p[1]));
+              const X=(p[0]/T*W).toFixed(1), Y=(Hc-yv*SA).toFixed(1);
+              if(i)d2+=' L '+X+' '+Y;
+              if(pts.length<=40)dots+='<circle cx="'+X+'" cy="'+Y+'" r="3" fill="#b8471f"/>';
+            });
+            document.getElementById('cd-num').setAttribute('d',d2);
+            document.getElementById('cd-dots').innerHTML=dots;
+          }
+          dtS.addEventListener('input',update);
+          update();
+        })();
+        </script>
+
+        <div class="callout theorem">
+          <div class="callout-label">Part IV への橋渡し</div>
+          <p>
+            定式化はすべて出そろった：$[N] \to [B] \to [K_m] = t\,\frac{\det A}{2} B^TDB \to$ アセンブリ $\to$ 求解 $\to$ 後処理。
+            登場する演算は<strong>行列の積・転置・逆行列だけ</strong>である。つまり ── MMULT と MINVERSE のある Excel でも FEM ソルバは作れる。
+            次の Part で実際に作り、梁の曲げと円孔板の応力集中を解く。
+          </p>
+        </div>
+      </div>
+    </article>
+
+  </div>
+</section>
+
+<!-- ============================================== -->
+<!-- ============== PART IV: PRACTICE ============= -->
+<!-- ============================================== -->
+<div class="part-divider"><span class="ornament">Volume IV · 手を動かして解く</span></div>
+
+<section class="part" id="part-prac">
+  <div class="part-header">
+    <div class="part-num">IV<span class="pp">Practice</span></div>
+    <div class="part-title">
+      <h2>演習 ── Excel FEM と構造解析レポート</h2>
+      <div class="en">Building an FEM Solver in Excel &amp; Report Problems</div>
+    </div>
+  </div>
+
+  <p class="part-intro">
+    理論は実装してはじめて腹落ちする。この Part では Part III の定式化を Excel のワークシート上にそのまま組み上げ、
+    <strong>梁の純曲げ</strong>を三角形 1 次要素で解いて梁理論と比較する。さらにレポート課題として、
+    一軸引張によるモデルの妥当性検証、メッシュ細分化による収束性の確認、そして<strong>円孔板の応力集中</strong>
+    （Kirsch の理論解 $k = 3$ との比較）まで、実務の有限要素解析で必ず通る「検証の作法」を体験する。
+  </p>
+
+  <div class="chapters">
+
+    <!-- =================== CHAPTER 12 =================== -->
+    <article class="chapter prac" id="ch12">
+      <div class="chapter-head">
+        <div class="ch-num"><small>CHAPTER 12</small>12</div>
+        <div class="ch-title">
+          <h3>Excel による有限要素モデルの作成</h3>
+          <div class="en">Building the FEM Model in Excel</div>
+        </div>
+      </div>
+      <div class="ch-body">
+        <h4>問題設定 ── 梁の純曲げ <span class="en">Problem: Pure Bending of a Beam</span></h4>
+        <p>
+          長さ 3 m × 高さ 1 m × 奥行 1 m の梁（$E = 200{,}000$ MPa、$\nu = 0.3$、平面応力）の右端に
+          曲げモーメント $M = -10$ MN·m を負荷する。曲げモーメントを節点力として直接は与えられないので、
+          <strong>等価な偶力</strong>として右端の上下の節点に $\mp 10$ MN の $x$ 方向荷重を与える（腕の長さ 1 m）。
+          左端は $x$ 方向を拘束する。梁理論（$M$ 一定、$I = 1/12$ m⁴）によるたわみは
+        </p>
+        <div class="eq">
+          $$\delta(x) = -\frac{M}{2EI}\,x^2 = \frac{10}{2 \cdot 200{,}000 \cdot \tfrac{1}{12}}\,x^2 = 3\times10^{-4}\,x^2 \ \text{[m]}
+          \qquad\Longrightarrow\qquad \delta(3) = 2.7\ \text{mm}$$
+          <span class="eqlabel">(12.1)</span>
+        </div>
+        <p>この理論解を「答え合わせの物差し」として、FEM モデルを Excel で構築する。</p>
+
+        <h4>ワークブックの構成 <span class="en">Workbook Architecture</span></h4>
+        <ol>
+          <li><strong>まとめシート／モデルの設定</strong>：各節点の座標を表に設定し、散布図で節点位置を図示して確認する。</li>
+          <li><strong>各要素のシート</strong>：全節点座標の表から自要素の 3 節点を取り出し（INDEX + MATCH）、
+            $\det A$ → 形状関数 → $[B_m]$ → $[K_m] = t\,\frac{\det A}{2}B^TDB$ を順に計算する。
+            シートを Ctrl＋ドラッグで複製し、節点番号を書き換えるだけで他要素のシートが完成する。</li>
+          <li><strong>全体剛性方程式</strong>：各要素シートの $[K_m]$ を大局自由度に展開したものを、シート串刺しの SUM で重ね合わせる。</li>
+          <li><strong>逆行列を用いた求解</strong>：既知力・既知変位で行・列を並べ替え、$[K_{AA}]$ の逆行列（MINVERSE）と既知力ベクトルの積で未知変位を得る。</li>
+          <li><strong>後処理</strong>：節点変位に変形拡大率を掛けて変形図を描き、要素ごとに $\{\varepsilon\} = B\{u\}$、$\{\sigma\} = D\{\varepsilon\}$ を計算する。</li>
+        </ol>
+
+        <h4>使う Excel 関数 <span class="en">The Excel Toolbox</span></h4>
+        <table>
+          <tr><th>関数</th><th>FEM での役割</th><th>備考</th></tr>
+          <tr><td class="num">MDETERM</td><td>$\det A$ の計算</td><td>直接計算（サラス）でも可</td></tr>
+          <tr><td class="num">TRANSPOSE</td><td>$[B]^T$</td><td>配列数式：Ctrl+Shift+Enter</td></tr>
+          <tr><td class="num">MMULT</td><td>$[B]^T[D][B]$、$[K][u]$ などの行列積</td><td>2 段に分けて掛ける</td></tr>
+          <tr><td class="num">MINVERSE</td><td>$[K_{AA}]^{-1}$</td><td>出力範囲を選択してから入力</td></tr>
+          <tr><td class="num">INDEX / MATCH</td><td>節点座標の取り出し・全体 $[K]$ への組み込み</td><td>大局自由度との対応表を引く</td></tr>
+          <tr><td class="num">IFERROR</td><td>対応の無い成分を 0 で埋める</td><td>組み込み時に必須</td></tr>
+          <tr><td class="num">SUM（シート串刺し）</td><td>全要素の重ね合わせ（アセンブリ）</td><td>Shift でシート範囲選択</td></tr>
+          <tr><td class="num">INDIRECT</td><td>後処理での変位データの整列</td><td>行・列入れ替えの復元</td></tr>
+        </table>
+
+        <div class="callout">
+          <div class="callout-label">大局自由度番号と組み込み</div>
+          <p>
+            節点 $n$ の $x$ 方向自由度 → $2n-1$ 番、$y$ 方向 → $2n$ 番、と番号を振っておき、
+            各要素の $6\times6$ 成分を「行・列とも大局番号が一致する場所」に写す。Excel では
+            <code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:rgba(22,35,43,0.05);padding:2px 6px;">=IFERROR(INDEX(K範囲, MATCH(行番号, 対応表, 0), MATCH(列番号, 対応表, 0)), 0)</code>
+            の 1 セルをフィルコピーするだけで全体 $2n \times 2n$ への展開が自動化できる（F4 の絶対参照 \$ を忘れずに）。
+          </p>
+        </div>
+
+        <div class="callout warn">
+          <div class="callout-label">ここでも：節点は反時計回り</div>
+          <p>
+            シート複製後に節点番号を入力し直すとき、<strong>3 節点の順序が反時計回り</strong>になっていることを毎回確認する。
+            $\det A$ のセルが負になっていたら即座に気づけるよう、チェックセルを作っておくとよい。
+          </p>
+        </div>
+
+        <h4>結果 ── 理論解との比較 <span class="en">FEM vs. Beam Theory</span></h4>
+        <p>
+          講義では 24 要素のモデルで解析し、変位・ひずみ分布を梁理論と比較した。傾向は明快で、
+          <strong>FEM のたわみは理論値より小さく（モデルが硬めに出る）、メッシュを細かくすると理論値に近づく</strong>。
+          三角形 1 次要素は要素内ひずみが一定のため、曲げのようにひずみが線形に分布する場を粗いメッシュで表現しきれないからである。
+          下のデモは同じ問題をブラウザ上で実際に解いている ── 分割数を動かして収束を確かめてほしい。
+        </p>
+
+        <!-- ===== IF 12.A: mesh convergence ===== -->
+        <div class="ifig" id="if-conv">
+          <div class="ifig-title">メッシュ細分化と梁のたわみの収束 ── 本物の FEM をその場で解く</div>
+          <div class="ifig-sub">Live CST solution of the 3 m × 1 m beam under an end couple (E = 200,000 MPa, ν = 0.3)</div>
+          <div class="ifig-controls">
+            <div class="row"><span class="lbl">長手分割 nx</span><input type="range" id="cv-nx" min="3" max="30" value="6" step="3"><span class="val" id="cv-nxv">6</span></div>
+            <div class="row"><span class="lbl">高さ分割 ny</span><input type="range" id="cv-ny" min="1" max="4" value="2" step="1"><span class="val" id="cv-nyv">2</span></div>
+          </div>
+          <div class="ifig-stage">
+            <svg viewBox="0 0 760 400" xmlns="http://www.w3.org/2000/svg">
+              <g transform="translate(70 30)">
+                <rect x="0" y="0" width="620" height="270" fill="#eef0e7" stroke="#9fa88b"/>
+                <g font-family="JetBrains Mono" font-size="10" fill="#35505c">
+                  <text x="-6" y="286">0</text><text x="300" y="286">1.5</text><text x="608" y="286">3 m</text>
+                  <text x="-44" y="14">3 mm</text><text x="-44" y="272">0</text>
+                </g>
+                <g stroke="#cdd2bc" stroke-width="0.6">
+                  <line x1="0" y1="90" x2="620" y2="90"/><line x1="0" y1="180" x2="620" y2="180"/>
+                  <line x1="155" y1="0" x2="155" y2="270"/><line x1="310" y1="0" x2="310" y2="270"/><line x1="465" y1="0" x2="465" y2="270"/>
+                </g>
+                <path id="cv-th" fill="none" stroke="#9fa88b" stroke-width="2" stroke-dasharray="6 4"/>
+                <path id="cv-fem" fill="none" stroke="#b8471f" stroke-width="2.4" stroke-linejoin="round"/>
+                <g id="cv-nd"></g>
+                <text x="16" y="22" font-family="JetBrains Mono" font-size="10" fill="#9fa88b" letter-spacing="1">- - 梁理論 δ = 3×10⁻⁴x²</text>
+                <text x="16" y="38" font-family="JetBrains Mono" font-size="10" fill="#b8471f" letter-spacing="1">— FEM（中立軸のたわみ）</text>
+              </g>
+              <!-- mini mesh preview -->
+              <g id="cv-mesh" transform="translate(70 330)"></g>
+              <text x="70" y="322" font-family="JetBrains Mono" font-size="10" fill="#35505c">メッシュ（3 m × 1 m）：</text>
+            </svg>
+          </div>
+          <div class="ifig-readout">
+            <div><b>要素数</b><span id="cv-ne">—</span></div>
+            <div><b>自由度</b><span id="cv-dof">—</span></div>
+            <div><b>先端たわみ δ_FEM</b><span id="cv-tip">—</span></div>
+            <div><b>理論値 2.70 mm に対し</b><span id="cv-ratio">—</span></div>
+          </div>
+          <div class="ifig-caption"><span class="figno">FIG 12.A</span>スライダを動かすたびに剛性マトリックスを組み直して連立方程式を解いている。粗いメッシュでは大きく硬めに外れ（nx=3, ny=1 で理論の約 26%）、細分化とともに単調に理論へ収束する（nx=30, ny=4 で約 87%）── レポート課題の 24 要素 → 70 要素の改善そのものである。</div>
+        </div>
+        <script>
+        (function(){
+          const nxS=document.getElementById('cv-nx'), nyS=document.getElementById('cv-ny');
+          const L=3,Hb=1,E=200000,nu=0.3,t=1,M0=10;
+          function cstK(x1,y1,x2,y2,x3,y3){
+            const detA=x2*y3+x1*y2+x3*y1-x1*y3-x2*y1-x3*y2;
+            const b=[y2-y3,y3-y1,y1-y2], c=[x3-x2,x1-x3,x2-x1];
+            const B=[[b[0],0,b[1],0,b[2],0],[0,c[0],0,c[1],0,c[2]],[c[0],b[0],c[1],b[1],c[2],b[2]]].map(r=>r.map(v=>v/detA));
+            const f=E/(1-nu*nu);
+            const D=[[f,f*nu,0],[f*nu,f,0],[0,0,f*(1-nu)/2]];
+            const Ke=[]; for(let i=0;i<6;i++)Ke.push(new Array(6).fill(0));
+            for(let i=0;i<6;i++)for(let j=0;j<6;j++){let s=0;for(let p=0;p<3;p++)for(let q=0;q<3;q++)s+=B[p][i]*D[p][q]*B[q][j];Ke[i][j]=s*t*detA/2;}
+            return Ke;
+          }
+          function solveBeam(nx,ny){
+            const nnx=nx+1, nny=ny+1, ndof=2*nnx*nny;
+            const id=(i,j)=>j*nnx+i;
+            const XY=[];
+            for(let j=0;j<nny;j++)for(let i=0;i<nnx;i++)XY.push([i*L/nx,j*Hb/ny]);
+            const elems=[];
+            for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
+              const n00=id(i,j),n10=id(i+1,j),n11=id(i+1,j+1),n01=id(i,j+1);
+              elems.push([n00,n10,n11],[n00,n11,n01]);
+            }
+            const K=new Float64Array(ndof*ndof);
+            elems.forEach(el=>{
+              const [a,b,c]=el;
+              const Ke=cstK(XY[a][0],XY[a][1],XY[b][0],XY[b][1],XY[c][0],XY[c][1]);
+              const map=[2*a,2*a+1,2*b,2*b+1,2*c,2*c+1];
+              for(let i=0;i<6;i++)for(let j=0;j<6;j++)K[map[i]*ndof+map[j]]+=Ke[i][j];
+            });
+            const fixed=new Set();
+            for(let j=0;j<nny;j++)fixed.add(2*id(0,j));   // u=0 on left edge
+            fixed.add(2*id(0,0)+1);                        // v=0 at (0,0)
+            const free=[]; for(let d=0;d<ndof;d++)if(!fixed.has(d))free.push(d);
+            const f=new Float64Array(ndof);
+            f[2*id(nx,0)]=+M0; f[2*id(nx,ny)]=-M0;         // Kirchhoff equivalent couple
+            const m=free.length, A=new Float64Array(m*(m+1));
+            for(let i=0;i<m;i++){
+              for(let j=0;j<m;j++)A[i*(m+1)+j]=K[free[i]*ndof+free[j]];
+              A[i*(m+1)+m]=f[free[i]];
+            }
+            for(let k=0;k<m;k++){
+              const piv=A[k*(m+1)+k];
+              for(let i=k+1;i<m;i++){
+                const fac=A[i*(m+1)+k]/piv;
+                if(fac===0)continue;
+                for(let j=k;j<=m;j++)A[i*(m+1)+j]-=fac*A[k*(m+1)+j];
+              }
+            }
+            const x=new Float64Array(m);
+            for(let i=m-1;i>=0;i--){
+              let s=A[i*(m+1)+m];
+              for(let j=i+1;j<m;j++)s-=A[i*(m+1)+j]*x[j];
+              x[i]=s/A[i*(m+1)+i];
+            }
+            const U=new Float64Array(ndof);
+            free.forEach((d,i)=>U[d]=x[i]);
+            const vmean=[];
+            for(let i=0;i<nnx;i++){let s=0;for(let j=0;j<nny;j++)s+=U[2*id(i,j)+1];vmean.push(s/nny);}
+            return {vmean, elems, XY, nel:elems.length, dof:m};
+          }
+          const PX=620, PY=270, VMAX=3e-3;
+          function update(){
+            const nx=+nxS.value, ny=+nyS.value;
+            document.getElementById('cv-nxv').textContent=nx;
+            document.getElementById('cv-nyv').textContent=ny;
+            const r=solveBeam(nx,ny);
+            // theory curve
+            let d1='';
+            for(let k=0;k<=60;k++){
+              const xx=k/60*L;
+              d1+=(k?' L ':'M ')+(xx/L*PX).toFixed(1)+' '+(PY-3e-4*xx*xx/VMAX*PY).toFixed(1);
+            }
+            document.getElementById('cv-th').setAttribute('d',d1);
+            // FEM curve
+            let d2='', dots='';
+            r.vmean.forEach((v,i)=>{
+              const X=(i/nx*PX).toFixed(1), Y=(PY-Math.max(0,v)/VMAX*PY).toFixed(1);
+              d2+=(i?' L ':'M ')+X+' '+Y;
+              if(nx<=15)dots+='<circle cx="'+X+'" cy="'+Y+'" r="3.5" fill="#14524e"/>';
+            });
+            document.getElementById('cv-fem').setAttribute('d',d2);
+            document.getElementById('cv-nd').innerHTML=dots;
+            // mesh preview (620 px wide, height squashed to 52 px)
+            let mh='';
+            const sx=620/3, sy=52;
+            r.elems.forEach(el=>{
+              const pts=el.map(n=>(r.XY[n][0]*sx).toFixed(1)+','+((1-r.XY[n][1])*sy).toFixed(1)).join(' ');
+              mh+='<polygon points="'+pts+'" fill="none" stroke="#1f6f6b" stroke-width="0.7"/>';
+            });
+            document.getElementById('cv-mesh').innerHTML=mh;
+            const tip=r.vmean[r.vmean.length-1];
+            document.getElementById('cv-ne').textContent=r.nel;
+            document.getElementById('cv-dof').textContent=r.dof;
+            document.getElementById('cv-tip').textContent=(tip*1000).toFixed(3)+' mm';
+            document.getElementById('cv-ratio').textContent=(tip/2.7e-3*100).toFixed(1)+' %';
+          }
+          [nxS,nyS].forEach(el=>el.addEventListener('input',update));
+          update();
+        })();
+        </script>
+      </div>
+    </article>
+
+    <!-- =================== CHAPTER 13 =================== -->
+    <article class="chapter prac" id="ch13">
+      <div class="chapter-head">
+        <div class="ch-num"><small>CHAPTER 13</small>13</div>
+        <div class="ch-title">
+          <h3>レポート演習 ── 梁の曲げと円孔板の応力集中</h3>
+          <div class="en">Report: Beam Bending &amp; Stress Concentration at a Hole</div>
+        </div>
+      </div>
+      <div class="ch-body">
+        <p>
+          レポート課題は「三角形 1 次要素を 10 以上用いて梁をモデル化し、妥当性確認 → 理論比較 → 考察 → モデル改善」という
+          <strong>実務の有限要素解析の縮図</strong>である。以下、実際のレポート（24 要素 → 70 要素、円孔板 126 要素）の結果を追う。
+        </p>
+
+        <h4>Step 1 ── 一軸引張によるモデルの妥当性検証 <span class="en">Validation by Uniaxial Tension</span></h4>
+        <p>
+          いきなり曲げを解く前に、<strong>答えの分かる問題で健全性を確認</strong>する。右端に等分布荷重（合計 $T_x = 10$ MN）を掛けると、理論では
+        </p>
+        <div class="eq">
+          $$\varepsilon_x = \frac{T_x}{EA} = \frac{10}{200{,}000 \times 1} = 5.0\times10^{-5}$$
+          <span class="eqlabel">(13.1)</span>
+        </div>
+        <p>
+          の一様ひずみになるはずである。21 節点 24 要素のモデルで解くと、変位の<strong>傾き（＝ひずみ、すなわちヤング率）は理論とよく一致</strong>したが、
+          全体に一定のオフセット（$2.0\times10^{-5}$ m）が乗った。原因は境界条件 ── 左端の 1 点しか $x$ 拘束していないため、
+          拘束まわりの局所変形分だけ全体が平行移動する。オフセットを差し引けば理論と一致し、モデルは妥当と判断できる。
+        </p>
+        <div class="callout">
+          <div class="callout-label">検証（Verification）の作法</div>
+          <p>
+            「傾きが合うか（材料剛性の再現）」「対称なものが対称に出るか（せん断応力の符号反転など）」「反力がつり合うか」──
+            理論解のある単純な負荷での検算を通ってはじめて、本番の解析結果を信用できる。
+          </p>
+        </div>
+
+        <h4>Step 2 ── 純曲げ：24 要素 vs 70 要素 <span class="en">Mesh Refinement: 24 → 70 Elements</span></h4>
+        <p>
+          Ch.12 の純曲げ問題を 24 要素モデルで解くと、たわみは理論より小さく、最外縁要素の曲げ応力も
+          $\sigma_x = 36.3$ MPa と理論値 60 MPa を大きく下回った（高さ方向 2 分割では曲げの線形応力分布を階段 2 段でしか表せない）。
+          考察に基づき<strong>変形の大きい左端（固定端）付近を細分化した 48 節点 70 要素モデル</strong>に改善すると：
+        </p>
+        <table>
+          <tr><th>モデル</th><th class="num">要素数</th><th>たわみ（対理論）</th><th>代表要素の σx（理論 60 MPa）</th></tr>
+          <tr><td>粗いメッシュ</td><td class="num">24</td><td>明確に小さい（硬め）</td><td class="num">36.3 MPa</td></tr>
+          <tr><td>左端を細分化</td><td class="num">70</td><td>理論に接近</td><td class="num">66.1 MPa</td></tr>
+        </table>
+        <ul>
+          <li>せん断応力は上下対称位置で $\pm 3.73$ MPa と<strong>符号だけ反転</strong>し、対称性のチェックを通過。</li>
+          <li>固定端付近では、上下端の節点だけを拘束したことによる<strong>S 字状の局所変形</strong>が生じ、
+            応力が理論から外れる（最外縁要素で 106.4 MPa）。固定端から離れた要素では 66.1 MPa と理論値 60 MPa に接近。</li>
+          <li><strong>境界条件の作り方そのものが誤差源になる</strong> ── 有限要素解析の重要な教訓である。</li>
+        </ul>
+        <p>この「メッシュを切るほど柔らかく・正確になる」収束は FIG 12.A でそのまま再現できる。</p>
+
+        <h4>Step 3 ── 円孔板の応力集中：Kirsch の解 <span class="en">Kirsch Solution for a Plate with a Hole</span></h4>
+        <p>
+          発展課題は<strong>円孔まわりの応力集中</strong>である。半径 $a$ の円孔をもつ無限板が遠方で一様応力 $\sigma_x = P$ を受けるとき、
+          極座標での応力分布は Kirsch の理論解で与えられる：
+        </p>
+        <div class="eq">
+          $$\begin{aligned}
+          \sigma_r &amp;= \frac{P}{2}\left( 1 - \frac{a^2}{r^2} \right) + \frac{P}{2}\left( 1 - \frac{4a^2}{r^2} + \frac{3a^4}{r^4} \right)\cos 2\theta \\
+          \sigma_\theta &amp;= \frac{P}{2}\left( 1 + \frac{a^2}{r^2} \right) - \frac{P}{2}\left( 1 + \frac{3a^4}{r^4} \right)\cos 2\theta \\
+          \tau_{r\theta} &amp;= -\frac{P}{2}\left( 1 + \frac{2a^2}{r^2} - \frac{3a^4}{r^4} \right)\sin 2\theta
+          \end{aligned}$$
+          <span class="eqlabel">(13.2)</span>
+        </div>
+        <p>円孔縁（$r = a$）では $\sigma_r = \tau_{r\theta} = 0$ となり、周方向応力だけが残る：</p>
+        <div class="eq">
+          $$\sigma_\theta \big|_{r=a} = P\,(1 - 2\cos 2\theta)
+          \qquad\Longrightarrow\qquad
+          \sigma_{\theta,\max} = 3P \ \ (\theta = 90^\circ), \qquad \sigma_\theta = -P \ \ (\theta = 0^\circ)$$
+          <span class="eqlabel">(13.3)</span>
+        </div>
+        <p>
+          荷重方向に直角な円孔の「肩」で応力が 3 倍、荷重方向の先端では<strong>圧縮</strong>になる。
+          <strong>応力集中係数</strong>は $k = \sigma_{\theta,\max}/\sigma_{\mathrm{mean}} = 3$ ── 円孔の大きさによらない、有名な結果である。
+        </p>
+
+        <!-- ===== IF 13.A: Kirsch heatmap ===== -->
+        <div class="ifig" id="if-kirsch">
+          <div class="ifig-title">円孔まわりの応力場 ── Kirsch 解のヒートマップ</div>
+          <div class="ifig-sub">Stress field around a circular hole in an infinite plate (values in units of P)</div>
+          <div class="ifig-controls">
+            <div class="row"><span class="lbl">荷重方向</span>
+              <select id="kh-dir"><option value="x">横方向（x 引張）</option><option value="y">縦方向（y 引張）</option></select>
+              <span class="val">切替</span>
+            </div>
+            <div class="row"><span class="lbl">応力成分</span>
+              <select id="kh-comp"><option value="st">σθ（周方向）</option><option value="sr">σr（半径方向）</option><option value="srt">τrθ（せん断）</option></select>
+              <span class="val">σ/P</span>
+            </div>
+            <div class="row"><span class="lbl">プローブ r/a</span><input type="range" id="kh-r" min="1" max="4" value="1" step="0.05"><span class="val" id="kh-rv">1.00</span></div>
+            <div class="row"><span class="lbl">プローブ θ</span><input type="range" id="kh-th" min="0" max="360" value="90" step="5"><span class="val" id="kh-thv">90°</span></div>
+          </div>
+          <div class="ifig-stage">
+            <canvas id="kh-cv" width="640" height="400"></canvas>
+          </div>
+          <div class="ifig-readout">
+            <div><b>σr/P</b><span id="kh-sr">—</span></div>
+            <div><b>σθ/P</b><span id="kh-st">—</span></div>
+            <div><b>τrθ/P</b><span id="kh-srt">—</span></div>
+            <div><b>最大値</b>σθ = 3P（円孔縁・荷重に直角の肩）</div>
+          </div>
+          <div class="ifig-caption"><span class="figno">FIG 13.A</span>暖色が引張、寒色が圧縮（±3P で正規化）。σθ は荷重に直角な肩で 3P に集中し、荷重方向の先端では −P の圧縮になる。応力の乱れは r ≈ 3a でほぼ収まる ── 「孔の直径の 1.5 倍も離れれば無限板とみなせる」というサン・ブナン的な減衰である。荷重方向を切り替えるとパターンが 90° 回る。</div>
+        </div>
+        <script>
+        (function(){
+          const cv=document.getElementById('kh-cv'), ctx=cv.getContext('2d');
+          const dirS=document.getElementById('kh-dir'), compS=document.getElementById('kh-comp');
+          const rS=document.getElementById('kh-r'), thS=document.getElementById('kh-th');
+          const W=640, H=400, SC=90;   // px per a, origin at center
+          function kirsch(r,th){
+            const a2=1/(r*r), a4=a2*a2, c=Math.cos(2*th), s=Math.sin(2*th);
+            return {
+              sr: 0.5*((1-a2)+(1-4*a2+3*a4)*c),
+              st: 0.5*((1+a2)-(1+3*a4)*c),
+              srt:-0.5*(1+2*a2-3*a4)*s
+            };
+          }
+          // diverging colormap: teal (-) -> paper (0) -> heat (+), normalized by 3P
+          const NEG=[31,111,107], MID=[238,240,231], POS=[184,71,31], DRK=[100,26,8];
+          function color(v){
+            let s=v/3;
+            if(s>1.3)s=1.3; if(s<-1.3)s=-1.3;
+            let c0,c1,t2;
+            if(s>=0){
+              if(s<=1){c0=MID;c1=POS;t2=s;}
+              else{c0=POS;c1=DRK;t2=(s-1)/0.3;}
+            } else {c0=MID;c1=NEG;t2=-s/1.3*1.3; if(t2>1)t2=1;}
+            return [0,1,2].map(i=>Math.round(c0[i]+(c1[i]-c0[i])*t2));
+          }
+          function render(){
+            const rot=dirS.value==='y'?Math.PI/2:0, comp=compS.value;
+            const rp=+rS.value, thp=+thS.value*Math.PI/180;
+            document.getElementById('kh-rv').textContent=rp.toFixed(2);
+            document.getElementById('kh-thv').textContent=thS.value+'°';
+            const img=ctx.createImageData(W,H);
+            const d=img.data;
+            for(let py=0;py<H;py++){
+              const y=(H/2-py)/SC;
+              for(let px2=0;px2<W;px2++){
+                const x=(px2-W/2)/SC;
+                const r=Math.hypot(x,y);
+                const o=(py*W+px2)*4;
+                if(r<1){ d[o]=227;d[o+1]=230;d[o+2]=216;d[o+3]=255; continue; }
+                const th=Math.atan2(y,x)-rot;
+                const k=kirsch(r,th);
+                const v=comp==='st'?k.st:(comp==='sr'?k.sr:k.srt);
+                const c=color(v);
+                d[o]=c[0];d[o+1]=c[1];d[o+2]=c[2];d[o+3]=255;
+              }
+            }
+            ctx.putImageData(img,0,0);
+            // hole outline + probe
+            ctx.strokeStyle='#16232b'; ctx.lineWidth=1.5;
+            ctx.beginPath(); ctx.arc(W/2,H/2,SC,0,2*Math.PI); ctx.stroke();
+            // far-field load arrows
+            ctx.strokeStyle='#16232b'; ctx.fillStyle='#16232b'; ctx.lineWidth=1.2;
+            ctx.font='12px JetBrains Mono, monospace';
+            if(dirS.value==='x'){ ctx.fillText('← P',8,H/2-8); ctx.fillText('P →',W-42,H/2-8); }
+            else { ctx.fillText('↑ P',W/2+8,20); ctx.fillText('↓ P',W/2+8,H-10); }
+            const pxp=W/2+rp*SC*Math.cos(thp), pyp=H/2-rp*SC*Math.sin(thp);
+            ctx.beginPath(); ctx.arc(pxp,pyp,5,0,2*Math.PI);
+            ctx.fillStyle='#eef0e7'; ctx.fill();
+            ctx.strokeStyle='#16232b'; ctx.lineWidth=1.6; ctx.stroke();
+            const kq=kirsch(rp,thp-rot);
+            document.getElementById('kh-sr').textContent=kq.sr.toFixed(3);
+            document.getElementById('kh-st').textContent=kq.st.toFixed(3);
+            document.getElementById('kh-srt').textContent=kq.srt.toFixed(3);
+          }
+          [dirS,compS,rS,thS].forEach(el=>el.addEventListener('input',render));
+          render();
+        })();
+        </script>
+
+        <h4>Step 4 ── 1/4 モデル・126 要素による FEM 解析 <span class="en">Quarter-Model FEM Results</span></h4>
+        <p>
+          円孔板は上下・左右に対称なので、Ch.11 の対称性を使って <strong>1/4 モデル</strong>（対称面はローラー支持）を
+          126 要素に分割して解析する。引張荷重は等分布 $P = 80$ MPa。円孔縁で最も応力が集中する要素の値から応力集中係数を求めると：
+        </p>
+        <table>
+          <tr><th>荷重方向</th><th class="num">円孔縁の応力</th><th class="num">応力集中係数 k</th><th>理論（無限板）</th></tr>
+          <tr><td>横方向（$x$ 引張）</td><td class="num">σx = 558 MPa</td><td class="num">558/80 = 6.97</td><td class="num">3</td></tr>
+          <tr><td>縦方向（$y$ 引張）</td><td class="num">σy = 416 MPa</td><td class="num">416/80 = 5.19</td><td class="num">3</td></tr>
+        </table>
+        <ul>
+          <li>実部材は無限に広がっていないため、<strong>有限幅の板では $k$ は 3 より大きくなる</strong>のが一般的
+            （残った断面＝リガメントが狭いほど応力が逃げ場を失う）。</li>
+          <li>縦方向引張ではモデルの縁が円孔から相対的に遠く、無限板の条件に近いため、$k$ が 3 に近づいた（6.97 → 5.19）。</li>
+          <li>円孔縁の要素サイズも $k$ の値に効く ── CST は要素内一定応力なので、縁の急な応力勾配は<strong>細かい要素でしか捉えられない</strong>。</li>
+        </ul>
+
+        <!-- ===== Exercise 13.1 ===== -->
+        <div class="exercise">
+          <div class="ex-label">Exercise 13.1 · 応力集中</div>
+          <div class="ex-title">円孔縁の応力分布と応力集中係数</div>
+          <div class="ex-body">
+            <p>Kirsch の解 (13.2) から円孔縁 $r = a$ の応力分布を導き、$\sigma_\theta$ の最大値・最小値と応力集中係数 $k$ を求めよ。</p>
+            <details>
+              <summary>解答指針を見る</summary>
+              <div class="ex-solution">
+                <p>$r = a$ を代入すると $1 - a^2/r^2 = 0$、$1 - 4a^2/r^2 + 3a^4/r^4 = 0$、$1 + 2a^2/r^2 - 3a^4/r^4 = 0$ より
+                $\sigma_r = \tau_{r\theta} = 0$（自由表面の条件と整合）。残る周方向応力は</p>
+                <div class="eq">$$\sigma_\theta = \frac{P}{2}(1+1) - \frac{P}{2}(1+3)\cos 2\theta = P(1 - 2\cos 2\theta)$$</div>
+                <p>$\theta = 90^\circ$（荷重に直角の肩）で最大 $3P$、$\theta = 0^\circ$（荷重方向の先端）で最小 $-P$（圧縮）。</p>
+                <div class="answer">$\sigma_{\theta,\max} = 3P$、$\sigma_{\theta,\min} = -P$、$k = 3$（FIG 13.A のプローブを r/a = 1 で回して確認できる）</div>
+              </div>
+            </details>
+          </div>
+        </div>
+
+        <div class="callout theorem">
+          <div class="callout-label">講義全体の総括</div>
+          <p>
+            1 次元の屋根型関数（Ch.3）からはじまった旅は、ばねの $k = EA/l$（Ch.4–5）、連立方程式の解法（Ch.6）を経て、
+            2 次元弾性体の $[K_m] = t\,\frac{\det A}{2}[B]^T[D][B]$（Ch.7–10）に到達し、
+            Excel の上で本物の応力集中（Ch.12–13）を解くところまで来た。
+            <strong>「微分方程式を弱形式に直し、有限自由度で近似し、連立 1 次方程式を解く」</strong>──
+            この一本の背骨は、商用ソフトウェアの中でも同じように通っている。
+          </p>
+        </div>
+      </div>
+    </article>
+
+  </div>
+</section>
 
 <!-- ============================================== -->
 <footer class="foot">
   <div>数値構造解析 <em>·</em> Numerical Structural Analysis</div>
-  <div>講義ノート <em>·</em> Part I–II 公開中（Part III–IV 準備中）・練習問題付き</div>
+  <div>講義ノート <em>·</em> 全 4 Part・Ch.1–13 公開・練習問題／インタラクティブ図解付き</div>
   <div class="src">SOURCE · 東京大学 航空宇宙工学科 「数値構造解析」講義資料（全 7 回）</div>
   <div style="margin-top:14px;">
     <a href="../index.html">← 講義一覧へ戻る</a>
