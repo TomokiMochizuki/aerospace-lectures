@@ -1493,6 +1493,163 @@ MathJax = {
           </p>
         </div>
 
+        <div class="diagram" id="faw-demo">
+          <div style="display:flex; flex-wrap:wrap; gap:10px; justify-content:center; align-items:center; margin-bottom:14px; font-family:'JetBrains Mono',monospace; font-size:11px;">
+            <span style="letter-spacing:0.15em; color:#2a3a55;">MODE</span>
+            <button class="faw-btn" id="fawModeComp">圧縮 (押す)</button>
+            <button class="faw-btn" id="fawModeExp">膨張 (引く)</button>
+            <button class="faw-btn" id="fawModeLin">線形 (音波)</button>
+            <span style="margin-left:14px; letter-spacing:0.1em; color:#2a3a55;">振幅 u<sub>p</sub>/c₀</span>
+            <input type="range" id="fawAmp" min="0.15" max="0.8" step="0.05" value="0.45" style="width:120px;">
+            <span id="fawAmpVal" style="color:#14243d;">0.45</span>
+            <button class="faw-btn" id="fawPlay">⏸ 停止</button>
+            <button class="faw-btn" id="fawReset">↺ リセット</button>
+          </div>
+          <canvas id="fawProfile" width="720" height="230" style="max-width:100%; height:auto; display:block; margin:0 auto;"></canvas>
+          <canvas id="fawXT" width="720" height="290" style="max-width:100%; height:auto; display:block; margin:8px auto 0;"></canvas>
+          <div class="diagram-caption"><span class="figno">FIG. 2–2</span>有限振幅波のインタラクティブ図。上：速度分布 $u(x,t)$ の時間発展（薄灰 = 初期波形）。下：$x$–$t$ 面の特性曲線 $C_+$（傾き $= u + c$）。圧縮では特性が収束して交差（= 衝撃波形成、赤点）、膨張では扇状に広がり続け、線形（音波）ではすべて平行 ── 波形は永遠に歪まない</div>
+        </div>
+        <script>
+        (function(){
+          var gam = 1.4, c0 = 1.0, X0 = 1.6, W = 0.5, XMAX = 10;
+          var mode = 'comp', amp = 0.45, playing = true, t = 0;
+          var prof = document.getElementById('fawProfile');
+          var xtc  = document.getElementById('fawXT');
+          if (!prof || !prof.getContext) return;
+          var pc = prof.getContext('2d'), xc = xtc.getContext('2d');
+          var INK='#14243d', SOFT='#2a3a55', RULE='#b8a988', BLUE='#2d6a8f', RED='#c1462b', TEAL='#336b6b', GOLD='#b08d3c', PAPER='#f4ede0';
+
+          function sgnA(){ return (mode==='exp' ? -amp : amp) * c0; }
+          function u0(x0){ return sgnA() * 0.5 * (1 - Math.tanh((x0 - X0)/W)); }
+          function F(u){ return (mode==='lin') ? c0 : c0 + 0.5*(gam+1)*u; }
+          function tShock(){ return 4*W / ((gam+1)*amp*c0); }      /* 圧縮ランプの衝撃波形成時刻 */
+          function Tdisp(){ return 1.6 * tShock(); }               /* 表示する時間範囲 (全モード共通) */
+
+          /* ---- 上段: 波形 u(x,t) ---- */
+          function drawProfile(){
+            var w = prof.width, h = prof.height, mL = 46, mR = 14, mT = 26, mB = 30;
+            pc.clearRect(0,0,w,h);
+            function px(x){ return mL + (x/XMAX)*(w-mL-mR); }
+            function py(u){ return mT + (1 - (u+0.9)/1.8)*(h-mT-mB); }
+            pc.strokeStyle = RULE; pc.lineWidth = 1;
+            pc.beginPath(); pc.moveTo(mL, py(0)); pc.lineTo(w-mR, py(0)); pc.stroke();
+            pc.beginPath(); pc.moveTo(mL, mT); pc.lineTo(mL, h-mB); pc.stroke();
+            pc.fillStyle = SOFT; pc.font = '10px JetBrains Mono, monospace';
+            pc.fillText('u / c0', 6, mT+10); pc.fillText('x →', w-mR-30, h-8);
+            /* 初期波形 (薄灰) */
+            pc.strokeStyle = 'rgba(42,58,85,0.28)'; pc.lineWidth = 1.2; pc.setLineDash([]);
+            pc.beginPath();
+            for (var x = -1; x <= XMAX; x += 0.04){
+              var yy = py(u0(x)); var xx = px(x);
+              (x === -1) ? pc.moveTo(xx,yy) : pc.lineTo(xx,yy);
+            }
+            pc.stroke();
+            /* 現在の波形: パラメトリック x = x0 + F(u0(x0)) t */
+            var overturned = (mode==='comp' && t > tShock());
+            pc.strokeStyle = (mode==='exp') ? BLUE : (mode==='lin' ? TEAL : RED);
+            pc.lineWidth = 2;
+            pc.setLineDash(overturned ? [5,3] : []);
+            pc.beginPath(); var started = false;
+            for (var x0 = -3; x0 <= XMAX; x0 += 0.02){
+              var xx2 = px(x0 + F(u0(x0))*t), yy2 = py(u0(x0));
+              if (xx2 < mL-2 || xx2 > w-mR+2){ started = false; continue; }
+              started ? pc.lineTo(xx2,yy2) : pc.moveTo(xx2,yy2); started = true;
+            }
+            pc.stroke(); pc.setLineDash([]);
+            /* 衝撃波位置 (等面積則の近似: u = A/2 の特性) */
+            if (overturned){
+              var xs = px(X0 + F(sgnA()/2)*t);
+              pc.strokeStyle = RED; pc.lineWidth = 2.4;
+              pc.beginPath(); pc.moveTo(xs, py(sgnA())); pc.lineTo(xs, py(0)); pc.stroke();
+              pc.fillStyle = RED; pc.font = '11px JetBrains Mono, monospace';
+              pc.fillText('SW', xs+5, py(sgnA()*0.5));
+              pc.fillStyle = SOFT; pc.font = '10.5px JetBrains Mono, monospace';
+              pc.fillText('破線 = 多価 (非物理的) → 自然は衝撃波を選ぶ', mL+8, mT+2);
+            } else {
+              pc.fillStyle = SOFT; pc.font = '10.5px JetBrains Mono, monospace';
+              var msg = (mode==='comp') ? '圧縮: 高圧部ほど速い u+c → 前面が切り立つ'
+                      : (mode==='exp')  ? '膨張: 波はどこまでも広がる ── 衝撃波にならない'
+                                        : '線形 (微小振幅): 全点が c0 で伝播 ── 波形は不変';
+              pc.fillText(msg, mL+8, mT+2);
+            }
+            pc.fillStyle = SOFT; pc.font = '10px JetBrains Mono, monospace';
+            pc.fillText('t = ' + t.toFixed(2), w-mR-70, mT+2);
+          }
+
+          /* ---- 下段: x–t 特性曲線 ---- */
+          function drawXT(){
+            var w = xtc.width, h = xtc.height, mL = 46, mR = 14, mT = 24, mB = 30;
+            var TD = Tdisp();
+            xc.clearRect(0,0,w,h);
+            function px(x){ return mL + (x/XMAX)*(w-mL-mR); }
+            function pt(tt){ return h-mB - (tt/TD)*(h-mT-mB); }
+            xc.strokeStyle = RULE; xc.lineWidth = 1;
+            xc.beginPath(); xc.moveTo(mL, h-mB); xc.lineTo(w-mR, h-mB); xc.stroke();
+            xc.beginPath(); xc.moveTo(mL, h-mB); xc.lineTo(mL, mT); xc.stroke();
+            xc.fillStyle = SOFT; xc.font = '10px JetBrains Mono, monospace';
+            xc.fillText('t', 8, mT+8); xc.fillText('x →', w-mR-30, h-8);
+            /* C+ 特性曲線群 */
+            for (var i = 0; i <= 26; i++){
+              var x0 = -0.6 + i*(6.2/26);
+              var u  = u0(x0), f = F(u);
+              var frac = Math.abs(u)/(amp*c0 + 1e-9);
+              xc.strokeStyle = (mode==='lin') ? 'rgba(51,107,107,0.55)'
+                             : (u >= 0 ? 'rgba(193,70,43,'+(0.25+0.6*frac).toFixed(2)+')' : 'rgba(45,106,143,'+(0.25+0.6*frac).toFixed(2)+')');
+              xc.lineWidth = 1.1;
+              xc.beginPath(); xc.moveTo(px(x0), pt(0)); xc.lineTo(px(x0+f*TD), pt(TD)); xc.stroke();
+            }
+            /* 衝撃波形成点と以後の軌跡 */
+            if (mode==='comp'){
+              var ts = tShock(), xsF = X0 + F(sgnA()/2)*ts;
+              xc.strokeStyle = RED; xc.lineWidth = 2.6;
+              xc.beginPath(); xc.moveTo(px(xsF), pt(ts)); xc.lineTo(px(X0 + F(sgnA()/2)*TD), pt(TD)); xc.stroke();
+              xc.fillStyle = RED;
+              xc.beginPath(); xc.arc(px(xsF), pt(ts), 4.5, 0, 6.3); xc.fill();
+              xc.font = '10.5px JetBrains Mono, monospace';
+              xc.fillText('衝撃波形成 (ts, xs)', Math.min(px(xsF)+8, w-160), pt(ts)-6);
+            }
+            /* 現在時刻ライン */
+            xc.strokeStyle = GOLD; xc.lineWidth = 1.2; xc.setLineDash([4,3]);
+            xc.beginPath(); xc.moveTo(mL, pt(Math.min(t,TD))); xc.lineTo(w-mR, pt(Math.min(t,TD))); xc.stroke();
+            xc.setLineDash([]);
+            xc.fillStyle = GOLD; xc.font = '10px JetBrains Mono, monospace';
+            xc.fillText('now', w-mR-28, pt(Math.min(t,TD))-4);
+          }
+
+          function draw(){ drawProfile(); drawXT(); }
+          function step(){
+            if (playing){ t += Tdisp()/420; if (t > Tdisp()) t = 0; draw(); }
+            requestAnimationFrame(step);
+          }
+
+          /* ---- コントロール ---- */
+          var btns = { comp: document.getElementById('fawModeComp'),
+                       exp:  document.getElementById('fawModeExp'),
+                       lin:  document.getElementById('fawModeLin') };
+          function styleBtns(){
+            for (var k in btns){
+              var on = (mode === k);
+              btns[k].style.background = on ? INK : 'transparent';
+              btns[k].style.color = on ? PAPER : INK;
+            }
+          }
+          function setMode(m){ return function(){ mode = m; t = 0; styleBtns(); draw(); }; }
+          btns.comp.addEventListener('click', setMode('comp'));
+          btns.exp.addEventListener('click', setMode('exp'));
+          btns.lin.addEventListener('click', setMode('lin'));
+          var ampIn = document.getElementById('fawAmp'), ampVal = document.getElementById('fawAmpVal');
+          ampIn.addEventListener('input', function(){ amp = parseFloat(this.value); ampVal.textContent = amp.toFixed(2); t = 0; draw(); });
+          var playBtn = document.getElementById('fawPlay');
+          playBtn.addEventListener('click', function(){ playing = !playing; this.textContent = playing ? '⏸ 停止' : '▶ 再生'; });
+          document.getElementById('fawReset').addEventListener('click', function(){ t = 0; draw(); });
+          var allBtns = document.querySelectorAll('.faw-btn');
+          for (var i2 = 0; i2 < allBtns.length; i2++){
+            allBtns[i2].style.cssText += ';font-family:JetBrains Mono,monospace;font-size:11px;padding:4px 10px;border:1px solid '+INK+';background:transparent;color:'+INK+';cursor:pointer;letter-spacing:0.06em;';
+          }
+          styleBtns(); draw(); requestAnimationFrame(step);
+        })();
+        </script>
+
         <h4>2.4　ピストン問題：押す側と引く側の非対称性 <span class="en">Piston Problems</span></h4>
         <p>
           まず視点の整理から。<strong>静止している衝撃波は（たぶん）ほとんどない</strong> ── 実際の衝撃波は動いている。第 1 章で静止衝撃波を考えたのは「衝撃波から見た系」で式を出す都合だった。
