@@ -1,0 +1,2173 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>航空宇宙推進学第二 講義資料 — 伝熱工学</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400;500;700&family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=JetBrains+Mono:wght@400;500&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<script>
+MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$','$$'],['\\[','\\]']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+<style>
+  :root {
+    --ink: #14243d;
+    --ink-soft: #2a3a55;
+    --paper: #f4ecdb;
+    --paper-warm: #ebe2cf;
+    --paper-deep: #ddd0b3;
+    --rule: #b8a988;
+    --accent: #c1462b;       /* intro accent (warm red) */
+    --accent-soft: #d97757;
+    --gold: #b08d3c;
+    --cond: #b08d3c;         /* conduction (gold) */
+    --conv: #2d6a8f;         /* convection (blue) */
+    --phase: #6b3636;        /* boiling / radiation / application (deep red) */
+    --shadow: 0 1px 0 rgba(20,36,61,0.06), 0 8px 30px rgba(20,36,61,0.06);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; scroll-padding-top: 70px; }
+  body {
+    font-family: 'Noto Serif JP', 'Cormorant Garamond', serif;
+    color: var(--ink);
+    background: var(--paper);
+    font-weight: 400;
+    line-height: 1.85;
+    font-feature-settings: "palt";
+    background-image:
+      radial-gradient(circle at 20% 8%, rgba(193,70,43,0.05) 0, transparent 40%),
+      radial-gradient(circle at 80% 70%, rgba(45,106,143,0.04) 0, transparent 40%),
+      repeating-linear-gradient(0deg, transparent 0, transparent 39px, rgba(184,169,136,0.07) 39px, rgba(184,169,136,0.07) 40px);
+  }
+
+  /* Topbar */
+  .topbar {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    background: rgba(244,237,224,0.94);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--rule);
+    padding: 14px 32px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .topbar .brand {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 18px;
+    color: var(--ink);
+  }
+  .topbar .brand strong { font-weight: 900; font-style: normal; }
+  .topbar .brand .dot { color: var(--accent); margin: 0 6px; }
+  .topbar nav { display: flex; gap: 28px; font-size: 13px; }
+  .topbar nav a {
+    color: var(--ink-soft); text-decoration: none;
+    border-bottom: 1px solid transparent;
+    transition: border-color 0.2s, color 0.2s;
+    padding-bottom: 2px;
+    font-family: 'Cormorant Garamond', 'Noto Serif JP', serif;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+  }
+  .topbar nav a:hover { color: var(--accent); border-bottom-color: var(--accent); }
+  .topbar nav a.back-home {
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    padding: 4px 12px;
+  }
+  .topbar nav a.back-home:hover { background: var(--accent); color: var(--paper); }
+
+  /* Hero */
+  .hero {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 130px 32px 80px;
+    border-bottom: 1px solid var(--rule);
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: 48px;
+  }
+  .hero-left .eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    color: var(--accent);
+    opacity: 0.78;
+    margin-bottom: 18px;
+  }
+  .hero-left h1 {
+    font-family: 'Cormorant Garamond', 'Noto Serif JP', serif;
+    font-size: clamp(38px, 5vw, 58px);
+    font-weight: 500;
+    line-height: 1.15;
+    margin-bottom: 14px;
+  }
+  .hero-left .en {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    color: var(--ink-soft);
+    font-size: 20px;
+    margin-bottom: 28px;
+  }
+  .hero-left .lede {
+    font-size: 15px;
+    line-height: 1.95;
+  }
+  .hero-left .lede strong {
+    background: linear-gradient(to top, rgba(193,70,43,0.18) 0%, rgba(193,70,43,0.18) 35%, transparent 35%);
+    padding: 0 2px;
+  }
+  .hero-right { display: flex; align-items: center; justify-content: center; }
+  .hero-right svg { width: 100%; max-width: 380px; height: auto; }
+
+  /* TOC */
+  .toc {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 70px 32px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .toc-eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--accent);
+    opacity: 0.75;
+    margin-bottom: 32px;
+  }
+  .toc-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 56px;
+  }
+  .toc-col { padding: 0 0 0 18px; border-left: 2px solid var(--accent); }
+  .toc-col.col-2 { border-left-color: var(--cond); }
+  .toc-col.col-3 { border-left-color: var(--conv); }
+  .toc-col.col-4 { border-left-color: var(--phase); }
+  .toc-part-label {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 12px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    margin-bottom: 6px;
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+  .toc-rom {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 26px;
+    color: var(--accent);
+    font-weight: 400;
+  }
+  .toc-col.col-2 .toc-rom { color: var(--cond); }
+  .toc-col.col-3 .toc-rom { color: var(--conv); }
+  .toc-col.col-4 .toc-rom { color: var(--phase); }
+  .toc-part-name { font-size: 14px; }
+  .toc-list { list-style: none; margin-top: 14px; }
+  .toc-list li { padding: 6px 0; border-bottom: 1px dotted rgba(184,169,136,0.55); }
+  .toc-list li:last-child { border-bottom: none; }
+  .toc-list a {
+    text-decoration: none;
+    color: var(--ink);
+    display: flex; align-items: baseline; gap: 14px;
+  }
+  .toc-list a:hover { color: var(--accent); }
+  .toc-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-soft);
+    flex: 0 0 28px;
+  }
+  .toc-text { font-family: 'Noto Serif JP', serif; font-size: 14px; line-height: 1.5; }
+
+  /* Part header */
+  .part {
+    padding: 100px 32px;
+    background: linear-gradient(180deg, var(--paper) 0%, var(--paper-warm) 100%);
+  }
+  #part-cond  { background: linear-gradient(180deg, var(--paper) 0%, #ece3cb 100%); }
+  #part-conv  { background: linear-gradient(180deg, var(--paper) 0%, #e6e6e0 100%); }
+  #part-phase { background: linear-gradient(180deg, var(--paper) 0%, #ecdfd8 100%); }
+
+  .part-header {
+    max-width: 1080px;
+    margin: 0 auto 60px;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 36px;
+    align-items: center;
+    border-bottom: 1px solid var(--rule);
+    padding-bottom: 30px;
+  }
+  .part-num {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 140px;
+    line-height: 1;
+    color: var(--accent);
+    font-weight: 400;
+  }
+  #part-cond  .part-num { color: var(--cond); }
+  #part-conv  .part-num { color: var(--conv); }
+  #part-phase .part-num { color: var(--phase); }
+  .part-num .pp {
+    display: block;
+    font-size: 14px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    margin-top: 12px;
+    font-style: normal;
+  }
+  .part-title h2 {
+    font-family: 'Cormorant Garamond', 'Noto Serif JP', serif;
+    font-size: 42px;
+    font-weight: 500;
+    line-height: 1.18;
+  }
+  .part-title .en {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    color: var(--ink-soft);
+    font-size: 17px;
+    margin-top: 6px;
+  }
+  .part-intro {
+    max-width: 880px;
+    margin: 0 auto;
+    font-size: 15px;
+    line-height: 2;
+  }
+  .part-intro strong {
+    background: linear-gradient(to top, rgba(193,70,43,0.18) 0%, rgba(193,70,43,0.18) 35%, transparent 35%);
+    padding: 0 2px;
+    font-weight: 700;
+  }
+  #part-cond .part-intro strong {
+    background: linear-gradient(to top, rgba(176,141,60,0.22) 0%, rgba(176,141,60,0.22) 35%, transparent 35%);
+  }
+  #part-conv .part-intro strong {
+    background: linear-gradient(to top, rgba(45,106,143,0.18) 0%, rgba(45,106,143,0.18) 35%, transparent 35%);
+  }
+  #part-phase .part-intro strong {
+    background: linear-gradient(to top, rgba(107,54,54,0.18) 0%, rgba(107,54,54,0.18) 35%, transparent 35%);
+  }
+
+  /* Chapters */
+  .chapters { max-width: 1080px; margin: 60px auto 0; }
+  .chapter {
+    padding: 50px 40px;
+    margin-bottom: 50px;
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    border-top: 4px solid var(--accent);
+    box-shadow: var(--shadow);
+  }
+  .chapter.cond  { border-top-color: var(--cond); }
+  .chapter.conv  { border-top-color: var(--conv); }
+  .chapter.phase { border-top-color: var(--phase); }
+
+  .chapter-head {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 28px;
+    margin-bottom: 30px;
+    align-items: baseline;
+  }
+  .ch-num {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 80px;
+    line-height: 1;
+    color: var(--accent);
+    font-weight: 400;
+  }
+  .chapter.cond  .ch-num { color: var(--cond); }
+  .chapter.conv  .ch-num { color: var(--conv); }
+  .chapter.phase .ch-num { color: var(--phase); }
+  .ch-num small {
+    display: block;
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    margin-bottom: 4px;
+    font-style: normal;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .ch-title h3 {
+    font-family: 'Cormorant Garamond', 'Noto Serif JP', serif;
+    font-size: 28px;
+    font-weight: 500;
+    line-height: 1.25;
+  }
+  .ch-title .en {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    color: var(--ink-soft);
+    font-size: 15px;
+    margin-top: 4px;
+  }
+  .ch-body { font-size: 15px; line-height: 1.85; }
+  .ch-body p { margin-bottom: 14px; }
+  .ch-body strong {
+    color: var(--ink);
+    font-weight: 700;
+    background: linear-gradient(to top, rgba(193,70,43,0.18) 0%, rgba(193,70,43,0.18) 35%, transparent 35%);
+    padding: 0 2px;
+  }
+  .chapter.cond .ch-body strong {
+    background: linear-gradient(to top, rgba(176,141,60,0.22) 0%, rgba(176,141,60,0.22) 35%, transparent 35%);
+  }
+  .chapter.conv .ch-body strong {
+    background: linear-gradient(to top, rgba(45,106,143,0.18) 0%, rgba(45,106,143,0.18) 35%, transparent 35%);
+  }
+  .chapter.phase .ch-body strong {
+    background: linear-gradient(to top, rgba(107,54,54,0.18) 0%, rgba(107,54,54,0.18) 35%, transparent 35%);
+  }
+  .ch-body h4 {
+    font-family: 'Cormorant Garamond', 'Noto Serif JP', serif;
+    font-size: 19px;
+    font-weight: 500;
+    margin: 30px 0 12px;
+    color: var(--accent);
+    border-bottom: 1px solid var(--rule);
+    padding-bottom: 4px;
+  }
+  .chapter.cond  .ch-body h4 { color: #8f7130; }
+  .chapter.conv  .ch-body h4 { color: var(--conv); }
+  .chapter.phase .ch-body h4 { color: var(--phase); }
+  .ch-body h4 .en {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-size: 13px;
+    margin-left: 12px;
+    color: var(--ink-soft);
+    font-weight: 400;
+  }
+  .ch-body ul, .ch-body ol { margin: 14px 0 14px 28px; }
+  .ch-body li { margin-bottom: 6px; }
+
+  /* Equations */
+  .eq {
+    margin: 20px 0;
+    padding: 18px 28px;
+    background: rgba(20,36,61,0.025);
+    text-align: center;
+    overflow-x: auto;
+    border-top: 1px solid rgba(184,169,136,0.5);
+    border-bottom: 1px solid rgba(184,169,136,0.5);
+  }
+  .eq .eqlabel {
+    float: right;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-soft);
+    margin-top: 8px;
+  }
+
+  /* Callout */
+  .callout {
+    margin: 24px 0;
+    padding: 22px 26px;
+    background: var(--paper-warm);
+    border-left: 4px solid var(--gold);
+  }
+  .callout.theorem { border-left-color: var(--conv); background: rgba(45,106,143,0.04); }
+  .callout.note { border-left-color: #336b6b; background: rgba(51,107,107,0.04); }
+  .callout.warn { border-left-color: var(--accent); background: linear-gradient(90deg, rgba(193,70,43,0.05) 0%, var(--paper) 18%); }
+  .callout.example { border-left-color: var(--gold); background: rgba(176,141,60,0.06); }
+  .callout-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--gold);
+    font-weight: 500;
+    margin-bottom: 8px;
+  }
+  .callout.theorem .callout-label { color: var(--conv); }
+  .callout.note .callout-label    { color: #336b6b; }
+  .callout.warn .callout-label    { color: var(--accent); }
+
+  /* Tables */
+  .ch-body table {
+    width: 100%; border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 14px;
+  }
+  .ch-body th, .ch-body td {
+    text-align: left;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .ch-body th {
+    background: var(--ink); color: var(--paper);
+    font-weight: 500;
+  }
+  .ch-body td.num, .ch-body th.num { text-align: center; font-family: 'JetBrains Mono', monospace; }
+
+  /* Param box */
+  .param-box {
+    margin: 20px 0;
+    padding: 16px 24px;
+    background: rgba(193,70,43,0.04);
+    border: 1px solid var(--rule);
+    border-left: 4px solid var(--accent);
+  }
+  .chapter.cond  .param-box { background: rgba(176,141,60,0.05); border-left-color: var(--cond); }
+  .chapter.conv  .param-box { background: rgba(45,106,143,0.04); border-left-color: var(--conv); }
+  .chapter.phase .param-box { background: rgba(107,54,54,0.04); border-left-color: var(--phase); }
+  .param-row {
+    display: flex;
+    align-items: baseline;
+    gap: 18px;
+    padding: 5px 0;
+    border-bottom: 1px dotted rgba(184,169,136,0.55);
+  }
+  .param-row:last-child { border-bottom: none; }
+  .param-label {
+    flex: 0 0 116px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    font-weight: 600;
+    color: var(--ink-soft);
+  }
+  .param-eq { flex: 1; font-size: 14px; }
+
+  /* Two-col / three-col cards */
+  .two-col, .three-col {
+    display: grid;
+    gap: 18px;
+    margin: 20px 0;
+  }
+  .two-col { grid-template-columns: repeat(2, 1fr); }
+  .three-col { grid-template-columns: repeat(3, 1fr); }
+  .col-card {
+    padding: 18px 20px;
+    background: var(--paper);
+    border-top: 3px solid var(--accent);
+    box-shadow: var(--shadow);
+  }
+  .chapter.cond  .col-card { border-top-color: var(--cond); }
+  .chapter.conv  .col-card { border-top-color: var(--conv); }
+  .chapter.phase .col-card { border-top-color: var(--phase); }
+  .col-card h5 {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-size: 16px;
+    margin-bottom: 6px;
+    color: var(--accent);
+  }
+  .chapter.cond  .col-card h5 { color: #8f7130; }
+  .chapter.conv  .col-card h5 { color: var(--conv); }
+  .chapter.phase .col-card h5 { color: var(--phase); }
+  .col-card p { font-size: 13px; line-height: 1.7; }
+
+  /* Diagram */
+  .diagram {
+    margin: 32px auto;
+    text-align: center;
+    padding: 24px;
+    background: var(--paper);
+    border: 1px solid var(--rule);
+  }
+  .diagram svg { max-width: 100%; height: auto; }
+  .diagram-caption {
+    font-family: 'Cormorant Garamond', 'Noto Serif JP', serif;
+    font-style: italic;
+    font-size: 14px;
+    color: var(--ink-soft);
+    margin-top: 12px;
+    letter-spacing: 0.03em;
+  }
+  .diagram-caption .figno {
+    font-family: 'JetBrains Mono', monospace;
+    font-style: normal;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    color: var(--gold);
+    margin-right: 10px;
+  }
+
+  /* Footer */
+  .site-footer {
+    border-top: 1px solid var(--rule);
+    padding: 60px 32px 32px;
+    text-align: center;
+  }
+  .footer-inner { max-width: 720px; margin: 0 auto; }
+  .footer-back {
+    display: inline-block;
+    font-family: 'Cormorant Garamond', serif;
+    color: var(--accent);
+    text-decoration: none;
+    font-size: 14px;
+    letter-spacing: 0.06em;
+    padding: 6px 16px;
+    border: 1px solid var(--accent);
+    margin-bottom: 24px;
+  }
+  .footer-back:hover { background: var(--accent); color: var(--paper); }
+  .footer-rule {
+    width: 60px; height: 1px; background: var(--rule);
+    margin: 24px auto;
+  }
+  .footer-mark {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    color: var(--ink-soft);
+    font-size: 14px;
+    margin-bottom: 8px;
+  }
+  .footer-credits {
+    font-size: 12px;
+    color: var(--ink-soft);
+    line-height: 1.7;
+    margin-bottom: 16px;
+  }
+  .footer-meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-soft);
+    letter-spacing: 0.08em;
+  }
+  .footer-meta a { color: var(--accent); text-decoration: none; }
+
+  /* Responsive */
+  @media (max-width: 900px) {
+    .topbar { padding: 12px 18px; }
+    .topbar nav { gap: 14px; font-size: 12px; }
+    .hero { grid-template-columns: 1fr; padding: 110px 22px 50px; gap: 32px; }
+    .hero-right { display: none; }
+    .toc { padding: 50px 22px; }
+    .toc-grid { grid-template-columns: 1fr; gap: 36px; }
+    .part { padding: 70px 22px; }
+    .part-header { grid-template-columns: 1fr; gap: 18px; }
+    .part-num { font-size: 90px; }
+    .chapter { padding: 32px 22px; }
+    .chapter-head { grid-template-columns: 1fr; gap: 12px; }
+    .ch-num { font-size: 56px; }
+    .ch-title h3 { font-size: 22px; }
+    .two-col, .three-col { grid-template-columns: 1fr; }
+    .param-label { flex: 0 0 90px; }
+  }
+</style>
+</head>
+
+<body>
+
+<div class="topbar">
+  <div class="brand"><strong>Aerospace</strong><span class="dot">·</span><em>Notes</em></div>
+  <nav>
+    <a href="#part-intro">概論</a>
+    <a href="#part-cond">熱伝導</a>
+    <a href="#part-conv">対流熱伝達</a>
+    <a href="#part-phase">沸騰・輻射・応用</a>
+    <a href="../" class="back-home">← 講義一覧</a>
+  </nav>
+</div>
+
+<header class="hero">
+  <div class="hero-left">
+    <div class="eyebrow">Aerospace Propulsion II · Heat Transfer</div>
+    <h1>航空宇宙推進学第二</h1>
+    <div class="en">Aerospace Propulsion II — Heat Transfer Engineering</div>
+    <p class="lede">
+      推進機関を「熱」の視点から支える講義。テーマは<strong>伝熱工学</strong> ── 熱の移動<em>速度</em>（熱流束）を評価する学問である。
+      <strong>熱伝導</strong>（フーリエの法則・熱伝導方程式・フィン・非定常問題）、<strong>対流熱伝達</strong>（無次元数・円管と平板の層流／乱流・高速気流・自然対流）、
+      <strong>沸騰</strong>（沸騰曲線・限界熱流束）、<strong>輻射</strong>（プランク則・形態係数）を通り、最後は<strong>熱交換器</strong>の設計まで。
+      タービン翼の冷却・ロケットノズルスロート・再突入加熱・衛星の熱設計 ── 「伝熱が予測とずれるとトラブルになる」現場感とともに。
+    </p>
+  </div>
+  <div class="hero-right">
+    <svg viewBox="0 0 360 360" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="hero-bg" x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0%" stop-color="rgba(193,70,43,0.10)"/>
+          <stop offset="100%" stop-color="rgba(45,106,143,0.06)"/>
+        </linearGradient>
+        <linearGradient id="wall-grad" x1="0" x2="1" y1="0" y2="0">
+          <stop offset="0%" stop-color="#c1462b" stop-opacity="0.55"/>
+          <stop offset="100%" stop-color="#2d6a8f" stop-opacity="0.35"/>
+        </linearGradient>
+        <marker id="hero-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#c1462b"/>
+        </marker>
+        <marker id="hero-arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#2d6a8f"/>
+        </marker>
+      </defs>
+      <rect width="360" height="360" fill="url(#hero-bg)" opacity="0.4"/>
+
+      <text x="60" y="48" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="14" fill="#c1462b">hot gas · T<tspan font-size="9" baseline-shift="sub">∞1</tspan></text>
+      <text x="300" y="48" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="14" fill="#2d6a8f">coolant · T<tspan font-size="9" baseline-shift="sub">∞2</tspan></text>
+
+      <!-- wall with temperature gradient -->
+      <rect x="150" y="70" width="60" height="220" fill="url(#wall-grad)" stroke="#14243d" stroke-width="1.5"/>
+      <text x="180" y="310" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="12" fill="#14243d">wall · k</text>
+
+      <!-- temperature profile line -->
+      <path d="M 40 110 C 90 112, 120 118, 150 128 L 210 168 C 250 186, 290 192, 330 194"
+            stroke="#14243d" stroke-width="1.6" fill="none" stroke-dasharray="5,3" opacity="0.75"/>
+      <text x="46" y="100" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#14243d" opacity="0.8">T(x)</text>
+
+      <!-- convection arrows (hot side) -->
+      <g stroke="#c1462b" stroke-width="1.6" fill="none" opacity="0.85">
+        <path d="M 30 150 C 60 145, 95 148, 138 152" marker-end="url(#hero-arrow)"/>
+        <path d="M 30 200 C 60 195, 95 198, 138 202" marker-end="url(#hero-arrow)"/>
+        <path d="M 30 250 C 60 245, 95 248, 138 252" marker-end="url(#hero-arrow)"/>
+      </g>
+      <text x="72" y="232" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#c1462b">h₁ · convection</text>
+
+      <!-- conduction arrow inside wall -->
+      <g stroke="#8f7130" stroke-width="2" fill="none">
+        <line x1="158" y1="180" x2="200" y2="180" marker-end="url(#hero-arrow)"/>
+      </g>
+      <text x="180" y="165" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#8f7130">q = −k∇T</text>
+
+      <!-- convection (cool side) -->
+      <g stroke="#2d6a8f" stroke-width="1.6" fill="none" opacity="0.85">
+        <path d="M 222 150 C 255 148, 290 145, 328 142" marker-end="url(#hero-arrow-blue)"/>
+        <path d="M 222 200 C 255 198, 290 195, 328 192" marker-end="url(#hero-arrow-blue)"/>
+        <path d="M 222 250 C 255 248, 290 245, 328 242" marker-end="url(#hero-arrow-blue)"/>
+      </g>
+      <text x="277" y="232" font-family="Cormorant Garamond" font-style="italic" font-size="11" fill="#2d6a8f">h₂ · convection</text>
+
+      <!-- radiation squiggles from hot wall -->
+      <g stroke="#c1462b" stroke-width="1" fill="none" opacity="0.55">
+        <path d="M 148 92 C 138 88, 132 96, 122 92 C 112 88, 106 96, 96 92"/>
+        <path d="M 148 104 C 138 100, 132 108, 122 104 C 112 100, 106 108, 96 104"/>
+      </g>
+      <text x="100" y="80" font-family="Cormorant Garamond" font-style="italic" font-size="10" fill="#c1462b" opacity="0.7">εσT⁴ · radiation</text>
+
+      <text x="180" y="345" text-anchor="middle" font-family="JetBrains Mono" font-size="10" letter-spacing="2" fill="#2a3a55" opacity="0.55">Nu = f(Re, Pr) · Bi · Fo · Gr</text>
+    </svg>
+  </div>
+</header>
+
+<!-- ============================================================ -->
+<!-- TABLE OF CONTENTS                                              -->
+<!-- ============================================================ -->
+<section class="toc">
+  <div class="toc-eyebrow">Contents · 目次</div>
+  <div class="toc-grid">
+    <div class="toc-col">
+      <div class="toc-part-label"><span class="toc-rom">I</span><span class="toc-part-name">概論 · Introduction</span></div>
+      <ol class="toc-list">
+        <li><a href="#ch1"><span class="toc-num">1</span><span class="toc-text">伝熱とは — 熱力学との違い・航空宇宙での伝熱</span></a></li>
+        <li><a href="#ch2"><span class="toc-num">2</span><span class="toc-text">伝熱の三形態 — 伝導・対流・輻射</span></a></li>
+      </ol>
+    </div>
+    <div class="toc-col col-2">
+      <div class="toc-part-label"><span class="toc-rom">II</span><span class="toc-part-name">熱伝導 · Conduction</span></div>
+      <ol class="toc-list">
+        <li><a href="#ch3"><span class="toc-num">3</span><span class="toc-text">熱伝導方程式 — 検査体積のエネルギーバランス</span></a></li>
+        <li><a href="#ch4"><span class="toc-num">4</span><span class="toc-text">1 次元定常熱伝導 — 境界条件と等価熱回路</span></a></li>
+        <li><a href="#ch5"><span class="toc-num">5</span><span class="toc-text">フィン（拡大伝熱面）</span></a></li>
+        <li><a href="#ch6"><span class="toc-num">6</span><span class="toc-text">非定常熱伝導 — フーリエ数・ビオ数</span></a></li>
+      </ol>
+    </div>
+    <div class="toc-col col-3">
+      <div class="toc-part-label"><span class="toc-rom">III</span><span class="toc-part-name">対流熱伝達 · Convection</span></div>
+      <ol class="toc-list">
+        <li><a href="#ch7"><span class="toc-num">7</span><span class="toc-text">対流熱伝達と無次元数 — 次元解析</span></a></li>
+        <li><a href="#ch8"><span class="toc-num">8</span><span class="toc-text">流れの基礎方程式 — Navier–Stokes と非圧縮近似</span></a></li>
+        <li><a href="#ch9"><span class="toc-num">9</span><span class="toc-text">円管層流強制対流 — Poiseuille と Nu = 4.36 / 3.66</span></a></li>
+        <li><a href="#ch10"><span class="toc-num">10</span><span class="toc-text">平板層流境界層 — Blasius と Pohlhausen</span></a></li>
+        <li><a href="#ch11"><span class="toc-num">11</span><span class="toc-text">乱流での熱伝達 — 混合長・アナロジー・経験式</span></a></li>
+        <li><a href="#ch12"><span class="toc-num">12</span><span class="toc-text">高速気流の熱伝達 — 回復温度・Fay–Riddell・Bartz</span></a></li>
+        <li><a href="#ch13"><span class="toc-num">13</span><span class="toc-text">自然対流 — ブジネ近似・Gr 数・Ra 数</span></a></li>
+      </ol>
+    </div>
+    <div class="toc-col col-4">
+      <div class="toc-part-label"><span class="toc-rom">IV</span><span class="toc-part-name">沸騰・輻射・応用 · Boiling, Radiation & Applications</span></div>
+      <ol class="toc-list">
+        <li><a href="#ch14"><span class="toc-num">14</span><span class="toc-text">沸騰熱伝達の概論 — 沸騰曲線と限界熱流束</span></a></li>
+        <li><a href="#ch15"><span class="toc-num">15</span><span class="toc-text">核沸騰 — 気泡の力学と相関式</span></a></li>
+        <li><a href="#ch16"><span class="toc-num">16</span><span class="toc-text">輻射伝熱の基本法則 — プランク・ウィーン・キルヒホッフ</span></a></li>
+        <li><a href="#ch17"><span class="toc-num">17</span><span class="toc-text">有限物体間の輻射伝熱 — 放射強度と形態係数</span></a></li>
+        <li><a href="#ch18"><span class="toc-num">18</span><span class="toc-text">応用：熱交換器 — LMTD と NTU 法</span></a></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- ============== PART I: INTRODUCTION ============== -->
+<section class="part" id="part-intro">
+  <div class="part-header">
+    <div class="part-num">I<span class="pp">Part One</span></div>
+    <div class="part-title">
+      <h2>概論 · 伝熱という学問</h2>
+      <div class="en">Introduction · why we study the rate of heat transfer</div>
+    </div>
+  </div>
+
+  <p class="part-intro">
+    熱力学は「熱がどちらへ流れるか」「平衡に達したとき何度になるか」を教えてくれるが、<strong>「どのくらいの速さで」熱が移動するか</strong>は教えてくれない。
+    タービン翼が融けるかどうか、衛星の光学系が精度を保てるかどうかは、まさにこの<strong>移動速度</strong>で決まる。
+    本パートでは、伝熱という学問の立ち位置と、熱移動の三つの基本形態 ── <strong>伝導・対流・輻射</strong> ── を整理する。
+  </p>
+
+  <div class="chapters">
+
+    <!-- ===== Chapter 1 ===== -->
+    <article class="chapter" id="ch1">
+      <div class="chapter-head">
+        <div class="ch-num"><small>Chapter 1</small>1</div>
+        <div class="ch-title">
+          <h3>伝熱とは — 熱力学との違い・航空宇宙での伝熱</h3>
+          <div class="en">What Heat Transfer Studies — and Why It Matters in Aerospace</div>
+        </div>
+      </div>
+      <div class="ch-body">
+
+        <p>
+          <strong>伝熱（heat transfer）</strong>は、熱の移動、とくにその<strong>移動速度</strong>を評価する学問である。
+          中心となる量は<strong>熱流束（heat flux）</strong> ── 単位時間・単位面積あたりの熱の出入りで、次元は [W/m²]。
+        </p>
+
+        <h4>熱力学との違い <span class="en">Heat Transfer vs. Thermodynamics</span></h4>
+        <p>高温物体と低温物体を接触させる状況を考えると、両者の守備範囲の違いがはっきりする：</p>
+        <div class="two-col">
+          <div class="col-card">
+            <h5>熱力学 · Thermodynamics</h5>
+            <p>高温側から低温側に熱が流れること（<strong>第二法則</strong>）、熱平衡に達したときの温度（<strong>第一法則</strong>）を教えてくれる。「向き」と「行き先」の学問。</p>
+          </div>
+          <div class="col-card">
+            <h5>伝熱 · Heat Transfer</h5>
+            <p>熱平衡に達するまでに<strong>要する時間</strong>、物体内の<strong>温度分布の時間履歴</strong>を教えてくれる。「速さ」と「途中経過」の学問。</p>
+          </div>
+        </div>
+
+        <h4>伝熱工学のスタンス <span class="en">First Principles + Correlations</span></h4>
+        <p>
+          伝熱の背後にある物理メカニズムは多種多様で、たとえば管内沸騰流を厳密に扱おうとすると、流体力学（流速・乱流・浮力）、物性値（密度・熱伝導率・粘性・表面張力）、さらには量子論まで顔を出す。
+          そこで伝熱工学は、<strong>厳密に扱える部分</strong>（基礎方程式からの導出）と<strong>モデル化が必要な部分</strong>（実験データに基づく経験式＝<strong>相関式</strong>）をまとめて扱う。
+          本講義で学ぶことは突き詰めると次の 3 点である：
+        </p>
+        <ul>
+          <li><strong>相関式の導出・根拠</strong> ── 基礎方程式に基づく導出と、実験データ整理の方法</li>
+          <li><strong>相関式の適用範囲</strong> ── どのような場合に、どの式が使えるか</li>
+          <li><strong>相関式の使い方</strong> ── 演習問題を通じた定着</li>
+        </ul>
+
+        <h4>航空宇宙工学での伝熱 <span class="en">Heat Transfer in Aerospace</span></h4>
+        <table>
+          <thead><tr><th>分野</th><th>支配的な伝熱形態</th><th>具体例</th></tr></thead>
+          <tbody>
+            <tr><td>推進（エンジン）</td><td>対流熱伝達</td><td>ジェットエンジンの<strong>タービン翼冷却</strong>（性能に直結）、ロケットノズルの<strong>スロート部</strong>、ベアリング・減速ギアの冷却（次世代エンジンの鍵）</td></tr>
+            <tr><td>人工衛星</td><td>伝導 ＋ 輻射</td><td>衛星の熱設計：温度制限のある機器の保護、光学系の精度維持</td></tr>
+            <tr><td>再突入カプセル</td><td>対流熱伝達</td><td>空力加熱：昇華・熱分解（アブレーション）・乱流遷移・輻射加熱</td></tr>
+          </tbody>
+        </table>
+
+        <div class="callout warn">
+          <div class="callout-label">Warning · 伝熱がずれるとトラブルになる</div>
+          <p>
+            「伝熱」の予測が外れると、そのまま<strong>安全性・信頼性・ミッション成立性</strong>のトラブルに直結する。
+            エンジン回転部品の損傷は乗客の安全に直結する（2018 年 Southwest 航空 1380 便のファンブレード破断事故、Bombardier CS100 のタービン翼損傷事例）。
+            福島第一原発が冷却材喪失で爆発に至ったのも、<strong>液体強制対流・液体自然対流・気体自然対流で熱伝達率の桁が違う</strong>ことの帰結である。
+          </p>
+        </div>
+
+        <div class="callout note">
+          <div class="callout-label">Note · 身近な伝熱</div>
+          <p>
+            同じ温度の木材と金属では金属の方が冷たく感じる（熱伝導率の差）。100 ℃のサウナには入れるが 100 ℃の熱湯には手を入れられない（熱伝達率の差 → 第 6 章のビオ数で説明する）。
+            アイスクリームの天ぷらが成立するのも非定常熱伝導の問題である。
+          </p>
+        </div>
+
+      </div>
+    </article>
+
+    <!-- ===== Chapter 2 ===== -->
+    <article class="chapter" id="ch2">
+      <div class="chapter-head">
+        <div class="ch-num"><small>Chapter 2</small>2</div>
+        <div class="ch-title">
+          <h3>伝熱の三形態 — 伝導・対流・輻射</h3>
+          <div class="en">Three Modes — Conduction, Convection, Radiation</div>
+        </div>
+      </div>
+      <div class="ch-body">
+
+        <p>熱の移動形態は 3 つに大別される。それぞれに「基本法則」が 1 本ずつ対応する。</p>
+
+        <h4>① 伝導伝熱 <span class="en">Conductive Heat Transfer — Fourier's Law</span></h4>
+        <p>
+          <strong>物体内部</strong>に温度勾配があるとき、勾配に比例した熱が高温側から低温側へ移動する：
+        </p>
+        <div class="eq">
+          $$q \;=\; -k\,\frac{dT}{dx}\qquad\text{(フーリエの法則)}$$
+          <span class="eqlabel">(2.1)</span>
+        </div>
+        <p>
+          $k$ [W/(m·K)] は<strong>熱伝導率</strong>で、物質固有の値。熱流束は温度勾配に垂直な面を通る。
+          金属の熱伝導率が大きい順序は、電気伝導度の順序とほぼ同じ（自由電子が両方を担うため）。
+        </p>
+
+        <h4>② 対流熱伝達 <span class="en">Convective Heat Transfer — Newton's Law of Cooling</span></h4>
+        <p>
+          低温（高温）の<strong>壁面上を流体が流れる</strong>とき、壁面と流体との間で熱が移動する。<strong>境界面</strong>での伝熱：
+        </p>
+        <div class="eq">
+          $$q \;=\; h\,(T_w - T_\infty)\qquad\text{(ニュートンの冷却則)}$$
+          <span class="eqlabel">(2.2)</span>
+        </div>
+        <p>
+          $h$ [W/(m²·K)] は<strong>熱伝達率</strong>。$k$ と違って物質固有の値では<strong>ない</strong> ── 流れの状態で決まる（Part III の主役）。相変化（沸騰・凝縮）を伴う場合も対流熱伝達の仲間である。
+        </p>
+
+        <h4>③ 輻射伝熱 <span class="en">Radiative Heat Transfer — Stefan–Boltzmann Law</span></h4>
+        <p>
+          物体<strong>表面</strong>から電磁波として放射（emission）されるエネルギーによる伝熱。放射されるエネルギーの総量は
+        </p>
+        <div class="eq">
+          $$E \;=\; \varepsilon\,\sigma\,T^4,\qquad \sigma = 5.67\times10^{-8}\ \mathrm{W/(m^2\,K^4)}\qquad\text{(ステファン・ボルツマンの法則)}$$
+          <span class="eqlabel">(2.3)</span>
+        </div>
+        <p>
+          $\varepsilon$ は放射率（$\varepsilon = 1$ の理想物体を<strong>黒体</strong>と呼ぶ）。媒質が無くても伝わる ── 真空の宇宙で衛星の排熱を担う唯一の手段である。
+        </p>
+
+        <div class="param-box">
+          <div class="param-row"><span class="param-label">伝導</span><span class="param-eq">フーリエの法則 ── <strong>物体内部</strong>、温度勾配に垂直に流れる</span></div>
+          <div class="param-row"><span class="param-label">対流</span><span class="param-eq">ニュートンの冷却則 ── <strong>境界面</strong>、物体−流体の温度差で決まる</span></div>
+          <div class="param-row"><span class="param-label">輻射</span><span class="param-eq">ステファン・ボルツマンの法則 ── <strong>物体の表面</strong>から電磁波で放射</span></div>
+        </div>
+
+        <h4>熱伝達率の桁感覚 <span class="en">Orders of Magnitude</span></h4>
+        <table>
+          <thead><tr><th>伝熱の状況</th><th class="num">$h$ [W/(m²·K)] の目安</th></tr></thead>
+          <tbody>
+            <tr><td>気体・自然対流</td><td class="num">2 – 25</td></tr>
+            <tr><td>気体・強制対流</td><td class="num">25 – 250</td></tr>
+            <tr><td>液体・強制対流</td><td class="num">100 – 20,000</td></tr>
+            <tr><td>沸騰・凝縮（相変化）</td><td class="num">2,500 – 100,000</td></tr>
+          </tbody>
+        </table>
+        <p>
+          この「桁の違い」を体感しておくことが重要。冷却方式が液体強制対流から気体自然対流へ落ちると、同じ温度差で運べる熱は数桁減る。
+        </p>
+
+        <h4>伝熱問題の扱い方 <span class="en">A Three-Step Recipe</span></h4>
+        <ol>
+          <li><strong>系の温度分布</strong>を考える</li>
+          <li><strong>熱流束</strong>を考える ── 場所（伝導なら温度勾配、対流・輻射なら表面）、向き、伝熱形態</li>
+          <li><strong>熱流束のバランス</strong>を考える（定常なら入る熱＝出る熱）</li>
+        </ol>
+
+        <div class="callout example">
+          <div class="callout-label">例題 · 三形態それぞれ 1 問ずつ</div>
+          <p>
+            <strong>例題 1（伝導）</strong>：厚さ 20 mm・熱伝導率 $k=0.26$ W/(m·K) の木製の壁。内側表面 32 ℃、外側表面 4 ℃、壁面積 2.5 m²。単位時間に通過する熱量は
+            $\dot Q = kA\,\Delta T/L = 0.26\times2.5\times28/0.02 \approx 910$ W。
+          </p>
+          <p>
+            <strong>例題 2（対流）</strong>：一定熱流束 $q=800$ W/m² で加熱される管を内側の冷却水（$h=48.0$ W/(m²·K)）で冷やし、内壁温度を 80 ℃以下に保ちたい。
+            $T_w - T_f = q/h = 800/48 \approx 16.7$ K なので、水温は約 <strong>63 ℃以下</strong>に保てばよい。
+          </p>
+          <p>
+            <strong>例題 3（輻射）</strong>：500 ℃と 30 ℃の黒体無限平行平板間の輻射熱流束は
+            $q = \sigma(T_1^4 - T_2^4) = 5.67\times10^{-8}(773.15^4 - 303.15^4) \approx 19.8$ kW/m²。
+          </p>
+        </div>
+
+      </div>
+    </article>
+
+  </div>
+</section>
+
+<!-- ============== PART II: CONDUCTION ============== -->
+<section class="part" id="part-cond">
+  <div class="part-header">
+    <div class="part-num">II<span class="pp">Part Two</span></div>
+    <div class="part-title">
+      <h2>熱伝導</h2>
+      <div class="en">Heat Conduction — the one mode we can solve from first principles</div>
+    </div>
+  </div>
+
+  <p class="part-intro">
+    熱伝導は、フーリエの法則という物理法則そのものが出発点になるため、<strong>第一原理に基づいた解析ができる</strong>数少ない伝熱問題である。
+    微小検査体積のエネルギー保存から<strong>熱伝導方程式</strong>を導き、境界条件を設定し、解析解・近似解・数値解のいずれかで解く ── この王道の流れを、
+    定常 1 次元問題（平板・円筒・<strong>等価熱回路</strong>）、拡大伝熱面（<strong>フィン</strong>）、そして非定常問題（<strong>フーリエ数・ビオ数</strong>）へと展開する。
+  </p>
+
+  <div class="chapters">
+
+    <!-- ===== Chapter 3 ===== -->
+    <article class="chapter cond" id="ch3">
+      <div class="chapter-head">
+        <div class="ch-num"><small>Chapter 3</small>3</div>
+        <div class="ch-title">
+          <h3>熱伝導方程式 — 検査体積のエネルギーバランス</h3>
+          <div class="en">The Heat Conduction Equation</div>
+        </div>
+      </div>
+      <div class="ch-body">
+
+        <h4>1 次元熱伝導方程式の導出 <span class="en">Energy Balance on a Control Volume</span></h4>
+        <p>
+          両端に温度差のある細長い棒（$y,z$ 方向に温度一様、$x$ 方向にのみ分布）を考える。
+          $\Delta x \times \Delta y \times \Delta z$ の検査体積（control volume）について、単位時間・単位体積あたり $q_v$ [W/m³] の内部発熱があるとき、
+        </p>
+        <div class="eq">
+          $$\underbrace{\rho c\,\Delta x \Delta y \Delta z\,\frac{\Delta T}{\Delta t}}_{\text{内部エネルギー変化}}
+          \;=\; \underbrace{q_x \Delta y \Delta z - q_{x+\Delta x}\Delta y \Delta z}_{\text{両面を通過する熱量の差}}
+          \;+\; \underbrace{q_v\,\Delta x \Delta y \Delta z}_{\text{内部発熱}}$$
+          <span class="eqlabel">(3.1)</span>
+        </div>
+        <p>
+          $\Delta x,\ \Delta t \to 0$ の極限をとり、フーリエの法則 $q = -k\,\partial T/\partial x$ を代入すると：
+        </p>
+        <div class="eq">
+          $$\rho c\,\frac{\partial T}{\partial t} \;=\; \frac{\partial}{\partial x}\!\left(k\,\frac{\partial T}{\partial x}\right) + q_v$$
+          <span class="eqlabel">(3.2)</span>
+        </div>
+        <p>
+          $k$ が一様なら $\dfrac{\partial T}{\partial t} = \alpha\,\dfrac{\partial^2 T}{\partial x^2} + \dfrac{q_v}{\rho c}$、
+          ここで $\alpha = k/(\rho c)$ [m²/s] は<strong>温度伝導率（熱拡散率）</strong>。温度の空間・時間分布に関する微分方程式が得られた。
+        </p>
+
+        <h4>使用例 ①：内部発熱のない棒の定常温度分布 <span class="en">Steady Rod</span></h4>
+        <p>
+          長さ $L$、両端 $T_1, T_2$ 固定、$q_v = 0$、定常（$\partial T/\partial t = 0$）なら $d^2T/dx^2 = 0$ より<strong>直線分布</strong>：
+        </p>
+        <div class="eq">
+          $$T(x) \;=\; T_1 + (T_2 - T_1)\,\frac{x}{L},\qquad q \;=\; k\,\frac{T_1 - T_2}{L}$$
+          <span class="eqlabel">(3.3)</span>
+        </div>
+
+        <h4>使用例 ②：内部発熱のある棒 <span class="en">Rod with Internal Heating</span></h4>
+        <p>
+          長さ $2L$（中心を $x=0$）、両端 $T_w$、一様発熱 $q_v$ の定常解は放物線分布：
+        </p>
+        <div class="eq">
+          $$T(x) \;=\; T_w + \frac{q_v}{2k}\left(L^2 - x^2\right)$$
+          <span class="eqlabel">(3.4)</span>
+        </div>
+        <p>中心温度が最も高く、$T_{max} - T_w = q_v L^2/(2k)$。原子炉燃料棒や電熱線の温度評価の原型である。</p>
+
+        <h4>一様円筒での 1 次元熱伝導方程式 <span class="en">Cylindrical Coordinates</span></h4>
+        <p>
+          ドーナツ状（半径 $r$〜$r+\Delta r$）の検査体積で同じエネルギーバランスをとると、円筒座標版が得られる：
+        </p>
+        <div class="eq">
+          $$\rho c\,\frac{\partial T}{\partial t} \;=\; \frac{1}{r}\frac{\partial}{\partial r}\!\left(k\,r\,\frac{\partial T}{\partial r}\right) + q_v$$
+          <span class="eqlabel">(3.5)</span>
+        </div>
+        <p>
+          内半径 $r_1$（温度 $T_1$）・外半径 $r_2$（温度 $T_2$）の中空円筒・定常・発熱なしの解は<strong>対数分布</strong>：
+        </p>
+        <div class="eq">
+          $$T(r) \;=\; T_1 + (T_2 - T_1)\,\frac{\ln(r/r_1)}{\ln(r_2/r_1)},\qquad
+          \dot Q \;=\; \frac{2\pi k L\,(T_1 - T_2)}{\ln(r_2/r_1)}$$
+          <span class="eqlabel">(3.6)</span>
+        </div>
+
+        <h4>3 次元への拡張 <span class="en">Three Dimensions</span></h4>
+        <div class="eq">
+          $$\rho c\,\frac{\partial T}{\partial t} \;=\; \nabla\!\cdot\!(k\nabla T) + q_v
+          \;\;\xrightarrow{k\ \text{一様}}\;\;
+          \frac{\partial T}{\partial t} \;=\; \alpha\,\nabla^2 T + \frac{q_v}{\rho c}$$
+          <span class="eqlabel">(3.7)</span>
+        </div>
+
+        <div class="callout note">
+          <div class="callout-label">Note · 熱伝導問題の解法 3 点セット</div>
+          <p>
+            ① フーリエの法則＋エネルギー保存から<strong>熱伝導方程式を導出</strong> → ② <strong>境界条件を設定</strong>（次章）→ ③ <strong>方程式を求解</strong>（解析解／近似解／数値解）。
+            これが第一原理に基づいた解析ができる伝熱問題の標準手順である。
+          </p>
+        </div>
+
+      </div>
+    </article>
+
+    <!-- ===== Chapter 4 ===== -->
+    <article class="chapter cond" id="ch4">
+      <div class="chapter-head">
+        <div class="ch-num"><small>Chapter 4</small>4</div>
+        <div class="ch-title">
+          <h3>1 次元定常熱伝導 — 境界条件と等価熱回路</h3>
+          <div class="en">Boundary Conditions & Thermal Resistance Networks</div>
+        </div>
+      </div>
+      <div class="ch-body">
+
+        <h4>境界条件の与え方 <span class="en">Boundary Conditions</span></h4>
+        <p>定常 1 次元問題 $\dfrac{d}{dx}\!\left(k\dfrac{dT}{dx}\right) + q_v = 0$ は 2 階微分方程式なので境界条件が 2 つ必要。与え方は二通り：</p>
+        <div class="two-col">
+          <div class="col-card">
+            <h5>温度境界条件（第一種・ディリクレ）</h5>
+            <p>境界の<strong>温度</strong>が与えられる。熱伝導率の大きい大きな物体と接触している場合や、熱伝達率の非常に大きい表面（油での揚げ物など）がこれに相当。</p>
+          </div>
+          <div class="col-card">
+            <h5>熱流束境界条件（第二種・ノイマン）</h5>
+            <p>境界での<strong>温度勾配</strong>＝熱流束 $q = -k\,\partial T/\partial n$ が与えられる。特に $q=0$（$\partial T/\partial n = 0$）を<strong>断熱（adiabatic）条件</strong>と呼ぶ。</p>
+          </div>
+        </div>
+        <p>実用上よく現れる境界の扱い：</p>
+        <ul>
+          <li><strong>温度 $T_\infty$ の流体に接する物体表面</strong>：伝導熱流束＝対流熱流束 $\;-k\,\partial T/\partial n = h(T_s - T_\infty)$（第三種境界条件）</li>
+          <li><strong>熱伝導率の異なる物体同士の接触面</strong>：定常なら境界両側で<strong>温度</strong>と<strong>熱流束</strong>がともに一致する</li>
+        </ul>
+
+        <h4>等価熱回路 <span class="en">Equivalent Thermal Circuit</span></h4>
+        <p>
+          伝熱問題は、電気回路とのアナロジー（温度差 ↔ 電圧、熱流 ↔ 電流）で見通しよく解ける。<strong>熱抵抗</strong> $R$ [K/W] を定義すると $\dot Q = \Delta T / R$：
+        </p>
+        <div class="param-box">
+          <div class="param-row"><span class="param-label">平板の伝導</span><span class="param-eq">$R = \dfrac{L}{kA}$</span></div>
+          <div class="param-row"><span class="param-label">円筒の伝導</span><span class="param-eq">$R = \dfrac{\ln(r_2/r_1)}{2\pi k L}$</span></div>
+          <div class="param-row"><span class="param-label">対流熱伝達</span><span class="param-eq">$R = \dfrac{1}{hA}$</span></div>
+        </div>
+
+        <h4>熱抵抗の接続 <span class="en">Series & Parallel</span></h4>
+        <p><strong>直列結合</strong>（例：流体 → 壁 → 流体）では総括熱抵抗は単純和になる：</p>
+        <div class="eq">
+          $$R_{tot} \;=\; \frac{1}{h_1 A} + \frac{L}{kA} + \frac{1}{h_2 A},\qquad
+          \dot Q \;=\; \frac{T_{\infty1} - T_{\infty2}}{R_{tot}} \;=\; K A\,(T_{\infty1} - T_{\infty2})$$
+          <span class="eqlabel">(4.1)</span>
+        </div>
+        <p>
+          ここで $K = 1/(A R_{tot})$ [W/(m²·K)] は<strong>熱通過率</strong>（熱伝達率と同次元）。
+          <strong>並列結合</strong>では $1/R_{tot} = \sum 1/R_i$。断熱材の隙間・柱など、並列経路の「熱橋」評価に使う。
+        </p>
+
+        <h4>接触熱抵抗 <span class="en">Contact Resistance</span></h4>
+        <p>
+          物体表面は完全に平滑ではないので、接合面は面接触ではなく<strong>点接触</strong>に近い。凹凸面では接触断面積が小さく、微視的には接触面付近の温度勾配が大きくなる。
+          巨視的にはこれを<strong>接触面での温度の不連続</strong>＝接触熱抵抗として扱う。ボルト締結された衛星構体パネル間の熱設計で特に効く。
+        </p>
+
+        <div class="callout example">
+          <div class="callout-label">例題 · 断熱材つきヒーター（伝導＋対流＋輻射のバランス）</div>
+          <p>
+            表面温度 $T_1 = 200$ ℃のヒーター上に厚さ $t=1$ cm・$k=1.0$ W/(m·K) の断熱材を敷く。表面からは自然対流（$h=10$ W/(m²·K)、周囲 $T_a=0$ ℃）と輻射で放熱する。
+            断熱材表面温度 $T_w$ は、定常での熱流束バランス
+            $\;k\,(T_1 - T_w)/t = h\,(T_w - T_a) + \varepsilon\sigma T_w^4\;$
+            を $T_w$ について解けば求まる（数値的に解くと $T_w \approx 180$ ℃前後）。
+            「①温度分布 → ②熱流束 → ③バランス」のレシピがそのまま使える典型問題。
+          </p>
+        </div>
+
+      </div>
+    </article>
+
+    <!-- ===== Chapter 5 ===== -->
+    <article class="chapter cond" id="ch5">
+      <div class="chapter-head">
+        <div class="ch-num"><small>Chapter 5</small>5</div>
+        <div class="ch-title">
+          <h3>フィン（拡大伝熱面）</h3>
+          <div class="en">Fins — Extended Surfaces</div>
+        </div>
+      </div>
+      <div class="ch-body">
+
+        <p>
+          CPU の空冷を強化したい、高温水の廃熱を空気中に捨てたい ── ボトルネックは熱伝達率の小さい<strong>気体側</strong>にある。
+          $\dot Q = hA\Delta T$ の $h$ を上げるのは難しいが、<strong>空気と接する面積 $A$ を増やす</strong>ことは形状の工夫でできる。これが<strong>フィン（拡大伝熱面）</strong>である。
+        </p>
+
+        <h4>フィンの温度分布 <span class="en">The Fin Equation</span></h4>
+        <p>
+          断面積 $A$・周長 $P$・長さ $L$ の棒状フィンが根元温度 $T_0$ で壁に付き、周囲流体 $T_\infty$ に $h$ で放熱する。
+          微小要素 $dz$ のエネルギーバランス（伝導で入る熱 − 伝導で出る熱 = 側面から対流で逃げる熱）から、$\theta = T - T_\infty$ について：
+        </p>
+        <div class="eq">
+          $$\frac{d^2\theta}{dz^2} \;=\; \frac{hP}{kA}\,\theta \;\equiv\; m^2\theta,
+          \qquad m = \sqrt{\frac{hP}{kA}}$$
+          <span class="eqlabel">(5.1)</span>
+        </div>
+        <p>先端断熱（$d\theta/dz|_{z=L}=0$）の境界条件で解くと：</p>
+        <div class="eq">
+          $$\theta(z) \;=\; \theta_0\,\frac{\cosh m(L-z)}{\cosh mL},\qquad \theta_0 = T_0 - T_\infty$$
+          <span class="eqlabel">(5.2)</span>
+        </div>
+
+        <h4>フィン放熱量と効率 <span class="en">Fin Heat Rate & Efficiency</span></h4>
+        <p>フィン全体の放熱量は根元の伝導熱流束から：</p>
+        <div class="eq">
+          $$\dot Q_{fin} \;=\; -kA\,\frac{d\theta}{dz}\bigg|_{z=0} \;=\; \sqrt{hPkA}\;\theta_0\,\tanh mL$$
+          <span class="eqlabel">(5.3)</span>
+        </div>
+        <div class="eq">
+          $$\eta_{fin} \;=\; \frac{\dot Q_{fin}}{hPL\,\theta_0} \;=\; \frac{\tanh mL}{mL}\qquad\text{(フィン効率)}$$
+          <span class="eqlabel">(5.4)</span>
+        </div>
+        <p>
+          $mL$ が小さいほど効率は 1 に近い（フィン全体が根元温度で働く）が放熱量の絶対値は小さい。$mL \gtrsim 2$ ではそれ以上伸ばしても $\tanh mL \to 1$ で頭打ち。
+          <strong>$k$ の大きい材料・$h$ の小さい側にフィンを付ける</strong>のが原則である（ラジエータのフィンが空気側に付く理由）。
+        </p>
+
+      </div>
+    </article>
+
+    <!-- ===== Chapter 6 ===== -->
+    <article class="chapter cond" id="ch6">
+      <div class="chapter-head">
+        <div class="ch-num"><small>Chapter 6</small>6</div>
+        <div class="ch-title">
+          <h3>非定常熱伝導 — フーリエ数・ビオ数</h3>
+          <div class="en">Transient Conduction — Fourier & Biot Numbers</div>
+        </div>
+      </div>
+      <div class="ch-body">
+
+        <h4>表面温度が急変する平板 <span class="en">Sudden Change of Surface Temperature</span></h4>
+        <p>
+          厚さ $2L$・初期温度 $T_i$ の平板の表面温度を $t=0$ で $T_0$ に変える。$\theta = T - T_0$ とおいて
+          $\partial\theta/\partial t = \alpha\,\partial^2\theta/\partial x^2$ を変数分離法で解くと、各モードが $e^{-\beta^2 t}$ で減衰する級数解が得られる：
+        </p>
+        <div class="eq">
+          $$\frac{\theta}{\theta_i} \;=\; \sum_{n=0}^{\infty}\frac{4}{(2n+1)\pi}\,
+          \sin\!\frac{(2n+1)\pi x}{2L}\;
+          \exp\!\left[-\left(\frac{(2n+1)\pi}{2}\right)^{\!2} Fo\right],
+          \qquad Fo \equiv \frac{\alpha t}{L^2}$$
+          <span class="eqlabel">(6.1)</span>
+        </div>
+        <p>
+          時間は必ず<strong>フーリエ数</strong> $Fo = \alpha t / L^2$ という無次元数の形で現れる。$Fo \sim 1$ が「熱が厚さ $L$ に浸透しきる時間スケール」である。
+        </p>
+
+        <div class="callout note">
+          <div class="callout-label">Note · 無次元数という考え方</div>
+          <p>
+            無次元数は「現象を特徴づけるパラメータの組み合わせ」であり、<strong>無次元数が等しければ現象は相似</strong>になる。
+            伝熱の実験式（相関式）はすべて無次元数で整理されるので、①無次元数の物理的意味、②無次元数が変わると現象がどう変わるか、のイメージを持つことが伝熱では特に重要。
+          </p>
+        </div>
+
+        <h4>流体にさらされた物体 — ビオ数 <span class="en">Convective Boundary — the Biot Number</span></h4>
+        <p>
+          表面温度ではなく<strong>周囲流体温度</strong> $T_0$ と熱伝達率 $h$ が与えられる場合、$X = x/L$, $Fo$, $\theta$ で無次元化すると基礎方程式と境界条件は
+        </p>
+        <div class="eq">
+          $$\frac{\partial\theta}{\partial Fo} = \frac{\partial^2\theta}{\partial X^2},
+          \qquad -\frac{\partial\theta}{\partial X}\bigg|_{X=1} = Bi\,\theta\big|_{X=1},
+          \qquad Bi \equiv \frac{hL}{k}$$
+          <span class="eqlabel">(6.2)</span>
+        </div>
+        <p>
+          <strong>ビオ数 $Bi = hL/k$</strong> は「内部熱抵抗 $L/k$」と「表面熱抵抗 $1/h$」の比。無次元数（$Bi, Fo$）が同じなら無次元温度場は完全に相似になる。
+        </p>
+
+        <h4>Bi 数による解法の使い分け <span class="en">Solution Strategy by Biot Number</span></h4>
+        <div class="three-col">
+          <div class="col-card">
+            <h5>Bi ≪ 1 · 集中熱容量モデル</h5>
+            <p>表面熱抵抗が支配的で、<strong>物体内部の温度はほぼ一様</strong>。物体全体を 1 温度で代表し $\rho c V\,dT/dt = -hA(T - T_\infty)$ → 指数減衰 $T-T_\infty = (T_i - T_\infty)\,e^{-t/\tau}$、時定数 $\tau = \rho c V/(hA)$。</p>
+          </div>
+          <div class="col-card">
+            <h5>Bi ≫ 1 · 表面温度一定近似</h5>
+            <p>内部熱抵抗が支配的で、<strong>表面温度はほぼ瞬時に流体温度へ</strong>。「表面温度が急変した」として式 (6.1) で近似できる。</p>
+          </div>
+          <div class="col-card">
+            <h5>Bi ∼ 1 · 真面目に解く</h5>
+            <p>どちらの近似も使えないので、基礎方程式 (6.2) を級数解や数値解で解く。</p>
+          </div>
+        </div>
+
+        <div class="callout example">
+          <div class="callout-label">例題 · 100 ℃のサウナと 100 ℃の熱湯</div>
+          <p>
+            100 ℃のサウナには入れるのに、100 ℃の熱湯に手を入れると火傷をする。水の熱伝達率は空気（水蒸気）より 1 桁以上大きいので、<strong>水の場合は $Bi$ が大きい</strong>。
+            つまり表面熱抵抗が相対的に小さく、皮膚表面での温度差がつかないため、表面温度がほぼ 100 ℃まで上がってしまう。
+            サウナでは表面熱抵抗が大きく、皮膚表面はまだ体温に近い温度に留まる ── $Bi$ 数の物理そのものである。
+          </p>
+        </div>
+
+      </div>
+    </article>
+
+  </div>
+</section>
+
+<!-- ============== PART III: CONVECTION ============== -->
+<section class="part" id="part-conv">
+  <div class="part-header">
+    <div class="part-num">III<span class="pp">Part Three</span></div>
+    <div class="part-title">
+      <h2>対流熱伝達</h2>
+      <div class="en">Convective Heat Transfer — where flow and heat meet</div>
+    </div>
+  </div>
+
+  <p class="part-intro">
+    対流熱伝達は「物体表面から、流体が流れることによって熱が運ばれる現象」の総称であり、熱伝達率 $h$ は物質固有の値ではなく<strong>流れの状態で決まる</strong>。
+    「良くわからない現象を、いかにモデル化するか」がカギ ── 厳密に解けるのは層流の単純形状だけで、それ以外は<strong>無次元数で整理された経験式（相関式）</strong>を使う。
+    次元解析 → 基礎方程式 → 円管・平板の層流解 → 乱流のアナロジーと経験式 → 高速気流 → 自然対流、という順で「相関式の根拠と適用範囲」を積み上げる。
+  </p>
+
+  <div class="chapters">
+
+    <!-- ===== Chapter 7 ===== -->
+    <article class="chapter conv" id="ch7">
+      <div class="chapter-head">
+        <div class="ch-num"><small>Chapter 7</small>7</div>
+        <div class="ch-title">
+          <h3>対流熱伝達と無次元数 — 次元解析</h3>
+          <div class="en">Dimensional Analysis — Nu = f(Re, Pr)</div>
+        </div>
+      </div>
+      <div class="ch-body">
+
+        <h4>対流熱伝達に関与する物理現象 <span class="en">What's Inside h</span></h4>
+        <p>大きく分ければ二つの物理現象の組み合わせである：</p>
+        <ul>
+          <li><strong>物体表面 → 流体への熱輸送</strong>：熱伝導（＋蒸発・凝縮）</li>
+          <li><strong>移流による熱輸送</strong>：強制流れ・自然対流・気泡運動・乱流輸送などが、熱を物体から遠方へ運ぶ</li>
+        </ul>
+        <p>
+          熱伝導の $k$ は物質固有の値であり「温度勾配に比例した熱流束」は物理現象そのものだが、
+          対流の $h$ は<strong>さまざまな物理現象の影響を全部押し込めたパラメータ</strong>である。
+          気体と液体では桁が違い、水と油と液体金属でも違い、丸い管と四角い管、平滑面と粗面でも違う ──
+          このパラメータの多さを整理する道具が<strong>無次元数</strong>である。
+        </p>
+
+        <h4>次元解析 <span class="en">Buckingham-Style Dimensional Analysis</span></h4>
+        <p>
+          強制対流で熱伝達率に影響し得るパラメータを列挙すると、$h = f(\rho, c, u, D, \mu, k)$。
+          物理量 7 個・独立な次元（質量・長さ・時間・温度）4 個なので、独立な無次元数は $7-4 = 3$ 個。整理すると：
+        </p>
+        <div class="eq">
+          $$Nu \;=\; g\,(Re,\ Pr),\qquad
+          Nu = \frac{hD}{k},\quad
+          Re = \frac{\rho u D}{\mu},\quad
+          Pr = \frac{\mu c}{k} = \frac{\nu}{\alpha}$$
+          <span class="eqlabel">(7.1)</span>
+        </div>
+        <p>
+          「水の実験データから空気の熱伝達率を予測する」ことも、この形に整理してあれば可能になる。無次元数の組み合わせでさらに別の無次元数も作れる（$Pe = Re\,Pr$、$St = Nu/(Re\,Pr)$）。
+        </p>
+
+        <h4>無次元数の物理的意味 <span class="en">Physical Meaning</span></h4>
+        <div class="param-box">
+          <div class="param-row"><span class="param-label">Re</span><span class="param-eq"><strong>慣性力／粘性力</strong>の比。$Re$ が高いほど境界層は薄い。層流／乱流遷移の指標</span></div>
+          <div class="param-row"><span class="param-label">Pr</span><span class="param-eq"><strong>運動量輸送（粘性）／熱輸送（熱伝導）</strong>の比。速度分布と温度分布の関係を決め、高 $Pr$ 流体では温度境界層が薄い</span></div>
+          <div class="param-row"><span class="param-label">Nu</span><span class="param-eq"><strong>代表スケール／温度境界層厚さ</strong>の比。$Nu = 1$ が「静止流体の純熱伝導」に相当し、流れの効果で何倍になったかを表す</span></div>
+          <div class="param-row"><span class="param-label">St</span><span class="param-eq">$St = \dfrac{h}{\rho u c_p}$。対流による熱輸送に対する壁面熱伝達の比（乱流アナロジーで主役）</span></div>
+        </div>
+
+        <table>
+          <thead><tr><th>流体</th><th class="num">Pr の目安</th><th>特徴</th></tr></thead>
+          <tbody>
+            <tr><td>液体金属（Na, Hg）</td><td class="num">0.004 – 0.03</td><td>熱がよく拡散：温度境界層 ≫ 速度境界層</td></tr>
+            <tr><td>気体（空気）</td><td class="num">≈ 0.7</td><td>両境界層がほぼ同厚。扱いやすい</td></tr>
+            <tr><td>水</td><td class="num">1 – 10</td><td>温度境界層がやや薄い</td></tr>
+            <tr><td>油類</td><td class="num">10² – 10⁴</td><td>温度境界層 ≪ 速度境界層。温度依存性も強い</td></tr>
+          </tbody>
+        </table>
+
+      </div>
+    </article>
+
+    <!-- ===== Chapter 8 ===== -->
+    <article class="chapter conv" id="ch8">
+      <div class="chapter-head">
+        <div class="ch-num"><small>Chapter 8</small>8</div>
+        <div class="ch-title">
+          <h3>流れの基礎方程式 — Navier–Stokes と非圧縮近似</h3>
+          <div class="en">Governing Equations of Convection</div>
+        </div>
+      </div>
+      <div class="ch-body">
+
+        <p>
+          対流熱伝達では、熱伝導による熱輸送 $k\,\partial T/\partial y$ と移流による熱輸送 $(\rho u)(c T)$ の両方が働くため、
+          <strong>温度分布と速度分布の両方</strong>が必要になる。関与するパラメータは $\rho, u, v, T, p, q$（＋座標・時刻）で、物理現象は：
+        </p>
+        <ul>
+          <li><strong>質量保存</strong>（連続の式）</li>
+          <li><strong>運動量保存</strong>（2 次元なら 2 方向）＋ 歪み−応力関係式</li>
+          <li><strong>エネルギー保存</strong> ＋ フーリエの法則</li>
+          <li><strong>状態方程式</strong></li>
+        </ul>
+        <p>あわせて（2 次元で）4 本の連立微分方程式 ── <strong>Navier–Stokes 方程式</strong>である。各式は $\Delta x \times \Delta y \times \Delta z$ の検査体積での出入り（質量流束・運動量流束・エネルギー流束と、境界面に働く圧力・粘性応力・熱伝達・圧力仕事・粘性仕事）から導かれる。前提は「細かな速度変動（乱流渦）が無い」＝<strong>層流</strong>。</p>
+
+        <h4>非圧縮近似 <span class="en">Incompressible Approximation (M &lt; 0.3)</span></h4>
+        <p>
+          等エントロピー関係 $\rho = \rho_0\left(1+\frac{\gamma-1}{2}M^2\right)^{-\frac{1}{\gamma-1}}$ から、<strong>$M < 0.3$ なら密度変化は 5 % 未満</strong>。
+          密度一定と近似すると、基礎方程式は大幅に簡単になる：
+        </p>
+        <div class="eq">
+          $$\frac{\partial u}{\partial x} + \frac{\partial v}{\partial y} = 0$$
+          <span class="eqlabel">(8.1) 連続</span>
+        </div>
+        <div class="eq">
+          $$\frac{\partial u}{\partial t} + u\frac{\partial u}{\partial x} + v\frac{\partial u}{\partial y}
+          = -\frac{1}{\rho}\frac{\partial p}{\partial x} + \nu\!\left(\frac{\partial^2 u}{\partial x^2}+\frac{\partial^2 u}{\partial y^2}\right)$$
+          <span class="eqlabel">(8.2) x 運動量</span>
+        </div>
+        <div class="eq">
+          $$\frac{\partial T}{\partial t} + u\frac{\partial T}{\partial x} + v\frac{\partial T}{\partial y}
+          = \alpha\!\left(\frac{\partial^2 T}{\partial x^2}+\frac{\partial^2 T}{\partial y^2}\right)$$
+          <span class="eqlabel">(8.3) エネルギー</span>
+        </div>
+        <p>
+          左辺が<strong>対流（移流）による輸送</strong>、右辺が<strong>粘性・熱伝導による拡散</strong>。
+          運動量の式 (8.2) とエネルギーの式 (8.3) は形がそっくりで、$\nu$ と $\alpha$ の比がまさに $Pr = \nu/\alpha$ ── 速度場と温度場の相似性の起源である。
+          低速では圧力仕事・粘性仕事（散逸）はエネルギー式から落とせる（高速で復活するのが第 12 章）。円管流れには円筒座標版を使う。
+        </p>
+
+        <div class="callout theorem">
+          <div class="callout-label">Theorem · Pr = 1 なら速度場と温度場は相似</div>
+          <p>
+            圧力勾配が無く $Pr=1$ のとき、無次元化した運動量方程式とエネルギー方程式は完全に同形になり、境界条件も同じなら<strong>無次元速度分布と無次元温度分布は一致</strong>する。
+            空気（$Pr \approx 0.7$）がこの理想に近いことが、後の「アナロジー」（第 11 章）を支える。
+          </p>
+        </div>
+
+      </div>
+    </article>
+
+    <!-- ===== Chapter 9 ===== -->
+    <article class="chapter conv" id="ch9">
+      <div class="chapter-head">
+        <div class="ch-num"><small>Chapter 9</small>9</div>
+        <div class="ch-title">
+          <h3>円管層流強制対流 — Poiseuille と Nu = 4.36 / 3.66</h3>
+          <div class="en">Laminar Forced Convection in Circular Tubes</div>
+        </div>
+      </div>
+      <div class="ch-body">
+
+        <h4>層流と乱流 — 臨界レイノルズ数 <span class="en">Reynolds' Experiment</span></h4>
+        <p>
+          円管流れでは、バルク速度 $u_B$ と直径 $D$ で定義した $Re_D = u_B D/\nu$ が
+          <strong>$Re_D < 2{,}300$ で層流、$Re_D > 2{,}300$ で乱流</strong>（Reynolds の実験）。
+          層流では半径方向の運動量・エネルギー輸送を粘性応力と熱伝導が担い、単純な流れなら<strong>解析解</strong>がある。
+          乱流では渦による輸送が支配し、<strong>ほぼすべて経験式（相関式）</strong>になる ── 層流か乱流かで扱いが全く違う。
+        </p>
+
+        <h4>助走区間と完全発達 <span class="en">Entrance Region & Fully Developed Flow</span></h4>
+        <p>
+          入口では管壁から境界層が発達し（<strong>助走区間</strong>）、その長さは $L_u/D \approx 0.05\,Re_D$。
+          その先の<strong>完全発達領域</strong>では流れ方向に速度分布が変化せず、圧力勾配と壁面せん断が釣り合う。
+          $\partial u/\partial x = 0,\ v = 0$ を運動方程式に入れて解くと<strong>Poiseuille 流れ</strong>：
+        </p>
+        <div class="eq">
+          $$u(r) \;=\; 2u_B\left[1-\left(\frac{r}{R}\right)^{\!2}\right],\qquad
+          u_{max} = 2u_B\ \text{（バルク速度＝最大速度の半分）}$$
+          <span class="eqlabel">(9.1)</span>
+        </div>
+        <p>バルク速度は体積流量／断面積。壁面摩擦は速度勾配から求まり、管摩擦係数は $f = 64/Re_D$（層流）。</p>
+
+        <h4>温度分布と平均温度 <span class="en">Thermal Field & Bulk Temperature</span></h4>
+        <p>
+          温度も入口から温度境界層が発達し（熱的助走区間 $L_T/D \approx 0.05\,Re_D Pr$）、完全発達すると温度分布は流れ方向に<strong>相似</strong>になる。
+          工学的に使う代表温度は<strong>平均（バルク）温度</strong> $T_B$＝エネルギー流束／質量流束で、熱伝達率は $q = h\,(T_w - T_B)$ で定義する。
+        </p>
+
+        <h4>完全発達層流のヌッセルト数 <span class="en">The Two Classic Nusselt Numbers</span></h4>
+        <div class="two-col">
+          <div class="col-card">
+            <h5>等熱流束加熱（q 一定）</h5>
+            <p>$T_w - T_B$ が流れ方向に一定を保ちながら両者とも直線的に上昇。
+            $$Nu_D = \tfrac{48}{11} = 4.364$$</p>
+          </div>
+          <div class="col-card">
+            <h5>等壁温加熱（T<sub>w</sub> 一定）</h5>
+            <p>$T_B$ が $T_w$ に指数関数的に漸近し、$q$ は減衰。
+            $$Nu_D = 3.66$$</p>
+          </div>
+        </div>
+        <p>
+          いずれも <strong>$Re$ にも $Pr$ にも依存しない定数</strong>になるのが層流完全発達の著しい特徴（$h = Nu\,k/D$ は管径だけで決まる）。
+        </p>
+
+        <div class="callout example">
+          <div class="callout-label">例題 · 等壁温加熱区間の加熱量と対数平均温度差</div>
+          <p>
+            内径 $D$・壁温 $T_w$ の等壁温円管の長さ $L$ の区間（質量流量 $\dot m$・比熱 $c$）を考える。バルク温度のエネルギーバランス $\dot m c\,dT_B = h\pi D\,(T_w - T_B)\,dx$ を積分すると
+          </p>
+          <p>
+            $$\frac{T_w - T_{out}}{T_w - T_{in}} = \exp\!\left(-\frac{h\pi DL}{\dot m c}\right),\qquad
+            \dot Q = \dot m c\,(T_{out} - T_{in})$$
+          </p>
+          <p>
+            となり、加熱量は「壁と流体の温度差の<strong>対数平均</strong>」を使って $\dot Q = h(\pi DL)\,\Delta T_{lm}$ とも書ける。この対数平均温度差は第 18 章の熱交換器設計でそのまま再登場する。
+          </p>
+        </div>
+
+        <h4>助走区間も含めた平均熱伝達率 — Hausen の式 <span class="en">Thermal Entrance — Hausen Correlation</span></h4>
+        <p>
+          工学アプリケーションでは「熱流束一定」より「壁温度一定」に近いケースが多い。速度が完全発達した後に壁温を変えた場合の、長さ $l$ の区間の平均ヌッセルト数（温度差は対数平均で定義）：
+        </p>
+        <div class="eq">
+          $$\overline{Nu}_D \;=\; 3.66 + \frac{0.0668\,(D/l)\,Re_D\,Pr}{1 + 0.04\left[(D/l)\,Re_D\,Pr\right]^{2/3}}$$
+          <span class="eqlabel">(9.2) Hausen</span>
+        </div>
+        <p>$l \to \infty$ で完全発達値 3.66 に漸近し、短い管ほど助走区間の薄い境界層のおかげで平均 $h$ が大きくなる。</p>
+
+      </div>
+    </article>
+
+    <!-- ===== Chapter 10 ===== -->
+    <article class="chapter conv" id="ch10">
+      <div class="chapter-head">
+        <div class="ch-num"><small>Chapter 10</small>10</div>
+        <div class="ch-title">
+          <h3>平板層流境界層 — Blasius と Pohlhausen</h3>
+          <div class="en">Laminar Boundary Layer on a Flat Plate</div>
+        </div>
+      </div>
+      <div class="ch-body">
+
+        <p>
+          一様流 $u_\infty$ 中の平板では、低速領域（<strong>速度境界層</strong>）と低温領域（<strong>温度境界層</strong>）が流れ方向に徐々に発達する。
+          平板でも層流と乱流で速度／温度分布は異なり、遷移レイノルズ数は $Re_x \sim 2\text{–}5\times10^5$ 程度。
+        </p>
+
+        <h4>境界層方程式 <span class="en">Boundary Layer Equations</span></h4>
+        <p>
+          Navier–Stokes 方程式から高次の微小項を消去（境界層近似）し、さらに圧力勾配ゼロ（Zero Pressure Gradient）とすると：
+        </p>
+        <div class="eq">
+          $$u\frac{\partial u}{\partial x} + v\frac{\partial u}{\partial y} = \nu\frac{\partial^2 u}{\partial y^2},\qquad
+          u\frac{\partial T}{\partial x} + v\frac{\partial T}{\partial y} = \alpha\frac{\partial^2 T}{\partial y^2}$$
+          <span class="eqlabel">(10.1)</span>
+        </div>
+
+        <h4>Blasius 解（速度分布） <span class="en">Blasius Similarity Solution</span></h4>
+        <p>
+          このままでは解けないので、次元解析から速度分布の相似性 $u/u_\infty = F(\eta)$ を仮定して座標変換する。
+          相似変数 $\eta = y\sqrt{u_\infty/(\nu x)}$ と流れ関数 $\psi = \sqrt{\nu x u_\infty}\,f(\eta)$ を導入すると、連続の式は自動的に満たされ、運動方程式は常微分方程式になる：
+        </p>
+        <div class="eq">
+          $$f''' + \tfrac{1}{2}\,f f'' = 0,\qquad
+          f(0)=f'(0)=0,\quad f'(\infty)=1$$
+          <span class="eqlabel">(10.2)</span>
+        </div>
+        <p>Runge–Kutta 法＋shooting 法で数値的に解く。結果として：</p>
+        <div class="param-box">
+          <div class="param-row"><span class="param-label">境界層厚さ</span><span class="param-eq">$\eta = 5$ で $u/u_\infty = 0.992$ になることから $\;\delta \approx \dfrac{5.0\,x}{\sqrt{Re_x}}$（$\delta \propto \sqrt{x}$ で成長）</span></div>
+          <div class="param-row"><span class="param-label">摩擦係数</span><span class="param-eq">$C_f = \dfrac{\tau_w}{\frac{1}{2}\rho u_\infty^2} = \dfrac{0.664}{\sqrt{Re_x}}$（局所値）</span></div>
+        </div>
+
+        <h4>Pohlhausen 解（温度分布） <span class="en">Pohlhausen — the Thermal Counterpart</span></h4>
+        <p>
+          エネルギー式も同じ変数変換で、無次元温度 $\theta(\eta)$ について $\theta'' + \frac{1}{2}Pr\,f\,\theta' = 0$ となる。解は<strong>プラントル数の関数</strong>で、熱伝達率は：
+        </p>
+        <div class="eq">
+          $$Nu_x \;=\; 0.332\,Re_x^{1/2}\,Pr^{1/3}\qquad(\text{局所}),\qquad
+          \overline{Nu}_L \;=\; 0.664\,Re_L^{1/2}\,Pr^{1/3}\qquad(\text{平均})$$
+          <span class="eqlabel">(10.3)</span>
+        </div>
+        <p>
+          温度境界層と速度境界層の厚さ比は $\delta_T/\delta \sim Pr^{-1/3}$。
+          $Nu_x \propto x^{-1/2}$ なので前縁ほど熱伝達がよく効く ── 翼前縁・ノズル入口で局所加熱が厳しくなる理由の一つである。
+          式 (10.3) を $St$ で書き直すと $St\,Pr^{2/3} = 0.332\,Re_x^{-1/2} = C_f/2$ ── 第 11 章のコルバーンのアナロジーが層流では厳密に成立していることが分かる。
+        </p>
+
+      </div>
+    </article>
+
+    <!-- ===== Chapter 11 ===== -->
+    <article class="chapter conv" id="ch11">
+      <div class="chapter-head">
+        <div class="ch-num"><small>Chapter 11</small>11</div>
+        <div class="ch-title">
+          <h3>乱流での熱伝達 — 混合長・アナロジー・経験式</h3>
+          <div class="en">Turbulent Heat Transfer — Mixing Length, Analogies, Correlations</div>
+        </div>
+      </div>
+      <div class="ch-body">
+
+        <p>
+          ここまでの話は基本的に層流だが、<strong>工学的な流れは大半が乱流</strong>である。
+          乱流のメカニズムは<strong>渦による輸送</strong> ── 層流の分子拡散（分子粘性）に対し、乱流では速度変動する流体塊そのものが運動量とエネルギーを運ぶ（乱流粘性）。
+          気体分子運動が無秩序な熱運動で運動量を運ぶのと同じ構図を、スケールを上げて渦がやる、というアナロジーで捉えられる。
+        </p>
+
+        <h4>プラントルの混合長理論 <span class="en">Prandtl's Mixing Length</span></h4>
+        <p>
+          平均速度場 $u = ay$ の中で、流体塊が距離 $l$（混合長）だけ $y$ 方向に飛んで周囲に馴染むと考えると、速度変動が $y=0$ 面を通過させる運動量・エネルギー流束は：
+        </p>
+        <div class="eq">
+          $$\tau_{xy} \;=\; \rho l^2\,\frac{du}{dy}\left|\frac{du}{dy}\right|,\qquad
+          q_y \;=\; -\rho c\,l^2\,\frac{du}{dy}\,\frac{dT}{dy}$$
+          <span class="eqlabel">(11.1)</span>
+        </div>
+        <p>
+          通常の乱流では $\rho l^2|du/dy| \gg \mu$、$\rho c\,l^2|du/dy| \gg k$ ── つまり<strong>乱流輸送が分子輸送を圧倒</strong>する。
+          ただし速度変動を正確に知ることは（ほぼ）不可能なので、<strong>乱流伝熱はほとんどの場合、経験式を用いる</strong>。
+        </p>
+
+        <h4>レイノルズ平均 <span class="en">Reynolds Averaging</span></h4>
+        <p>
+          物理量を時間平均成分と変動成分に分解（$u = \bar u + u'$, $T = \bar T + T'$）して保存方程式に代入し、全体を時間平均すると、
+          運動量保存には $-\rho\overline{u'v'}$（<strong>レイノルズ応力</strong>＝乱流運動量輸送）、
+          エネルギー保存には $\rho c\,\overline{v'T'}$（乱流エネルギー輸送）が現れる。
+          <strong>変動成分の相関が乱流輸送の本質</strong>である。
+        </p>
+
+        <h4>熱と運動量のアナロジー <span class="en">Reynolds & Colburn Analogies</span></h4>
+        <p>
+          運動量と熱の輸送方程式は形がよく似ており（乱流運動量輸送 ⇒ 摩擦、乱流熱輸送 ⇒ 熱伝達）、
+          類似の物理現象なのだから<strong>摩擦と熱伝達には相関があるはず</strong> ── これがアナロジーの発想。摩擦係数の実験式（測りやすい）から熱伝達（測りにくい）を評価できる：
+        </p>
+        <div class="eq">
+          $$St \;=\; \frac{C_f}{2}\qquad\text{(レイノルズのアナロジー, } Pr \approx 1\text{)}$$
+          <span class="eqlabel">(11.2)</span>
+        </div>
+        <div class="eq">
+          $$St\,Pr^{2/3} \;=\; \frac{C_f}{2}\qquad\text{(コルバーンのアナロジー)}$$
+          <span class="eqlabel">(11.3)</span>
+        </div>
+        <p>コルバーンの式は広い $Pr$ 範囲で成立し、平板・管の熱伝達に適用できる（層流平板では第 10 章の解が厳密にこれを満たす）。</p>
+
+        <h4>代表的な経験式 <span class="en">Workhorse Correlations</span></h4>
+        <table>
+          <thead><tr><th>対象</th><th>相関式</th><th>備考</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><strong>乱流円管</strong><br>Dittus–Boelter</td>
+              <td class="num">$Nu_D = 0.023\,Re_D^{0.8}\,Pr^{n}$</td>
+              <td>$n=0.4$（加熱）／$0.3$（冷却）。$Re_D \gtrsim 10^4$、$0.7 \le Pr \le 160$、助走区間を除く</td>
+            </tr>
+            <tr>
+              <td><strong>乱流円管</strong><br>Sieder–Tate</td>
+              <td class="num">$Nu_D = 0.027\,Re_D^{0.8}\,Pr^{1/3}\left(\dfrac{\mu}{\mu_w}\right)^{0.14}$</td>
+              <td>壁温と流体温度の差が大きい場合。物性値は平均バルク温度、$\mu_w$ のみ壁温で評価</td>
+            </tr>
+            <tr>
+              <td><strong>乱流平板</strong></td>
+              <td class="num">$Nu_x = 0.0296\,Re_x^{4/5}\,Pr^{1/3}$</td>
+              <td>コルバーンのアナロジー＋乱流摩擦係数 $C_f = 0.0592\,Re_x^{-1/5}$ から</td>
+            </tr>
+            <tr>
+              <td><strong>円柱まわり</strong><br>Zhukauskas</td>
+              <td class="num">$Nu_D = C\,Re_D^{m}\,Pr^{n}\left(\dfrac{Pr}{Pr_w}\right)^{1/4}$</td>
+              <td>$C, m$ は $Re$ 域ごとの表引き。横風を受ける配管・支柱の熱伝達</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="callout warn">
+          <div class="callout-label">Warning · 相関式の「定義」と「使い方」に気を付けよ</div>
+          <p>
+            Dittus–Boelter は<strong>粘性が大きく変化する流れでは使えない</strong>（そのための Sieder–Tate）。
+            物性値をどの温度で評価するか（バルク温度か膜温度か壁温か）、代表長さは何か、はすべて相関式ごとの約束事。
+            非円形断面管には<strong>等価直径（水力直径）</strong> $D_h = 4A/P$（$A$：流路断面積、$P$：濡れ縁長さ）を使って円管の式を流用する。
+          </p>
+        </div>
+
+      </div>
+    </article>
+
+    <!-- ===== Chapter 12 ===== -->
+    <article class="chapter conv" id="ch12">
+      <div class="chapter-head">
+        <div class="ch-num"><small>Chapter 12</small>12</div>
+        <div class="ch-title">
+          <h3>高速気流の熱伝達 — 回復温度・Fay–Riddell・Bartz</h3>
+          <div class="en">High-Speed Flows — Recovery Temperature, Reentry & Nozzle Heating</div>
+        </div>
+      </div>
+      <div class="ch-body">
+
+        <p>
+          低速流体の温度分布は移流と拡散だけで決まるが、高速流体ではさらに<strong>内部エネルギーと運動エネルギーの交換</strong>が加わる。
+          エネルギー式に圧力仕事と粘性仕事（散逸）が復活し、「壁は流体より熱くなり得る」世界に入る。
+        </p>
+
+        <h4>淀み点温度 <span class="en">Stagnation Temperature</span></h4>
+        <p>鈍頭物体の淀み点では運動エネルギーがすべてエンタルピーに変わる：</p>
+        <div class="eq">
+          $$T_0 \;=\; T_\infty\left(1 + \frac{\gamma-1}{2}M^2\right),\qquad
+          \frac{u_\infty^2}{2C_p} = \frac{\gamma-1}{2}M^2\,T_\infty$$
+          <span class="eqlabel">(12.1)</span>
+        </div>
+        <p>
+          高度 15,000 m（$T_\infty = 216.65$ K）では：$M=2$ で 390 K、$M=3$ で 607 K、$M=5$ で <strong>1,300 K</strong>。
+          極超音速で「熱の壁」が構造設計を支配する理由が桁で見える。
+        </p>
+
+        <h4>断熱平板の壁面温度 — 回復係数 <span class="en">Adiabatic Wall & Recovery Factor</span></h4>
+        <p>
+          平板境界層では、粘性仕事による加熱と熱伝導による逃げが競合するため、断熱壁の温度（<strong>断熱壁温度・回復温度</strong> $T_{aw}$）は全温 $T_0$ よりわずかに低い：
+        </p>
+        <div class="eq">
+          $$T_{aw} \;=\; T_\infty\left(1 + r\,\frac{\gamma-1}{2}M^2\right),\qquad
+          r \approx \begin{cases} \sqrt{Pr} & \text{層流} \\ Pr^{1/3} & \text{乱流} \end{cases}$$
+          <span class="eqlabel">(12.2)</span>
+        </div>
+        <p>
+          $r$ は<strong>回復係数</strong>。$Pr = 1$ なら $T_{aw} = T_0$（粘性仕事と熱伝導が釣り合う）。
+          高速気流の熱伝達は、駆動温度差を $T_{aw} - T_w$ に取り替えて $q = h\,(T_{aw} - T_w)$ と書くのが流儀である。
+        </p>
+
+        <h4>航空宇宙の熱伝達 ① — 再突入物体の淀み点加熱率 <span class="en">Fay–Riddell</span></h4>
+        <p>
+          再突入カプセルの淀み点加熱には、流入エンタルピー（マッハ数・温度・密度）、<strong>前縁半径 $R_N$</strong>、粘性係数（場所により大きく変わる）、レイノルズ数が効く。
+          境界層解の詳細をまとめた <strong>Fay–Riddell の式</strong>が標準で、スケーリングとしては：
+        </p>
+        <div class="eq">
+          $$q_s \;\propto\; \sqrt{\frac{\rho}{R_N}}\;V^3$$
+          <span class="eqlabel">(12.3)</span>
+        </div>
+        <p>
+          加熱率は<strong>ノーズ半径の平方根に反比例</strong>する ── 再突入機が尖った形ではなく<strong>鈍頭（blunt body）</strong>である理由。エネルギーの大半を衝撃波層の空気側に捨て、機体には $\frac{1}{2}\rho V^3$ のごく一部しか入れない設計思想である。
+        </p>
+
+        <h4>航空宇宙の熱伝達 ② — ノズルスロートの熱流束 <span class="en">Bartz Equation</span></h4>
+        <p>
+          ロケットノズルのスロートは、気流温度が最高レベルのまま<strong>境界層が最も薄くなる</strong>場所で、熱流束のピークが立つ。実務では <strong>Bartz の式</strong>で見積もる。本質は乱流円管相関（$Nu \propto Re^{0.8}$）のノズル版で：
+        </p>
+        <div class="eq">
+          $$h \;\propto\; \frac{(p_c/c^*)^{0.8}}{D_t^{0.2}}
+          \qquad\Longrightarrow\qquad q_t \;\sim\; \rho^{0.8}\ \text{（燃焼圧にほぼ比例して増える）}$$
+          <span class="eqlabel">(12.4)</span>
+        </div>
+        <p>
+          高圧燃焼のエンジンほどスロート冷却（再生冷却・フィルム冷却）が厳しくなる、という設計感覚がこの $p_c^{0.8}$ に集約されている。
+        </p>
+
+      </div>
+    </article>
+
+    <!-- ===== Chapter 13 ===== -->
+    <article class="chapter conv" id="ch13">
+      <div class="chapter-head">
+        <div class="ch-num"><small>Chapter 13</small>13</div>
+        <div class="ch-title">
+          <h3>自然対流 — ブジネ近似・Gr 数・Ra 数</h3>
+          <div class="en">Natural Convection — Buoyancy-Driven Flows</div>
+        </div>
+      </div>
+      <div class="ch-body">
+
+        <p>
+          静止した流体に置かれた加熱面（冷却面）では、加熱された流体が膨張して<strong>浮力</strong>で持ち去られ、周囲から冷たい流体が供給されて熱伝達が維持される。
+          鉛直加熱平板まわりの速度分布は、<strong>壁面でゼロ・境界層外縁でもゼロ</strong>で中間にピークを持つ ── 外部流のある強制対流境界層との大きな違いである。
+        </p>
+
+        <h4>ブジネ近似 <span class="en">Boussinesq Approximation</span></h4>
+        <p>
+          流体柱の上下の圧力差と流体の重さの差から、単位体積が受ける正味の力（浮力）が出る。密度変化が微小として体積膨張係数
+          $\beta = -\frac{1}{\rho}\left(\frac{\partial\rho}{\partial T}\right)_p$（理想気体なら $\beta = 1/T$）を使うと、圧力勾配と重力の影響をまとめて：
+        </p>
+        <div class="eq">
+          $$u\frac{\partial u}{\partial x} + v\frac{\partial u}{\partial y}
+          \;=\; g\beta\,(T - T_\infty) + \nu\frac{\partial^2 u}{\partial y^2}$$
+          <span class="eqlabel">(13.1)</span>
+        </div>
+        <p>
+          密度変化は浮力項にだけ残し、他はすべて定密度で扱う ── これが<strong>ブジネ（Boussinesq）近似</strong>。
+          <strong>温度変化が小さいことが前提</strong>で、火災の解析のような大温度差には使えない。
+        </p>
+
+        <h4>グラスホフ数とレイリー数 <span class="en">Grashof & Rayleigh Numbers</span></h4>
+        <p>
+          次元解析（ブジネ近似込み）から、自然対流の無次元数は：
+        </p>
+        <div class="eq">
+          $$Gr \;=\; \frac{g\beta\,\Delta T\,L^3}{\nu^2},\qquad Ra \;=\; Gr\,Pr,
+          \qquad Nu = f(Gr, Pr)$$
+          <span class="eqlabel">(13.2)</span>
+        </div>
+        <p>
+          $Gr$ の物理的意味：浮力とバランスするまで加速された液柱の速度 $u \sim \sqrt{g\beta\Delta T L}$ に基づくレイノルズ数の 2 乗、
+          つまり<strong>浮力で誘起された流れの強さ</strong>。乱流遷移の指標は $Gr \sim 3\times10^8$（空気）、$Ra \sim 10^9$–$10^{10}$。
+        </p>
+
+        <h4>垂直加熱平板の厳密解と整理式 <span class="en">Similarity Solution & Correlations</span></h4>
+        <p>
+          ブジネ近似した境界層方程式を、相似変数 $\eta = \left(\frac{Gr_x}{4}\right)^{1/4}\frac{y}{x}$ と流れ関数で常微分方程式化し、Runge–Kutta＋shooting 法で解ける（Ostrach 解）。
+          結果、層流域の局所ヌッセルト数は $Nu_x \propto Gr_x^{1/4}$ の形になる：
+        </p>
+        <div class="eq">
+          $$Nu_x \;=\; \frac{0.508\,Pr^{1/2}}{(0.952 + Pr)^{1/4}}\;Gr_x^{1/4},\qquad
+          \overline{Nu}_L = \tfrac{4}{3}\,Nu_{x=L}$$
+          <span class="eqlabel">(13.3)</span>
+        </div>
+        <p>層流〜乱流まで通しで使える実用式が <strong>Churchill–Chu</strong>（鉛直平板・長さ $L$ の平均）：</p>
+        <div class="eq">
+          $$\overline{Nu}_L^{1/2} \;=\; 0.825 + \frac{0.387\,Ra_L^{1/6}}{\left[1 + (0.492/Pr)^{9/16}\right]^{8/27}}$$
+          <span class="eqlabel">(13.4) Churchill–Chu</span>
+        </div>
+        <p>
+          水平平板は向きで整理式が変わる：<strong>上向き加熱面・下向き冷却面</strong>（吹き上がる）は $\overline{Nu} = 0.54\,Ra^{1/4}$（$10^4$–$10^7$）／$0.15\,Ra^{1/3}$（乱流域）、
+          <strong>上向き冷却面・下向き加熱面</strong>（安定成層で動きにくい）は $\overline{Nu} = 0.27\,Ra^{1/4}$。
+        </p>
+
+        <div class="callout note">
+          <div class="callout-label">Note · 物性値は「膜温度」で評価する</div>
+          <p>
+            自然対流の整理式では、物性値を<strong>膜温度</strong> $T_f = (T_w + T_\infty)/2$ で評価するのが約束。
+            整理式の選択（層流／乱流、局所 $Nu$ か平均 $Nu$ か）と物性値評価温度をセットで確認する ── これが「相関式の使い方」の要点である。
+          </p>
+        </div>
+
+      </div>
+    </article>
+
+  </div>
+</section>
+
+<!-- ============== PART IV: BOILING, RADIATION & APPLICATIONS ============== -->
+<section class="part" id="part-phase">
+  <div class="part-header">
+    <div class="part-num">IV<span class="pp">Part Four</span></div>
+    <div class="part-title">
+      <h2>沸騰・輻射・熱交換器</h2>
+      <div class="en">Boiling, Radiation & Heat Exchangers</div>
+    </div>
+  </div>
+
+  <p class="part-intro">
+    最終パートは、単相の対流では届かない領域へ。<strong>沸騰</strong>は潜熱を使って $h \sim 10^4$–$10^5$ W/(m²·K) を叩き出すが、
+    <strong>限界熱流束</strong>を超えた瞬間に伝熱面が焼損（burnout）する諸刃の剣。<strong>輻射</strong>は真空でも伝わる唯一の形態で、衛星の熱設計と高温機器を支配する。
+    そして締めくくりは、これらを工学に落とし込む<strong>熱交換器</strong> ── 対数平均温度差と NTU 法による設計まで。
+  </p>
+
+  <div class="chapters">
+
+    <!-- ===== Chapter 14 ===== -->
+    <article class="chapter phase" id="ch14">
+      <div class="chapter-head">
+        <div class="ch-num"><small>Chapter 14</small>14</div>
+        <div class="ch-title">
+          <h3>沸騰熱伝達の概論 — 沸騰曲線と限界熱流束</h3>
+          <div class="en">Boiling Heat Transfer — the Boiling Curve & CHF</div>
+        </div>
+      </div>
+      <div class="ch-body">
+
+        <h4>なぜ沸騰か <span class="en">Why Phase Change Wins</span></h4>
+        <p>
+          単相の強制対流は「壁面での温度勾配による熱伝導」が入口だが、沸騰は<strong>壁面での相変化</strong>そのもので熱を運ぶ。
+          水の比熱 4.18 J/(g·K) に対し気化熱は 2.26×10³ J/g ── <strong>潜熱（latent heat）の輸送量は桁違い</strong>で、
+          $h$ は液体対流の 10³–10⁴ に対し沸騰では <strong>10⁴–10⁵ W/(m²·K)</strong>。ボイラ・エアコン・ヒートパイプなど工業的に極めて重要だが、
+          気泡核生成など物理現象は複雑で、詳しく分かっていない部分も多い。
+        </p>
+
+        <h4>沸騰現象の分類 <span class="en">Classification</span></h4>
+        <div class="three-col">
+          <div class="col-card">
+            <h5>液相温度で</h5>
+            <p><strong>サブクール沸騰</strong>（液本体は飽和温度未満、加熱面でだけ気泡発生。過熱液層は壁のごく近傍のみ）と<strong>飽和沸騰</strong>（液相全体が飽和温度、液相全体から気泡発生）。</p>
+          </div>
+          <div class="col-card">
+            <h5>流動様式で</h5>
+            <p><strong>プール沸騰</strong>（自然対流沸騰）と<strong>流動沸騰</strong>（強制対流沸騰・管内沸騰）。</p>
+          </div>
+          <div class="col-card">
+            <h5>沸騰様式で</h5>
+            <p><strong>核沸騰</strong>（壁 → 過熱液層 → 気液界面で蒸発。律速は液体対流）と<strong>膜沸騰</strong>（壁 → 蒸気膜 → 界面。律速は気体対流で $h$ 激減）。</p>
+          </div>
+        </div>
+        <p>分類ごとに伝熱を担う物理現象が違い、<strong>適用される経験式も違う</strong>。過熱度 $\Delta T_{sat} = T_w - T_{sat}$、過冷度 $\Delta T_{sub} = T_{sat} - T_l$ が整理の軸になる。</p>
+
+        <h4>沸騰曲線（プール沸騰） <span class="en">The Boiling Curve</span></h4>
+        <p>横軸 $\log \Delta T_{sat}$・縦軸 $\log q$ にとった<strong>沸騰曲線</strong>は、伝熱工学で最も有名な曲線のひとつ：</p>
+        <ol>
+          <li><strong>自然対流領域</strong>：気泡は発生せず、液体自然対流による伝熱</li>
+          <li><strong>核沸騰領域</strong>：孤立気泡が干渉せず成長。過熱度の増加とともに気泡密度・発生頻度が増え、両対数で直線的に $q$ 増加</li>
+          <li><strong>DNB 点（Departure from Nucleate Boiling）</strong>：気泡同士が干渉し始める</li>
+          <li><strong>限界熱流束点（CHF: Critical Heat Flux）</strong>：$q$ の極大</li>
+          <li><strong>遷移沸騰</strong>：不安定（部分的に蒸気膜）</li>
+          <li><strong>膜沸騰</strong>：加熱面全体が蒸気膜に覆われ、同じ $q$ を通すには桁違いの $\Delta T$ が必要</li>
+        </ol>
+
+        <div class="callout warn">
+          <div class="callout-label">Warning · Burnout — 熱流束制御の怖さ</div>
+          <p>
+            電気ヒーターや原子炉燃料棒のように<strong>熱流束が与えられる系</strong>では、$q$ が CHF を超えた瞬間、動作点は膜沸騰枝まで<strong>水平にジャンプ</strong>し、加熱面温度が数百〜千 K 急上昇して焼損する（burnout）。
+            冷却材喪失事故が破局的になるのはこのメカニズムによる。
+          </p>
+        </div>
+
+        <p>
+          パラメータの影響：<strong>圧力上昇</strong>（沸点上昇・表面張力低下 → 気泡発生促進 → $q$ 上昇）、<strong>表面粗さ</strong>（気泡核が増えて曲線が左へ）、<strong>流速・サブクール度の増加</strong>（対流成分と CHF が上がる）。
+        </p>
+
+        <h4>流動沸騰（管内沸騰） <span class="en">Flow Boiling Regimes</span></h4>
+        <p>加熱管に沿ってクオリティ（気相体積割合＝ボイド率）が増えるにつれ、流動様式が遷移していく：</p>
+        <ul>
+          <li>液体強制対流熱伝達 → <strong>核沸騰</strong>（サブクール沸騰）→ <strong>気泡流</strong>（飽和沸騰）</li>
+          <li><strong>スラグ流</strong>：気泡同士の合体 → <strong>環状流</strong>：加熱面上の薄い液膜（液膜が薄いほど $h$ 上昇）</li>
+          <li><strong>ドライアウト</strong>：液膜消失で壁温急上昇 → 気相の単相流</li>
+        </ul>
+
+      </div>
+    </article>
+
+    <!-- ===== Chapter 15 ===== -->
+    <article class="chapter phase" id="ch15">
+      <div class="chapter-head">
+        <div class="ch-num"><small>Chapter 15</small>15</div>
+        <div class="ch-title">
+          <h3>核沸騰 — 気泡の力学と相関式</h3>
+          <div class="en">Nucleate Boiling — Bubble Dynamics & Correlations</div>
+        </div>
+      </div>
+      <div class="ch-body">
+
+        <h4>核沸騰のサイクル <span class="en">The Bubble Cycle</span></h4>
+        <p>
+          気泡は<strong>同じ点（気泡発生点）から繰り返し</strong>発生する：気泡発生 → 成長 → 加熱面から離脱 → 休止期間 → 再発生。
+          伝熱を担うメカニズムは三つ：
+        </p>
+        <ul>
+          <li><strong>気泡による撹乱</strong>：気泡上昇が液相をかき混ぜる</li>
+          <li><strong>顕熱輸送</strong>：気泡離脱時に過熱液と低温液が入れ替わる</li>
+          <li><strong>潜熱輸送（薄液膜蒸発）</strong>：気泡底部の薄い液膜（マイクロレイヤ）の蒸発</li>
+        </ul>
+
+        <h4>気泡の力学 <span class="en">Bubble Mechanics</span></h4>
+        <div class="param-box">
+          <div class="param-row"><span class="param-label">内外圧力差</span><span class="param-eq">表面張力によるラプラス圧 $\;P_{in} - P_{out} = \dfrac{2\sigma}{r}$</span></div>
+          <div class="param-row"><span class="param-label">離脱直径</span><span class="param-eq">浮力と表面張力の釣り合いから（Fritz の式）$\;d_b = 0.0209\,\theta\sqrt{\dfrac{\sigma}{g(\rho_l - \rho_v)}}$（$\theta$：接触角 [deg]）</span></div>
+          <div class="param-row"><span class="param-label">飽和蒸気圧勾配</span><span class="param-eq">Clausius–Clapeyron の式 $\;\dfrac{dP}{dT_{sat}} = \dfrac{\rho_l \rho_v L_{lv}}{T_{sat}(\rho_l - \rho_v)}$</span></div>
+        </div>
+        <p>
+          ラプラス圧と Clausius–Clapeyron を組み合わせると、半径 $r$ の気泡が平衡に存在するのに必要な<strong>過熱度</strong>が出る：
+        </p>
+        <div class="eq">
+          $$\Delta T \;\approx\; \frac{2\sigma\,T_{sat}}{\rho_v\,L_{lv}\,r}$$
+          <span class="eqlabel">(15.1)</span>
+        </div>
+
+        <div class="callout example">
+          <div class="callout-label">例題 · r = 10 μm の気泡内の蒸気温度</div>
+          <p>
+            1 atm・100 ℃の水中の半径 $r = 10\ \mu$m の気泡（$\rho_v = 0.598$ kg/m³, $L_{lv} = 2.26\times10^6$ J/kg, $\sigma = 58.54\times10^{-3}$ N/m, $T_{sat} = 373.15$ K）：
+            $\Delta T = \dfrac{2 \times 0.05854 \times 373.15}{0.598 \times 2.26\times10^6 \times 10^{-5}} \approx 3.2$ K ── 気泡内の蒸気は約 <strong>103 ℃</strong>。
+            小さな気泡ほど大きな過熱度が必要で、<strong>初期気泡核のない均質液相からの気泡生成には大きな過熱度が要る</strong>（突沸の原理）。
+            沸騰石・表面の傷・溶存ガスが「初期気泡」を供給して核沸騰開始温度を下げ、これを積極的に設計したのが<strong>伝熱促進面</strong>である。
+          </p>
+        </div>
+
+        <h4>核沸騰の相関式 <span class="en">Nucleate Boiling Correlations</span></h4>
+        <p>
+          関与パラメータ（$p, \rho_l, \rho_v, \sigma, k_l, \nu_l, Pr_l, L_{lv}, q$…）が多いので、$Nu = f(Re, Pr)$ の枠組みに押し込むための代表スケールを決める：
+          長さは<strong>ラプラス長</strong> $l_a = \sqrt{\sigma / (g(\rho_l - \rho_v))}$（最大気泡直径のスケール）、速度は<strong>平均蒸発速度</strong> $u = q/(L_{lv}\rho_v)$。
+        </p>
+        <div class="eq">
+          $$\frac{h\,l_a}{k_l} \;=\; 7.0\times10^{-4}\,Pr_l^{0.35}
+          \left(\frac{q\,l_a}{L_{lv}\rho_v\nu_l}\right)^{\!0.7}
+          \left(\frac{p\,l_a}{\sigma}\right)^{\!0.7}$$
+          <span class="eqlabel">(15.2) Kutateladze</span>
+        </div>
+        <div class="eq">
+          $$\frac{h\,l_a}{k_l} \;=\; \frac{Pr_l^{0.7}}{C_{sf}}
+          \left(\frac{q\,l_a}{L_{lv}\rho_v\nu_l}\right)^{\!0.67}
+          \left(\frac{\rho_v}{\rho_l}\right)^{\!0.67},\qquad C_{sf} = 0.0025\text{–}0.015$$
+          <span class="eqlabel">(15.3) Rohsenow</span>
+        </div>
+        <p>$C_{sf}$ は加熱面と流体の組み合わせで決まる定数 ── 表面性状が効く核沸騰らしいパラメータである。</p>
+
+        <h4>限界熱流束 — Zuber の式 <span class="en">Critical Heat Flux</span></h4>
+        <p>蒸気柱の流体力学的不安定（Taylor／Helmholtz 不安定）から導かれる：</p>
+        <div class="eq">
+          $$q_{crit} \;=\; \frac{\pi}{24}\,L_{lv}\,\rho_v
+          \left(\frac{\sigma g\,(\rho_l - \rho_v)}{\rho_v^2}\right)^{\!1/4}
+          \left(1 + \frac{\rho_v}{\rho_l}\right)^{\!1/4}$$
+          <span class="eqlabel">(15.4) Zuber</span>
+        </div>
+        <p>
+          $\rho_l \gg \rho_v$ とし実験値ベースで係数を調整した実用形が
+          $\;q_{crit} = 0.18\,L_{lv}\left(\sigma g\,\rho_l\,\rho_v^2\right)^{1/4}$。
+          圧力依存では<strong>臨界圧力 $P_c$ の約 1/3 で CHF が最大</strong>になる。
+        </p>
+
+      </div>
+    </article>
+
+    <!-- ===== Chapter 16 ===== -->
+    <article class="chapter phase" id="ch16">
+      <div class="chapter-head">
+        <div class="ch-num"><small>Chapter 16</small>16</div>
+        <div class="ch-title">
+          <h3>輻射伝熱の基本法則 — プランク・ウィーン・キルヒホッフ</h3>
+          <div class="en">Radiation Fundamentals — Planck, Wien, Kirchhoff</div>
+        </div>
+      </div>
+      <div class="ch-body">
+
+        <p>
+          放射（emission）自体はステファン・ボルツマンの法則 $E = \varepsilon\sigma T^4$ で尽きるが、輻射による<strong>「伝熱」</strong>が成立するには
+          ①放射されたエネルギーが相手面に<strong>到達</strong>し（指向性・位置関係 → 第 17 章）、②入射エネルギーが<strong>吸収</strong>され（吸収率）、③<strong>スペクトル</strong>の整合が取れる必要がある。本章は②③の基本法則。
+        </p>
+
+        <h4>黒体放射のスペクトル — プランク則 <span class="en">Planck's Law</span></h4>
+        <p>黒体が波長 $\lambda$〜$\lambda+d\lambda$ に放射するエネルギー（単色放射能 $E_{b\lambda}$）：</p>
+        <div class="eq">
+          $$E_{b\lambda} \;=\; \frac{C_1}{\lambda^5\left[\exp(C_2/\lambda T) - 1\right]},\qquad
+          C_1 = 3.742\times10^{-16}\ \mathrm{W\,m^2},\quad C_2 = 1.439\times10^{-2}\ \mathrm{m\,K}$$
+          <span class="eqlabel">(16.1)</span>
+        </div>
+
+        <h4>ウィーンの変位則 <span class="en">Wien's Displacement Law</span></h4>
+        <p>$E_{b\lambda}$ が極大になる波長は温度に反比例する：</p>
+        <div class="eq">
+          $$\lambda_{max}\,T \;=\; 2898\ \mu\mathrm{m\cdot K}$$
+          <span class="eqlabel">(16.2)</span>
+        </div>
+        <p>
+          太陽（約 5,800 K）のピークは可視域 0.5 μm、室温物体（300 K）は赤外 10 μm。<strong>スペクトルのピーク波長から温度を推定</strong>できる（放射温度計・天体の色）。
+        </p>
+
+        <h4>ステファン・ボルツマンの法則の導出 <span class="en">Integrating Planck</span></h4>
+        <p>プランク則を全波長で積分（$x = C_2/\lambda T$ と置換）すると $T^4$ 則が出る：</p>
+        <div class="eq">
+          $$E_b \;=\; \int_0^\infty E_{b\lambda}\,d\lambda \;=\; \sigma T^4,\qquad
+          \sigma = 5.67\times10^{-8}\ \mathrm{W/(m^2\,K^4)}$$
+          <span class="eqlabel">(16.3)</span>
+        </div>
+
+        <h4>実在面 — 放射率・吸収・反射・透過 <span class="en">Real Surfaces</span></h4>
+        <ul>
+          <li>実在面の放射能は黒体より小さい：$E = \varepsilon E_b$（$\varepsilon$：放射率）。<strong>$\varepsilon_\lambda$ が波長によらず一定の物体を灰色体</strong>と呼ぶ</li>
+          <li>入射輻射はエネルギー保存より $\;\rho + \alpha + \tau = 1\;$（反射率＋吸収率＋透過率）。波長ごとにも成立する</li>
+        </ul>
+
+        <h4>キルヒホッフの法則 <span class="en">Kirchhoff's Law</span></h4>
+        <p>
+          黒体無限平板と灰色体（放射率 $\varepsilon$・吸収率 $\alpha$）無限平板が共に温度 $T$ で平衡にある状況を考えると、正味の熱移動がゼロであるためには：
+        </p>
+        <div class="eq">
+          $$\varepsilon \;=\; \alpha\qquad(\text{波長ごとにも } \varepsilon_\lambda = \alpha_\lambda)$$
+          <span class="eqlabel">(16.4)</span>
+        </div>
+        <p><strong>良く吸収する面は良く放射する</strong>。ただし $\varepsilon$ と $\alpha$ を評価する波長帯が違えば話は別 ── ここが熱設計の腕の見せどころになる：</p>
+
+        <div class="callout note">
+          <div class="callout-label">Note · スペースシャトルの耐熱タイルと日傘</div>
+          <p>
+            シャトルの耐熱タイルは、空力加熱の熱入力に対して<strong>高温赤外域の放射率を高くして熱放射で捨てる</strong>設計。
+            衛星の熱制御面も同じで、太陽光（可視域）の吸収率 $\alpha_s$ と赤外放射率 $\varepsilon_{IR}$ の比 $\alpha_s/\varepsilon_{IR}$ で表面材を選ぶ。
+            日傘の表は反射率の高い色（太陽光を反射）、裏は地面からの照り返しを吸収しない色、という使い分けも同じ理屈である。
+          </p>
+        </div>
+
+      </div>
+    </article>
+
+    <!-- ===== Chapter 17 ===== -->
+    <article class="chapter phase" id="ch17">
+      <div class="chapter-head">
+        <div class="ch-num"><small>Chapter 17</small>17</div>
+        <div class="ch-title">
+          <h3>有限物体間の輻射伝熱 — 放射強度と形態係数</h3>
+          <div class="en">Radiation Exchange — Intensity, Lambert's Law, View Factors</div>
+        </div>
+      </div>
+      <div class="ch-body">
+
+        <h4>放射の指向性と放射強度 <span class="en">Directional Emission & Intensity</span></h4>
+        <p>
+          黒体・灰色体は全方向で放射強度が一定の<strong>拡散放射面</strong>として扱える（実在面では、木材は面直方向が強く、金属は面直方向が弱い、などの指向性がある）。
+          <strong>放射強度 $I$</strong> は「視線方向への単位投影面積から、単位立体角あたりに放射されるエネルギー」で、面素 $dA_1$ から立体角 $d\omega$（天頂角 $\theta$）へのエネルギーは：
+        </p>
+        <div class="eq">
+          $$dQ \;=\; I\,dA_1\cos\theta\,d\omega\qquad\text{(ランバートの余弦則)}$$
+          <span class="eqlabel">(17.1)</span>
+        </div>
+        <p>全半球にわたって積分すると、拡散放射面では $E_b = \pi I$ が成り立つ。</p>
+
+        <h4>形態係数 <span class="en">View Factor</span></h4>
+        <p>
+          有限面 $A_1, A_2$ 間の伝熱では、$A_1$ から放射された輻射の<strong>一部だけ</strong>が $A_2$ に入射する。その割合が<strong>形態係数</strong>：
+        </p>
+        <div class="eq">
+          $$F_{12} \;=\; \frac{A_2\ \text{に入射するエネルギー}}{A_1\ \text{が放射する全エネルギー}}
+          \;=\; \frac{1}{A_1}\int_{A_1}\!\int_{A_2}\frac{\cos\theta_1\cos\theta_2}{\pi r^2}\,dA_2\,dA_1$$
+          <span class="eqlabel">(17.2)</span>
+        </div>
+        <p>黒体面同士なら、正味の輻射伝熱は：</p>
+        <div class="eq">
+          $$\dot Q_{12} \;=\; A_1 F_{12}\,\sigma\,(T_1^4 - T_2^4)$$
+          <span class="eqlabel">(17.3)</span>
+        </div>
+
+        <h4>形態係数の性質 <span class="en">View Factor Algebra</span></h4>
+        <div class="param-box">
+          <div class="param-row"><span class="param-label">総和則</span><span class="param-eq">$\displaystyle\sum_j F_{ij} = 1$（放射は必ずどこかに行く）</span></div>
+          <div class="param-row"><span class="param-label">自己形態係数</span><span class="param-eq">凸面なら $F_{ii} = 0$（凹面は自分自身を見る）</span></div>
+          <div class="param-row"><span class="param-label">相互関係</span><span class="param-eq">$A_1 F_{12} = A_2 F_{21}$（相反則）</span></div>
+        </div>
+        <p>
+          平行な矩形・直交する矩形・平行な円盤などの代表形状はチャート化されており、<strong>ハンドブックの線図を引く</strong>のが実務。
+          総和則と相反則を組み合わせれば、直接計算しにくい形態係数も代数的に求まる。
+          放射をわざと遮る<strong>放射遮蔽（radiation shield）</strong> ── 衛星の多層断熱材 MLI はこの積層 ── も形態係数の操作として理解できる。
+        </p>
+
+      </div>
+    </article>
+
+    <!-- ===== Chapter 18 ===== -->
+    <article class="chapter phase" id="ch18">
+      <div class="chapter-head">
+        <div class="ch-num"><small>Chapter 18</small>18</div>
+        <div class="ch-title">
+          <h3>応用：熱交換器 — LMTD と NTU 法</h3>
+          <div class="en">Heat Exchangers — LMTD & Effectiveness-NTU</div>
+        </div>
+      </div>
+      <div class="ch-body">
+
+        <h4>熱交換器の役割 <span class="en">Why Heat Exchangers</span></h4>
+        <div class="three-col">
+          <div class="col-card">
+            <h5>発熱部と放熱部の分離</h5>
+            <p>水冷エンジンのラジエータ：シリンダで受けた熱を冷却水で運び、空気へ捨てる場所を分離する。</p>
+          </div>
+          <div class="col-card">
+            <h5>熱の有効利用</h5>
+            <p>蒸気発生器（原子炉）、廃熱回収。コンバインドサイクル発電は排熱を回収して<strong>発電効率 63 %</strong>（東芝・中部電力の実績）に到達。</p>
+          </div>
+          <div class="col-card">
+            <h5>熱サイクルの改善</h5>
+            <p>航空エンジンのリキュペレータ（Allison T56/T63 など、SFC 30 % 前後改善の概念）や<strong>中間冷却ターボファン</strong>（低圧圧縮機出口で冷却し高圧圧縮機の負荷軽減）。課題はサイズ・重量・流路設計。</p>
+          </div>
+        </div>
+
+        <h4>形式 <span class="en">Types</span></h4>
+        <ul>
+          <li><strong>隔板式</strong>：高温・低温流体を隔板で仕切る。<strong>シェル＆チューブ</strong>（高温高圧・大型・プラント向き、バッフル板でシェル側流体を蛇行させる）、<strong>クロスフィン</strong>（車のラジエータ）、<strong>プレートフィン</strong>(軽量・コンパクト・高温度効率。ロウ付けのため圧力・温度に制限）、<strong>プレート型</strong>（高熱通過率・高圧損）、<strong>二重円管</strong></li>
+          <li><strong>蓄熱式</strong>：蓄熱体に高温・低温流体を交互に流す（切替式・回転式）</li>
+          <li><strong>直接式</strong>：分離可能な流体を直接接触（ビル屋上の冷却塔など）</li>
+        </ul>
+        <p>
+          交換熱量は $\dot Q = KA\,\Delta T_m$（熱通過率 × 伝熱面積 × 対数平均温度差）。単位体積あたりの伝熱面積が 650–700 m²/m³ 以上のものを<strong>コンパクト熱交換器</strong>と呼ぶ。
+        </p>
+
+        <h4>向流型と並流型 <span class="en">Counter-flow vs. Parallel-flow</span></h4>
+        <p>温度差 $T_h - T_c$ の流れ方向分布は指数関数になる：</p>
+        <div class="eq">
+          $$T_h - T_c \;=\; (T_{h,i} - T_{c,i})\,
+          \exp\!\left[-\left(\frac{K}{\dot m_h c_h} \pm \frac{K}{\dot m_c c_c}\right) P x\right]
+          \qquad(+:\ \text{並流},\ -:\ \text{向流})$$
+          <span class="eqlabel">(18.1)</span>
+        </div>
+        <div class="two-col">
+          <div class="col-card">
+            <h5>並流（parallel-flow）型</h5>
+            <p>入口付近での温度差＝交換熱量が大きいが、出口では両流体温度が漸近し、<strong>冷流体出口温度は熱流体出口温度を超えられない</strong>。</p>
+          </div>
+          <div class="col-card">
+            <h5>向流（counter-flow）型</h5>
+            <p>温度差が全長にわたり均一に近く、<strong>冷流体を熱流体の入口温度近くまで加熱できる</strong>。同じ伝熱面積なら向流が有利。</p>
+          </div>
+        </div>
+        <p>直交流（cross-flow）型は unmixed-unmixed / mixed-mixed で特性が変わり、補正係数 $F_t$ を掛けて扱う。</p>
+
+        <h4>対数平均温度差（LMTD） <span class="en">Log-Mean Temperature Difference</span></h4>
+        <p>両端の温度差を $\Delta T_1, \Delta T_2$ とすると、総伝熱量は対数平均温度差で書ける：</p>
+        <div class="eq">
+          $$\Delta T_m \;=\; \frac{\Delta T_1 - \Delta T_2}{\ln(\Delta T_1/\Delta T_2)},\qquad
+          \dot Q \;=\; K A\,\Delta T_m$$
+          <span class="eqlabel">(18.2)</span>
+        </div>
+
+        <h4>NTU と温度効率 <span class="en">NTU & Effectiveness</span></h4>
+        <p>設計・性能予測のもう一つの言語が NTU 法：</p>
+        <div class="eq">
+          $$NTU \;=\; \frac{KA}{\dot m c}\quad(\text{温度の変わりやすさ}),\qquad
+          \eta \;=\; \frac{\Delta T}{T_{h,i} - T_{c,i}}\quad(\text{温度効率}),\qquad
+          R = \frac{(\dot m c)_{min}}{(\dot m c)_{max}}$$
+          <span class="eqlabel">(18.3)</span>
+        </div>
+        <div class="eq">
+          $$\eta_{\text{並流}} \;=\; \frac{1 - e^{-NTU(1+R)}}{1+R},\qquad
+          \eta_{\text{向流}} \;=\; \frac{1 - e^{-NTU(1-R)}}{1 - R\,e^{-NTU(1-R)}}$$
+          <span class="eqlabel">(18.4)</span>
+        </div>
+        <p>
+          $\eta$–NTU 線図で見ると、NTU を上げても並流は $\eta = 1/(1+R)$ で頭打ちになるのに対し、<strong>向流は $\eta \to 1$ まで届く</strong>。
+          「入口温度と流量だけ分かっていて出口温度が未知」の性能予測には LMTD より NTU 法が直接的である。
+        </p>
+
+        <h4>熱交換器の設計手順 <span class="en">Design Procedure</span></h4>
+        <ol>
+          <li>仕様の確認：温度・流体・熱量</li>
+          <li>物理量の評価（密度・粘性係数・熱伝導率 etc.）</li>
+          <li>熱交換器形式の決定</li>
+          <li>総括熱抵抗 $R_t$・熱通過率 $K$ の仮定</li>
+          <li>対数平均温度差 $\Delta T_m$ の評価</li>
+          <li>伝熱面積 $A$ の評価</li>
+          <li>伝熱面レイアウトの決定（フィン間隔・チューブ本数）</li>
+          <li>熱伝達率評価（$Nu$ 相関式 ── Part III の総動員）</li>
+          <li>熱通過率 $K$ の再評価 → 手順 4 の仮定値と比較・反復</li>
+          <li>圧力損失 $\Delta P$ の評価</li>
+          <li>全体最適化</li>
+        </ol>
+
+        <div class="callout note">
+          <div class="callout-label">Note · 本講義のゴール</div>
+          <p>
+            熱交換器の設計手順には、この講義で学んだすべてが入っている：熱通過率（第 4 章の等価熱回路）、フィン（第 5 章）、$Nu$ 相関式（第 9–13 章）、
+            そして必要なら沸騰（第 14–15 章）と輻射（第 16–17 章）。<strong>「相関式の根拠を知り、適用範囲を確かめ、正しく使う」</strong> ── 伝熱工学の実践がここに集約される。
+          </p>
+        </div>
+
+      </div>
+    </article>
+
+  </div>
+</section>
+
+<!-- ============== FOOTER ============== -->
+<footer class="site-footer">
+  <div class="footer-inner">
+    <a href="../" class="footer-back">← 講義一覧に戻る</a>
+    <div class="footer-rule"></div>
+    <div class="footer-mark">Aerospace · Notes</div>
+    <div class="footer-credits">
+      航空宇宙推進学第二 講義ノート：伝熱の三形態から、熱伝導・対流熱伝達・沸騰・輻射・熱交換器まで、伝熱工学を一通り通過する。<br>
+      本ページは大学講義の内容をブラウザで閲覧しやすい形にまとめた個人用アーカイブです。
+    </div>
+    <div class="footer-meta">
+      <a href="https://github.com/TomokiMochizuki" target="_blank" rel="noopener">@TomokiMochizuki</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+// keyboard navigation: ←/→ or PageUp/PageDown to jump between chapters
+(function () {
+  var ids = [];
+  document.querySelectorAll('article.chapter[id]').forEach(function (el) { ids.push(el.id); });
+  function currentIndex() {
+    var y = window.scrollY + 80;
+    var idx = -1;
+    ids.forEach(function (id, i) {
+      var el = document.getElementById(id);
+      if (el && el.offsetTop <= y) idx = i;
+    });
+    return idx;
+  }
+  document.addEventListener('keydown', function (e) {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+    var idx = currentIndex(), next = null;
+    if (e.key === 'ArrowRight' || e.key === 'PageDown') next = Math.min(idx + 1, ids.length - 1);
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') next = Math.max(idx - 1, 0);
+    else return;
+    e.preventDefault();
+    document.getElementById(ids[next]).scrollIntoView({ behavior: 'smooth' });
+  });
+})();
+</script>
+
+</body>
+</html>
