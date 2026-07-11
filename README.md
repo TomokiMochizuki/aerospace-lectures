@@ -26,6 +26,7 @@
 | **航空機構造力学** (Aircraft Structural Mechanics) | 第一（第 0〜6 章）：航空機に作用する荷重（突風・運動荷重、V-n 線図）／機体構造の成り立ち（セミモノコック構造）／薄肉断面はりの理論 ── 曲げ・せん断流・せん断中心・ねじり。第二（第 7〜9 章）：構造強度（Tresca・von Mises・破壊力学・Griffith・疲労・Paris 則）／継手の強度（せん断・引張・接着継手）／複合材料の力学（直交異方性・古典積層理論・ABD 行列）。降伏包絡線・き裂進展・ABD 行列エクスプローラ等 13 図解付き | [`aircraft-structural-mechanics/`](./aircraft-structural-mechanics/) |
 | **弾性力学** (Theory of Elasticity) | 応力・ひずみテンソルと構成則の基礎整理／平板の曲げ（Kirchhoff-Love 理論）／大たわみ理論（von Kármán）／座屈理論。Mohr 円と応力テンソル回転の連動などライブデモ付き | [`elasticity/`](./elasticity/) |
 | **数値構造解析** (Numerical Structural Analysis) | 有限要素法の概要／境界値問題の強形式・弱形式／ガラーキン法と区分線形近似／ばねの剛性方程式と重ね合わせ／座標変換と 2 次元トラス／連立 1 次方程式の解法（ガウス消去・LU 分解・ガウス＝ザイデル法）／2 次元弾性体の FEM（三角形 1 次要素・形状関数・B マトリックス・要素剛性・等価節点力・アセンブリ・後処理）／発展（アイソパラメトリック要素・非線形・動的 FEM）／Excel FEM 演習と円孔板の応力集中（Kirsch 解、メッシュ収束）。梁のライブ FEM ソルバ・Kirsch 応力ヒートマップなど 13 のライブデモ付き（全 13 章） | [`numerical-structural-analysis/`](./numerical-structural-analysis/) |
+| **航空宇宙推進学第二** (Aerospace Propulsion II — 伝熱工学) | 伝熱の三形態（フーリエ／ニュートン冷却則／ステファン・ボルツマン）／熱伝導方程式・等価熱回路・フィン・非定常熱伝導（Bi/Fo 数・集中熱容量）／対流熱伝達（次元解析・Navier–Stokes・円管 Poiseuille と Nu=4.36/3.66・Blasius/Pohlhausen・混合長とアナロジー・Dittus–Boelter／高速気流の回復温度・Fay–Riddell・Bartz／自然対流・ブジネ近似・Churchill–Chu）／沸騰（沸騰曲線・CHF・核沸騰・Rohsenow/Kutateladze/Zuber）／輻射（プランク・ウィーン・キルヒホッフ・形態係数）／熱交換器（向流/並流・LMTD・NTU 法・設計手順）（全 18 章） | [`propulsion-2/`](./propulsion-2/) |
 
 今後、別の航空宇宙関連講義のノートを順次追加予定。
 
@@ -89,6 +90,7 @@
 ├── aircraft-structural-mechanics/index.html # 航空機構造力学
 ├── elasticity/index.html                 # 弾性力学
 ├── numerical-structural-analysis/index.html # 数値構造解析
+├── propulsion-2/index.html               # 航空宇宙推進学第二（伝熱工学）
 │
 └── tools/
     ├── online-identification/index.html  # オンライン同定手法
@@ -165,6 +167,7 @@ python -m http.server 8000
 - **航空機構造力学**：東京大学 工学部 航空宇宙工学科「航空機構造力学第一」（第 0〜6 章）・「航空機構造力学第二」（第 7〜9 章、いずれも 2020 年度）講義資料を底本に要約・再構成
 - **弾性力学**：東京大学 工学部 航空宇宙工学科「弾性力学第二」（2020 年度）講義資料（第 1〜3 章、スキャンノート）を底本に要約・再構成。基礎の整理の章は標準的な弾性力学の内容で補完
 - **数値構造解析**：東京大学 工学部 航空宇宙工学科「数値構造解析」（2020 年度、水口 周 講師）講義資料（第 1〜7 回、第 4 回欠番）とレポート課題（梁曲げのメッシュ収束・円孔板の応力集中解析）を底本に要約・再構成。参考書：竹内・樫山・寺田『計算力学（第 2 版）』、吉野・天谷『Excel による有限要素法』ほか
+- **航空宇宙推進学第二（伝熱工学）**：寺本 進 教授（東京大学 工学部 航空宇宙工学科）「航空宇宙推進学第二」（2020 年度）講義資料（第 1〜11 回）を底本に要約・再構成
 - **宇宙機制御工学**：Kalman (1960)、Lefferts / Markley / Shuster (1982) MEKF を主な参照軸として再構成
 - **PRML 第1〜5章ノート**：Christopher M. Bishop, *Pattern Recognition and Machine Learning*, Chapter 1–5 を底本に、輪読用にパラフレーズ・解説したもの。教科書本文の転載ではない
 - **解析ツール群**（Online Identification / CDH Memory / TRIAD &amp; QUEST / C2A Core / iLQ Family / State Estimation / Robust Control / Formation Flying / Inference TAG）：個別の論文・教科書への参照は各ページ末尾に明記
