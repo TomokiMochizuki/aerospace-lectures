@@ -48,7 +48,7 @@
 | **消散性理論（Dissipativity）** | 状態方程式・観測方程式 → Lyapunov 関数 → LMI（Lyapunov 不等式）→ L2 ゲイン → 有界実補題を前提知識として積み上げ、すべてを束ねる消散不等式 $\dot V \le s(w,z)$ へ。相平面・L2 ゲイン・貯蔵タンクの 3 ライブデモ付き | [`tools/dissipativity/`](./tools/dissipativity/) |
 | **編隊飛行衛星 (HCW → ROE)** | HCW (Hill 1878 / Clohessy &amp; Wiltshire 1960) を根に、TH/YA・SS/Sabatini (J2)・D'Amico ROE までを Hill frame ライブシミュレーション＋自然編隊プリセット付きで整理 | [`tools/formation-flying/`](./tools/formation-flying/) |
 | **CDGNSS（搬送波位相差分相対航法）** | 編隊飛行の主観測 CDGNSS を一気通貫で解説。GNSS 観測方程式（擬似距離・搬送波位相・GRAPHIC）→ Single Difference（衛星時計消去）→ Double Difference（受信機時計消去）→ LAMBDA / MLAMBDA 法（Z 変換無相関化・ILS・縮小楕円体探索・ratio test）。差分ジオメトリ＋誤差バジェット／LAMBDA 探索空間／Float→Fix 逐次推定の 3 ライブデモ付き | [`tools/cdgnss/`](./tools/cdgnss/) |
-| **推論 TAG 資料集** | 推論 TAG 用の輪読資料ハブ。章ごとにマスターページ（全体像）を置き、その下に詳しさ違いの版・担当別ページを並べる構成。PRML **第1章**（演習中心の要約版＋通読・図解の詳説版）／**第2章**（図解マスター＋証明つき詳細版・前半／後半）／**第3章**（マスター＋前半詳細版 〜§3.3.2・後半詳細版 §3.3.3 以降）／**第4章**（線形識別モデルの全体像）／**第5章**（ニューラルネットワーク前半 §5.1–5.4・証明つき・演習解説）を収録し、過学習・正則化・ガウス分布・万能近似などのインタラクティブ JS デモを併設 | [`tools/tag-inference/`](./tools/tag-inference/) |
+| **推論 TAG 資料集** | 推論 TAG 用の輪読資料ハブ。章ごとにマスターページ（全体像）を置き、その下に詳しさ違いの版・担当別ページを並べる構成。PRML **第1章**（演習中心の要約版＋通読・図解の詳説版）／**第2章**（図解マスター＋証明つき詳細版・前半／後半）／**第3章**（マスター＋前半詳細版 〜§3.3.2・後半詳細版 §3.3.3 以降）／**第4章**（線形識別モデルの全体像）／**第5章**（ニューラルネットワーク前半 §5.1–5.4・後半 §5.5–5.7、いずれも証明つき・演習解説）を収録し、過学習・正則化・ガウス分布・万能近似などのインタラクティブ JS デモを併設 | [`tools/tag-inference/`](./tools/tag-inference/) |
 
 ---
 
@@ -118,7 +118,8 @@
         ├── prml-ch3-hirano/index.html       # PRML 第3章 前半詳細版（〜§3.3.2, hirano）
         ├── prml-ch3-katakura/index.html     # PRML 第3章 後半詳細版（§3.3.3 以降, katakura）
         ├── prml-ch4/index.html              # PRML 第4章 概要（線形識別モデル）
-        └── prml-ch5-mochizuki/index.html    # PRML 第5章 前半（§5.1–5.4, mochizuki）
+        ├── prml-ch5-mochizuki/index.html    # PRML 第5章 前半（§5.1–5.4, mochizuki）
+        └── prml-ch5-moriai/index.html       # PRML 第5章 後半（§5.5–5.7, moriai）
 ```
 
 新しい講義を追加するときは:
