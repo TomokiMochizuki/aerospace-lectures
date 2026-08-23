@@ -1,0 +1,735 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>PRML 第8章 §8.4.2以降 TAG 輪読ノート</title>
+<meta name="description" content="PRML 第8章 §8.4.2 木、§8.4.3 因子グラフ、§8.4.4 積和アルゴリズム、§8.4.5 max-sum アルゴリズム、§8.4.6 ジャンクションツリー、§8.4.7 ループあり確率伝播、§8.4.8 グラフ構造の学習の輪読ノート。演習8.16・8.21・8.29の詳細解答つき。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;500;700&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script>
+MathJax={
+  tex:{
+    inlineMath:[["$","$"],["\\(","\\)"]],
+    displayMath:[["$$","$$"],["\\[","\\]"]],
+    macros:{
+      T:"^{\\mathsf T}",
+      Tr:"\\operatorname{Tr}",
+      diag:"\\operatorname{diag}",
+      E:"\\mathbb{E}",
+      R:"\\mathbb{R}"
+    }
+  },
+  svg:{fontCache:"global"}
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+<style>
+:root{--ink:#14243d;--soft:#2a3a55;--paper:#f4ede0;--warm:#ebe2cf;--deep:#ddd0b3;--rule:#b8a988;--acc:#7c3aed;--gold:#b08d3c;--warn:#b45309;--good:#047857;--muted:#6b7280}*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;font-family:'Noto Serif JP',serif;color:var(--ink);background:var(--paper);line-height:1.88;background-image:radial-gradient(circle at 18% 12%,rgba(124,58,237,.06),transparent 36%),radial-gradient(circle at 82% 76%,rgba(176,141,60,.07),transparent 40%)}.topbar{position:fixed;inset:0 0 auto 0;z-index:5;background:rgba(244,237,224,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--rule);padding:12px 28px;display:flex;justify-content:space-between;gap:20px}.brand{font-family:'Playfair Display',serif;font-style:italic;font-size:18px;white-space:nowrap}.kind{font:10px 'JetBrains Mono',monospace;border:1px solid var(--acc);color:var(--acc);padding:2px 7px;margin-left:10px;letter-spacing:.14em}.topbar nav{display:flex;gap:13px;flex-wrap:wrap}.topbar a{color:var(--soft);text-decoration:none;font-size:13px}.topbar a:hover{color:var(--acc)}.back{border:1px solid var(--acc);color:var(--acc)!important;padding:3px 10px;font-family:'JetBrains Mono',monospace}.hero{max-width:1240px;margin:0 auto;padding:120px 54px 58px;display:grid;grid-template-columns:1.25fr .75fr;gap:44px}.meta,.label,.toc-eyebrow{font-family:'JetBrains Mono',monospace;color:var(--acc);letter-spacing:.18em;text-transform:uppercase;font-size:11px}h1{font-family:'Playfair Display','Noto Serif JP',serif;font-size:clamp(40px,6vw,70px);line-height:1.04;margin:18px 0}.em{color:var(--acc);font-style:italic}.jp{display:block;font-family:'Noto Serif JP',serif;font-size:18px;color:var(--soft);font-weight:500;margin-top:12px}.lede{color:var(--soft);font-size:16px}.card{background:rgba(235,226,207,.82);border:1px solid var(--rule);padding:22px}.card h3{margin-top:0}.toc{max-width:1240px;margin:0 auto 38px;padding:22px 54px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}.toc-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px 18px}.toc a{color:var(--ink);text-decoration:none;border-left:2px solid transparent;padding-left:10px;font-size:14px}.toc a:hover{border-left-color:var(--acc);color:var(--acc)}.part{max-width:1040px;margin:0 auto;padding:58px 54px;border-top:1px solid var(--rule)}.part-header{display:flex;gap:26px;align-items:baseline;margin-bottom:24px}.num{font-family:'Playfair Display',serif;font-size:82px;line-height:1;color:var(--deep);font-weight:700;min-width:78px}h2{font-family:'Playfair Display','Noto Serif JP',serif;font-size:32px;margin:0}.en{font-family:'Playfair Display',serif;font-style:italic;color:var(--acc);font-size:17px}.content p{font-size:15px}.lead{font-size:16px!important;color:var(--soft)}h3{font-size:20px;margin:30px 0 12px;border-bottom:1px solid var(--rule);padding-bottom:5px}.math{background:rgba(255,255,255,.42);border-left:3px solid var(--acc);padding:14px 16px;margin:16px 0;overflow-x:auto;overflow-y:hidden}.math mjx-container[display="true"]{max-width:100%}.note,.problem,.solution,.warning,.mini,.result,.exercise{border:1px solid var(--rule);background:rgba(235,226,207,.78);padding:16px 18px;margin:18px 0}.result{border-left:5px solid var(--acc);background:rgba(255,255,255,.36)}.exercise{border-left:5px solid var(--gold);background:rgba(255,255,255,.34)}.problem{border-left:5px solid var(--acc);background:rgba(255,255,255,.32)}.solution{border-left:5px solid var(--good)}.warning{border-left:5px solid var(--warn)}.mini{border-left:5px solid var(--gold)}.result-title{font-family:'JetBrains Mono',monospace;color:var(--acc);letter-spacing:.12em;text-transform:uppercase;font-size:11px;margin-bottom:6px}.eqtag{font-family:'JetBrains Mono',monospace;color:var(--muted);font-size:12px}.proof{border:1px solid var(--rule);background:rgba(255,255,255,.28);margin:16px 0;padding:0}.proof>summary{cursor:pointer;list-style:none;padding:11px 14px;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--acc);letter-spacing:.1em}.proof>summary::-webkit-details-marker{display:none}.proof>summary::before{content:'+';display:inline-block;width:18px;color:var(--gold);font-weight:700}.proof[open]>summary::before{content:'−'}.proof-body{padding:0 16px 16px;border-top:1px solid var(--rule)}.controls{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.controls button{font-family:'JetBrains Mono',monospace;font-size:12px;border:1px solid var(--acc);color:var(--acc);background:transparent;padding:6px 12px;cursor:pointer}.controls button:hover{background:rgba(124,58,237,.1)}table{width:100%;border-collapse:collapse;margin:16px 0 22px;font-size:14px;background:rgba(255,255,255,.24)}th,td{border:1px solid var(--rule);padding:9px 11px;vertical-align:top}th{background:rgba(124,58,237,.08)}ul{padding-left:1.35em}.footer{max-width:1040px;margin:30px auto 70px;padding:24px 54px;border-top:1px solid var(--rule);color:var(--soft);font-size:13px}.proof-body h4{font-size:16px;margin:20px 0 8px;color:var(--soft);border:0;padding:0}.proof-body p{font-size:14.5px}code{font-family:'JetBrains Mono',monospace}@media(max-width:850px){.topbar{position:static;display:block}.topbar nav{margin-top:8px}.hero{display:block;padding:50px 24px}.toc,.part,.footer{padding-left:24px;padding-right:24px}.toc-grid{grid-template-columns:1fr}.part-header{display:block}.num{font-size:60px}.brand{white-space:normal}}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="brand"><strong>PRML</strong> · Chapter 8 <span class="kind">TAG draft</span></div><nav><a class="back" href="../">← TAG Inference</a><a href="#trees">木</a><a href="#factor-graph">因子グラフ</a><a href="#sum-product">積和</a><a href="#max-sum">max-sum</a><a href="#junction">一般グラフ</a><a href="#loopy">ループあり BP</a><a href="#exercises">演習</a></nav></div>
+
+<section class="hero"><div><div class="meta">Inference TAG · Pattern Recognition and Machine Learning</div><h1>PRML <span class="em">Chapter 8</span><span class="jp">第8章 §8.4.2 以降 — 因子グラフ・積和アルゴリズム・max-sum</span></h1><p class="lede">前半（§8.1〜§8.4.1，下村担当）では，有向グラフ・無向グラフによる同時分布の分解と，ノードの連鎖上でのメッセージパッシングを扱った。連鎖では $O(K^N)$ の計算が $O(NK^2)$ に落ちた。本資料はこの結果を<strong>木構造グラフ全般</strong>へ一般化する。有向・無向を統一的に扱う<strong>因子グラフ</strong>を導入し，周辺分布を求める<strong>積和アルゴリズム</strong>と，最大確率配置を求める<strong>max-sum アルゴリズム</strong>を導出する。最後に，ループを持つ一般のグラフへの厳密解（ジャンクションツリー）と近似解（ループあり確率伝播）を概観する。</p><div class="controls"><button id="open-all">証明をすべて開く</button><button id="close-all">証明をすべて閉じる</button></div></div><aside class="card"><h3>作成方針</h3><ul><li>教科書（PRML 日本語版 下）の記号・式番号をそのまま用いる。</li><li>前半ノート（§8.1〜§8.4.1，<a href="../prml-ch8-shimomura/">下村担当</a>）の式 (8.49)–(8.58) を参照しながら読める構成にする。</li><li>演習 8.16 / 8.21 / 8.29 の問題文を掲載し，詳細な導出を折りたたみの中で 1 ステップずつ追えるようにする。</li><li>§8.4.2 木・§8.4.3 因子グラフ・§8.4.4 積和・§8.4.5 max-sum・§8.4.6 一般グラフ・§8.4.7 ループあり確率伝播・§8.4.8 グラフ構造の学習を扱う。</li></ul></aside></section>
+
+<section class="toc"><div class="toc-eyebrow">contents</div><div class="toc-grid"><a href="#overview">00 この資料の全体像</a><a href="#trees">01 木</a><a href="#factor-graph">02 因子グラフ</a><a href="#sum-product">03 積和アルゴリズム</a><a href="#max-sum">04 max-sum アルゴリズム</a><a href="#junction">05 一般のグラフにおける厳密推論</a><a href="#loopy">06 ループあり確率伝播</a><a href="#structure">07 グラフ構造の学習</a><a href="#exercises">08 演習 8.16 / 8.21 / 8.29</a></div></section>
+
+
+<section class="part" id="overview"><div class="part-header"><div class="num">00</div><div><h2>この資料の全体像</h2><div class="en">What this document covers</div></div></div><div class="content">
+<p class="lead">§8.4.1 では，ノードの連鎖上の周辺分布が 2 つのメッセージの積として書けることを見た。前半ノートの主な結論は次の 3 式である。</p>
+<div class="math">$$p(x_n)=\frac{1}{Z}\,\mu_\alpha(x_n)\,\mu_\beta(x_n) \tag{8.54}$$</div>
+<div class="math">$$\mu_\alpha(x_n)=\sum_{x_{n-1}}\psi_{n-1,n}(x_{n-1},x_n)\,\mu_\alpha(x_{n-1}),\qquad \mu_\beta(x_n)=\sum_{x_{n+1}}\psi_{n,n+1}(x_n,x_{n+1})\,\mu_\beta(x_{n+1}) \tag{8.55, 8.57}$$</div>
+<p>この構造 ——「局所的なポテンシャルを掛けて，入ってくる変数について和を取り，隣に渡す」—— が，そのまま木構造グラフに一般化できる。それが本資料の主題である。</p>
+<table>
+<tr><th>節</th><th>主な内容</th><th>読みどころ</th></tr>
+<tr><td>§8.4.2 木</td><td>無向木・有向木・多重木の定義。有向木のモラルグラフは必ず無向木。</td><td>「ループがない」を有向／無向でどう言うか。演習 8.18。</td></tr>
+<tr><td>§8.4.3 因子グラフ</td><td>変数ノードと因子ノードの 2 部グラフ。分解 (8.59) を陽に表す。</td><td>有向・無向を統一的に扱えるようになる。多重木でも木構造が保たれる。</td></tr>
+<tr><td>§8.4.4 積和アルゴリズム</td><td>2 種類のメッセージ (8.66),(8.69) で周辺分布 (8.63) を計算。</td><td>本章の中心。演習 8.16・8.21。計算量はリンク数の 2 倍。</td></tr>
+<tr><td>§8.4.5 max-sum</td><td>和 → max，積 → 対数の和。バックトラックで最大点を復元。</td><td>Viterbi アルゴリズムの正体。周辺分布の最大点との違い。</td></tr>
+<tr><td>§8.4.6 一般のグラフ</td><td>モラル化 → 三角形分割 → ジャンクションツリー → 積和。</td><td>厳密だが木幅に対して指数的。</td></tr>
+<tr><td>§8.4.7 ループあり確率伝播</td><td>ループがあっても積和を回してしまう近似法。</td><td>保留メッセージとスケジュール。演習 8.29。誤り訂正符号への応用。</td></tr>
+<tr><td>§8.4.8 グラフ構造の学習</td><td>構造上の事後分布 (8.103)。モデル証拠をスコアに使う。</td><td>探索空間がノード数に対して指数的。</td></tr>
+</table>
+<div class="mini"><div class="label">記号の約束（前半ノートから継続）</div><p>$\mathbf{x}$ はグラフ上の全変数，$\mathbf{x}\setminus x$ は $\mathbf{x}$ から $x$ を除いた変数集合。$K$ は離散変数の状態数，$N$ はノード数。$\mathrm{ne}(x)$ は $x$ に隣接する因子ノードの集合，$\mathrm{ne}(f_s)$ は因子ノード $f_s$ に隣接する変数ノードの集合。$\mathrm{ne}(f_s)\setminus x$ はそこから $x$ を除いたもの。$\mu_{f_s\to x}(x)$ は因子ノード → 変数ノードのメッセージ，$\mu_{x_m\to f_s}(x_m)$ は変数ノード → 因子ノードのメッセージ。因子グラフでは，変数ノードを円，因子ノードを小さい塗りつぶし正方形で描く。</p></div>
+<div class="note"><div class="label">なぜ因子グラフを経由するのか</div><p>§8.4.1 の議論は無向連鎖のポテンシャル関数 $\psi_{n-1,n}$ に対して行われた。有向連鎖なら条件付き分布 $p(x_n\mid x_{n-1})$ を $\psi$ とみなせばよい。しかし一般の木では，有向グラフと無向グラフで「因子」の意味（条件付き分布 vs. クリークポテンシャル）が違う。因子グラフは<strong>「分解の形」だけを抜き出した表現</strong>なので，どちらから来ても同じアルゴリズムが書ける。しかも多重木のように，モラル化するとループができてしまうグラフでも，因子グラフに直せば木のままである（§8.4.3）。これが「積和アルゴリズムを因子グラフ上で述べる」ことの実利である。</p></div>
+</div></section>
+
+
+<section class="part" id="trees"><div class="part-header"><div class="num">01</div><div><h2>木</h2><div class="en">Trees · §8.4.2</div></div></div><div class="content">
+<p class="lead">連鎖では，メッセージ伝播によりノード数に線形な時間で厳密推論ができた。実はより一般に，<strong>木</strong>（tree）と呼ばれるより広いクラスのグラフでも，局所的なメッセージパッシングによる効率的な推論が可能である。まず「木」を有向・無向それぞれで定義しておく。</p>
+
+<div class="result"><div class="result-title">definition · 木と多重木</div>
+<table>
+<tr><th>用語</th><th>定義</th><th>備考</th></tr>
+<tr><td><strong>無向木</strong></td><td>任意のノードの組の間に<strong>唯一の経路</strong>が存在する無向グラフ。</td><td>したがってループを持たない。図8.39(a)。</td></tr>
+<tr><td><strong>有向木</strong></td><td>親を持たないノード（<strong>根</strong> root）をちょうど 1 つ持ち，他のすべてのノードがちょうど 1 つの親を持つ有向グラフ。</td><td>図8.39(b)。</td></tr>
+<tr><td><strong>多重木</strong>（polytree）</td><td>2 つ以上の親を持つノードは存在してよいが，任意の 2 ノード間の（矢印の方向を無視した）経路が唯一である有向グラフ。</td><td>親を持たないノードを複数持ちうる。図8.39(c)。</td></tr>
+</table>
+</div>
+
+<h3>有向木のモラル化はリンクを増やさない</h3>
+<div class="result"><div class="result-title">conclusion · 有向木のモラルグラフは無向木</div>
+<p>モラル化とは，各ノードについて<strong>その親同士をリンクで結び</strong>，すべての矢印を外す操作であった（§8.3.4）。有向木では，定義よりどのノードも親を高々 1 つしか持たない。したがって「結ぶべき親の組」がそもそも存在せず，<strong>リンクを付け加える必要がない</strong>。よって有向木のモラルグラフは必ず無向木になる。</p>
+<p>有向木で表現される分布は対応する無向木上の分布に簡単に変換でき，逆も可能である（⇒演習 8.18）。</p>
+</div>
+
+<div class="warning"><div class="label">多重木では事情が違う</div>
+<p>多重木は 2 つ以上の親を持つノードを許すため，モラル化すると親同士を結ぶリンクが加わり，<strong>できあがった無向グラフはループを持つ</strong>（図8.43(b)）。したがって「多重木上の推論を無向グラフ経由でやる」と，木の恩恵が失われてしまう。この問題を解決するのが次節の因子グラフである：多重木を因子グラフに変換すると，<strong>木構造が保たれる</strong>（図8.43(c)）。</p>
+</div>
+
+<div class="mini"><div class="label">なぜ「木であること」が効くのか</div>
+<p>連鎖で $O(K^N)\to O(NK^2)$ の改善が得られたのは，「ある変数について和を取ると，その変数を含むポテンシャルは 1 つ（あるいは少数）しかないので，局所的に和を実行できる」からであった。木では，あるノードを取り除くとグラフが独立な部分木に分かれる。すなわち<strong>ノードを 1 つ消すごとに問題が独立な小問題に分解される</strong>。この性質がループのあるグラフでは成り立たない（消しても分かれない）ため，ループの有無が本質的な分かれ目になる。</p>
+</div>
+</div></section>
+
+
+<section class="part" id="factor-graph"><div class="part-header"><div class="num">02</div><div><h2>因子グラフ</h2><div class="en">Factor graphs · §8.4.3</div></div></div><div class="content">
+<p class="lead">有向グラフも無向グラフも「大域的な関数が，変数の部分集合のみに依存する因子の積に分解される」ことを表していた。<strong>因子グラフ</strong>（factor graph; Frey 1998, Kschischang et al. 2001）は，変数を表すノードに<strong>因子そのものに対応するノード</strong>を付け加えることで，この分解を陽に表現する。</p>
+
+<h3>定義</h3>
+<div class="result"><div class="result-title">definition · 因子グラフ <span class="eqtag">(8.59)</span></div>
+<p>ある変数集合上の同時分布を，因子の積の形で書く。</p>
+<div class="math">$$p(\mathbf{x}) = \prod_{s} f_s(\mathbf{x}_s) \tag{8.59}$$</div>
+<p>ここで $\mathbf{x}_s$ は変数の部分集合を表す。簡便のため個々の変数を $x_i$ と書くが，これらは変数の集合（ベクトルや行列など）から成っていてもよい。各因子 $f_s$ は対応する変数集合 $\mathbf{x}_s$ の関数である。</p>
+<p>因子グラフでは，</p>
+<ul>
+<li>通常の<strong>円</strong>で描かれるノードが分布の各変数を表す（有向・無向グラフと同じ）。</li>
+<li>小さい<strong>正方形</strong>で描かれるノードが同時分布の各因子 $f_s(\mathbf{x}_s)$ を表す。</li>
+<li>因子ノードと，その因子が依存する<strong>すべての</strong>変数ノードとが無向リンクで結ばれる。</li>
+</ul>
+</div>
+
+<div class="result"><div class="result-title">conclusion · 有向・無向は (8.59) の特別な場合</div>
+<table>
+<tr><th>もとのグラフ</th><th>分解</th><th>因子 $f_s$ の正体</th></tr>
+<tr><td>有向グラフ</td><td>(8.5) $\ p(\mathbf{x})=\prod_k p(x_k\mid \mathrm{pa}_k)$</td><td>局所的な条件付き分布。</td></tr>
+<tr><td>無向グラフ</td><td>(8.39) $\ p(\mathbf{x})=\frac{1}{Z}\prod_C \psi_C(\mathbf{x}_C)$</td><td>極大クリークのポテンシャル関数。規格化係数 $1/Z$ は<strong>変数の空集合上の関数として定義される因子</strong>とみなす。</td></tr>
+</table>
+</div>
+
+<h3>例：因子グラフは分解をより細かく表す</h3>
+<div class="result"><div class="result-title">example <span class="eqtag">(8.60)</span></div>
+<div class="math">$$p(\mathbf{x}) = f_a(x_1,x_2)\,f_b(x_1,x_2)\,f_c(x_2,x_3)\,f_d(x_3) \tag{8.60}$$</div>
+<p>この分布は図8.40 の因子グラフで表現される。ここで注意したいのは，<strong>同一の変数集合上で定義される 2 つの因子 $f_a(x_1,x_2)$ と $f_b(x_1,x_2)$ が存在する</strong>ことである。無向グラフでは，このような 2 つの因子の積は 1 つのクリークポテンシャルに統合されてしまう。同様に $f_c(x_2,x_3)$ と $f_d(x_3)$ も $x_2,x_3$ 上の 1 つのポテンシャル関数に統合される。因子グラフはこれらを<strong>陽に残す</strong>ので，内在する分解に関するより詳細な情報が表現される。</p>
+</div>
+
+<div class="mini"><div class="label">2 部グラフであること</div>
+<p>因子グラフは変数ノードと因子ノードの 2 種類から成り，すべてのリンクは<strong>異種ノード間のみ</strong>を結ぶ。したがって 2 部（bipartite）グラフである。よって一般に，変数ノードを上の行，因子ノードを下の行に並べて描くことができ，リンクは必ず行をまたぐ。ただし有向・無向グラフから導出された因子グラフでは，もとのグラフの形を保った配置で描いた方がわかりやすいことも多い。</p>
+</div>
+
+<h3>変換のしかた</h3>
+<div class="result"><div class="result-title">procedure · 無向グラフ → 因子グラフ</div>
+<ol>
+<li>もとの無向グラフの各ノードに対応する<strong>変数ノード</strong>を作る。</li>
+<li>極大クリーク $\mathbf{x}_s$ に対応する<strong>因子ノード</strong>を付け加える。</li>
+<li>因子 $f_s(\mathbf{x}_s)$ をクリークポテンシャル関数と同じにする。</li>
+</ol>
+<p>ただし，<strong>複数の異なる因子グラフが 1 つの無向グラフに対応しうる</strong>（図8.41）。たとえばクリークポテンシャル $\psi(x_1,x_2,x_3)$ を持つ無向グラフに対して，(b) 1 つの因子 $f(x_1,x_2,x_3)=\psi(x_1,x_2,x_3)$ を置いてもよいし，(c) $f_a(x_1,x_2,x_3)f_b(x_2,x_3)=\psi(x_1,x_2,x_3)$ を満たす 2 因子に分けてもよい。</p>
+</div>
+
+<div class="result"><div class="result-title">procedure · 有向グラフ → 因子グラフ</div>
+<ol>
+<li>有向グラフのノードに対応する変数ノードを作る。</li>
+<li><strong>条件付き分布</strong>に対応する因子を付け加える。</li>
+<li>適切なリンクを付加する。</li>
+</ol>
+<p>この場合も複数の因子グラフが 1 つの有向グラフに対応しうる（図8.42）。$p(x_1)p(x_2)p(x_3\mid x_1,x_2)$ に対して，(b) 全体を 1 因子 $f(x_1,x_2,x_3)=p(x_1)p(x_2)p(x_3\mid x_1,x_2)$ とする表現も，(c) $f_a(x_1)=p(x_1)$，$f_b(x_2)=p(x_2)$，$f_c(x_1,x_2,x_3)=p(x_3\mid x_1,x_2)$ と分ける表現もありうる。</p>
+</div>
+
+<h3>木構造が保たれる</h3>
+<div class="result"><div class="result-title">conclusion · 因子グラフは木構造を保存する</div>
+<p>有向木あるいは無向木を因子グラフに変換すると，得られる因子グラフも<strong>木構造を持つ</strong>（ループを持たず，任意の 2 ノード間に唯一の経路が存在する）。</p>
+<p>さらに重要なこととして，<strong>有向多重木を因子グラフに変換しても木構造のままである</strong>（図8.43）。無向グラフに変換するとモラル化でループができてしまうのと対照的である。一般に，有向グラフにおいて「あるノードの親同士をリンクで結ぶことによってできる局所的な閉路」は，適切な因子関数を定義して因子グラフに変換すれば除去される（図8.44：$f(x_1,x_2,x_3)=p(x_1)p(x_2\mid x_1)p(x_3\mid x_1,x_2)$ とまとめればよい）。</p>
+</div>
+
+<div class="note"><div class="label">因子グラフは分解をより正確に表現する</div>
+<p>複数の因子グラフが同じ有向・無向グラフを表現しうることを見た。逆に言えば，因子グラフは分解をより正確に表現しているということである。図8.45 に，全結合の無向グラフと，それに対応する 2 つの異なる因子グラフの例がある。(b) では同時分布は一般形 $p(\mathbf{x})=f(x_1,x_2,x_3)$ で与えられる。一方 (c) では，より限定された分解 $p(\mathbf{x})=f_a(x_1,x_2)f_b(x_1,x_3)f_c(x_2,x_3)$ で与えられる。<strong>(c) の形の分解は何の条件付き独立性をも表現しない</strong>ことを強調しておく ── つまり，因子グラフが捉えている「分解の細かさ」は，条件付き独立性より真に細かい情報である。</p>
+</div>
+</div></section>
+
+
+<section class="part" id="sum-product"><div class="part-header"><div class="num">03</div><div><h2>積和アルゴリズム</h2><div class="en">The sum-product algorithm · §8.4.4</div></div></div><div class="content">
+<p class="lead">本節が本章の中心である。因子グラフの枠組みを利用して，木構造グラフにおいて<strong>効率的かつ厳密</strong>な推論を可能にするアルゴリズムを導出する。目的は 2 つある。<strong>(i)</strong> 周辺分布を求めるための効率良い厳密推論アルゴリズムを得る。<strong>(ii)</strong> 複数の周辺分布を計算したい場合に，計算の重複をなくして効率化する。</p>
+
+<div class="mini"><div class="label">前提と適用範囲</div>
+<p>以下では，モデルの持つすべての変数は<strong>離散的</strong>であると仮定する（周辺化は和演算）。ただし，得られる枠組みは周辺化が積分演算になる線形ガウスモデルにも同様に適用でき，第13.3節の線形動的システムで詳しく扱う。またもとのグラフは無向木・有向木・多重木のいずれかであると仮定する。すると変換して得られる因子グラフは木構造を持つ。<br>なお，ループのない有向グラフにおける厳密推論として<strong>確率伝播</strong>（信念伝播；belief propagation, Pearl 1988）が知られているが，これは積和アルゴリズムの特別な場合と考えてよい。</p>
+</div>
+
+<h3>分解の出発点</h3>
+<p>ある特定の変数ノード $x$ 上の周辺分布 $p(x)$ を求める問題から考える。まずすべての変数が隠れている（観測されていない）と仮定する。定義より，</p>
+<div class="math">$$p(x) = \sum_{\mathbf{x}\setminus x} p(\mathbf{x}) \tag{8.61}$$</div>
+<p>ここで $\mathbf{x}\setminus x$ は $\mathbf{x}$ から変数 $x$ を除いたものを示す。積和アルゴリズム導出の基本的な考えは，因子グラフ表現 (8.59) を $p(\mathbf{x})$ に代入し，<strong>和演算と積演算を交換して</strong>効率的なアルゴリズムを得ることである。</p>
+
+<div class="result"><div class="result-title">step 1 · 変数 x を中心にした分解 <span class="eqtag">(8.62)</span></div>
+<p>グラフが木構造を持つので，同時分布の因子を，変数ノード $x$ に隣接する各因子ノードごとにグループ分けできる（図8.46）。</p>
+<div class="math">$$p(\mathbf{x}) = \prod_{s\in \mathrm{ne}(x)} F_s(x,X_s) \tag{8.62}$$</div>
+<p>ここで $\mathrm{ne}(x)$ は $x$ に隣接する因子ノードの集合，$X_s$ は因子ノード $f_s$ を通して変数ノード $x$ に接続される<strong>部分木に属するすべての変数の集合</strong>，$F_s(x,X_s)$ は因子 $f_s$ に関連するグループのすべての因子の積である。</p>
+<p><strong>木であることがここで効いている</strong>：$x$ を取り除くとグラフは $|\mathrm{ne}(x)|$ 個の互いに素な部分木に分かれるので，各因子はちょうど 1 つのグループに属する。ループがあれば，こう綺麗には分かれない。</p>
+</div>
+
+<div class="result"><div class="result-title">step 2 · 和と積の交換 <span class="eqtag">(8.63), (8.64)</span></div>
+<p>(8.62) を (8.61) に代入して和と積を入れ替えると，</p>
+<div class="math">$$p(x) = \prod_{s\in\mathrm{ne}(x)}\Bigl[\sum_{X_s} F_s(x,X_s)\Bigr] = \prod_{s\in\mathrm{ne}(x)}\mu_{f_s\to x}(x) \tag{8.63}$$</div>
+<p>ここで，<strong>因子ノード $f_s$ から変数ノード $x$ へのメッセージ</strong>を次で定義した。</p>
+<div class="math">$$\mu_{f_s\to x}(x) = \sum_{X_s} F_s(x,X_s) \tag{8.64}$$</div>
+<p>つまり，<strong>求める周辺分布 $p(x)$ は，ノード $x$ に入ってくるすべてのメッセージの積で与えられる</strong>。</p>
+</div>
+
+<details class="proof"><summary>補足：なぜ和と積を交換してよいのか（(8.63) の 1 行目）</summary><div class="proof-body">
+<h4>変数集合が互いに素であること</h4>
+<p>(8.62) の各グループ $F_s(x,X_s)$ は，$x$ を除けば変数集合 $X_s$ のみに依存する。木構造より $X_s\cap X_{s'}=\emptyset$（$s\neq s'$）であり，かつ $\mathbf{x}\setminus x=\bigcup_s X_s$（互いに素な和）である。したがって</p>
+<div class="math">$$\sum_{\mathbf{x}\setminus x}\prod_{s} F_s(x,X_s) = \sum_{X_{s_1}}\sum_{X_{s_2}}\cdots \prod_{s} F_s(x,X_s)$$</div>
+<p>となる。$\sum_{X_{s_1}}$ を実行するとき，$s\neq s_1$ の因子 $F_s$ は $X_{s_1}$ に依存しないので定数として括り出せる（分配則 (8.53)）。これを各 $s$ について順に行えば</p>
+<div class="math">$$= \prod_{s}\Bigl[\sum_{X_s}F_s(x,X_s)\Bigr]$$</div>
+<p>を得る。要点は<strong>「和を取る変数の集合が因子ごとに互いに素」</strong>ということだけで，これがまさに木構造の帰結である。</p>
+</div></details>
+
+<h3>メッセージの再帰式</h3>
+<div class="result"><div class="result-title">conclusion · 因子ノード → 変数ノード <span class="eqtag">(8.65), (8.66)</span></div>
+<p>各 $F_s(x,X_s)$ 自体も因子（部分）グラフによって記述されるので，さらに分解できる（図8.47）。$x$ と共に因子 $f_s$ に関連する変数を $x_1,\dots,x_M$ とすると，</p>
+<div class="math">$$F_s(x,X_s) = f_s(x,x_1,\dots,x_M)\,G_1(x_1,X_{s1})\cdots G_M(x_M,X_{sM}) \tag{8.65}$$</div>
+<p>（$(x,x_1,\dots,x_M)$ が，(8.59) で $\mathbf{x}_s$ と書かれた変数集合である。）(8.65) を (8.64) に代入すると，</p>
+<div class="math">$$\mu_{f_s\to x}(x) = \sum_{x_1}\cdots\sum_{x_M} f_s(x,x_1,\dots,x_M)\prod_{m\in\mathrm{ne}(f_s)\setminus x}\mu_{x_m\to f_s}(x_m) \tag{8.66}$$</div>
+<p>ここで，<strong>変数ノードから因子ノードへのメッセージ</strong>を</p>
+<div class="math">$$\mu_{x_m\to f_s}(x_m) = \sum_{X_{sm}} G_m(x_m,X_{sm}) \tag{8.67}$$</div>
+<p>で定義した。</p>
+</div>
+
+<div class="note"><div class="label">(8.66) の言葉による読み方</div>
+<p>ある因子ノードからある変数ノードへ，リンクを伝わって送られるメッセージを計算するには：</p>
+<ol>
+<li>その因子ノードに接続されている<strong>他のすべての</strong>リンクから入ってくるメッセージの<strong>積</strong>を計算する。</li>
+<li>さらに，このノードに対応する<strong>因子 $f_s$ を掛ける</strong>。</li>
+<li>入ってきたメッセージに関連する<strong>すべての変数について周辺化（和を取る）</strong>。</li>
+</ol>
+<p>重要な点：<strong>因子ノードは，1 つを除いたすべての隣接変数ノードからメッセージを受け取ったとき初めて，残った 1 つの変数ノードにメッセージを送ることができる。</strong></p>
+</div>
+
+<div class="result"><div class="result-title">conclusion · 変数ノード → 因子ノード <span class="eqtag">(8.68), (8.69)</span></div>
+<p>図8.48 より，ノード $x_m$ に関連する項 $G_m(x_m,X_{sm})$ は，$x_m$ に接続される（$f_s$ を除く）各因子ノードに対応する項の積で与えられる。</p>
+<div class="math">$$G_m(x_m,X_{sm}) = \prod_{l\in\mathrm{ne}(x_m)\setminus f_s} F_l(x_m,X_{ml}) \tag{8.68}$$</div>
+<p>各 $F_l(x_m,X_{ml})$ はもとのグラフの部分木であり，(8.62) で導入したものと全く同じ種類のものである。(8.68) を (8.67) に代入すると，(8.64) の定義を用いて</p>
+<div class="math">$$\mu_{x_m\to f_s}(x_m) = \prod_{l\in\mathrm{ne}(x_m)\setminus f_s}\mu_{f_l\to x_m}(x_m) \tag{8.69}$$</div>
+<p>を得る。すなわち，<strong>変数ノードから因子ノードへのメッセージは，残りのすべてのリンクから入ってくるメッセージの積を取るだけ</strong>である（和も因子の掛け算もない）。</p>
+</div>
+
+<div class="mini"><div class="label">2 つのメッセージ規則の非対称性</div>
+<p>因子ノード → 変数ノードのメッセージ (8.66) は「因子を掛けて，和を取る」。変数ノード → 因子ノードのメッセージ (8.69) は「掛けるだけ」。この非対称は自然である ── 因子グラフでは<strong>関数（因子）は因子ノードにしか置かれていない</strong>ので，変数ノードには掛けるべきものが何もない。<br>系として，<strong>隣接ノードを 2 つしか持たない変数ノードは，メッセージを変えずにただ伝達するだけで何の計算も行わない</strong>。連鎖の因子グラフで変数ノードが「素通り」になるのはこのためである。<br>また，変数ノードも同様に，<strong>1 つを除いてすべての隣接因子ノードからメッセージを受け取ったとき初めて，残った因子ノードへメッセージを送れる。</strong></p>
+</div>
+
+<h3>初期化：葉ノードからのメッセージ</h3>
+<div class="result"><div class="result-title">conclusion · 葉ノードのメッセージ <span class="eqtag">(8.70), (8.71)</span></div>
+<p>再帰の出発点として，葉ノードから送られるメッセージが必要である。$x$ を根ノードとみなし，すべての葉ノードから始める。</p>
+<div class="math">$$\text{葉が変数ノードのとき：}\quad \mu_{x\to f}(x) = 1 \tag{8.70}$$</div>
+<div class="math">$$\text{葉が因子ノードのとき：}\quad \mu_{f\to x}(x) = f(x) \tag{8.71}$$</div>
+<p>(8.70) は (8.69) で積が空積になることから，(8.71) は (8.66) で和が空になり因子 $f(x)$ だけが残ることから従う。図8.49 参照。</p>
+</div>
+
+<h3>アルゴリズムのまとめ</h3>
+<div class="result"><div class="result-title">algorithm · 1 つの周辺分布 p(x) を求める</div>
+<ol>
+<li>変数ノード $x$ を因子グラフの<strong>根ノード</strong>とみなす。</li>
+<li>(8.70)(8.71) を用いてグラフの<strong>葉ノード</strong>におけるメッセージを初期化する。</li>
+<li>メッセージパッシング (8.66)(8.69) を再帰的に適用する。各ノードは，根ノードへ向かう（唯一の）経路上のリンクを除くすべての隣接ノードからメッセージを受け取った時点で，根ノードに向けてメッセージを送れるようになる。</li>
+<li>根ノードがすべての隣接ノードからメッセージを受け取ったら，(8.63) で周辺分布を計算する。</li>
+</ol>
+</div>
+
+<details class="proof"><summary>証明：すべてのノードが必要なメッセージを受け取れること（帰納法）</summary><div class="proof-body">
+<h4>基底となる場合</h4>
+<p>変数根ノードと，それに直接接続されるいくつかの因子葉ノードだけから成るグラフを考える。葉ノードから根ノードに直接 (8.71) の形のメッセージが送られれば，根ノードはすべての隣接ノードからメッセージを受け取ることになり，アルゴリズムは終了する。</p>
+<h4>帰納のステップ</h4>
+<p>あるグラフに対して適切なアルゴリズム（＝メッセージを送るべきノードが，必要なメッセージをすでに受け取っているようなスケジュール）が存在すると仮定する。このグラフに新たに 1 つの（変数または因子）ノードを付け加える。</p>
+<p>ここで<strong>グラフが全体として木構造を保持するためには，新しいノードに接続されるリンクは 1 つだけ</strong>でなければならない（2 つ以上接続するとループができる）。よって新しいノードは必ず<strong>葉ノード</strong>である。</p>
+<p>葉ノードは (8.70) または (8.71) により，何も受け取らずにメッセージを送れる。したがって新しいノードは唯一接続されたノードにメッセージを送ることができ，メッセージを受け取った方のノードは，根ノードに向けて自分のメッセージを送るために必要なメッセージを（仮定より他のリンクからは既に受け取っているので）すべて揃えられる。</p>
+<p>すなわち再び適切なアルゴリズムが得られたので，帰納法により証明が完了した。∎</p>
+</div></details>
+
+<h3>すべてのノードの周辺分布を一度に求める</h3>
+<div class="result"><div class="result-title">algorithm · 2 パス版（本来の積和アルゴリズム）</div>
+<p>グラフの各変数ノード上の周辺分布をすべて計算したいとする。上のアルゴリズムをノードごとに実行し直すこともできるが，計算の多くが重複しており非常に無駄が多い（計算量はグラフの大きさに対して 2 次関数的）。代わりに複数のメッセージパッシングを「重ね合わせ」る。</p>
+<ol>
+<li>任意の（変数あるいは因子）ノードを選んで<strong>根ノード</strong>とする。</li>
+<li><strong>内向きパス</strong>：すべての葉ノードから根ノードに向けてメッセージを伝播させる。この時点で根ノードはすべての隣接ノードからメッセージを受け取っている。</li>
+<li><strong>外向きパス</strong>：根ノードからその隣接ノードにメッセージを送る。すると隣接ノードは（自分自身の）すべての隣接ノードからメッセージを受け取ったことになり，根から遠ざかる方向のすべてのリンクに沿ってメッセージを送れる。これを葉に至るまで繰り返す。</li>
+<li>この時点でメッセージは<strong>すべてのリンクにわたって双方向に</strong>伝達されており，すべてのノードがすべての隣接ノードからメッセージを受け取っている。任意の変数の周辺分布が (8.63) で計算できる。</li>
+</ol>
+<p>この手続きがうまく機能することも簡単な帰納法で確認できる（⇒演習 8.20）。</p>
+</div>
+
+<div class="result"><div class="result-title">conclusion · 計算量</div>
+<p>計算せねばならないメッセージの数は<strong>グラフのリンク数の 2 倍</strong>であり，周辺分布を 1 つだけ計算する場合の 2 倍でしかない。ノードごとに別々に実行する場合はグラフの大きさに対して 2 次関数的に増大するのと対照的である。</p>
+<p>なお，<strong>このアルゴリズムはどのノードが根に選ばれたかに依存しない</strong>。根ノードを特別扱いしてきたのは，単にメッセージパッシングの手続きを説明するのに都合が良かったためであり，本質的ではない。</p>
+</div>
+
+<h3>因子に関連する変数集合上の周辺分布</h3>
+<div class="result"><div class="result-title">conclusion · 因子上の周辺分布 <span class="eqtag">(8.72)</span></div>
+<p>1 つの因子に関連する変数集合全体上の周辺分布 $p(\mathbf{x}_s)$ は，その因子ノードに到達するすべてのメッセージと，そのノードに対応する局所的な因子との積で与えられる（⇒<a href="#ex821">演習 8.21</a>）。</p>
+<div class="math">$$p(\mathbf{x}_s) = f_s(\mathbf{x}_s)\prod_{i\in\mathrm{ne}(f_s)}\mu_{x_i\to f_s}(x_i) \tag{8.72}$$</div>
+<p>もしも因子がパラメータ化された関数であり，EM アルゴリズムを使ってそのパラメータの値を学習したい場合には，これらの周辺分布が E ステップの計算において必要となる（第13章の隠れマルコフモデル）。</p>
+</div>
+
+<div class="mini"><div class="label">因子ノード間のメッセージだけで見る解釈</div>
+<p>変数ノードから因子ノードに送られるメッセージ (8.69) は，他のリンクから入ってくるメッセージを単に掛け合わせただけであった。したがってこれを省略し，<strong>因子ノードから変数ノードへのメッセージだけ</strong>を考えても積和アルゴリズムは記述できる（図8.50）。ある因子ノードから出て行くメッセージは，「そこに入ってくるすべてのメッセージの積を取り，さらに因子 $f_s$ を掛けてから，該当する変数について周辺化する」ことで得られる。</p>
+</div>
+
+<h3>規格化</h3>
+<div class="result"><div class="result-title">conclusion · 規格化定数 1/Z の扱い</div>
+<p>因子グラフが<strong>有向グラフ</strong>から導出されたものであれば，同時分布はもともと正しく規格化されているので，積和アルゴリズムで得られる周辺分布も正しく規格化されている。</p>
+<p>一方，<strong>無向グラフ</strong>から導出されたものであれば，一般には未知の規格化係数 $1/Z$ が存在する。この場合は規格化されていない量 $\tilde{p}(\mathbf{x})$（$p(\mathbf{x})=\tilde{p}(\mathbf{x})/Z$）を用いて計算を進めればよい。まず積和アルゴリズムを実行して規格化されていない周辺分布 $\tilde{p}(x_i)$ を計算し，そのうちの<strong>どれか 1 つ</strong>を規格化することによって $1/Z$ を求める。$\tilde{p}(\mathbf{x})$ を直接扱う際に必要な「全変数に関する規格化」（$K^N$ 項）と違い，<strong>1 つの変数に関して規格化するだけ</strong>（$K$ 項）なので効率的である。</p>
+</div>
+
+<h3>具体例：4 ノード因子グラフ</h3>
+<p>図8.51 の簡単な 4 ノード因子グラフを考える。規格化されていない同時分布は</p>
+<div class="math">$$\tilde{p}(\mathbf{x}) = f_a(x_1,x_2)\,f_b(x_2,x_3)\,f_c(x_2,x_4) \tag{8.73}$$</div>
+<p>$x_3$ を根ノードに設定する。葉ノードは $x_1$ と $x_4$ の 2 つである。</p>
+
+<div class="result"><div class="result-title">step 1 · 葉から根へ（内向きパス） <span class="eqtag">(8.74)–(8.79)</span></div>
+<div class="math">$$\mu_{x_1\to f_a}(x_1) = 1 \tag{8.74}$$</div>
+<div class="math">$$\mu_{f_a\to x_2}(x_2) = \sum_{x_1} f_a(x_1,x_2) \tag{8.75}$$</div>
+<div class="math">$$\mu_{x_4\to f_c}(x_4) = 1 \tag{8.76}$$</div>
+<div class="math">$$\mu_{f_c\to x_2}(x_2) = \sum_{x_4} f_c(x_2,x_4) \tag{8.77}$$</div>
+<div class="math">$$\mu_{x_2\to f_b}(x_2) = \mu_{f_a\to x_2}(x_2)\,\mu_{f_c\to x_2}(x_2) \tag{8.78}$$</div>
+<div class="math">$$\mu_{f_b\to x_3}(x_3) = \sum_{x_2} f_b(x_2,x_3)\,\mu_{x_2\to f_b}(x_2) \tag{8.79}$$</div>
+</div>
+
+<div class="result"><div class="result-title">step 2 · 根から葉へ（外向きパス） <span class="eqtag">(8.80)–(8.85)</span></div>
+<div class="math">$$\mu_{x_3\to f_b}(x_3) = 1 \tag{8.80}$$</div>
+<div class="math">$$\mu_{f_b\to x_2}(x_2) = \sum_{x_3} f_b(x_2,x_3) \tag{8.81}$$</div>
+<div class="math">$$\mu_{x_2\to f_a}(x_2) = \mu_{f_b\to x_2}(x_2)\,\mu_{f_c\to x_2}(x_2) \tag{8.82}$$</div>
+<div class="math">$$\mu_{f_a\to x_1}(x_1) = \sum_{x_2} f_a(x_1,x_2)\,\mu_{x_2\to f_a}(x_2) \tag{8.83}$$</div>
+<div class="math">$$\mu_{x_2\to f_c}(x_2) = \mu_{f_a\to x_2}(x_2)\,\mu_{f_b\to x_2}(x_2) \tag{8.84}$$</div>
+<div class="math">$$\mu_{f_c\to x_4}(x_4) = \sum_{x_2} f_c(x_2,x_4)\,\mu_{x_2\to f_c}(x_2) \tag{8.85}$$</div>
+<p>これですべてのリンクに対して両方向にメッセージが送られた（リンク数 6 × 2 方向 ＝ 12 本 …… ただし変数葉からのメッセージは自明なので実質 12 メッセージ）。</p>
+</div>
+
+<details class="proof"><summary>検算：p(x_2) が正しく得られることを確かめる (8.86)</summary><div class="proof-body">
+<p>周辺分布 $p(x_2)$ が正しく表現されているか確かめる。$x_2$ に隣接する因子ノードは $f_a,f_b,f_c$ の 3 つなので，(8.63) より</p>
+<div class="math">$$\tilde{p}(x_2) = \mu_{f_a\to x_2}(x_2)\,\mu_{f_b\to x_2}(x_2)\,\mu_{f_c\to x_2}(x_2)$$</div>
+<p>それぞれ (8.75)(8.81)(8.77) を代入すると</p>
+<div class="math">$$= \Bigl[\sum_{x_1} f_a(x_1,x_2)\Bigr]\Bigl[\sum_{x_3} f_b(x_2,x_3)\Bigr]\Bigl[\sum_{x_4} f_c(x_2,x_4)\Bigr]$$</div>
+<p>3 つの角括弧はそれぞれ別の変数についての和なので，分配則により 1 つの多重和にまとめられる。</p>
+<div class="math">$$= \sum_{x_1}\sum_{x_3}\sum_{x_4} f_a(x_1,x_2)f_b(x_2,x_3)f_c(x_2,x_4) = \sum_{x_1}\sum_{x_3}\sum_{x_4}\tilde{p}(\mathbf{x}) \tag{8.86}$$</div>
+<p>最後の等号で (8.73) を使った。これは $\tilde{p}(x_2)$ の定義そのものであり，期待通りである。∎</p>
+<p>なお $Z$ は $\sum_{x_2}\tilde{p}(x_2)$ を計算すれば得られ，$p(x_2)=\tilde{p}(x_2)/Z$ となる。</p>
+</div></details>
+
+<h3>観測変数の扱い（証拠の導入）</h3>
+<div class="result"><div class="result-title">procedure · evidence の取り込み</div>
+<p>実用上は一部の変数が観測され，それらの観測値で条件付けられた事後分布を計算したい場合が多い。$\mathbf{x}$ を<strong>隠れ変数 $\mathbf{h}$</strong> と<strong>観測変数 $\mathbf{v}$</strong> に分け，$\mathbf{v}$ の観測値を $\hat{\mathbf{v}}$ と書く。</p>
+<p>観測変数を観測値に固定するには，同時分布 $p(\mathbf{x})$ に</p>
+<div class="math">$$\prod_i I(v_i,\hat{v}_i),\qquad I(v,\hat{v})=\begin{cases}1 & (v=\hat{v})\\ 0 & (\text{それ以外})\end{cases}$$</div>
+<p>を掛ければよい。この積は $p(\mathbf{h},\mathbf{v}=\hat{\mathbf{v}})$ に対応するので，規格化すれば $p(\mathbf{h}\mid\mathbf{v}=\hat{\mathbf{v}})$ になる。</p>
+<p>これに対して積和アルゴリズムを実行した後，規格化定数を局所的な計算で求めれば，事後周辺分布 $p(h_i\mid\mathbf{v}=\hat{\mathbf{v}})$ が効率的に計算できる。実装上は，<strong>$\mathbf{v}$ に含まれる変数に関する和演算がすべて，観測値に対応する単一の項に置き換わる</strong>だけである。</p>
+</div>
+
+<div class="note"><div class="label">連続変数への拡張</div>
+<p>本節では離散変数だけからなるグラフを考えたが，グラフィカルモデルの枠組みにも積和アルゴリズムの構築にも，離散変数に限定される要素は何もない。<strong>連続変数の場合は単に和演算を積分演算に変えればよい</strong>。ただし実用上は，積分が解析的に実行できる（＝ガウス分布のように閉じた族に留まる）ことが必要になる。線形ガウス変数のグラフに積和アルゴリズムを適用する例が，第13.3節の線形動的システム（Kalman フィルタ／スムーザ）である。</p>
+</div>
+
+<div class="mini"><div class="label">§8.4.1 との対応</div>
+<p>連鎖は因子グラフとしては「変数ノードと 2 変数因子ノードが交互に並んだ木」である。この上で積和アルゴリズムを回すと，変数ノードは隣接ノードを 2 つしか持たないので<strong>素通り</strong>し（上述），実質的には因子ノードから因子ノードへメッセージが伝わる。その結果，前向きメッセージが $\mu_\alpha$ に，後ろ向きメッセージが $\mu_\beta$ に対応し，(8.63) が (8.54) に，(8.66) が (8.55)(8.57) に帰着する。これを確かめるのが演習 8.19 である。<strong>§8.4.1 は，本節の一般論の最も簡単な特別な場合だったことになる。</strong></p>
+</div>
+</div></section>
+
+
+<section class="part" id="max-sum"><div class="part-header"><div class="num">04</div><div><h2>max-sum アルゴリズム</h2><div class="en">The max-sum algorithm · §8.4.5</div></div></div><div class="content">
+<p class="lead">積和アルゴリズムは周辺分布を効率良く計算した。これとは別に，<strong>確率が最大となる変数の組を見つけること</strong>と，<strong>そのときの確率値を求めること</strong>が必要になる場合がある。これらは <strong>max-sum アルゴリズム</strong>によって実現される。max-sum は動的計画法のグラフィカルモデルへの応用例と考えることもできる（Cormen et al., 2001）。</p>
+
+<h3>周辺分布の最大点 ≠ 同時分布の最大点</h3>
+<div class="warning"><div class="label">素朴な方法が失敗する理由</div>
+<p>高い確率を持つ潜在変数を見つける簡単な方法として，「積和アルゴリズムですべての周辺分布 $p(x_i)$ を得て，各周辺分布を最大にする $x_i^\star$ を別々に探す」ことが考えられる。しかしこれは<strong>個別に最も確からしい変数の集合</strong>を与えるだけである。実用上求めたいのは，同時分布を最大にするベクトル</p>
+<div class="math">$$\mathbf{x}^{\max} = \arg\max_{\mathbf{x}} p(\mathbf{x}) \tag{8.87}$$</div>
+<p>とそのときの確率値</p>
+<div class="math">$$p(\mathbf{x}^{\max}) = \max_{\mathbf{x}} p(\mathbf{x}) \tag{8.88}$$</div>
+<p>である。一般に $\mathbf{x}^{\max}$ は $\{x_i^\star\}$ の集合とは異なる。</p>
+</div>
+
+<div class="result"><div class="result-title">example · 表8.1 の反例</div>
+<p>2 つの 2 値変数 $x,y\in\{0,1\}$ 上の同時分布を考える。</p>
+<table>
+<tr><th>$p(x,y)$</th><th>$y=0$</th><th>$y=1$</th><th>$p(x)$</th></tr>
+<tr><td><strong>$x=0$</strong></td><td>0.3</td><td>0.3</td><td><strong>0.6</strong></td></tr>
+<tr><td><strong>$x=1$</strong></td><td><strong>0.4</strong></td><td>0.0</td><td>0.4</td></tr>
+<tr><td><strong>$p(y)$</strong></td><td><strong>0.7</strong></td><td>0.3</td><td>1.0</td></tr>
+</table>
+<p>同時分布は $x=1,\ y=0$ のとき最大であり，そのときの値は $0.4$ である。しかし周辺分布は $p(x=0)=0.6,\ p(x=1)=0.4$ および $p(y=0)=0.7,\ p(y=1)=0.3$ なので，<strong>周辺分布の最大点は $x=0$ および $y=0$</strong> であり，そこでの同時分布の値は $0.3$ にとどまる。$x$ について「個別に最も確からしい値」は $x=0$ だが，真の最大点では $x=1$ である ── <strong>ずれている</strong>。</p>
+<p>からくりは $x=0$ の行にある。$x=0$ は $y=0$ と $y=1$ の両方にそこそこの確率を分け合っているので，$y$ について足し上げた $p(x=0)=0.6$ は大きくなる。しかし<strong>個々のマス目としては</strong> $x=1,y=0$ の $0.4$ に負けている。周辺化は「他の変数について平均する」操作であり，「他の変数について最良の値を選ぶ」操作ではない，というのが本質である。</p>
+<p>さらに，<strong>個別に最も確からしい値の集合に対する同時分布の値が 0 になる</strong>ような例も簡単に作れる（⇒演習 8.27）。上の表で $p(x=0,y=1)$ を少し増やして $p(x=1,y=0)$ を減らせば，個別最大点 $(x=0,y=0)$ の値を 0 にできる。</p>
+</div>
+
+<h3>max-product から max-sum へ</h3>
+<div class="result"><div class="result-title">key identity · 最大値演算に対する分配則 <span class="eqtag">(8.89), (8.90)</span></div>
+<p>同時分布の最大値は成分ごとの最大値演算として書ける。</p>
+<div class="math">$$\max_{\mathbf{x}} p(\mathbf{x}) = \max_{x_1}\cdots\max_{x_M} p(\mathbf{x}) \tag{8.89}$$</div>
+<p>積和では積の分配則 (8.53) $ab+ac=a(b+c)$ を使った。ここでは $a>0$ のときに成立する（グラフィカルモデルの因子に対しては常に成立する）類似の法則</p>
+<div class="math">$$\max(ab,ac) = a\max(b,c) \qquad (a>0) \tag{8.90}$$</div>
+<p>を利用する。これにより<strong>積演算と最大値演算とが交換可能</strong>になる。</p>
+</div>
+
+<details class="proof"><summary>導出：連鎖の場合の max-product</summary><div class="proof-body">
+<p>(8.49) で記述される簡単なノードの連鎖について考える。確率の最大値の計算は</p>
+<div class="math">$$\max_{\mathbf{x}} p(\mathbf{x}) = \frac{1}{Z}\max_{x_1}\cdots\max_{x_N}\bigl[\psi_{1,2}(x_1,x_2)\cdots\psi_{N-1,N}(x_{N-1},x_N)\bigr]$$</div>
+<p>ここで $\max_{x_N}$ を最内側に押し込む。$x_N$ を含むポテンシャルは $\psi_{N-1,N}$ だけなので，(8.90) により他のポテンシャルは $\max_{x_N}$ の外に出せる。これを繰り返すと</p>
+<div class="math">$$= \frac{1}{Z}\max_{x_1}\Bigl[\psi_{1,2}(x_1,x_2)\Bigl[\cdots\max_{x_N}\psi_{N-1,N}(x_{N-1},x_N)\Bigr]\Bigr]$$</div>
+<p>この入れ子構造は積和のときの (8.52) と<strong>全く同じ形</strong>で，和が max に置き換わっただけである。したがってノード $x_N$ から後ろ向きに連鎖を伝わって $x_1$ に到達するメッセージと解釈できる。</p>
+<p>同じことは，因子グラフの分解 (8.59) を (8.89) に代入して最大値演算と積演算を交換すれば，<strong>任意の木構造の因子グラフに一般化</strong>できる。計算の構造は積和アルゴリズムと全く同じなので，前節の結果を「和 → max」と読み替えればよい。これを <strong>max-product アルゴリズム</strong>と呼ぶ。</p>
+</div></details>
+
+<div class="result"><div class="result-title">conclusion · 対数を取って max-sum へ <span class="eqtag">(8.91)–(8.94)</span></div>
+<p>実用上，小さい値を持つ確率値をたくさん掛けると数値計算の<strong>アンダーフロー</strong>が起こる。したがって同時分布の対数を用いる方が都合が良い。対数は単調関数なので $a>b \Rightarrow \ln a>\ln b$ が成り立ち，最大値演算と対数演算は交換可能である。</p>
+<div class="math">$$\ln\Bigl(\max_{\mathbf{x}} p(\mathbf{x})\Bigr) = \max_{\mathbf{x}}\ln p(\mathbf{x}) \tag{8.91}$$</div>
+<p>また，分配則も次の形で成立する。</p>
+<div class="math">$$\max(a+b,\,a+c) = a + \max(b,c) \tag{8.92}$$</div>
+<p>したがって対数を取ることによる影響は，単に <strong>max-product の積演算が和演算に変わるだけ</strong>である。(8.66)(8.69) を書き換えて，<strong>max-sum アルゴリズム</strong>のメッセージパッシングを得る。</p>
+<div class="math">$$\mu_{f\to x}(x) = \max_{x_1,\dots,x_M}\Bigl[\ln f(x,x_1,\dots,x_M) + \sum_{m\in\mathrm{ne}(f)\setminus x}\mu_{x_m\to f}(x_m)\Bigr] \tag{8.93}$$</div>
+<div class="math">$$\mu_{x\to f}(x) = \sum_{l\in\mathrm{ne}(x)\setminus f}\mu_{f_l\to x}(x) \tag{8.94}$$</div>
+</div>
+
+<div class="result"><div class="result-title">conclusion · 初期化と最大確率 <span class="eqtag">(8.95)–(8.97)</span></div>
+<p>葉ノードから送られる最初のメッセージは，(8.70)(8.71) の対数版として</p>
+<div class="math">$$\mu_{x\to f}(x) = 0 \tag{8.95}$$</div>
+<div class="math">$$\mu_{f\to x}(x) = \ln f(x) \tag{8.96}$$</div>
+<p>で与えられる（積の単位元 1 が和の単位元 0 に変わっただけ）。また根ノードにおける最大確率は，(8.63) に対応して</p>
+<div class="math">$$p^{\max} = \max_{x}\Bigl[\sum_{s\in\mathrm{ne}(x)}\mu_{f_s\to x}(x)\Bigr] \tag{8.97}$$</div>
+<p>で決まる（正確には $\ln p^{\max}$）。この結果は<strong>どのノードを根ノードに選んだかに依存しない</strong>。</p>
+</div>
+
+<h3>最大点そのものを求める：バックトラック</h3>
+<p>(8.97) の計算過程で，根ノード変数に関する最も確からしい値も得られる。</p>
+<div class="math">$$x^{\max} = \arg\max_{x}\Bigl[\sum_{s\in\mathrm{ne}(x)}\mu_{f_s\to x}(x)\Bigr] \tag{8.98}$$</div>
+
+<div class="warning"><div class="label">「外向きパスを流して各ノードで (8.98) を使う」は間違い</div>
+<p>積和と同じく，根から葉へ逆向きのメッセージを送ってから各変数ノードで (8.98) を適用したくなる。しかしここで行っているのは和ではなく<strong>最大化</strong>であるため，$p(\mathbf{x})$ の最大値を与える $\mathbf{x}$ が<strong>複数存在する</strong>場合があり，そのときこの方法は失敗する。各ノードで独立に最大化すると，得られる変数値がそれぞれ<strong>異なる最大点に属する</strong>可能性があり，全体としては最大点に対応しないからである。</p>
+</div>
+
+<div class="result"><div class="result-title">algorithm · バックトラック（連鎖の場合） <span class="eqtag">(8.99)–(8.102)</span></div>
+<p>$N$ 個の $K$ 状態変数 $x_1,\dots,x_N$ から成る連鎖で，$x_N$ を根ノードとする。葉ノード $x_1$ から根に向かって</p>
+<div class="math">$$\mu_{x_n\to f_{n,n+1}}(x_n) = \mu_{f_{n-1,n}\to x_n}(x_n)$$</div>
+<div class="math">$$\mu_{f_{n-1,n}\to x_n}(x_n) = \max_{x_{n-1}}\Bigl[\ln f_{n-1,n}(x_{n-1},x_n) + \mu_{x_{n-1}\to f_{n-1,n}}(x_{n-1})\Bigr]$$</div>
+<p>を用いて伝播させる。出発点は</p>
+<div class="math">$$\mu_{x_1\to f_{1,2}}(x_1) = 0 \tag{8.99}$$</div>
+<p>$x_N$ の最も確からしい値は</p>
+<div class="math">$$x_N^{\max} = \arg\max_{x_N}\bigl[\mu_{f_{N-1,N}\to x_N}(x_N)\bigr] \tag{8.100}$$</div>
+<p>ここで必要なのは，<strong>これと同じ最大値に対応する</strong>他の変数の状態を決めることである。そのために，各変数がどの値で最大状態を与えたかを<strong>記録しておく</strong>。</p>
+<div class="math">$$\phi(x_n) = \arg\max_{x_{n-1}}\bigl[\ln f_{n-1,n}(x_{n-1},x_n) + \mu_{x_{n-1}\to f_{n-1,n}}(x_{n-1})\bigr] \tag{8.101}$$</div>
+<p>最後のノード $x_N$ の値が得られた後は，リンクを逆向きにたどって</p>
+<div class="math">$$x_{n-1}^{\max} = \phi(x_n^{\max}) \tag{8.102}$$</div>
+<p>を $x_1$ まで繰り返す。これを<strong>バックトラック</strong>（back-tracking）と呼ぶ。</p>
+</div>
+
+<div class="mini"><div class="label">格子図（トレリス図）で見る</div>
+<p>アルゴリズムの動作は，図8.53 の<strong>格子図</strong>（lattice diagram）／<strong>トレリス図</strong>（trellis diagram）で表現するとよくわかる。<strong>この図は確率的グラフィカルモデルとは別物</strong>で，ノードが「変数の個々の状態」を表す点に注意する。各変数は格子状に並ぶ状態ノードの「列」に対応する（$K=3$ なら 3 行）。</p>
+<p>1 つの変数の各状態に対して，最大確率を与える 1 つ前の変数の<strong>単一の</strong>状態が存在し（複数ある場合は系統的あるいはランダムな選択で 1 つに決める），これが $\phi(x_n)$ に対応する。格子図上では，ノード間を接続するリンクとして描かれる。図8.53 に描かれた 2 本の経路は，どちらも同時分布の大域最大点に対応する。$k=2$ と $k=3$ のどちらもが $x_N^{\max}$ の可能な値であるとき，<strong>いずれかの状態からスタートして黒線に沿ってバックトラックすれば（(8.102) の繰り返し），正しい大域最大点が得られる</strong>。</p>
+<p>逆に，前向きの後に後ろ向きのメッセージパッシングを行い，(8.98) をノードごとに別々に適用したとすると，いくつかのノードの状態が一方の経路から，他のノードの状態が別の経路から選ばれる可能性がある。それが上の警告の中身である。</p>
+</div>
+
+<div class="result"><div class="result-title">conclusion · 一般の木構造因子グラフへの拡張</div>
+<p>因子ノード $f$ から変数ノード $x$ にメッセージを送るとき，(8.93) によって他のすべての隣接変数ノード $x_1,\dots,x_M$ に関する最大化が行われる。<strong>この最大化を行ったときに最大値を与えた変数値 $x_1,\dots,x_M$ を記録しておく</strong>。$x^{\max}$ が得られた後のバックトラックで，$x^{\max}$ と整合する最大状態 $x_1^{\max},\dots,x_M^{\max}$ を得るために，記録された値が利用される。</p>
+<p>因子グラフが木構造を持つとき，<strong>バックトラック付きの max-sum アルゴリズムは変数値の厳密な最大点を与える</strong>。重要な応用として，隠れマルコフモデルにおいて最も確からしい隠れ状態の系列を推定する問題があり，この場合の max-sum は <strong>Viterbi アルゴリズム</strong>（第13.2節）として知られる。</p>
+</div>
+
+<div class="note"><div class="label">証拠の扱いと，ICM との比較</div>
+<p><strong>証拠</strong>：積和の場合と同様に簡単である。観測変数を観測値に固定し，残りの隠れ変数のみに対して最大化を行えばよい。形式的には，観測値に対する恒等関数 $I(v,\hat v)$ を因子関数に含めればよい。</p>
+<p><strong>ICM との比較</strong>：反復条件付きモード（ICM，§8.3.3）の各ステップの計算は max-sum より簡単である。ICM であるノードから次のノードに送られる「メッセージ」は，送信側ノードの条件付き分布が最大となる<strong>新しい状態だけ</strong>（1 つの数値）である。一方 max-sum のメッセージは受信側ノード変数 $x$ の<strong>関数</strong>であり，$x$ の取り得る各状態に対応する $K$ 個の値の組から成るためより複雑である。しかし ICM は max-sum と異なり，<strong>木構造グラフに対してさえ大域的最大点を得る保証がない</strong>。この計算コストと最適性保証のトレードオフが両者の使い分けを決める。</p>
+</div>
+</div></section>
+
+
+<section class="part" id="junction"><div class="part-header"><div class="num">05</div><div><h2>一般のグラフにおける厳密推論</h2><div class="en">Exact inference in general graphs · §8.4.6</div></div></div><div class="content">
+<p class="lead">積和・max-sum を使えば木構造グラフの厳密推論は効率的に実行できる。しかし実用上はループを持つグラフを扱わねばならない場合が多い。メッセージパッシングの枠組みは任意の形のグラフに拡張でき，この厳密推論の手続きは<strong>ジャンクションツリーアルゴリズム</strong>（結合木アルゴリズム；junction tree algorithm, Lauritzen and Spiegelhalter 1988; Jordan 2007）として知られる。ここでは各ステップの「雰囲気」のみを述べ，詳細には立ち入らない。</p>
+
+<div class="result"><div class="result-title">algorithm · ジャンクションツリーアルゴリズムの手順</div>
+<ol>
+<li><strong>モラル化</strong>：有向グラフを扱う場合，まずモラル化によって無向グラフに変換する。もともと無向グラフならこのステップは不要。</li>
+<li><strong>三角形分割</strong>（triangulation）：4 つ以上のノードを含む<strong>弦のない閉路</strong>を見つけたら，リンクを追加して弦のない閉路をなくす。たとえば図8.36 のグラフの閉路 $A-C-B-D-A$ には弦がないので，$A$–$B$ あるいは $C$–$D$ の間にリンクを付け加える。</li>
+<li><strong>ジャンクションツリーの構築</strong>：三角形分割グラフの各極大クリークを 1 ノードとする新しい木構造無向グラフを作る。リンクは共通の変数をもつクリークの組に対して選択されるが，この選択が重要で，<strong>極大全域木</strong>（maximal spanning tree）を与えるリンクが選ばれる。ここでリンクの<strong>重み</strong>とは，そのリンクが接続する 2 つのクリークによって共有されるノード数であり，木の重みは全リンクの重みの総和である。</li>
+<li><strong>メッセージパッシング</strong>：積和アルゴリズムと本質的に等価な 2 段階のメッセージパッシングをジャンクションツリーに適用し，周辺分布や条件付き分布を計算する。</li>
+</ol>
+</div>
+
+<div class="mini"><div class="label">三角形分割は分布を変えない</div>
+<p>三角形分割を行っても<strong>グラフの同時分布が変わるわけではない</strong>。やはり同じポテンシャル関数の積で表現される。ただし追加されたリンクによって，<strong>ポテンシャル関数がより多くの変数上の関数とみなされる</strong>ようになる（クリークが大きくなる）。これが後述する計算量の増大の原因である。</p>
+</div>
+
+<div class="result"><div class="result-title">conclusion · 連結横断特性</div>
+<p>三角形分割を行ったことにより，上の手続きで得られる木は<strong>連結横断特性</strong>（running intersection property）を満たす。すなわち，</p>
+<p style="padding-left:1em"><em>ある変数が 2 つのクリークに含まれていれば，その変数はそれら 2 つのクリーク間の経路上のすべてのクリークに含まれる。</em></p>
+<p>この特性により，<strong>変数に関する推論がグラフ全体にわたって整合する</strong>ことが保証される。ある変数についての情報が経路の途中で「消えてしまう」ことがない，というのがその内容である。</p>
+</div>
+
+<div class="note"><div class="label">結局は積和と同じ考え</div>
+<p>ジャンクションツリーアルゴリズムは一見複雑に見えるが，本質的には積和アルゴリズムと同様の単純な考えに基づいている ── <strong>同時分布を直接扱うことを避けるため，分布の分解特性を利用して和演算と積演算とを交換し，部分的な和演算が実行できるようにする</strong>。ジャンクションツリーは，この計算手順を正確かつ効率的に構成するための道具である。そしてこの構成法が<strong>純粋にグラフ上の操作だけで実現される</strong>ことは強調するに値する。</p>
+</div>
+
+<div class="warning"><div class="label">計算量：木幅に対して指数的</div>
+<p>ジャンクションツリーアルゴリズムは任意のグラフに対して厳密解を与え，かつ「与えられたグラフに対して一般にそれよりも軽い計算法が存在しない」という意味で効率的である。しかし，<strong>1 つのノード（＝三角形分割グラフ上の 1 つのクリーク）の内部では同時分布を扱わねばならない</strong>ため，計算量は<strong>最も大きいクリークに含まれる変数の数</strong>で決定され，離散変数の場合その数に関して<strong>指数的に増大</strong>する。</p>
+<p>ここで<strong>木幅</strong>（treewidth; Bodlaender 1993）が重要な概念になる。もともと木構造を持つグラフの木幅が 1 となるように，木幅は極大クリークのサイズそのものではなく<strong>それより 1 小さい値</strong>として定義される。また，あるグラフから構築されるジャンクションツリーは一般に複数存在しうるので，木幅は<strong>極大クリークが含む変数の数が最小となるジャンクションツリー</strong>によって定義される。もとのグラフの木幅が大きい場合，ジャンクションツリーアルゴリズムは現実的には実行不可能である。</p>
+</div>
+</div></section>
+
+
+<section class="part" id="loopy"><div class="part-header"><div class="num">06</div><div><h2>ループあり確率伝播</h2><div class="en">Loopy belief propagation · §8.4.7</div></div></div><div class="content">
+<p class="lead">実用上の問題では厳密推論が困難な場合が多く，効率的な近似アルゴリズムが必要になる。近似法の重要なクラスとして<strong>変分法</strong>（第10章）や<strong>サンプリング法・モンテカルロ法</strong>（第11章）があるが，本節ではもっと単純な発想の近似法を扱う ── <strong>良い結果を与える保証はないが，単に積和アルゴリズムをループのあるグラフに適用してしまう</strong>。これが<strong>ループあり確率伝播</strong>（loopy belief propagation; Frey and MacKay 1998）である。</p>
+
+<div class="result"><div class="result-title">idea · なぜ「そのまま適用」できてしまうのか</div>
+<p>積和アルゴリズムのメッセージパッシングルール (8.66) および (8.69) は<strong>完全に局所化されている</strong> ── 各ノードは自分の隣接ノードから来たメッセージしか見ていない。したがって，グラフにループがあっても<strong>式としては適用可能</strong>である。</p>
+<p>ただしグラフが閉路を持つため，情報はグラフの中を<strong>何度も</strong>伝わることになる。この方法はモデルによっては収束するが，収束しない場合もある。</p>
+</div>
+
+<h3>スケジュールと初期化</h3>
+<div class="result"><div class="result-title">procedure · メッセージパッシングスケジュール</div>
+<p>ループあり確率伝播を適用するには，メッセージパッシングの<strong>スケジュール</strong>を決める必要がある。前提として：</p>
+<ul>
+<li>メッセージは一度に 1 つのリンクに沿って 1 つの方向に伝えられる。</li>
+<li>あるノードから送られたメッセージは，過去に同じリンクに沿って同じ方向に送られたメッセージを<strong>上書き</strong>する。</li>
+<li>この送信メッセージ自体も，それ以前のステップにおいて送信ノードが受け取った<strong>最新の</strong>メッセージだけの関数である。</li>
+</ul>
+<p><strong>初期化</strong>：木では「1 つを除くすべてのリンクからメッセージを受け取って初めて送信できる」というルールがあったが，ループがあるとどのノードもこの条件を満たせず，アルゴリズムが始まらない。そこで，<strong>アルゴリズムを開始する前に，すべてのリンクに沿って両方向に単位関数で与えられる初期メッセージが伝達されている</strong>と仮定する。そうすればすべてのノードがメッセージを送信できる状態になる。</p>
+<table>
+<tr><th>スケジュール</th><th>内容</th></tr>
+<tr><td><strong>フラッディングスケジュール</strong><br>(flooding schedule)</td><td>各時刻においてすべてのリンクに沿って両方向に<strong>同時に</strong>メッセージが送信される。</td></tr>
+<tr><td><strong>直列スケジュール</strong><br>(serial schedule)</td><td>各時刻において<strong>1 つのメッセージしか</strong>送信しない。</td></tr>
+</table>
+</div>
+
+<h3>保留メッセージ</h3>
+<div class="result"><div class="result-title">definition · 保留メッセージ（pending message）</div>
+<p>Kschischang et al. (2001) に従う。（変数あるいは因子）ノード $a$ が最後にメッセージをノード $b$ に送った後，<strong>他のリンクから何らかのメッセージを受け取っている</strong>とき，$a$ は $b$ に向かうリンクに関して<strong>保留メッセージ</strong>を持つと言う。</p>
+<p>この言葉を用いると：あるノードがそのノードの持つリンクのうちの 1 つを通してメッセージを受け取ったとき，<strong>残りのすべてのリンクに対して保留メッセージを持つ</strong>ことになる。</p>
+<p><strong>保留メッセージ以外は送信する必要がない。</strong> なぜなら「保留」でないメッセージは，同じリンクに沿って前回送信したメッセージと<strong>同一</strong>だからである（送信ノードの受け取ったメッセージが何も変わっていないので，(8.66)(8.69) の右辺も変わらない）。</p>
+</div>
+
+<div class="result"><div class="result-title">conclusion · 木では終了する / ループがあると終了しないことがある</div>
+<p><strong>木構造グラフ</strong>においては，保留メッセージのみを送信するスケジュールは，メッセージがすべてのリンクに沿って両方向に一度ずつ伝達された時点で<strong>必ず終了する</strong>（⇒<a href="#ex829">演習 8.29</a>）。この時点で保留メッセージは存在せず，各変数ノードが受け取ったメッセージの積が，その変数の<strong>正確な</strong>周辺分布を与える。</p>
+<p>一方，<strong>ループがあるグラフ</strong>では常に保留メッセージが存在しうるため，アルゴリズムが終了しない場合がある（⇒演習 8.28：閉路を 1 つ以上持つ場合，どんなに長く実行しても少なくとも 1 つの保留メッセージが常に存在することを示せ）。ただし実際にはほとんどのアプリケーションで妥当な時間内に収束することが知られている。</p>
+<p>アルゴリズムが収束するか，収束しない場合には中断すれば，変数あるいは因子ノード上の（近似的な）局所周辺分布は，<strong>そのノードのすべてのリンクから入ってきた最新のメッセージの積</strong>を用いて計算される。</p>
+</div>
+
+<div class="note"><div class="label">実績：誤り訂正符号</div>
+<p>ループあり確率伝播が良い結果を与えないアプリケーションもあるが，非常に有効な場合もある。特に，<strong>ある種の誤り訂正符号の復号のための最新鋭アルゴリズムはループあり確率伝播と等価である</strong>（Gallager 1963; Berrou et al. 1993; McEliece et al. 1998; MacKay and Neal 1999; Frey 1998）。低密度パリティ検査符号（LDPC）やターボ符号の復号がこれにあたり，理論的保証がないにもかかわらず実用上きわめて強力であることが，この近似法の価値を裏づけている。</p>
+</div>
+</div></section>
+
+
+<section class="part" id="structure"><div class="part-header"><div class="num">07</div><div><h2>グラフ構造の学習</h2><div class="en">Learning the graph structure · §8.4.8</div></div></div><div class="content">
+<p class="lead">本章ではここまで，<strong>グラフの構造が既知であり，始めから決められている</strong>と仮定して推論を議論してきた。しかし推論問題を超えて，グラフ構造そのものをデータから学習したい場合もある（Friedman and Koller, 2003）。そのためには，(i) 可能なグラフ構造の空間を定義すること，(ii) グラフ構造ごとのスコアとして使える尺度が必要になる。</p>
+
+<div class="result"><div class="result-title">conclusion · ベイズ的定式化 <span class="eqtag">(8.103)</span></div>
+<p>ベイズ的観点では，グラフ構造上の事後分布を計算し，その分布に関する平均を取ることで予測分布を求めるのが理想的である。$m$ と番号付けられたグラフに対する事前分布 $p(m)$ が与えられているとすると，事後分布は</p>
+<div class="math">$$p(m\mid\mathcal{D}) \propto p(m)\,p(\mathcal{D}\mid m) \tag{8.103}$$</div>
+<p>で計算される（$\mathcal{D}$ は観測データ集合）。このように，<strong>モデルの証拠</strong> $p(\mathcal{D}\mid m)$ を各モデルのスコアとして使うことができる。</p>
+</div>
+
+<div class="warning"><div class="label">2 つの困難</div>
+<p><strong>1. 証拠の計算が困難</strong>：この「証拠」を計算するためには，<strong>すべての潜在変数に関する周辺化</strong>を行う必要があり，多くのモデルでこの計算は困難である。</p>
+<p><strong>2. 探索空間が指数的</strong>：異なるグラフ構造の数はノード数に対して<strong>指数的に増大する</strong>（§8.3 で見たとおり，$M$ ノードの無向グラフだけで $2^{M(M-1)/2}$ 通り）。したがって良い候補を見つけるためには，何らかの<strong>発見的手法</strong>に頼る必要がある場合が多い。</p>
+</div>
+
+<div class="mini"><div class="label">第3章のモデル比較との対応</div>
+<p>(8.103) は第3章のベイズモデル比較 $p(\mathcal{M}_i\mid\mathcal{D})\propto p(\mathcal{M}_i)p(\mathcal{D}\mid\mathcal{M}_i)$ と全く同じ形である。違いは「モデル」がグラフ構造であること，そしてモデル空間が連続的なパラメータではなく<strong>離散的かつ組合せ的に巨大</strong>であることである。第3章で見た Occam factor の議論 ── 証拠が複雑すぎるモデルを自動的に罰する ── はここでもそのまま働き，データを説明する範囲で<strong>リンクの少ないグラフ</strong>が選ばれやすくなる。</p>
+</div>
+</div></section>
+
+
+<section class="part" id="exercises"><div class="part-header"><div class="num">08</div><div><h2>演習問題</h2><div class="en">Selected exercises · 8.16 / 8.21 / 8.29</div></div></div><div class="content">
+<p class="lead">PRML 第8章の演習から，条件付き分布を求めるためにメッセージをどう修正するかを問う <strong>8.16</strong>，因子上の周辺分布 (8.72) を導く <strong>8.21</strong>，木では保留メッセージが有限回で尽きることを示す <strong>8.29</strong> の 3 問を扱う。問題文と式番号は教科書（日本語版 下）に従い，解答は折りたたみの中に置いた。</p>
+
+<h3 id="ex816">演習 8.16：条件付き分布 $p(x_n\mid x_N)$ のためのメッセージの修正</h3>
+<div class="exercise"><div class="result-title">問題文 ｜ 標準</div>
+<p>図8.38 に示されるグラフにおいて，すべてのノード $n\in\{1,\dots,N-1\}$ に対して $p(x_n\mid x_N)$ を計算する推論問題を考える。この問題を効率的に解くために §8.4.1 で議論したメッセージパッシングアルゴリズムが利用できることを示し，<strong>どのメッセージがどのように修正されるか</strong>について議論せよ。</p>
+</div>
+
+<div class="mini"><div class="label">設定の確認</div>
+<p>図8.38 は $N$ 個のノードの無向連鎖で，同時分布は</p>
+<div class="math">$$p(\mathbf{x}) = \frac{1}{Z}\,\psi_{1,2}(x_1,x_2)\,\psi_{2,3}(x_2,x_3)\cdots\psi_{N-1,N}(x_{N-1},x_N) \tag{8.49}$$</div>
+<p>で与えられる。前半ノートの結果として，メッセージは</p>
+<div class="math">$$\mu_\alpha(x_n)=\sum_{x_{n-1}}\psi_{n-1,n}(x_{n-1},x_n)\,\mu_\alpha(x_{n-1}),\qquad \mu_\alpha(x_1)=1$$</div>
+<div class="math">$$\mu_\beta(x_n)=\sum_{x_{n+1}}\psi_{n,n+1}(x_n,x_{n+1})\,\mu_\beta(x_{n+1}),\qquad \mu_\beta(x_N)=1$$</div>
+<p>で定義され，$p(x_n)=\frac{1}{Z}\mu_\alpha(x_n)\mu_\beta(x_n)$（8.54）であった。今回は<strong>$x_N$ が観測されている</strong>点が違う。以下その観測値を $\hat{x}_N$ と書く。</p>
+</div>
+
+<details class="proof"><summary>解答：観測値の固定をメッセージに吸収する</summary><div class="proof-body">
+<h4>方針：条件付き分布を同時分布の比として書く</h4>
+<p>求めたいのは，各 $n$ に対する</p>
+<div class="math">$$p(x_n\mid x_N=\hat{x}_N) = \frac{p(x_n,\,x_N=\hat{x}_N)}{p(x_N=\hat{x}_N)}$$</div>
+<p>である。分母は $x_n$ に依存しない定数なので，本質的な仕事は<strong>分子 $p(x_n,\hat{x}_N)$ をすべての $n$ について効率的に求めること</strong>であり，分母は最後に $x_n$ について和を取って規格化すれば得られる。</p>
+
+<h4>ステップ 1：観測を恒等関数として同時分布に掛ける</h4>
+<p>§8.4.1 で述べたとおり，変数 $x_N$ を観測値 $\hat{x}_N$ に固定することは，同時分布に</p>
+<div class="math">$$I(x_N,\hat{x}_N)=\begin{cases}1 & (x_N=\hat{x}_N)\\ 0 & (\text{それ以外})\end{cases}$$</div>
+<p>を掛けることで表現される。すなわち，規格化されていない量として</p>
+<div class="math">$$\tilde{p}(\mathbf{x}\,;\hat{x}_N) = \Bigl[\prod_{i=1}^{N-1}\psi_{i,i+1}(x_i,x_{i+1})\Bigr] I(x_N,\hat{x}_N)$$</div>
+<p>を考え，$x_n$ 以外のすべての変数について和を取る。</p>
+
+<h4>ステップ 2：積を 2 つの塊に分けて和を押し込む</h4>
+<p>演習 8.15 と同じ論法である。ポテンシャルの積を $x_n$ を境に分割する。</p>
+<div class="math">$$\prod_{i=1}^{N-1}\psi_{i,i+1} = \underbrace{\Bigl[\prod_{i=1}^{n-1}\psi_{i,i+1}\Bigr]}_{x_1,\dots,x_n\ \text{のみ}}\cdot\underbrace{\Bigl[\prod_{i=n}^{N-1}\psi_{i,i+1}\Bigr]}_{x_n,\dots,x_N\ \text{のみ}}$$</div>
+<p>$I(x_N,\hat{x}_N)$ は右の塊にだけ関わる。したがって分配則により</p>
+<div class="math">$$\tilde{p}(x_n,\hat{x}_N)=\underbrace{\Bigl[\sum_{x_1}\cdots\sum_{x_{n-1}}\prod_{i=1}^{n-1}\psi_{i,i+1}\Bigr]}_{=\ \mu_\alpha(x_n)}\cdot\underbrace{\Bigl[\sum_{x_{n+1}}\cdots\sum_{x_N}\Bigl(\prod_{i=n}^{N-1}\psi_{i,i+1}\Bigr)I(x_N,\hat{x}_N)\Bigr]}_{=:\ \tilde{\mu}_\beta(x_n)}$$</div>
+<p>左の角括弧は<strong>もとの $\mu_\alpha(x_n)$ そのもの</strong>である。$x_N$ の観測は $x_1,\dots,x_{n-1}$ についての和には一切関与しない。</p>
+
+<div class="result"><div class="result-title">結論 1 · 前向きメッセージは修正不要</div>
+<p>$$\tilde{\mu}_\alpha(x_n) = \mu_\alpha(x_n)\qquad (n=1,\dots,N)$$</p>
+<p>すなわち前向きメッセージ $\mu_\alpha$ は，観測がない場合と<strong>全く同じ再帰式・同じ初期値</strong>（$\mu_\alpha(x_1)=1$）で計算してよい。</p>
+</div>
+
+<h4>ステップ 3：後ろ向きメッセージだけが変わる</h4>
+<p>$\tilde{\mu}_\beta(x_n)$ を評価する。$x_N$ についての和は $I(x_N,\hat{x}_N)$ により<strong>$x_N=\hat{x}_N$ の 1 項だけ</strong>が生き残る。</p>
+<div class="math">$$\sum_{x_N}\psi_{N-1,N}(x_{N-1},x_N)\,I(x_N,\hat{x}_N) = \psi_{N-1,N}(x_{N-1},\hat{x}_N)$$</div>
+<p>これが新しい後ろ向き再帰の<strong>出発点</strong>である。以降は $n=N-2,\dots$ について通常どおり</p>
+<div class="math">$$\tilde{\mu}_\beta(x_n)=\sum_{x_{n+1}}\psi_{n,n+1}(x_n,x_{n+1})\,\tilde{\mu}_\beta(x_{n+1})$$</div>
+<p>を回せばよい。この初期化は，形式的には「$\mu_\beta$ の初期値 $\mu_\beta(x_N)=1$ を $I(x_N,\hat{x}_N)$ に取り替える」ことと等価である。実際</p>
+<div class="math">$$\tilde{\mu}_\beta(x_{N-1})=\sum_{x_N}\psi_{N-1,N}(x_{N-1},x_N)\underbrace{I(x_N,\hat{x}_N)}_{\text{旧}\ \mu_\beta(x_N)=1\ \text{の代わり}}=\psi_{N-1,N}(x_{N-1},\hat{x}_N)$$</div>
+
+<div class="result"><div class="result-title">結論 2 · 後ろ向きメッセージの修正はただ 1 箇所</div>
+<p>$$\mu_\beta(x_N)=1 \quad\longrightarrow\quad \tilde{\mu}_\beta(x_N)=I(x_N,\hat{x}_N)$$</p>
+<p>言い換えれば，<strong>$\mu_\beta$ の再帰式 (8.57) 自体は一切変えず，初期値だけを恒等関数に取り替える</strong>。実装上は「$x_N$ についての和を取らず，$x_N=\hat{x}_N$ に固定する」だけである。</p>
+</div>
+
+<h4>ステップ 4：規格化</h4>
+<p>以上より，各 $n\in\{1,\dots,N-1\}$ に対して</p>
+<div class="math">$$p(x_n\mid \hat{x}_N) = \frac{\mu_\alpha(x_n)\,\tilde{\mu}_\beta(x_n)}{\sum_{x_n}\mu_\alpha(x_n)\,\tilde{\mu}_\beta(x_n)}$$</div>
+<p>が得られる。<strong>もとの (8.54) にあった $1/Z$ は分母と約分されて消える</strong>ことに注意する。したがって $Z$ を知る必要はない。分母は $K$ 個の項の和なので $O(K)$ で計算でき，しかもどの $n$ を使っても同じ値 $\tilde{p}(\hat{x}_N)$ になるので<strong>一度だけ</strong>計算すればよい。∎</p>
+
+<h4>計算量</h4>
+<p>$\mu_\alpha$ を $x_1$ から $x_{N-1}$ まで前向きに，$\tilde{\mu}_\beta$ を $x_N$ から $x_1$ まで後ろ向きに 1 回ずつ流し，途中のメッセージをすべて保存する。各ステップは $K\times K$ の表と $K$ 次元ベクトルの積なので $O(K^2)$，合計 $O(NK^2)$。<strong>これは観測がない場合の全周辺分布計算と同じ計算量</strong>であり，$N-1$ 個の条件付き分布を個別に計算する $O(N^2K^2)$ より 1 桁効率が良い。</p>
+</div></details>
+
+<div class="mini"><div class="label">まとめ：何がどう変わったか</div>
+<table>
+<tr><th>量</th><th>観測なし</th><th>$x_N=\hat{x}_N$ を観測</th></tr>
+<tr><td>$\mu_\alpha$ の再帰式</td><td>(8.55)</td><td><strong>変更なし</strong></td></tr>
+<tr><td>$\mu_\alpha$ の初期値</td><td>$\mu_\alpha(x_1)=1$</td><td><strong>変更なし</strong></td></tr>
+<tr><td>$\mu_\beta$ の再帰式</td><td>(8.57)</td><td><strong>変更なし</strong></td></tr>
+<tr><td>$\mu_\beta$ の初期値</td><td>$\mu_\beta(x_N)=1$</td><td>$\tilde{\mu}_\beta(x_N)=I(x_N,\hat{x}_N)$<br>（＝$x_N$ の和を取らず $\hat{x}_N$ に固定）</td></tr>
+<tr><td>最後の規格化</td><td>$1/Z$（全体で 1 回）</td><td>$x_n$ について和を取って割る（$1/Z$ は約分で消える）</td></tr>
+</table>
+<p>要点は，<strong>観測は「メッセージの初期値を変える」だけで表現でき，アルゴリズムの骨格には手を触れなくてよい</strong>ということである。これは §8.4.4 の一般論における証拠の扱い（恒等関数を因子に掛ける）の，連鎖における最も単純な現れ方になっている。</p>
+</div>
+
+<div class="note"><div class="label">関連：演習 8.17 との違い</div>
+<p>演習 8.17 は同じ連鎖（$N=5$）で $x_3$ と $x_5$ の<strong>両方</strong>を観測し，$p(x_2\mid x_3,x_5)$ が $x_5$ の値に依存しないことを示す問題である。有向分離により $x_2\perp\!\!\!\perp x_5\mid x_3$ だから当然だが，メッセージの言葉で言えば「$x_3$ で固定した時点で，$x_3$ より先（$x_4,x_5$ 側）の情報は $\tilde\mu_\beta(x_2)$ に入り込めなくなる」ということである。本問 8.16 では観測が端点 $x_N$ の 1 つだけなので，その情報は連鎖全体に伝わり，すべての $p(x_n\mid\hat x_N)$ が $\hat x_N$ に依存する。</p>
+</div>
+
+
+<h3 id="ex821" style="margin-top:48px">演習 8.21：因子に関連する変数集合上の周辺分布 (8.72)</h3>
+<div class="exercise"><div class="result-title">問題文 ｜ 標準</div>
+<p>因子グラフにおいて，積和メッセージパッシングアルゴリズムを実行した後，(8.72) を適用することにより，各因子 $f_s(\mathbf{x}_s)$ に関連する変数 $\mathbf{x}_s$ 全体上の周辺分布 $p(\mathbf{x}_s)$ が計算できることを示せ。</p>
+<div class="math">$$p(\mathbf{x}_s) = f_s(\mathbf{x}_s)\prod_{i\in\mathrm{ne}(f_s)}\mu_{x_i\to f_s}(x_i) \tag{8.72}$$</div>
+</div>
+
+<details class="proof"><summary>解答：因子ノードを中心にして同じ議論を繰り返す</summary><div class="proof-body">
+<h4>準備：変数ノードのときの議論を思い出す</h4>
+<p>変数ノード $x$ の周辺分布を求めたときは，<strong>$x$ を中心にして</strong>同時分布を隣接因子ごとにグループ分けした（8.62）のであった。今回は<strong>因子ノード $f_s$ を中心にして</strong>同じことをする。これが解答の全体像である。</p>
+
+<h4>ステップ 1：因子ノード $f_s$ を中心とした分解</h4>
+<p>$f_s$ に隣接する変数ノードを $\mathrm{ne}(f_s)=\{x_1,\dots,x_M\}$ とする（すなわち $\mathbf{x}_s=(x_1,\dots,x_M)$）。因子グラフが木構造なので，<strong>因子ノード $f_s$ を取り除くとグラフは $M$ 個の互いに素な部分木に分かれる</strong>。$i$ 番目の部分木（$x_i$ を含む側）に属する $x_i$ 以外の変数の集合を $X_{si}$，その部分木に属するすべての因子の積を $G_i(x_i,X_{si})$ と書く。すると同時分布は</p>
+<div class="math">$$p(\mathbf{x}) = f_s(\mathbf{x}_s)\prod_{i=1}^{M} G_i(x_i,X_{si}) \tag{$\ast$}$$</div>
+<p>と書ける。実際，因子グラフのすべての因子は，$f_s$ 自身か，いずれかちょうど 1 つの部分木に属するかのどちらかである（木なので重複も漏れもない）。</p>
+
+<h4>ステップ 2：$\mathbf{x}_s$ 以外について和を取る</h4>
+<p>周辺分布の定義より</p>
+<div class="math">$$p(\mathbf{x}_s) = \sum_{\mathbf{x}\setminus\mathbf{x}_s} p(\mathbf{x}) = \sum_{X_{s1}}\cdots\sum_{X_{sM}} f_s(\mathbf{x}_s)\prod_{i=1}^{M}G_i(x_i,X_{si})$$</div>
+<p>ここで和を取る変数の全体は $\mathbf{x}\setminus\mathbf{x}_s=\bigcup_i X_{si}$ で，<strong>これらは互いに素</strong>（部分木が互いに素だから）。また $f_s(\mathbf{x}_s)$ は和を取る変数を一切含まない。したがって $f_s$ を和の外に出し，さらに $\sum_{X_{si}}$ を対応する $G_i$ の中だけに押し込める（分配則）。</p>
+<div class="math">$$p(\mathbf{x}_s) = f_s(\mathbf{x}_s)\prod_{i=1}^{M}\Bigl[\sum_{X_{si}} G_i(x_i,X_{si})\Bigr]$$</div>
+
+<h4>ステップ 3：角括弧が変数 → 因子メッセージそのものであること</h4>
+<p>ここで (8.67) の定義</p>
+<div class="math">$$\mu_{x_i\to f_s}(x_i) = \sum_{X_{si}} G_i(x_i,X_{si}) \tag{8.67}$$</div>
+<p>を見る。<strong>角括弧の中身はこの定義と文字どおり同一</strong>である。$G_i$ の定義（$f_s$ を除いて $x_i$ 側にぶら下がる部分木の因子の積）も (8.68) と一致している。したがって</p>
+<div class="math">$$p(\mathbf{x}_s) = f_s(\mathbf{x}_s)\prod_{i\in\mathrm{ne}(f_s)}\mu_{x_i\to f_s}(x_i)$$</div>
+<p>が示された。∎</p>
+
+<h4>「実行した後」が意味すること</h4>
+<p>2 パス版の積和アルゴリズムを回し終えると，すべてのリンクに両方向のメッセージが揃っている。特に各 $i\in\mathrm{ne}(f_s)$ について $\mu_{x_i\to f_s}(x_i)$ は<strong>すでに計算済み</strong>である。したがって (8.72) の適用に必要な追加計算は，$K^M$ 個の各配置 $\mathbf{x}_s$ に対して $f_s(\mathbf{x}_s)$ と $M$ 個の数を掛け合わせるだけであり，<strong>メッセージパッシングをやり直す必要はない</strong>。</p>
+</div></details>
+
+<details class="proof"><summary>検算：(8.72) を周辺化すると (8.63) に戻る</summary><div class="proof-body">
+<p>(8.72) が正しければ，$\mathbf{x}_s$ から $x_1$ を残して他を周辺化したものは $p(x_1)$ に一致するはずである。確かめる。</p>
+<div class="math">$$\sum_{x_2}\cdots\sum_{x_M} p(\mathbf{x}_s) = \sum_{x_2}\cdots\sum_{x_M} f_s(x_1,\dots,x_M)\prod_{i=1}^{M}\mu_{x_i\to f_s}(x_i)$$</div>
+<p>$i=1$ の因子 $\mu_{x_1\to f_s}(x_1)$ は和を取る変数を含まないので外に出せる。</p>
+<div class="math">$$= \mu_{x_1\to f_s}(x_1)\underbrace{\sum_{x_2}\cdots\sum_{x_M} f_s(x_1,\dots,x_M)\prod_{i=2}^{M}\mu_{x_i\to f_s}(x_i)}_{=\ \mu_{f_s\to x_1}(x_1)\ \text{：(8.66) そのもの}}$$</div>
+<p>下線部は (8.66) の右辺（$\mathrm{ne}(f_s)\setminus x_1=\{x_2,\dots,x_M\}$）そのものである。さらに (8.69) より $\mu_{x_1\to f_s}(x_1)=\prod_{l\in\mathrm{ne}(x_1)\setminus f_s}\mu_{f_l\to x_1}(x_1)$ なので，</p>
+<div class="math">$$\sum_{x_2}\cdots\sum_{x_M}p(\mathbf{x}_s)=\Bigl[\prod_{l\in\mathrm{ne}(x_1)\setminus f_s}\mu_{f_l\to x_1}(x_1)\Bigr]\mu_{f_s\to x_1}(x_1)=\prod_{l\in\mathrm{ne}(x_1)}\mu_{f_l\to x_1}(x_1)$$</div>
+<p>これは (8.63) の右辺，すなわち $p(x_1)$ に他ならない。整合している。∎</p>
+</div></details>
+
+<div class="mini"><div class="label">(8.63) と (8.72) の対称性</div>
+<table>
+<tr><th></th><th>変数ノード $x$ 上 (8.63)</th><th>因子ノード $f_s$ 上 (8.72)</th></tr>
+<tr><td>中心にするノード</td><td>変数ノード</td><td>因子ノード</td></tr>
+<tr><td>掛ける局所因子</td><td><strong>なし</strong>（変数ノードに関数はない）</td><td>$f_s(\mathbf{x}_s)$</td></tr>
+<tr><td>掛けるメッセージ</td><td>$\prod_{s\in\mathrm{ne}(x)}\mu_{f_s\to x}(x)$</td><td>$\prod_{i\in\mathrm{ne}(f_s)}\mu_{x_i\to f_s}(x_i)$</td></tr>
+<tr><td>結果の変数</td><td>$x$ の関数（$K$ 個の値）</td><td>$\mathbf{x}_s$ の関数（$K^{M}$ 個の値）</td></tr>
+</table>
+<p>導出の論法は完全に同じで，「どちらのノードを中心に部分木へ分解するか」が違うだけである。<strong>因子ノードには因子が置かれているので，それを掛ける項が 1 つ増える</strong>。</p>
+</div>
+
+<div class="note"><div class="label">この結果が重要な理由：EM の E ステップ</div>
+<p>因子 $f_s$ にパラメトリックな形を仮定し，EM アルゴリズム（第9章）でそのパラメータを学習したいとする。E ステップで必要になる期待値は，まさに<strong>その因子に関わる変数上の同時分布</strong> $p(\mathbf{x}_s)$ に関する期待値である。(8.72) は，周辺分布を求めるために既に流したメッセージだけから，<strong>追加のメッセージパッシングなしに</strong>これが得られることを保証する。隠れマルコフモデルや線形動的システムの学習（第13章）で直接使われる。連鎖の場合の対応物が (8.58)（演習 8.15）であり，本問はその木構造版である。</p>
+</div>
+
+
+<h3 id="ex829" style="margin-top:48px">演習 8.29：木では保留メッセージが有限回で尽きること</h3>
+<div class="exercise"><div class="result-title">問題文 ｜ 標準</div>
+<p>積和アルゴリズムを（ループのない）木構造因子グラフに対して実行した場合，<strong>ある有限個のメッセージが送られた後，保留メッセージが存在しなくなる</strong>ことを示せ。</p>
+</div>
+
+<div class="mini"><div class="label">保留メッセージの定義（§8.4.7 の再掲）</div>
+<p>ノード $a$ が最後にメッセージをノード $b$ に送った後，$a$ が<strong>他のリンクから何らかのメッセージを受け取っている</strong>とき，$a$ は $b$ に向かうリンクに関して保留メッセージを持つ。初期化として，すべてのリンクの両方向に単位関数の初期メッセージが伝達されているとする。したがって出発時点では，どのリンクの両方向についても<strong>まだ何も受け取っていない</strong>ので保留メッセージは存在しない ── というわけにはいかない。§8.4.7 の設定では，葉ノードが「実質的な」メッセージを送ることでアルゴリズムが動き出す。以下ではこれを，<strong>葉ノードが最初から保留メッセージを持っている</strong>と読むことにする（葉ノードのメッセージは (8.70)(8.71) より他のリンクを必要とせず，いつでも送信可能である）。</p>
+</div>
+
+<details class="proof"><summary>解答：リンクごとに「最後の送信は 1 回だけ」を示す</summary><div class="proof-body">
+<h4>示すべきこと</h4>
+<p>木構造因子グラフのリンク数を $L$ とする。次を示す。</p>
+<p style="padding-left:1em"><strong>主張：</strong>各リンクの各方向について，そのリンク・その方向に送られる<strong>非自明なメッセージは高々 1 回</strong>である。したがって送信されるメッセージの総数は高々 $2L$ 回で，その後は保留メッセージが存在しない。</p>
+
+<h4>ステップ 1：向きつきリンクに「深さ」を定義する</h4>
+<p>向きつきリンク $(a\to b)$ に対して，そのリンクの<strong>深さ</strong> $d(a\to b)$ を次で定める。</p>
+<div class="math">$$d(a\to b) = \bigl(\text{$b$ を取り除いたとき $a$ が属する部分木に含まれるノード数}\bigr)$$</div>
+<p>言い換えれば，$a\to b$ の「後ろ側にぶら下がっているノードの個数」である。木構造なので，$b$ を取り除けばグラフは $b$ の隣接ノード数だけの部分木に分かれ，$a$ はそのちょうど 1 つに属する ── この量が well-defined であることが<strong>木であることの最初の使いどころ</strong>である。</p>
+<p>$a$ が葉ノードなら $d(a\to b)=1$。一般に，$a$ の $b$ 以外の隣接ノードを $c_1,\dots,c_r$ とすると</p>
+<div class="math">$$d(a\to b) = 1 + \sum_{j=1}^{r} d(c_j\to a) \tag{$\dagger$}$$</div>
+<p>が成り立つ（$a$ 自身の 1 個と，各 $c_j$ 側の部分木のノード数の和）。特に各 $j$ について $d(c_j\to a) \lt d(a\to b)$ である。<strong>深さは，メッセージが依存する向きつきリンクを辿るごとに真に減少する。</strong></p>
+
+<h4>ステップ 2：深さに関する強帰納法</h4>
+<p>「向きつきリンク $(a\to b)$ には非自明なメッセージが高々 1 回しか送られず，かつそれが送られた後は $(a\to b)$ に保留メッセージが生じない」ことを $d(a\to b)$ に関する強帰納法で示す。</p>
+<p><strong>$d=1$ の場合（$a$ が葉ノード）。</strong> $a$ には $b$ へのリンクしかない。メッセージ (8.70)(8.71) は $a$ が受け取るメッセージに依存せず，最初から確定している。$a$ はこれを 1 回送る。その後 $a$ が「他のリンク」からメッセージを受け取ることは<strong>他のリンクが存在しないので起こりえない</strong>。よって $(a\to b)$ に保留メッセージは二度と生じない。</p>
+<p><strong>帰納のステップ。</strong> $d(a\to b)=d$ とし，深さ $d$ 未満のすべての向きつきリンクについて主張が成り立つと仮定する。$a$ の $b$ 以外の隣接ノードを $c_1,\dots,c_r$ とする。$(\dagger)$ より，各 $j$ について $d(c_j\to a)\lt d$ なので，帰納法の仮定により<strong>$(c_j\to a)$ には非自明なメッセージが高々 1 回だけ送られ，その後は保留が生じない</strong>。</p>
+<p>メッセージ規則 (8.66)(8.69) より，$a$ が $b$ に送るメッセージは $\mu_{c_1\to a},\dots,\mu_{c_r\to a}$ のみの関数である。したがって：</p>
+<ul>
+<li>すべての $j$ が $a$ にメッセージを送り終えた時点で，$a$ は $b$ に送るべきメッセージを確定でき，1 回送る。</li>
+<li>その後，$a$ が $b$ 以外のリンクから<strong>新たな</strong>メッセージを受け取ることはない（帰納法の仮定より各 $(c_j\to a)$ はもう送信済みで保留を持たない）。</li>
+<li>ゆえに $(a\to b)$ に保留メッセージは二度と生じない。</li>
+</ul>
+<p>これで帰納法が完成する。</p>
+
+<h4>ステップ 3：総数の評価と終了</h4>
+<p>向きつきリンクの総数は $2L$ 個であり，各々に非自明なメッセージは高々 1 回。したがって<strong>高々 $2L$ 回のメッセージ送信で全ての向きつきリンクが「送信済み・保留なし」になる</strong>。この時点で，グラフ中のどのリンクのどの方向にも保留メッセージは存在しない。$L$ は有限なので，有限個のメッセージが送られた後に保留メッセージが存在しなくなる。∎</p>
+
+<h4>デッドロックが起きないこと</h4>
+<p>上の議論は「送信可能になったものは送信される」ことを前提にしている。実際にデッドロックしないことは，深さ最小の未送信リンクを考えればわかる。未送信の向きつきリンクが存在するとき，その中で深さが最小のものを $(a\to b)$ とすると，$(\dagger)$ より $(c_j\to a)$ はすべて $(a\to b)$ より深さが小さいので<strong>すべて送信済み</strong>である。よって $a$ は $b$ に送信でき，未送信リンクは真に減る。したがって $2L$ ステップ以内に必ずすべて送信される。</p>
+</div></details>
+
+<div class="note"><div class="label">対比：演習 8.28（ループがある場合）</div>
+<p>上の証明で<strong>木構造を使ったのは深さ $d(a\to b)$ が定義でき，かつ $(\dagger)$ で真に減少する</strong>という一点である。閉路があると，$b$ を取り除いても $a$ 側が分離されず，メッセージの依存関係が循環する。すると「$a\to b$ を送るために $c\to a$ が必要，$c\to a$ を送るために $b\to c$ が必要，$b\to c$ を送るために $a\to b$ が必要」という循環が生じ，どれかを更新すれば必ず次の保留が生まれる。これが演習 8.28 の主張 ──<strong>閉路を 1 つ以上持つ場合，どんなに長く実行しても少なくとも 1 つの保留メッセージが常に存在する</strong>── の中身であり，ループあり確率伝播が「収束するかもしれないし，しないかもしれない」反復法にならざるを得ない理由である。</p>
+</div>
+
+<div class="mini"><div class="label">2 パス版との対応</div>
+<p>証明で構成したスケジュール（深さの小さい向きつきリンクから順に送る）は，実は §8.4.4 の 2 パス版そのものである。根を 1 つ選ぶと，根に向かう向きつきリンクは内向きパス，根から離れる向きつきリンクは外向きパスに対応し，どちらも深さの昇順に処理される。<strong>メッセージ総数 $2L$</strong> は，§8.4.4 で述べた「計算せねばならないメッセージの数はグラフのリンク数の 2 倍」という主張と一致する。保留メッセージの言葉は，この事実を「根の選び方に依存しない形」で言い直したものと見ることができる。</p>
+</div>
+</div></section>
+
+
+<div class="footer">PRML Chapter 8 §8.4.2–§8.4.8 · 因子グラフ・積和アルゴリズム・max-sum · TAG Inference draft · 担当：方倉</div>
+
+<script>
+document.getElementById('open-all').addEventListener('click',function(){document.querySelectorAll('details.proof').forEach(function(d){d.open=true});});
+document.getElementById('close-all').addEventListener('click',function(){document.querySelectorAll('details.proof').forEach(function(d){d.open=false});});
+</script>
+</body>
+</html>
