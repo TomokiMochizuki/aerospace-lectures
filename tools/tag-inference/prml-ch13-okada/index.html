@@ -1,0 +1,1044 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>PRML 第13章 系列データ TAG 輪読ノート</title>
+<meta name="description" content="PRML 第13章 マルコフモデル、隠れマルコフモデル（前向き・後ろ向きアルゴリズム、スケーリング係数、Viterbi アルゴリズム）、線形動的システム（カルマンフィルタ・スムーザ、EM 学習、粒子フィルタ）の輪読ノート。演習13.12・13.16・13.21の詳細解答つき。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;500;700&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script>
+MathJax={
+  tex:{
+    inlineMath:[["$","$"],["\\(","\\)"]],
+    displayMath:[["$$","$$"],["\\[","\\]"]],
+    macros:{
+      T:"^{\\mathsf T}",
+      Tr:"\\operatorname{Tr}",
+      diag:"\\operatorname{diag}",
+      E:"\\mathbb{E}",
+      R:"\\mathbb{R}"
+    }
+  },
+  svg:{fontCache:"global"},
+  startup:{
+    pageReady:function(){
+      document.querySelectorAll(".math").forEach(function(el){el.setAttribute("data-tex",el.textContent);});
+      return MathJax.startup.defaultPageReady().then(function(){ if(window.__eqrefInit) window.__eqrefInit(); });
+    }
+  }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+<style>
+:root{--ink:#14243d;--soft:#2a3a55;--paper:#f4ede0;--warm:#ebe2cf;--deep:#ddd0b3;--rule:#b8a988;--acc:#7c3aed;--gold:#b08d3c;--warn:#b45309;--good:#047857;--muted:#6b7280}*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;font-family:'Noto Serif JP',serif;color:var(--ink);background:var(--paper);line-height:1.88;background-image:radial-gradient(circle at 18% 12%,rgba(124,58,237,.06),transparent 36%),radial-gradient(circle at 82% 76%,rgba(176,141,60,.07),transparent 40%)}.topbar{position:fixed;inset:0 0 auto 0;z-index:5;background:rgba(244,237,224,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--rule);padding:12px 28px;display:flex;justify-content:space-between;gap:20px}.brand{font-family:'Playfair Display',serif;font-style:italic;font-size:18px;white-space:nowrap}.kind{font:10px 'JetBrains Mono',monospace;border:1px solid var(--acc);color:var(--acc);padding:2px 7px;margin-left:10px;letter-spacing:.14em}.topbar nav{display:flex;gap:13px;flex-wrap:wrap}.topbar a{color:var(--soft);text-decoration:none;font-size:13px}.topbar a:hover{color:var(--acc)}.back{border:1px solid var(--acc);color:var(--acc)!important;padding:3px 10px;font-family:'JetBrains Mono',monospace}.hero{max-width:1240px;margin:0 auto;padding:120px 54px 58px;display:grid;grid-template-columns:1.25fr .75fr;gap:44px}.meta,.label,.toc-eyebrow{font-family:'JetBrains Mono',monospace;color:var(--acc);letter-spacing:.18em;text-transform:uppercase;font-size:11px}h1{font-family:'Playfair Display','Noto Serif JP',serif;font-size:clamp(40px,6vw,70px);line-height:1.04;margin:18px 0}.em{color:var(--acc);font-style:italic}.jp{display:block;font-family:'Noto Serif JP',serif;font-size:18px;color:var(--soft);font-weight:500;margin-top:12px}.lede{color:var(--soft);font-size:16px}.card{background:rgba(235,226,207,.82);border:1px solid var(--rule);padding:22px}.card h3{margin-top:0}.toc{max-width:1240px;margin:0 auto 38px;padding:22px 54px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}.toc-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px 18px}.toc a{color:var(--ink);text-decoration:none;border-left:2px solid transparent;padding-left:10px;font-size:14px}.toc a:hover{border-left-color:var(--acc);color:var(--acc)}.part{max-width:1040px;margin:0 auto;padding:58px 54px;border-top:1px solid var(--rule)}.part-header{display:flex;gap:26px;align-items:baseline;margin-bottom:24px}.num{font-family:'Playfair Display',serif;font-size:82px;line-height:1;color:var(--deep);font-weight:700;min-width:78px}h2{font-family:'Playfair Display','Noto Serif JP',serif;font-size:32px;margin:0}.en{font-family:'Playfair Display',serif;font-style:italic;color:var(--acc);font-size:17px}.content p{font-size:15px}.lead{font-size:16px!important;color:var(--soft)}h3{font-size:20px;margin:30px 0 12px;border-bottom:1px solid var(--rule);padding-bottom:5px}.math{background:rgba(255,255,255,.42);border-left:3px solid var(--acc);padding:14px 16px;margin:16px 0;overflow-x:auto;overflow-y:hidden}.math mjx-container[display="true"]{max-width:100%}.note,.problem,.solution,.warning,.mini,.result,.exercise{border:1px solid var(--rule);background:rgba(235,226,207,.78);padding:16px 18px;margin:18px 0}.result{border-left:5px solid var(--acc);background:rgba(255,255,255,.36)}.exercise{border-left:5px solid var(--gold);background:rgba(255,255,255,.34)}.problem{border-left:5px solid var(--acc);background:rgba(255,255,255,.32)}.solution{border-left:5px solid var(--good)}.warning{border-left:5px solid var(--warn)}.mini{border-left:5px solid var(--gold)}.result-title{font-family:'JetBrains Mono',monospace;color:var(--acc);letter-spacing:.12em;text-transform:uppercase;font-size:11px;margin-bottom:6px}.eqtag{font-family:'JetBrains Mono',monospace;color:var(--muted);font-size:12px}.proof{border:1px solid var(--rule);background:rgba(255,255,255,.28);margin:16px 0;padding:0}.proof>summary{cursor:pointer;list-style:none;padding:11px 14px;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--acc);letter-spacing:.1em}.proof>summary::-webkit-details-marker{display:none}.proof>summary::before{content:'+';display:inline-block;width:18px;color:var(--gold);font-weight:700}.proof[open]>summary::before{content:'−'}.proof-body{padding:0 16px 16px;border-top:1px solid var(--rule)}.controls{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.controls button{font-family:'JetBrains Mono',monospace;font-size:12px;border:1px solid var(--acc);color:var(--acc);background:transparent;padding:6px 12px;cursor:pointer}.controls button:hover{background:rgba(124,58,237,.1)}table{width:100%;border-collapse:collapse;margin:16px 0 22px;font-size:14px;background:rgba(255,255,255,.24)}th,td{border:1px solid var(--rule);padding:9px 11px;vertical-align:top}th{background:rgba(124,58,237,.08)}ul{padding-left:1.35em}.footer{max-width:1040px;margin:30px auto 70px;padding:24px 54px;border-top:1px solid var(--rule);color:var(--soft);font-size:13px}.proof-body h4{font-size:16px;margin:20px 0 8px;color:var(--soft);border:0;padding:0}.proof-body p{font-size:14.5px}code{font-family:'JetBrains Mono',monospace}.fig{margin:20px 0;text-align:center}.fig svg{max-width:100%;height:auto}.cap{font-size:13px;color:var(--soft);margin-top:6px}.tablewrap{overflow-x:auto;margin:16px 0 22px}.tablewrap table{margin:0}.eqref{color:var(--acc);cursor:pointer;border-bottom:1px dashed rgba(124,58,237,.45);white-space:nowrap}.eqref:hover,.eqref:focus{background:rgba(124,58,237,.13);outline:none}.eqref-ext{color:var(--gold);border-bottom-style:dotted;border-bottom-color:rgba(176,141,60,.6)}.eqref-ext:hover,.eqref-ext:focus{background:rgba(176,141,60,.16)}.eqpop{position:fixed;z-index:50;background:var(--paper);border:1px solid var(--rule);border-left:4px solid var(--acc);box-shadow:0 12px 32px rgba(10,22,40,.20);padding:10px 14px;max-width:min(620px,92vw);max-height:44vh;overflow:auto}.eqpop-label{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);margin-bottom:2px}.eqpop-hint{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--muted);margin-top:4px}.eqpop mjx-container[display="true"]{margin:6px 0!important}.eq-hl{background:rgba(124,58,237,.13)}@keyframes eqflash{0%{box-shadow:0 0 0 3px rgba(124,58,237,.55)}100%{box-shadow:0 0 0 3px rgba(124,58,237,0)}}.eq-flash{animation:eqflash 1.9s ease-out}@media(max-width:850px){.topbar{position:static;display:block}.topbar nav{margin-top:8px}.hero{display:block;padding:50px 24px}.toc,.part,.footer{padding-left:24px;padding-right:24px}.toc-grid{grid-template-columns:1fr}.part-header{display:block}.num{font-size:60px}.brand{white-space:normal}}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="brand"><strong>PRML</strong> · Chapter 13 <span class="kind">TAG draft</span></div><nav><a class="back" href="../">← TAG Inference</a><a href="#markov">マルコフモデル</a><a href="#hmm">HMM</a><a href="#fb">α–β</a><a href="#scaling">スケーリング</a><a href="#viterbi">Viterbi</a><a href="#lds">LDS</a><a href="#learning">LDS の学習</a><a href="#exercises">演習</a></nav></div>
+
+<section class="hero"><div><div class="meta">Inference TAG · Pattern Recognition and Machine Learning</div><h1>PRML <span class="em">Chapter 13</span><span class="jp">第13章 — 系列データ：隠れマルコフモデルとカルマンフィルタ</span></h1><p class="lede">第8章では，木構造グラフ上の厳密推論として<strong>積和アルゴリズム</strong>と <strong>max-sum アルゴリズム</strong>を導いた。第13章は，そのアルゴリズムが最も素直に効いてくる舞台，すなわち<strong>潜在変数が鎖をなすグラフ</strong>（状態空間モデル）を扱う。潜在変数が離散なら<strong>隠れマルコフモデル</strong>，線形ガウスなら<strong>線形動的システム</strong>で，前者の積和が前向き・後ろ向き（α–β）アルゴリズム，max-sum が <strong>Viterbi アルゴリズム</strong>，後者の積和が<strong>カルマンフィルタ・スムーザ</strong>である。第8章のノートで「第13章で扱う」と予告されていた話がここで回収される。</p><div class="controls"><button id="open-all">証明をすべて開く</button><button id="close-all">証明をすべて閉じる</button></div></div><aside class="card"><h3>作成方針</h3><ul><li>教科書（PRML 日本語版 下）の記号・式番号をそのまま用いる。</li><li>第8章ノート（<a href="../prml-ch8-shimomura/">前半・下村担当</a>／<a href="../prml-ch8-katakura/">後半・方倉担当</a>）の積和 (8.63)(8.66)(8.69)・max-sum (8.93)(8.94) を参照しながら読める構成にする。</li><li>演習 13.12 / 13.16 / 13.21 の問題文を掲載し，詳細な導出を折りたたみの中で 1 ステップずつ追えるようにする。</li><li>§13.1 マルコフモデル・§13.2 隠れマルコフモデル（最尤推定，α–β，積和，スケーリング，Viterbi，拡張）・§13.3 線形動的システム（推論，学習，拡張，粒子フィルタ）を扱う。</li></ul></aside></section>
+
+<section class="toc"><div class="toc-eyebrow">contents</div><div class="toc-grid"><a href="#overview">00 この資料の全体像</a><a href="#markov">01 マルコフモデル</a><a href="#hmm">02 隠れマルコフモデル</a><a href="#ml">03 HMM の最尤推定</a><a href="#fb">04 フォワード-バックワードアルゴリズム</a><a href="#sumproduct">05 HMM の積和アルゴリズム</a><a href="#scaling">06 スケーリング係数</a><a href="#viterbi">07 Viterbi アルゴリズム</a><a href="#ext-hmm">08 隠れマルコフモデルの拡張</a><a href="#lds">09 線形動的システムと推論</a><a href="#learning">10 LDS の学習</a><a href="#particle">11 LDS の拡張・粒子フィルタ</a><a href="#exercises">12 演習 13.12 / 13.16 / 13.21</a></div></section>
+
+
+<section class="part" id="overview"><div class="part-header"><div class="num">00</div><div><h2>この資料の全体像</h2><div class="en">What this document covers</div></div></div><div class="content">
+<p class="lead">系列データでは，観測が独立同分布（i.i.d.）ではない。素朴にマルコフ性を仮定して次数を上げるとパラメータ数が指数的に増える。そこで<strong>潜在変数の側に鎖を入れる</strong>と，観測変数間には任意次数の依存が生まれるのに，パラメータ数は増えない。これが本章の中心となるモデル（状態空間モデル）である。</p>
+<div class="math">$$p(\mathbf{x}_1,\dots,\mathbf{x}_N,\mathbf{z}_1,\dots,\mathbf{z}_N)=p(\mathbf{z}_1)\prod_{n=2}^{N}p(\mathbf{z}_n\mid\mathbf{z}_{n-1})\prod_{n=1}^{N}p(\mathbf{x}_n\mid\mathbf{z}_n) \tag{13.6}$$</div>
+<p>(13.6) は木構造（ループなし）の有向グラフなので，第8章の積和アルゴリズムがそのまま使える。<strong>本章のアルゴリズムはすべて (13.6) と第8章の結果の組合せである</strong>，という見方をこの資料では前面に出す。</p>
+<div class="tablewrap">
+<table>
+<tr><th>節</th><th>主な内容</th><th>読みどころ</th></tr>
+<tr><td>§13.1 マルコフモデル</td><td>i.i.d. → 1 次マルコフ連鎖 (13.2) → 高次 (13.4) → 潜在変数の鎖 (13.6)。</td><td>パラメータ数の指数爆発をどう回避するか。</td></tr>
+<tr><td>§13.2 隠れマルコフモデル</td><td>離散潜在変数。遷移行列 $\mathbf{A}$，初期分布 $\boldsymbol\pi$，出力確率 (13.7)–(13.10)。</td><td>混合モデルに「成分選択の系列相関」を入れた拡張という読み方。</td></tr>
+<tr><td>§13.2.1 最尤推定</td><td>EM。$Q$ 関数 (13.17)，M ステップ (13.18)–(13.23)。</td><td>$\gamma,\xi$ さえ手に入れば M ステップは混合モデルと同型。<a href="#ex1312">演習 13.12</a>。</td></tr>
+<tr><td>§13.2.2 α–β</td><td>前向き (13.36)・後ろ向き (13.38) 再帰，(13.33)(13.43)。</td><td>本章の心臓部。$O(K^N)\to O(NK^2)$。</td></tr>
+<tr><td>§13.2.3 積和</td><td>因子グラフ (13.45)(13.46) から (8.66)(8.69) で再導出。</td><td>α–β が HMM 固有の技ではないことの確認。</td></tr>
+<tr><td>§13.2.4 スケーリング係数</td><td>$\hat\alpha,\hat\beta$ と $c_n$ (13.55)–(13.65)。</td><td>実装では必須。アンダーフローを潰す。</td></tr>
+<tr><td>§13.2.5 Viterbi</td><td>max-sum の HMM 版 (13.68)–(13.71)。</td><td>周辺分布の最大点 ≠ 同時分布の最大点。<a href="#ex1316">演習 13.16</a>。</td></tr>
+<tr><td>§13.2.6 拡張</td><td>識別学習，状態滞在時間，自己回帰 HMM，input-output HMM，階乗 HMM。</td><td>どこまでなら厳密な E ステップが保たれるか。</td></tr>
+<tr><td>§13.3／13.3.1 LDS</td><td>線形ガウス状態空間モデル (13.75)–(13.77)，カルマンフィルタ (13.89)–(13.92)，RTS スムーザ (13.100)–(13.102)。</td><td>和が積分に変わるだけ。<a href="#ex1321">演習 13.21</a>。</td></tr>
+<tr><td>§13.3.2 LDS の学習</td><td>EM の M ステップ (13.110)–(13.116)。</td><td>必要な事後統計量は (13.105)–(13.107) の 3 つだけ。</td></tr>
+<tr><td>§13.3.3／13.3.4</td><td>拡張カルマンフィルタ，switching state space，粒子フィルタ (13.117)–(13.119)。</td><td>線形ガウスを外れると何が壊れるか。</td></tr>
+</table>
+</div>
+
+<div class="mini"><div class="label">記号の約束</div>
+<p><strong>共通：</strong>$\mathbf{X}=\{\mathbf{x}_1,\dots,\mathbf{x}_N\}$ は観測系列，$\mathbf{Z}=\{\mathbf{z}_1,\dots,\mathbf{z}_N\}$ は潜在系列，$N$ は系列長。$\boldsymbol\theta$ はモデルパラメータ全体，$\boldsymbol\theta^{\text{old}}$ は EM の現在の推定値。</p>
+<p><strong>HMM：</strong>$\mathbf{z}_n$ は 1-of-$K$ 符号化された $K$ 次元 2 値ベクトル。$A_{jk}\equiv p(z_{nk}=1\mid z_{n-1,j}=1)$ が遷移確率，$\pi_k\equiv p(z_{1k}=1)$ が初期確率，$\boldsymbol\phi$ が出力分布のパラメータで $\boldsymbol\theta=\{\boldsymbol\pi,\mathbf{A},\boldsymbol\phi\}$。$\gamma(\mathbf{z}_n)$ は 1 変数の事後周辺，$\xi(\mathbf{z}_{n-1},\mathbf{z}_n)$ は隣接 2 変数の事後同時分布。$\alpha(\mathbf{z}_n),\beta(\mathbf{z}_n)$ は前向き・後ろ向きメッセージ，$\hat\alpha,\hat\beta$ はその規格化版，$c_n$ はスケーリング係数。$\omega(\mathbf{z}_n)$ は max-sum のメッセージ。</p>
+<p><strong>LDS：</strong>$\mathbf{z}_n\in\R^{M}$，$\mathbf{x}_n\in\R^{D}$。$\mathbf{A}$（$M\times M$）が遷移行列，$\mathbf{C}$（$D\times M$）が出力行列，$\boldsymbol\Gamma,\boldsymbol\Sigma$ が遷移・観測ノイズの共分散。$\boldsymbol\mu_n,\mathbf{V}_n$ はフィルタ分布の平均・共分散，$\mathbf{P}_{n-1}$ は 1 期先予測の共分散，$\mathbf{K}_n$ はカルマン利得，$\hat{\boldsymbol\mu}_n,\hat{\mathbf{V}}_n$ はスムーザの平均・共分散，$\mathbf{J}_n$ はスムーザ利得。</p>
+</div>
+
+<div class="note"><div class="label">第8章ノートからの引き継ぎ</div>
+<p>本資料が繰り返し使う第8章の結果は 4 つだけである。<strong>(8.63)</strong> 変数ノードの周辺分布は入ってくるメッセージの積，<strong>(8.66)</strong> 因子 → 変数のメッセージは「因子を掛けて和を取る」，<strong>(8.69)</strong> 変数 → 因子のメッセージは「掛けるだけ」，<strong>(8.72)</strong> 因子上の周辺分布は因子 × 入ってくるメッセージの積。これに max-sum の <strong>(8.93)(8.94)</strong> を加えれば，本章のアルゴリズムはすべて導ける。</p>
+</div>
+</div></section>
+
+
+<section class="part" id="markov"><div class="part-header"><div class="num">01</div><div><h2>マルコフモデル</h2><div class="en">Markov models · §13.1</div></div></div><div class="content">
+<p class="lead">系列であることを無視して i.i.d. として扱うと，データから読み取れるのは各値の相対頻度だけになる（明日雨が降るかを予測するのに，今日雨だったという情報を捨ててしまう）。そこで乗法定理から出発して，条件付けの範囲を段階的に制限していく。</p>
+
+<div class="result"><div class="result-title">definition · マルコフ連鎖 <span class="eqtag">(13.1)–(13.4)</span></div>
+<p>一般性を失わずに，同時分布は乗法定理で</p>
+<div class="math">$$p(\mathbf{x}_1,\dots,\mathbf{x}_N)=\prod_{n=1}^{N}p(\mathbf{x}_n\mid\mathbf{x}_1,\dots,\mathbf{x}_{n-1}) \tag{13.1}$$</div>
+<p>と書ける。右辺の各条件付き分布が<strong>直前の観測だけ</strong>に依存すると仮定すると 1 次マルコフ連鎖</p>
+<div class="math">$$p(\mathbf{x}_1,\dots,\mathbf{x}_N)=p(\mathbf{x}_1)\prod_{n=2}^{N}p(\mathbf{x}_n\mid\mathbf{x}_{n-1}) \tag{13.2}$$</div>
+<p>が得られ，有向分離より</p>
+<div class="math">$$p(\mathbf{x}_n\mid\mathbf{x}_1,\dots,\mathbf{x}_{n-1})=p(\mathbf{x}_n\mid\mathbf{x}_{n-1}) \tag{13.3}$$</div>
+<p>が成り立つ（⇒演習 13.1）。2 つ前まで見るなら 2 次マルコフ連鎖</p>
+<div class="math">$$p(\mathbf{x}_1,\dots,\mathbf{x}_N)=p(\mathbf{x}_1)p(\mathbf{x}_2\mid\mathbf{x}_1)\prod_{n=3}^{N}p(\mathbf{x}_n\mid\mathbf{x}_{n-1},\mathbf{x}_{n-2}) \tag{13.4}$$</div>
+<p>となる。すべての条件付き分布が同じパラメータを共有する場合を<strong>均一</strong>（homogeneous）マルコフ連鎖と呼び，定常な時系列に対応する。</p>
+</div>
+
+<div class="warning"><div class="label">次数を上げる代償：パラメータ数</div>
+<p>観測が $K$ 状態の離散変数のとき，1 次マルコフ連鎖の $p(\mathbf{x}_n\mid\mathbf{x}_{n-1})$ は，$\mathbf{x}_{n-1}$ の $K$ 通りの状態それぞれに $K-1$ 個の自由パラメータを持つので合計 $K(K-1)$ 個。$M$ 次に上げて $p(\mathbf{x}_n\mid\mathbf{x}_{n-M},\dots,\mathbf{x}_{n-1})$ を一般の条件付き確率表で表すと，条件付ける変数が $M$ 個あるので<strong>$K^{M}(K-1)$ 個</strong>となり，$M$ に対して指数的に増える。</p>
+<p><em>英語原著の誤植について：</em>英語原著は $K^{M-1}(K-1)$ と印刷しているが（日本語版 下 p.326 では $K^{M}(K-1)$ に直っている），$M=1$ を代入すると $K-1$ となって 1 次連鎖の $K(K-1)$ と合わない。条件付ける変数の個数が $M$ である以上，$K^{M}(K-1)$ が正しい。いずれにせよ「$M$ について指数的」という結論は変わらない。</p>
+</div>
+
+<div class="result"><div class="result-title">idea · 潜在変数を挟む <span class="eqtag">(13.5), (13.6)</span></div>
+<p>各観測 $\mathbf{x}_n$ に対応する潜在変数 $\mathbf{z}_n$ を導入し，<strong>マルコフ連鎖をなすのは潜在変数の側だ</strong>とする。これが<strong>状態空間モデル</strong>である。鍵となる条件付き独立性は</p>
+<div class="math">$$\mathbf{z}_{n+1}\perp\!\!\!\perp\mathbf{z}_{n-1}\mid\mathbf{z}_n \tag{13.5}$$</div>
+<p>であり，同時分布は (13.6) で与えられる。</p>
+<div class="fig">
+<svg viewBox="0 0 660 200" width="660" role="img" aria-label="状態空間モデルの有向グラフ">
+  <defs><marker id="ar" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 z" fill="#2a3a55"/></marker></defs>
+  <g stroke="#2a3a55" stroke-width="1.4" fill="none" marker-end="url(#ar)">
+    <line x1="82" y1="52" x2="140" y2="52"/><line x1="196" y1="52" x2="304" y2="52"/><line x1="360" y1="52" x2="468" y2="52"/><line x1="524" y1="52" x2="582" y2="52"/>
+    <line x1="168" y1="80" x2="168" y2="118"/><line x1="332" y1="80" x2="332" y2="118"/><line x1="496" y1="80" x2="496" y2="118"/>
+  </g>
+  <g fill="rgba(255,255,255,.7)" stroke="#14243d" stroke-width="1.4">
+    <circle cx="168" cy="52" r="26"/><circle cx="332" cy="52" r="26"/><circle cx="496" cy="52" r="26"/>
+    <circle cx="168" cy="146" r="26" fill="#ddd0b3"/><circle cx="332" cy="146" r="26" fill="#ddd0b3"/><circle cx="496" cy="146" r="26" fill="#ddd0b3"/>
+  </g>
+  <g font-family="'Playfair Display',serif" font-size="15" fill="#14243d" text-anchor="middle">
+    <text x="168" y="57">z(n-1)</text><text x="332" y="57">z(n)</text><text x="496" y="57">z(n+1)</text>
+    <text x="168" y="151">x(n-1)</text><text x="332" y="151">x(n)</text><text x="496" y="151">x(n+1)</text>
+    <text x="62" y="57">…</text><text x="600" y="57">…</text>
+  </g>
+</svg>
+<div class="cap">図13.5 に対応。潜在変数（白）が鎖をなし，観測（灰）はそれぞれ対応する潜在変数からのみ生成される。</div>
+</div>
+<p>有向分離で見ると，任意の 2 つの<strong>観測</strong>変数 $\mathbf{x}_n,\mathbf{x}_m$ の間には潜在変数を経由する経路が必ず存在し，しかもそれは決してブロックされない。したがって予測分布 $p(\mathbf{x}_{n+1}\mid\mathbf{x}_1,\dots,\mathbf{x}_n)$ は<strong>すべての過去の観測に依存する</strong>。観測変数はどんな次数のマルコフ性も満たさないのに，モデルのパラメータ数は系列長によらず一定である，というのがこの構成の要点である。</p>
+</div>
+
+<div class="mini"><div class="label">2 つの重要な特別な場合</div>
+<p>$\mathbf{z}_n$ が<strong>離散</strong>なら<strong>隠れマルコフモデル</strong>（§13.2）。観測変数は離散でも連続でもよく，出力分布の形は自由である。$\mathbf{z}_n,\mathbf{x}_n$ がともに<strong>ガウス</strong>（かつ条件付き分布の平均が親の線形関数）なら<strong>線形動的システム</strong>（§13.3）。</p>
+</div>
+</div></section>
+
+
+<section class="part" id="hmm"><div class="part-header"><div class="num">02</div><div><h2>隠れマルコフモデル</h2><div class="en">Hidden Markov models · §13.2</div></div></div><div class="content">
+<p class="lead">HMM は，(13.6) で潜在変数を離散にしたものである。時刻を 1 つ切り出して見ると，それは<strong>混合分布</strong>にほかならない。違いは，各観測に対する混合成分の選択が独立ではなく，1 つ前の選択に依存する点にある。</p>
+
+<div class="result"><div class="result-title">definition · 遷移確率と初期分布 <span class="eqtag">(13.7), (13.8)</span></div>
+<p>$\mathbf{z}_n$ を 1-of-$K$ 符号化し，遷移確率を $A_{jk}\equiv p(z_{nk}=1\mid z_{n-1,j}=1)$ とする。$0\leqslant A_{jk}\leqslant 1$，$\sum_k A_{jk}=1$ なので $\mathbf{A}$ の自由度は $K(K-1)$。</p>
+<div class="math">$$p(\mathbf{z}_n\mid\mathbf{z}_{n-1},\mathbf{A})=\prod_{k=1}^{K}\prod_{j=1}^{K}A_{jk}^{\,z_{n-1,j}z_{nk}} \tag{13.7}$$</div>
+<p>最初のノード $\mathbf{z}_1$ だけは親を持たないので，周辺分布を $\pi_k\equiv p(z_{1k}=1)$（$\sum_k\pi_k=1$）で与える。</p>
+<div class="math">$$p(\mathbf{z}_1\mid\boldsymbol\pi)=\prod_{k=1}^{K}\pi_k^{\,z_{1k}} \tag{13.8}$$</div>
+<p>指数部の $z_{n-1,j}z_{nk}$ は「$j$ から $k$ へ遷移したときだけ 1」なので，(13.7) は表引きを積の形で書いただけである。</p>
+</div>
+
+<div class="result"><div class="result-title">definition · 出力確率と同時分布 <span class="eqtag">(13.9), (13.10)</span></div>
+<div class="math">$$p(\mathbf{x}_n\mid\mathbf{z}_n,\boldsymbol\phi)=\prod_{k=1}^{K}p(\mathbf{x}_n\mid\boldsymbol\phi_k)^{z_{nk}} \tag{13.9}$$</div>
+<div class="math">$$p(\mathbf{X},\mathbf{Z}\mid\boldsymbol\theta)=p(\mathbf{z}_1\mid\boldsymbol\pi)\left[\prod_{n=2}^{N}p(\mathbf{z}_n\mid\mathbf{z}_{n-1},\mathbf{A})\right]\prod_{m=1}^{N}p(\mathbf{x}_m\mid\mathbf{z}_m,\boldsymbol\phi) \tag{13.10}$$</div>
+<p>$\boldsymbol\theta=\{\boldsymbol\pi,\mathbf{A},\boldsymbol\phi\}$。以下の議論のほとんどは<strong>出力分布の具体形に依存しない</strong>。必要なのは，各 $n$ と各状態 $k$ に対して数値 $p(\mathbf{x}_n\mid\boldsymbol\phi_k)$ が計算できることだけである。</p>
+</div>
+
+<div class="mini"><div class="label">遷移図と格子図は別物</div>
+<p>$K$ 個の状態を箱で描き，遷移確率を矢印で結んだ図（図13.6）を<strong>状態遷移図</strong>と呼ぶ。<strong>これは確率的グラフィカルモデルではない</strong> ── ノードが別々の変数ではなく，1 つの変数の取りうる状態だからである（円ではなく箱で描くのはそのため）。これを時間方向に展開したものが<strong>格子図</strong>（trellis, 図13.7）で，各列が 1 つの $\mathbf{z}_n$ に対応する。</p>
+<div class="fig">
+<svg viewBox="0 0 620 230" width="620" role="img" aria-label="格子図と最尤経路">
+  <g stroke="#c9b896" stroke-width="1">
+    <line x1="90" y1="60" x2="240" y2="60"/><line x1="90" y1="60" x2="240" y2="120"/><line x1="90" y1="60" x2="240" y2="180"/>
+    <line x1="90" y1="120" x2="240" y2="60"/><line x1="90" y1="120" x2="240" y2="120"/><line x1="90" y1="120" x2="240" y2="180"/>
+    <line x1="90" y1="180" x2="240" y2="60"/><line x1="90" y1="180" x2="240" y2="120"/><line x1="90" y1="180" x2="240" y2="180"/>
+    <line x1="240" y1="60" x2="390" y2="60"/><line x1="240" y1="60" x2="390" y2="120"/><line x1="240" y1="60" x2="390" y2="180"/>
+    <line x1="240" y1="120" x2="390" y2="60"/><line x1="240" y1="120" x2="390" y2="120"/><line x1="240" y1="120" x2="390" y2="180"/>
+    <line x1="240" y1="180" x2="390" y2="60"/><line x1="240" y1="180" x2="390" y2="120"/><line x1="240" y1="180" x2="390" y2="180"/>
+    <line x1="390" y1="60" x2="540" y2="60"/><line x1="390" y1="60" x2="540" y2="120"/><line x1="390" y1="60" x2="540" y2="180"/>
+    <line x1="390" y1="120" x2="540" y2="60"/><line x1="390" y1="120" x2="540" y2="120"/><line x1="390" y1="120" x2="540" y2="180"/>
+    <line x1="390" y1="180" x2="540" y2="60"/><line x1="390" y1="180" x2="540" y2="120"/><line x1="390" y1="180" x2="540" y2="180"/>
+  </g>
+  <g stroke="#7c3aed" stroke-width="3" fill="none">
+    <line x1="90" y1="120" x2="240" y2="120"/><line x1="240" y1="120" x2="390" y2="60"/><line x1="390" y1="60" x2="540" y2="60"/>
+  </g>
+  <g fill="#f4ede0" stroke="#14243d" stroke-width="1.3">
+    <circle cx="90" cy="60" r="13"/><circle cx="90" cy="120" r="13"/><circle cx="90" cy="180" r="13"/>
+    <circle cx="240" cy="60" r="13"/><circle cx="240" cy="120" r="13"/><circle cx="240" cy="180" r="13"/>
+    <circle cx="390" cy="60" r="13"/><circle cx="390" cy="120" r="13"/><circle cx="390" cy="180" r="13"/>
+    <circle cx="540" cy="60" r="13"/><circle cx="540" cy="120" r="13"/><circle cx="540" cy="180" r="13"/>
+  </g>
+  <g font-family="'JetBrains Mono',monospace" font-size="12" fill="#2a3a55" text-anchor="middle">
+    <text x="42" y="64">k=1</text><text x="42" y="124">k=2</text><text x="42" y="184">k=3</text>
+    <text x="90" y="212">n-2</text><text x="240" y="212">n-1</text><text x="390" y="212">n</text><text x="540" y="212">n+1</text>
+  </g>
+</svg>
+<div class="cap">格子図（$K=3$）。細線は可能な遷移，太線は 1 本の経路。経路数は系列長に対して指数的だが，α 再帰も Viterbi も各列を 1 度ずつ走査するだけで済む。</div>
+</div>
+</div>
+
+<div class="result"><div class="result-title">variant · left-to-right HMM</div>
+<p>$k\lt j$ に対して $A_{jk}=0$ とすると，一度出た状態に戻れない <strong>left-to-right モデル</strong>になる（図13.9）。通常あわせて $p(z_{11})=1$ とし，すべての系列が状態 1 から始まるようにする。さらに $k\gt j+\Delta$ で $A_{jk}=0$ とすれば，状態番号が大きく飛ぶことも禁止できる。音声認識やオンライン文字認識で広く使われる。</p>
+<p>EM の結果を left-to-right 用に修正する必要は<strong>ない</strong>。$\mathbf{A}$ の該当要素を初期値 0 にしておけば，再推定式の分子が 0 のままなので以後もずっと 0 に留まるからである。</p>
+</div>
+
+<div class="note"><div class="label">HMM が時間軸の伸縮に強い理由</div>
+<p>オンライン手書き数字「2」の例（図13.11）では，書き方によって前半の弧と後半の直線の長さの比が変わる。生成の立場では，これは<strong>同じ状態に留まる遷移の回数と次の状態へ進む遷移の回数の配分</strong>が変わることに対応する。だから局所的な伸縮に対してモデルの確率はあまり下がらない。一方，逆順に書かれた「2」は，座標列が同じでも確率が極端に小さくなる ── 時間方向の順序そのものはモデルに強く効いている。</p>
+</div>
+</div></section>
+
+
+<section class="part" id="ml"><div class="part-header"><div class="num">03</div><div><h2>HMM の最尤推定</h2><div class="en">Maximum likelihood for the HMM · §13.2.1</div></div></div><div class="content">
+<p class="lead">尤度は同時分布 (13.10) から潜在変数を周辺化して得られる。</p>
+<div class="math">$$p(\mathbf{X}\mid\boldsymbol\theta)=\sum_{\mathbf{Z}}p(\mathbf{X},\mathbf{Z}\mid\boldsymbol\theta) \tag{13.11}$$</div>
+<p>$p(\mathbf{X},\mathbf{Z}\mid\boldsymbol\theta)$ は $n$ について分解しないので，各 $\mathbf{z}_n$ の和を独立に扱えない。素朴に展開すると $K^N$ 項，すなわち格子図を通る指数的に多い経路の和になる。</p>
+
+<div class="result"><div class="result-title">definition · EM の $Q$ 関数と 2 つの事後統計量 <span class="eqtag">(13.12)–(13.17)</span></div>
+<div class="math">$$Q(\boldsymbol\theta,\boldsymbol\theta^{\text{old}})=\sum_{\mathbf{Z}}p(\mathbf{Z}\mid\mathbf{X},\boldsymbol\theta^{\text{old}})\ln p(\mathbf{X},\mathbf{Z}\mid\boldsymbol\theta) \tag{13.12}$$</div>
+<div class="math">$$\gamma(\mathbf{z}_n)=p(\mathbf{z}_n\mid\mathbf{X},\boldsymbol\theta^{\text{old}}),\qquad \xi(\mathbf{z}_{n-1},\mathbf{z}_n)=p(\mathbf{z}_{n-1},\mathbf{z}_n\mid\mathbf{X},\boldsymbol\theta^{\text{old}}) \tag{13.13, 13.14}$$</div>
+<p>2 値変数の期待値はその成分が 1 になる確率そのものなので</p>
+<div class="math">$$\gamma(z_{nk})=\E[z_{nk}],\qquad \xi(z_{n-1,j},z_{nk})=\E[z_{n-1,j}z_{nk}] \tag{13.15, 13.16}$$</div>
+<p>(13.10) を (13.12) に代入すると</p>
+<div class="math">$$Q(\boldsymbol\theta,\boldsymbol\theta^{\text{old}})=\sum_{k=1}^{K}\gamma(z_{1k})\ln\pi_k+\sum_{n=2}^{N}\sum_{j=1}^{K}\sum_{k=1}^{K}\xi(z_{n-1,j},z_{nk})\ln A_{jk}+\sum_{n=1}^{N}\sum_{k=1}^{K}\gamma(z_{nk})\ln p(\mathbf{x}_n\mid\boldsymbol\phi_k) \tag{13.17}$$</div>
+<p>$Q$ に現れる事後分布の情報は $\gamma$ と $\xi$ だけである。<strong>E ステップの仕事は，この 2 つを効率よく求めることに尽きる</strong>（§13.2.2）。</p>
+</div>
+
+<div class="result"><div class="result-title">conclusion · M ステップ <span class="eqtag">(13.18)–(13.23)</span></div>
+<p>$\boldsymbol\pi,\mathbf{A}$ については，和が 1 という制約のもとでラグランジュ乗数法により</p>
+<div class="math">$$\pi_k=\frac{\gamma(z_{1k})}{\sum_{j=1}^{K}\gamma(z_{1j})},\qquad A_{jk}=\frac{\sum_{n=2}^{N}\xi(z_{n-1,j},z_{nk})}{\sum_{l=1}^{K}\sum_{n=2}^{N}\xi(z_{n-1,j},z_{nl})} \tag{13.18, 13.19}$$</div>
+<p>$\boldsymbol\phi_k$ については，(13.17) の第 3 項だけが依存し，しかもその形は混合分布 (9.40) のデータ依存項と<strong>まったく同じ</strong>で，$\gamma(z_{nk})$ が負担率の役割を果たす。ガウス出力なら</p>
+<div class="math">$$\boldsymbol\mu_k=\frac{\sum_{n=1}^{N}\gamma(z_{nk})\mathbf{x}_n}{\sum_{n=1}^{N}\gamma(z_{nk})},\qquad \boldsymbol\Sigma_k=\frac{\sum_{n=1}^{N}\gamma(z_{nk})(\mathbf{x}_n-\boldsymbol\mu_k)(\mathbf{x}_n-\boldsymbol\mu_k)\T}{\sum_{n=1}^{N}\gamma(z_{nk})} \tag{13.20, 13.21}$$</div>
+<p>離散多項出力 $p(\mathbf{x}\mid\mathbf{z})=\prod_{i=1}^{D}\prod_{k=1}^{K}\mu_{ik}^{x_i z_k}$ (13.22) なら</p>
+<div class="math">$$\mu_{ik}=\frac{\sum_{n=1}^{N}\gamma(z_{nk})x_{ni}}{\sum_{n=1}^{N}\gamma(z_{nk})} \tag{13.23}$$</div>
+<p>ベルヌーイ観測でも同型の結果になる（⇒演習 13.8）。</p>
+</div>
+
+<div class="mini"><div class="label">初期化についての注意</div>
+<p>$\boldsymbol\pi$ や $\mathbf{A}$ の要素を初期値 0 にすると，その要素は EM の反復を通じて<strong>ずっと 0 のまま</strong>である（⇒演習 13.6）。制約を課したいときには便利だが（left-to-right），意図せず 0 を置くと探索空間を勝手に狭めることになる。出力分布のパラメータは，いったんデータを i.i.d. とみなして最尤推定するか，$K$-means の結果を使って初期化するのが常套手段である。</p>
+</div>
+</div></section>
+
+
+<section class="part" id="fb"><div class="part-header"><div class="num">04</div><div><h2>フォワード-バックワードアルゴリズム</h2><div class="en">The forward-backward algorithm · §13.2.2</div></div></div><div class="content">
+<p class="lead">E ステップ，すなわち $\gamma(\mathbf{z}_n)$ と $\xi(\mathbf{z}_{n-1},\mathbf{z}_n)$ の計算を，鎖の長さに<strong>線形</strong>な計算量で行う。本節は加法・乗法定理と有向分離だけを使った「素朴な」導出で，§13.2.3 で同じ結果を積和アルゴリズムから再導出する。</p>
+
+<div class="result"><div class="result-title">tool · 使う条件付き独立性 <span class="eqtag">(13.24)–(13.31)</span></div>
+<div class="tablewrap">
+<table>
+<tr><th>式</th><th>内容</th><th>読み方</th></tr>
+<tr><td>(13.24)</td><td>$p(\mathbf{X}\mid\mathbf{z}_n)=p(\mathbf{x}_1,\dots,\mathbf{x}_n\mid\mathbf{z}_n)\,p(\mathbf{x}_{n+1},\dots,\mathbf{x}_N\mid\mathbf{z}_n)$</td><td>$\mathbf{z}_n$ を知れば過去と未来は独立。$\gamma$ の分解の根拠。</td></tr>
+<tr><td>(13.25)</td><td>$p(\mathbf{x}_1,\dots,\mathbf{x}_{n-1}\mid\mathbf{x}_n,\mathbf{z}_n)=p(\mathbf{x}_1,\dots,\mathbf{x}_{n-1}\mid\mathbf{z}_n)$</td><td>α 再帰で $p(\mathbf{x}_n\mid\mathbf{z}_n)$ を括り出す。</td></tr>
+<tr><td>(13.26)</td><td>$p(\mathbf{x}_1,\dots,\mathbf{x}_{n-1}\mid\mathbf{z}_{n-1},\mathbf{z}_n)=p(\mathbf{x}_1,\dots,\mathbf{x}_{n-1}\mid\mathbf{z}_{n-1})$</td><td>α 再帰で $\alpha(\mathbf{z}_{n-1})$ を作る。</td></tr>
+<tr><td>(13.27)</td><td>$p(\mathbf{x}_{n+1},\dots,\mathbf{x}_N\mid\mathbf{z}_n,\mathbf{z}_{n+1})=p(\mathbf{x}_{n+1},\dots,\mathbf{x}_N\mid\mathbf{z}_{n+1})$</td><td>β 再帰の第 1 歩。</td></tr>
+<tr><td>(13.28)</td><td>$p(\mathbf{x}_{n+2},\dots,\mathbf{x}_N\mid\mathbf{z}_{n+1},\mathbf{x}_{n+1})=p(\mathbf{x}_{n+2},\dots,\mathbf{x}_N\mid\mathbf{z}_{n+1})$</td><td>β 再帰で出力確率を分離。</td></tr>
+<tr><td>(13.29)</td><td>$p(\mathbf{X}\mid\mathbf{z}_{n-1},\mathbf{z}_n)=p(\mathbf{x}_1,\dots,\mathbf{x}_{n-1}\mid\mathbf{z}_{n-1})p(\mathbf{x}_n\mid\mathbf{z}_n)p(\mathbf{x}_{n+1},\dots,\mathbf{x}_N\mid\mathbf{z}_n)$</td><td>$\xi$ (13.43) の分解。</td></tr>
+<tr><td>(13.30)(13.31)</td><td>$p(\mathbf{x}_{N+1}\mid\mathbf{X},\mathbf{z}_{N+1})=p(\mathbf{x}_{N+1}\mid\mathbf{z}_{N+1})$，$p(\mathbf{z}_{N+1}\mid\mathbf{z}_N,\mathbf{X})=p(\mathbf{z}_{N+1}\mid\mathbf{z}_N)$</td><td>予測分布 (13.44) 用。</td></tr>
+</table>
+</div>
+<p>いずれも図13.5 に対する有向分離で示せる（⇒演習 13.9）。たとえば (13.24) では，$\mathbf{x}_1,\dots,\mathbf{x}_n$ から $\mathbf{x}_{n+1},\dots,\mathbf{x}_N$ へのすべての経路が観測済みノード $\mathbf{z}_n$ で head-to-tail または tail-to-tail になるのでブロックされる（$\mathbf{x}_1,\dots,\mathbf{x}_{n-1}$ から $\mathbf{x}_n$ への経路が $\mathbf{z}_n$ を head-to-tail で通る，という議論は (13.25) の根拠のほうである）。加法・乗法定理からも示せるが手間はかなり増える（⇒演習 13.10）。</p>
+</div>
+
+<div class="result"><div class="result-title">definition · α と β <span class="eqtag">(13.32)–(13.35)</span></div>
+<p>ベイズの定理と (13.24) より</p>
+<div class="math">$$\gamma(\mathbf{z}_n)=p(\mathbf{z}_n\mid\mathbf{X})=\frac{p(\mathbf{X}\mid\mathbf{z}_n)p(\mathbf{z}_n)}{p(\mathbf{X})}=\frac{\alpha(\mathbf{z}_n)\beta(\mathbf{z}_n)}{p(\mathbf{X})} \tag{13.32, 13.33}$$</div>
+<div class="math">$$\alpha(\mathbf{z}_n)\equiv p(\mathbf{x}_1,\dots,\mathbf{x}_n,\mathbf{z}_n),\qquad \beta(\mathbf{z}_n)\equiv p(\mathbf{x}_{n+1},\dots,\mathbf{x}_N\mid\mathbf{z}_n) \tag{13.34, 13.35}$$</div>
+<p>$\alpha$ は「時刻 $n$ までの観測と $\mathbf{z}_n$ の<strong>同時</strong>確率」，$\beta$ は「$\mathbf{z}_n$ を与えたときの未来の観測の<strong>条件付き</strong>確率」。どちらも $\mathbf{z}_n$ の $K$ 通りの状態に対応する $K$ 個の数の組である。</p>
+</div>
+
+<div class="result"><div class="result-title">conclusion · 前向き（α）再帰 <span class="eqtag">(13.36), (13.37)</span></div>
+<div class="math">$$\alpha(\mathbf{z}_n)=p(\mathbf{x}_n\mid\mathbf{z}_n)\sum_{\mathbf{z}_{n-1}}\alpha(\mathbf{z}_{n-1})\,p(\mathbf{z}_n\mid\mathbf{z}_{n-1}) \tag{13.36}$$</div>
+<div class="math">$$\alpha(\mathbf{z}_1)=p(\mathbf{z}_1)p(\mathbf{x}_1\mid\mathbf{z}_1)=\prod_{k=1}^{K}\{\pi_k p(\mathbf{x}_1\mid\boldsymbol\phi_k)\}^{z_{1k}} \tag{13.37}$$</div>
+<p>すなわち $\alpha(z_{1k})=\pi_k p(\mathbf{x}_1\mid\boldsymbol\phi_k)$。1 ステップは $K\times K$ 行列とのベクトル積なので $O(K^2)$，鎖全体で $O(NK^2)$ である。</p>
+</div>
+
+<details class="proof"><summary>導出：(13.36) の各等号で何を使ったか</summary><div class="proof-body">
+<h4>乗法定理と条件付き独立性の交互適用</h4>
+<div class="math">$$\begin{aligned}\alpha(\mathbf{z}_n)&=p(\mathbf{x}_1,\dots,\mathbf{x}_n,\mathbf{z}_n)\\&=p(\mathbf{x}_1,\dots,\mathbf{x}_n\mid\mathbf{z}_n)p(\mathbf{z}_n)\\&=p(\mathbf{x}_n\mid\mathbf{z}_n)\,p(\mathbf{x}_1,\dots,\mathbf{x}_{n-1}\mid\mathbf{z}_n)\,p(\mathbf{z}_n) &&\text{(13.25)}\\&=p(\mathbf{x}_n\mid\mathbf{z}_n)\,p(\mathbf{x}_1,\dots,\mathbf{x}_{n-1},\mathbf{z}_n)\\&=p(\mathbf{x}_n\mid\mathbf{z}_n)\sum_{\mathbf{z}_{n-1}}p(\mathbf{x}_1,\dots,\mathbf{x}_{n-1},\mathbf{z}_{n-1},\mathbf{z}_n)\\&=p(\mathbf{x}_n\mid\mathbf{z}_n)\sum_{\mathbf{z}_{n-1}}p(\mathbf{x}_1,\dots,\mathbf{x}_{n-1}\mid\mathbf{z}_{n-1})\,p(\mathbf{z}_n\mid\mathbf{z}_{n-1})\,p(\mathbf{z}_{n-1}) &&\text{(13.26)}\\&=p(\mathbf{x}_n\mid\mathbf{z}_n)\sum_{\mathbf{z}_{n-1}}\alpha(\mathbf{z}_{n-1})\,p(\mathbf{z}_n\mid\mathbf{z}_{n-1})\end{aligned}$$</div>
+<p>最後に (13.34) の定義を $n-1$ に対して適用している。∎</p>
+<h4>格子図での読み方</h4>
+<p>$\alpha(z_{n1})$ は，$n-1$ 列の $K$ 個の値 $\alpha(z_{n-1,j})$ を遷移確率 $A_{j1}$ で重み付けて足し上げ，最後に出力確率 $p(\mathbf{x}_n\mid z_{n1})$ を掛けたもの（図13.12）。「その状態に至るすべての経路の寄与を，1 つの数にまとめて次へ渡す」ことで指数を線形に落としている。</p>
+</div></details>
+
+<div class="result"><div class="result-title">conclusion · 後ろ向き（β）再帰 <span class="eqtag">(13.38), (13.39)</span></div>
+<div class="math">$$\beta(\mathbf{z}_n)=\sum_{\mathbf{z}_{n+1}}\beta(\mathbf{z}_{n+1})\,p(\mathbf{x}_{n+1}\mid\mathbf{z}_{n+1})\,p(\mathbf{z}_{n+1}\mid\mathbf{z}_n) \tag{13.38}$$</div>
+<p>各ステップで「観測 $\mathbf{x}_{n+1}$ の効果を出力確率で吸収し，遷移行列を掛けて $\mathbf{z}_{n+1}$ を周辺化する」。出発点は $n=N$ を (13.33) に入れて</p>
+<div class="math">$$p(\mathbf{z}_N\mid\mathbf{X})=\frac{p(\mathbf{X},\mathbf{z}_N)\beta(\mathbf{z}_N)}{p(\mathbf{X})} \tag{13.39}$$</div>
+<p>が正しくなる条件から，<strong>すべての $\mathbf{z}_N$ に対して $\beta(\mathbf{z}_N)=1$</strong> と取ればよい。</p>
+</div>
+
+<details class="proof"><summary>導出：(13.38)</summary><div class="proof-body">
+<div class="math">$$\begin{aligned}\beta(\mathbf{z}_n)&=p(\mathbf{x}_{n+1},\dots,\mathbf{x}_N\mid\mathbf{z}_n)\\&=\sum_{\mathbf{z}_{n+1}}p(\mathbf{x}_{n+1},\dots,\mathbf{x}_N,\mathbf{z}_{n+1}\mid\mathbf{z}_n)\\&=\sum_{\mathbf{z}_{n+1}}p(\mathbf{x}_{n+1},\dots,\mathbf{x}_N\mid\mathbf{z}_n,\mathbf{z}_{n+1})\,p(\mathbf{z}_{n+1}\mid\mathbf{z}_n)\\&=\sum_{\mathbf{z}_{n+1}}p(\mathbf{x}_{n+1},\dots,\mathbf{x}_N\mid\mathbf{z}_{n+1})\,p(\mathbf{z}_{n+1}\mid\mathbf{z}_n) &&\text{(13.27)}\\&=\sum_{\mathbf{z}_{n+1}}p(\mathbf{x}_{n+2},\dots,\mathbf{x}_N\mid\mathbf{z}_{n+1})\,p(\mathbf{x}_{n+1}\mid\mathbf{z}_{n+1})\,p(\mathbf{z}_{n+1}\mid\mathbf{z}_n) &&\text{(13.28)}\end{aligned}$$</div>
+<p>最後の行の第 1 因子が $\beta(\mathbf{z}_{n+1})$ である。∎ 注意すべきは，$\beta$ の再帰には $\mathbf{x}_{n+1}$ が現れるのに $\mathbf{x}_n$ は現れないことである。$\alpha$ の再帰と「観測を吸収するタイミング」が 1 つずれている。</p>
+</div></details>
+
+<div class="result"><div class="result-title">conclusion · 尤度と $\xi$ <span class="eqtag">(13.41)–(13.43)</span></div>
+<p>(13.33) を $\mathbf{z}_n$ について足し，左辺が規格化された分布であることを使うと</p>
+<div class="math">$$p(\mathbf{X})=\sum_{\mathbf{z}_n}\alpha(\mathbf{z}_n)\beta(\mathbf{z}_n)\qquad(\text{任意の }n) \tag{13.41}$$</div>
+<p>特に $n=N$ では $\beta(\mathbf{z}_N)=\mathbf{1}$ なので</p>
+<div class="math">$$p(\mathbf{X})=\sum_{\mathbf{z}_N}\alpha(\mathbf{z}_N) \tag{13.42}$$</div>
+<p>尤度だけが欲しいなら α 再帰だけでよい。隣接 2 変数の事後分布は (13.29) と定義から</p>
+<div class="math">$$\xi(\mathbf{z}_{n-1},\mathbf{z}_n)=\frac{\alpha(\mathbf{z}_{n-1})\,p(\mathbf{x}_n\mid\mathbf{z}_n)\,p(\mathbf{z}_n\mid\mathbf{z}_{n-1})\,\beta(\mathbf{z}_n)}{p(\mathbf{X})} \tag{13.43}$$</div>
+</div>
+
+<div class="mini"><div class="label">EM の 1 サイクル（まとめ）</div>
+<ol>
+<li>$\boldsymbol\theta^{\text{old}}=\{\boldsymbol\pi,\mathbf{A},\boldsymbol\phi\}$ を初期化する。観測は固定なので $p(\mathbf{x}_n\mid\mathbf{z}_n)$ の $N\times K$ 個の値を先に計算しておける。</li>
+<li><strong>E ステップ：</strong>α 再帰と β 再帰を流し，(13.33)(13.43) で $\gamma,\xi$ を得る。ついでに (13.41) で尤度も得る。</li>
+<li><strong>M ステップ：</strong>(13.18)–(13.23) で $\boldsymbol\theta^{\text{new}}$ を求める。$p(\mathbf{X})$ は分子と分母で約分されて消えるので，$\alpha\beta$ をそのまま使ってよい。
+<div class="math">$$\boldsymbol\mu_k=\frac{\sum_{n=1}^{N}\gamma(z_{nk})\mathbf{x}_n}{\sum_{n=1}^{N}\gamma(z_{nk})}=\frac{\sum_{n=1}^{N}\alpha(z_{nk})\beta(z_{nk})\mathbf{x}_n}{\sum_{n=1}^{N}\alpha(z_{nk})\beta(z_{nk})} \tag{13.40}$$</div></li>
+<li>尤度の変化が閾値を下回るまで反復する。</li>
+</ol>
+</div>
+
+<div class="result"><div class="result-title">conclusion · 予測分布 <span class="eqtag">(13.44)</span></div>
+<div class="math">$$p(\mathbf{x}_{N+1}\mid\mathbf{X})=\frac{1}{p(\mathbf{X})}\sum_{\mathbf{z}_{N+1}}p(\mathbf{x}_{N+1}\mid\mathbf{z}_{N+1})\sum_{\mathbf{z}_N}p(\mathbf{z}_{N+1}\mid\mathbf{z}_N)\,\alpha(\mathbf{z}_N) \tag{13.44}$$</div>
+<p>$\mathbf{x}_1$ から $\mathbf{x}_N$ までのすべての情報が $\alpha(\mathbf{z}_N)$ という <strong>$K$ 個の数に要約されている</strong>ことに注目する。したがって予測は一定のメモリで無限に前へ運べる。$\mathbf{x}_{N+1}$ を実際に観測したら α 再帰を 1 歩進めればよく，リアルタイム処理に向く。</p>
+</div>
+</div></section>
+
+
+<section class="part" id="sumproduct"><div class="part-header"><div class="num">05</div><div><h2>HMM の積和アルゴリズム</h2><div class="en">The sum-product algorithm for the HMM · §13.2.3</div></div></div><div class="content">
+<p class="lead">前節の α–β は，実は第8章の積和アルゴリズムを鎖に適用しただけである。</p>
+
+<div class="result"><div class="result-title">step 1 · 因子グラフに直す <span class="eqtag">(13.45), (13.46)</span></div>
+<p>図13.5 の有向グラフを因子グラフにすると図13.14 になる。ここで<strong>推論では常に $\mathbf{x}_1,\dots,\mathbf{x}_N$ で条件付ける</strong>ので，出力確率を遷移確率の因子に吸収してしまえる。こうして図13.15 の簡約版が得られる。</p>
+<div class="math">$$h(\mathbf{z}_1)=p(\mathbf{z}_1)p(\mathbf{x}_1\mid\mathbf{z}_1),\qquad f_n(\mathbf{z}_{n-1},\mathbf{z}_n)=p(\mathbf{z}_n\mid\mathbf{z}_{n-1})p(\mathbf{x}_n\mid\mathbf{z}_n) \tag{13.45, 13.46}$$</div>
+<div class="fig">
+<svg viewBox="0 0 660 120" width="660" role="img" aria-label="簡約された因子グラフ">
+  <g stroke="#14243d" stroke-width="1.4">
+    <line x1="86" y1="60" x2="128" y2="60"/><line x1="176" y1="60" x2="250" y2="60" stroke-dasharray="6 6"/>
+    <line x1="298" y1="60" x2="368" y2="60"/><line x1="404" y1="60" x2="474" y2="60"/><line x1="522" y1="60" x2="596" y2="60" stroke-dasharray="6 6"/>
+  </g>
+  <g fill="#7c3aed" stroke="#14243d" stroke-width="1.2"><rect x="66" y="48" width="22" height="22"/><rect x="374" y="48" width="24" height="24"/></g>
+  <g fill="rgba(255,255,255,.75)" stroke="#14243d" stroke-width="1.4"><circle cx="152" cy="60" r="24"/><circle cx="274" cy="60" r="24"/><circle cx="498" cy="60" r="24"/></g>
+  <g font-family="'Playfair Display',serif" font-size="15" fill="#14243d" text-anchor="middle">
+    <text x="152" y="65">z(1)</text><text x="274" y="65">z(n-1)</text><text x="498" y="65">z(n)</text>
+    <text x="77" y="34" fill="#7c3aed">h</text><text x="386" y="34" fill="#7c3aed">f(n)</text>
+  </g>
+</svg>
+<div class="cap">図13.15 の簡約因子グラフ。因子ノード（紫の正方形）が (13.45)(13.46)，変数ノードは潜在変数のみ。観測は因子の中に吸収されている。</div>
+</div>
+</div>
+
+<div class="result"><div class="result-title">step 2 · メッセージを書き下す <span class="eqtag">(13.47)–(13.52)</span></div>
+<p>$\mathbf{z}_N$ を根とし，葉ノード $h$ から根へメッセージを流す。第8章の (8.66)(8.69) より</p>
+<div class="math">$$\mu_{\mathbf{z}_{n-1}\to f_n}(\mathbf{z}_{n-1})=\mu_{f_{n-1}\to \mathbf{z}_{n-1}}(\mathbf{z}_{n-1}),\qquad \mu_{f_n\to \mathbf{z}_n}(\mathbf{z}_n)=\sum_{\mathbf{z}_{n-1}}f_n(\mathbf{z}_{n-1},\mathbf{z}_n)\,\mu_{\mathbf{z}_{n-1}\to f_n}(\mathbf{z}_{n-1}) \tag{13.47, 13.48}$$</div>
+<p>変数ノードは隣接ノードが 2 つしかないので<strong>何の計算もせずメッセージを素通し</strong>する（第8章の系）。したがって $\mu_{\mathbf{z}_{n-1}\to f_n}$ を消去でき</p>
+<div class="math">$$\mu_{f_n\to \mathbf{z}_n}(\mathbf{z}_n)=\sum_{\mathbf{z}_{n-1}}f_n(\mathbf{z}_{n-1},\mathbf{z}_n)\,\mu_{f_{n-1}\to \mathbf{z}_{n-1}}(\mathbf{z}_{n-1}) \tag{13.49}$$</div>
+<p>ここで $\alpha(\mathbf{z}_n)=\mu_{f_n\to\mathbf{z}_n}(\mathbf{z}_n)$ (13.50) と定義し (13.46) を代入すれば，そのまま (13.36) になる。初期条件も (8.71) より $\alpha(\mathbf{z}_1)=h(\mathbf{z}_1)=p(\mathbf{z}_1)p(\mathbf{x}_1\mid\mathbf{z}_1)$ で (13.37) と一致する（⇒演習 13.13）。逆向きも同様で，$\beta(\mathbf{z}_n)=\mu_{f_{n+1}\to\mathbf{z}_n}(\mathbf{z}_n)$ (13.52) と置けば (13.38) が出る。根の変数ノードが最初に送るメッセージは (8.70) より 1 なので，$\beta(\mathbf{z}_N)=1$ という初期条件も自動的に出てくる（⇒演習 13.14）。</p>
+</div>
+
+<div class="result"><div class="result-title">step 3 · 周辺分布 <span class="eqtag">(13.53), (13.54)</span></div>
+<p>(8.63)「局所周辺分布は入ってくるメッセージの積」より，$\mathbf{X}$ で条件付けている状況では</p>
+<div class="math">$$p(\mathbf{z}_n,\mathbf{X})=\mu_{f_n\to\mathbf{z}_n}(\mathbf{z}_n)\,\mu_{f_{n+1}\to\mathbf{z}_n}(\mathbf{z}_n)=\alpha(\mathbf{z}_n)\beta(\mathbf{z}_n) \tag{13.53}$$</div>
+<div class="math">$$\gamma(\mathbf{z}_n)=\frac{p(\mathbf{z}_n,\mathbf{X})}{p(\mathbf{X})}=\frac{\alpha(\mathbf{z}_n)\beta(\mathbf{z}_n)}{p(\mathbf{X})} \tag{13.54}$$</div>
+<p>となり (13.33) と一致する。同様に，因子上の周辺分布の公式 <strong>(8.72)</strong> から $\xi$ の式 (13.43) が導ける（⇒演習 13.11）。第8章後半ノートで (8.72) を証明したときに「第13章の HMM の E ステップで直接使う」と書いたのは，まさにこのことである。</p>
+</div>
+
+<div class="mini"><div class="label">得られた対応表</div>
+<div class="tablewrap">
+<table>
+<tr><th>第8章（一般の因子グラフ）</th><th>第13章（HMM）</th></tr>
+<tr><td>因子 → 変数メッセージ (8.66)</td><td>α 再帰 (13.36)／β 再帰 (13.38)</td></tr>
+<tr><td>変数 → 因子メッセージ (8.69)</td><td>素通し (13.47)（変数ノードの次数が 2 のため）</td></tr>
+<tr><td>葉ノードの初期化 (8.70)(8.71)</td><td>$\alpha(\mathbf{z}_1)=h(\mathbf{z}_1)$，$\beta(\mathbf{z}_N)=1$</td></tr>
+<tr><td>変数上の周辺分布 (8.63)</td><td>$\gamma(\mathbf{z}_n)=\alpha\beta/p(\mathbf{X})$ (13.33)</td></tr>
+<tr><td>因子上の周辺分布 (8.72)</td><td>$\xi(\mathbf{z}_{n-1},\mathbf{z}_n)$ (13.43)</td></tr>
+<tr><td>max-sum (8.93)(8.94)</td><td>Viterbi アルゴリズム (13.68)（§13.2.5）</td></tr>
+</table>
+</div>
+</div>
+</div></section>
+
+
+<section class="part" id="scaling"><div class="part-header"><div class="num">06</div><div><h2>スケーリング係数</h2><div class="en">Scaling factors · §13.2.4</div></div></div><div class="content">
+<p class="lead">理論はここまでで完成しているが，実装するとすぐ破綻する。α 再帰は毎ステップ 1 より小さい確率を掛け続けるので，$\alpha(\mathbf{z}_n)$ は<strong>指数的に 0 へ落ちる</strong>。鎖長が 100 程度でも倍精度の表現範囲を超える。i.i.d. のときのように対数を取っても解決しない ── 小さい数の<strong>積の和</strong>を扱っているからである。</p>
+
+<div class="result"><div class="result-title">definition · 規格化された α と係数 $c_n$ <span class="eqtag">(13.55)–(13.59)</span></div>
+<div class="math">$$\hat\alpha(\mathbf{z}_n)=p(\mathbf{z}_n\mid\mathbf{x}_1,\dots,\mathbf{x}_n)=\frac{\alpha(\mathbf{z}_n)}{p(\mathbf{x}_1,\dots,\mathbf{x}_n)} \tag{13.55}$$</div>
+<p>$\hat\alpha$ は $K$ 個の状態上の確率分布なので，どの $n$ でも数値的に行儀がよい。スケーリング係数を</p>
+<div class="math">$$c_n=p(\mathbf{x}_n\mid\mathbf{x}_1,\dots,\mathbf{x}_{n-1}) \tag{13.56}$$</div>
+<p>と定義すると，乗法定理から $p(\mathbf{x}_1,\dots,\mathbf{x}_n)=\prod_{m=1}^{n}c_m$ (13.57)，したがって</p>
+<div class="math">$$\alpha(\mathbf{z}_n)=\Bigl(\prod_{m=1}^{n}c_m\Bigr)\hat\alpha(\mathbf{z}_n) \tag{13.58}$$</div>
+<p>これを (13.36) に代入すると，再帰式は</p>
+<div class="math">$$c_n\,\hat\alpha(\mathbf{z}_n)=p(\mathbf{x}_n\mid\mathbf{z}_n)\sum_{\mathbf{z}_{n-1}}\hat\alpha(\mathbf{z}_{n-1})\,p(\mathbf{z}_n\mid\mathbf{z}_{n-1}) \tag{13.59}$$</div>
+<p>となる。実装上は<strong>右辺を計算してから $\mathbf{z}_n$ について和を取れば，それがそのまま $c_n$</strong> であり，割れば $\hat\alpha(\mathbf{z}_n)$ が得られる。各ステップで $c_n$ を保存しておく。</p>
+</div>
+
+<div class="result"><div class="result-title">definition · 規格化された β <span class="eqtag">(13.60)–(13.62)</span></div>
+<div class="math">$$\beta(\mathbf{z}_n)=\Bigl(\prod_{m=n+1}^{N}c_m\Bigr)\hat\beta(\mathbf{z}_n),\qquad \hat\beta(\mathbf{z}_n)=\frac{p(\mathbf{x}_{n+1},\dots,\mathbf{x}_N\mid\mathbf{z}_n)}{p(\mathbf{x}_{n+1},\dots,\mathbf{x}_N\mid\mathbf{x}_1,\dots,\mathbf{x}_n)} \tag{13.60, 13.61}$$</div>
+<p>$\hat\beta$ は 2 つの条件付き確率の比なので，やはり 1 のオーダーに留まる。再帰式は</p>
+<div class="math">$$c_{n+1}\,\hat\beta(\mathbf{z}_n)=\sum_{\mathbf{z}_{n+1}}\hat\beta(\mathbf{z}_{n+1})\,p(\mathbf{x}_{n+1}\mid\mathbf{z}_{n+1})\,p(\mathbf{z}_{n+1}\mid\mathbf{z}_n) \tag{13.62}$$</div>
+<p>ここで使う $c_{n+1}$ は<strong>α のパスで既に計算済み</strong>のものである。β のパスで新たに規格化定数を決めるのではない点が重要で，これにより $\hat\alpha\hat\beta$ の積が正しく $\gamma$ になる。</p>
+</div>
+
+<div class="result"><div class="result-title">conclusion · スケール済み量による尤度と周辺分布 <span class="eqtag">(13.63)–(13.65)</span></div>
+<div class="math">$$p(\mathbf{X})=\prod_{n=1}^{N}c_n\quad\Longleftrightarrow\quad \ln p(\mathbf{X})=\sum_{n=1}^{N}\ln c_n \tag{13.63}$$</div>
+<div class="math">$$\gamma(\mathbf{z}_n)=\hat\alpha(\mathbf{z}_n)\hat\beta(\mathbf{z}_n) \tag{13.64}$$</div>
+<div class="math">$$\xi(\mathbf{z}_{n-1},\mathbf{z}_n)=c_n^{-1}\,\hat\alpha(\mathbf{z}_{n-1})\,p(\mathbf{x}_n\mid\mathbf{z}_n)\,p(\mathbf{z}_n\mid\mathbf{z}_{n-1})\,\hat\beta(\mathbf{z}_n) \tag{13.65}$$</div>
+<p>$\gamma$ の式から $p(\mathbf{X})$ が消えていることに注意する。スケーリング係数はちょうど打ち消し合い，EM に必要な量だけが残る（⇒演習 13.15）。対数尤度も (13.63) の右辺で安全に計算できる。</p>
+</div>
+
+<details class="proof"><summary>確認：(13.64)(13.65) の係数がどう打ち消し合うか</summary><div class="proof-body">
+<h4>γ</h4>
+<p>(13.33) に (13.58)(13.60) を代入する。</p>
+<div class="math">$$\gamma(\mathbf{z}_n)=\frac{\alpha(\mathbf{z}_n)\beta(\mathbf{z}_n)}{p(\mathbf{X})}=\frac{\bigl(\prod_{m=1}^{n}c_m\bigr)\hat\alpha(\mathbf{z}_n)\cdot\bigl(\prod_{m=n+1}^{N}c_m\bigr)\hat\beta(\mathbf{z}_n)}{\prod_{m=1}^{N}c_m}=\hat\alpha(\mathbf{z}_n)\hat\beta(\mathbf{z}_n)$$</div>
+<h4>ξ</h4>
+<p>(13.43) に同様に代入すると，係数は</p>
+<div class="math">$$\frac{\bigl(\prod_{m=1}^{n-1}c_m\bigr)\bigl(\prod_{m=n+1}^{N}c_m\bigr)}{\prod_{m=1}^{N}c_m}=\frac{1}{c_n}$$</div>
+<p>となり (13.65) を得る。同じ式が LDS でも (13.103) として現れる。</p>
+<p><em>教科書の印刷について：</em>(13.65) の係数は $c_n^{-1}$ である。$c_n$ を掛ける形に読めてしまう版があるが，上の計算と，同じ量を扱う (13.103) の $(c_n)^{-1}$ から，逆数が正しい。</p>
+</div></details>
+
+<div class="mini"><div class="label">α–γ 形式という別解</div>
+<p>後ろ向きパスを $\hat\beta$ ではなく $\gamma(\mathbf{z}_n)=\hat\alpha(\mathbf{z}_n)\hat\beta(\mathbf{z}_n)$ そのものの再帰として書く定式化もある（Jordan, 2007）。この <strong>α–γ 再帰</strong>は，後ろ向きパスの前に前向きパスが完了していることを要求する（$\hat\alpha$ が全部必要）。一方 α–β は前向きと後ろ向きを独立に走らせられる。計算量は同程度で，HMM では α–β が，LDS では α–γ 形式（§13.3.1 のスムーザ）が標準的である。</p>
+</div>
+</div></section>
+
+
+<section class="part" id="viterbi"><div class="part-header"><div class="num">07</div><div><h2>Viterbi アルゴリズム</h2><div class="en">The Viterbi algorithm · §13.2.5</div></div></div><div class="content">
+<p class="lead">潜在状態に意味がある応用（音声認識の音素列など）では，<strong>最も確からしい状態系列</strong>が欲しい。第8章で見たとおり，これは「各時刻で個別に最も確からしい状態」を並べたものとは違う。後者は $\gamma(\mathbf{z}_n)$ を最大化すれば得られるが，遷移確率が 0 の組合せを選んでしまい，確率 0 の系列になることさえある。</p>
+
+<div class="result"><div class="result-title">conclusion · max-sum の HMM 版 <span class="eqtag">(13.66)–(13.69)</span></div>
+<p>因子グラフ（図13.15）で $\mathbf{z}_N$ を根とし，(8.93)(8.94) を適用する。</p>
+<div class="math">$$\mu_{\mathbf{z}_n\to f_{n+1}}(\mathbf{z}_n)=\mu_{f_n\to\mathbf{z}_n}(\mathbf{z}_n) \tag{13.66}$$</div>
+<div class="math">$$\mu_{f_{n+1}\to\mathbf{z}_{n+1}}(\mathbf{z}_{n+1})=\max_{\mathbf{z}_n}\bigl[\ln f_{n+1}(\mathbf{z}_n,\mathbf{z}_{n+1})+\mu_{\mathbf{z}_n\to f_{n+1}}(\mathbf{z}_n)\bigr] \tag{13.67}$$</div>
+<p>$\omega(\mathbf{z}_n)\equiv\mu_{f_n\to\mathbf{z}_n}(\mathbf{z}_n)$ と置き，(13.46) を代入して変数 → 因子メッセージを消去すると</p>
+<div class="math">$$\omega(\mathbf{z}_{n+1})=\ln p(\mathbf{x}_{n+1}\mid\mathbf{z}_{n+1})+\max_{\mathbf{z}_n}\bigl\{\ln p(\mathbf{z}_{n+1}\mid\mathbf{z}_n)+\omega(\mathbf{z}_n)\bigr\} \tag{13.68}$$</div>
+<div class="math">$$\omega(\mathbf{z}_1)=\ln p(\mathbf{z}_1)+\ln p(\mathbf{x}_1\mid\mathbf{z}_1) \tag{13.69}$$</div>
+<p>初期条件は (8.95)(8.96) と (13.45) から出る。$\omega$ の確率的な意味は</p>
+<div class="math">$$\omega(\mathbf{z}_n)=\max_{\mathbf{z}_1,\dots,\mathbf{z}_{n-1}}\ln p(\mathbf{x}_1,\dots,\mathbf{x}_n,\mathbf{z}_1,\dots,\mathbf{z}_n) \tag{13.70}$$</div>
+<p>である（<a href="#ex1316">演習 13.16</a> でこれを直接導く）。max-sum は対数で動くので，α–β のようなスケーリングは不要である。</p>
+</div>
+
+<div class="result"><div class="result-title">algorithm · バックトラック <span class="eqtag">(13.71)</span></div>
+<p>(13.68) の最大化は $\mathbf{z}_{n+1}$ の $K$ 通りの値それぞれについて行う。そのとき最大を与えた $\mathbf{z}_n$ の状態を関数 $\psi(k_{n+1})$ として記録しておく。鎖の末端で最も確からしい $\mathbf{z}_N$ の状態が決まったら</p>
+<div class="math">$$k_n^{\max}=\psi\bigl(k_{n+1}^{\max}\bigr) \tag{13.71}$$</div>
+<p>を繰り返して $n=1$ まで遡る。第8章 §8.4.5 の (8.101)(8.102) をそのまま HMM に読み替えたものである。</p>
+</div>
+
+<div class="mini"><div class="label">直観：各状態につき「そこまでの最良経路」1 本だけ残す</div>
+<p>時刻 $n$ の状態 $k$ に至る経路は多数あるが，<strong>そこまでで最も確率の高い 1 本だけ</strong>覚えておけば十分である。$n$ 時点で $K$ 本の経路を保持し，$n+1$ では $K^2$ 通りの延長を考えて再び $K$ 本に絞る。計算量は $O(NK^2)$ である。</p>
+</div>
+
+<div class="warning"><div class="label">和 → max に変えると何が変わるか</div>
+<p>α 再帰 (13.36) と Viterbi 再帰 (13.68) は形がそっくりだが，$\sum_{\mathbf{z}_{n-1}}$ が $\max_{\mathbf{z}_{n}}$ に変わり，積が対数の和になっている。前者は「その状態に至る経路の確率を<strong>全部足す</strong>」，後者は「<strong>いちばん良い 1 本を選ぶ</strong>」。したがって $\omega(\mathbf{z}_n)\neq\ln\alpha(\mathbf{z}_n)$ であり，$\omega$ は $\ln\alpha$ の下界になっている（和は最大項以上だから）。</p>
+</div>
+</div></section>
+
+
+<section class="part" id="ext-hmm"><div class="part-header"><div class="num">08</div><div><h2>隠れマルコフモデルの拡張</h2><div class="en">Extensions of the HMM · §13.2.6</div></div></div><div class="content">
+<p class="lead">基本形の HMM は用途に応じてさまざまに拡張されてきた。ここでの読みどころは，<strong>拡張しても (13.5) の条件付き独立性（$\mathbf{z}_{n-1}\perp\!\!\!\perp\mathbf{z}_{n+1}\mid\mathbf{z}_n$）が保たれるかどうか</strong>である。保たれれば厳密な前向き・後ろ向き再帰がそのまま使え，壊れれば近似が要る。</p>
+
+<div class="tablewrap">
+<table>
+<tr><th>拡張</th><th>内容</th><th>厳密な E ステップ</th></tr>
+<tr><td><strong>識別学習</strong></td><td>クラスごとに HMM を持ち，最尤ではなく交差エントロピー (13.72)(13.73) を最適化する。系列分類が目的なら生成モデルとしての質より識別性能。</td><td>最適化は最尤より複雑（分母のためすべての系列を全モデルで評価する必要）。</td></tr>
+<tr><td><strong>状態滞在時間のモデル化</strong></td><td>標準 HMM では状態 $k$ に $T$ ステップ留まる確率が $p(T)=(A_{kk})^{T}(1-A_{kk})\propto\exp(T\ln A_{kk})$ (13.74) と<strong>指数減衰</strong>してしまう（$\ln A_{kk}\lt 0$ なので $T$ とともに減る。英語原著は $\exp(-T\ln A_{kk})$ と印刷しているが，それでは $T$ について増えてしまう）。$A_{kk}=0$ とし，各状態に滞在時間分布 $p(T\mid k)$ を明示的に持たせる。</td><td>可能（EM の手順を素直に修正）。</td></tr>
+<tr><td><strong>自己回帰 HMM</strong></td><td>$\mathbf{x}_n$ が $\mathbf{z}_n$ だけでなく直前の観測にも依存する（図13.17）。長距離の相関を，潜在状態を経由せずに直接表現できる。</td><td>可能。$\mathbf{z}_{n-1}\to\mathbf{z}_{n+1}$ のどの経路も観測ノードを head-to-tail で通るのでブロックされ，(13.5) が保たれる。</td></tr>
+<tr><td><strong>input-output HMM</strong></td><td>入力系列 $\mathbf{u}_1,\dots,\mathbf{u}_N$ が遷移・出力の分布に影響する（図13.18）。系列データの教師あり学習に対応する。</td><td>可能（⇒演習 13.17・13.18）。$L(\boldsymbol\theta)=p(\mathbf{X}\mid\mathbf{U},\boldsymbol\theta)$ を EM で最大化。</td></tr>
+<tr><td><strong>階乗 HMM</strong></td><td>独立な潜在鎖を $M$ 本持ち，観測は同時刻のすべての潜在変数に依存する（図13.19）。10 ビットの情報を表すのに標準 HMM は $K=2^{10}$ 状態が必要だが，2 値鎖 10 本で済む。</td><td><strong>効率的には不可能</strong>。$\mathbf{x}_n$ が観測されると鎖の間に依存が生じる（$\mathbf{x}_n$ で head-to-head，図13.19。個々の鎖について (13.5) 自体が破れることは図13.20 が示している）。等価な単一鎖に潰すと $O(NK^{2M})$ で指数的。変分推論（第10章）やサンプリング（第11章）を使う。</td></tr>
+</table>
+</div>
+
+<div class="mini"><div class="label">識別学習の目的関数</div>
+<p>クラス $m=1,\dots,M$ ごとに別々のパラメータ $\boldsymbol\theta_m$ を持つ HMM を用意し，$R$ 本の学習系列 $\mathbf{X}_r$ に対する交差エントロピー</p>
+<div class="math">$$\sum_{r=1}^{R}\ln p(m_r\mid\mathbf{X}_r) \tag{13.72}$$</div>
+<p>を最適化する。ベイズの定理で系列の確率の言葉に直すと</p>
+<div class="math">$$\sum_{r=1}^{R}\ln\left\{\frac{p(\mathbf{X}_r\mid\boldsymbol\theta_r)\,p(m_r)}{\sum_{l=1}^{M}p(\mathbf{X}_r\mid\boldsymbol\theta_l)\,p(l_r)}\right\} \tag{13.73}$$</div>
+<p>となる。</p></div>
+
+<div class="note"><div class="label">階乗 HMM の変分近似の作り方</div>
+<p>単純な完全分解型の変分事後分布を使う手もあるが，Ghahramani and Jordan (1997) は<strong>変分分布自体を独立なマルコフ鎖の積とする</strong>より強力な近似を提案した。この場合，変分推論は各鎖に沿った独立な前向き・後ろ向き再帰の実行に帰着する ── 効率的でありながら，同じ鎖の中の相関は捉えられる。「近似の構造をグラフで選ぶ」という第10章の考え方の良い例になっている。</p>
+</div>
+</div></section>
+
+
+<section class="part" id="lds"><div class="part-header"><div class="num">09</div><div><h2>線形動的システムと推論</h2><div class="en">Linear dynamical systems · §13.3, §13.3.1</div></div></div><div class="content">
+<p class="lead">ノイズの乗ったセンサで，時間変化する量を測る問題を考える。単純に平均すればノイズは減るが，変化そのものを均してしまう。直近の数点だけ平均する，重みを付ける ── そうした直観を，確率モデルと推論の言葉で系統的に置き換えたものがカルマンフィルタである。</p>
+
+<div class="result"><div class="result-title">definition · 線形ガウス状態空間モデル <span class="eqtag">(13.75)–(13.83)</span></div>
+<div class="math">$$p(\mathbf{z}_n\mid\mathbf{z}_{n-1})=\mathcal{N}(\mathbf{z}_n\mid\mathbf{A}\mathbf{z}_{n-1},\boldsymbol\Gamma),\qquad p(\mathbf{x}_n\mid\mathbf{z}_n)=\mathcal{N}(\mathbf{x}_n\mid\mathbf{C}\mathbf{z}_n,\boldsymbol\Sigma) \tag{13.75, 13.76}$$</div>
+<div class="math">$$p(\mathbf{z}_1)=\mathcal{N}(\mathbf{z}_1\mid\boldsymbol\mu_0,\mathbf{V}_0) \tag{13.77}$$</div>
+<p>伝統的な書き方ではノイズつきの線形方程式として</p>
+<div class="math">$$\mathbf{z}_n=\mathbf{A}\mathbf{z}_{n-1}+\mathbf{w}_n,\qquad \mathbf{x}_n=\mathbf{C}\mathbf{z}_n+\mathbf{v}_n,\qquad \mathbf{z}_1=\boldsymbol\mu_0+\mathbf{u} \tag{13.78–13.80}$$</div>
+<div class="math">$$\mathbf{w}\sim\mathcal{N}(\mathbf{w}\mid\mathbf{0},\boldsymbol\Gamma),\quad \mathbf{v}\sim\mathcal{N}(\mathbf{v}\mid\mathbf{0},\boldsymbol\Sigma),\quad \mathbf{u}\sim\mathcal{N}(\mathbf{u}\mid\mathbf{0},\mathbf{V}_0) \tag{13.81–13.83}$$</div>
+<p>と表す。平均の定数項は省いてあるが，加えるのは容易である（⇒演習 13.24：状態ベクトルに定数 1 の成分を足せばよい）。パラメータは $\boldsymbol\theta=\{\mathbf{A},\boldsymbol\Gamma,\mathbf{C},\boldsymbol\Sigma,\boldsymbol\mu_0,\mathbf{V}_0\}$。</p>
+</div>
+
+<div class="mini"><div class="label">なぜガウスでなければならないのか</div>
+<p>推論を鎖の長さに線形に保つには，「$\hat\alpha(\mathbf{z}_{n-1})$ に遷移確率と出力確率を掛けて $\mathbf{z}_{n-1}$ を周辺化した結果」が，再び $\hat\alpha(\mathbf{z}_{n-1})$ と<strong>同じ関数形</strong>でなければならない。この「掛け算で閉じている」性質を持つのは指数型分布族であり，実用上もっとも重要な例がガウス分布である。</p>
+</div>
+
+<div class="result"><div class="result-title">step 1 · 前向き再帰の設定 <span class="eqtag">(13.84)–(13.88)</span></div>
+<p>連続変数では和が積分に変わるだけで，因子グラフも図13.14／13.15 のままである。慣例として規格化されたメッセージ（フィルタ分布）を伝播させる。</p>
+<div class="math">$$\hat\alpha(\mathbf{z}_n)=\mathcal{N}(\mathbf{z}_n\mid\boldsymbol\mu_n,\mathbf{V}_n) \tag{13.84}$$</div>
+<div class="math">$$c_n\hat\alpha(\mathbf{z}_n)=p(\mathbf{x}_n\mid\mathbf{z}_n)\int\hat\alpha(\mathbf{z}_{n-1})\,p(\mathbf{z}_n\mid\mathbf{z}_{n-1})\,\mathrm{d}\mathbf{z}_{n-1} \tag{13.85}$$</div>
+<p>(13.75)(13.76)(13.84) を代入すると</p>
+<div class="math">$$c_n\mathcal{N}(\mathbf{z}_n\mid\boldsymbol\mu_n,\mathbf{V}_n)=\mathcal{N}(\mathbf{x}_n\mid\mathbf{C}\mathbf{z}_n,\boldsymbol\Sigma)\int\mathcal{N}(\mathbf{z}_n\mid\mathbf{A}\mathbf{z}_{n-1},\boldsymbol\Gamma)\,\mathcal{N}(\mathbf{z}_{n-1}\mid\boldsymbol\mu_{n-1},\mathbf{V}_{n-1})\,\mathrm{d}\mathbf{z}_{n-1} \tag{13.86}$$</div>
+<p>積分は (2.115) で実行でき（⇒演習 13.20）</p>
+<div class="math">$$\int\mathcal{N}(\mathbf{z}_n\mid\mathbf{A}\mathbf{z}_{n-1},\boldsymbol\Gamma)\mathcal{N}(\mathbf{z}_{n-1}\mid\boldsymbol\mu_{n-1},\mathbf{V}_{n-1})\mathrm{d}\mathbf{z}_{n-1}=\mathcal{N}(\mathbf{z}_n\mid\mathbf{A}\boldsymbol\mu_{n-1},\mathbf{P}_{n-1}) \tag{13.87}$$</div>
+<div class="math">$$\mathbf{P}_{n-1}=\mathbf{A}\mathbf{V}_{n-1}\mathbf{A}\T+\boldsymbol\Gamma \tag{13.88}$$</div>
+<p>$\mathbf{P}_{n-1}$ は「1 期先予測」の共分散である。遷移で $\mathbf{A}\mathbf{V}_{n-1}\mathbf{A}\T$ に変換され，プロセスノイズ $\boldsymbol\Gamma$ の分だけ広がる。</p>
+</div>
+
+<div class="result"><div class="result-title">conclusion · カルマンフィルタ <span class="eqtag">(13.89)–(13.92)</span></div>
+<div class="math">$$\boldsymbol\mu_n=\mathbf{A}\boldsymbol\mu_{n-1}+\mathbf{K}_n(\mathbf{x}_n-\mathbf{C}\mathbf{A}\boldsymbol\mu_{n-1}) \tag{13.89}$$</div>
+<div class="math">$$\mathbf{V}_n=(\mathbf{I}-\mathbf{K}_n\mathbf{C})\mathbf{P}_{n-1} \tag{13.90}$$</div>
+<div class="math">$$c_n=\mathcal{N}(\mathbf{x}_n\mid\mathbf{C}\mathbf{A}\boldsymbol\mu_{n-1},\ \mathbf{C}\mathbf{P}_{n-1}\mathbf{C}\T+\boldsymbol\Sigma) \tag{13.91}$$</div>
+<div class="math">$$\mathbf{K}_n=\mathbf{P}_{n-1}\mathbf{C}\T\bigl(\mathbf{C}\mathbf{P}_{n-1}\mathbf{C}\T+\boldsymbol\Sigma\bigr)^{-1} \tag{13.92}$$</div>
+<p>$\mathbf{K}_n$ が<strong>カルマン利得行列</strong>。導出は <a href="#ex1321">演習 13.21</a> で 1 ステップずつ追う。初期条件は $c_1\hat\alpha(\mathbf{z}_1)=p(\mathbf{z}_1)p(\mathbf{x}_1\mid\mathbf{z}_1)$ (13.93) から同様に</p>
+<div class="math">$$\boldsymbol\mu_1=\boldsymbol\mu_0+\mathbf{K}_1(\mathbf{x}_1-\mathbf{C}\boldsymbol\mu_0),\quad \mathbf{V}_1=(\mathbf{I}-\mathbf{K}_1\mathbf{C})\mathbf{V}_0,\quad c_1=\mathcal{N}(\mathbf{x}_1\mid\mathbf{C}\boldsymbol\mu_0,\mathbf{C}\mathbf{V}_0\mathbf{C}\T+\boldsymbol\Sigma) \tag{13.94–13.96}$$</div>
+<div class="math">$$\mathbf{K}_1=\mathbf{V}_0\mathbf{C}\T(\mathbf{C}\mathbf{V}_0\mathbf{C}\T+\boldsymbol\Sigma)^{-1} \tag{13.97}$$</div>
+<p>（⇒演習 13.22・13.23）。尤度は HMM と同じく (13.63)，つまり $p(\mathbf{X})=\prod_n c_n$ で得られる。</p>
+</div>
+
+<div class="mini"><div class="label">「予測 → 修正」として読む</div>
+<p>(13.89) の $\mathbf{A}\boldsymbol\mu_{n-1}$ は，$\mathbf{z}_{n-1}$ の平均を遷移行列で 1 歩進めた<strong>予測</strong>である。これに出力行列を掛けた $\mathbf{C}\mathbf{A}\boldsymbol\mu_{n-1}$ が観測の予測値で，実際の観測との差 $\mathbf{x}_n-\mathbf{C}\mathbf{A}\boldsymbol\mu_{n-1}$（イノベーション）に利得を掛けて足し込む。共分散の側 (13.90) では，予測で $\mathbf{P}_{n-1}$ まで広がった不確かさが，観測を取り込むことで $(\mathbf{I}-\mathbf{K}_n\mathbf{C})$ 倍に縮む。図13.21 の 3 枚（前ステップの事後 → 拡散した予測 → 観測で締まった事後）はこの流れを描いたものである。</p>
+<p>極端な場合を見ると直観が効く。観測ノイズが状態の変化に比べて小さければ事後分布はほぼ $\mathbf{x}_n$ だけで決まり，逆に状態がゆっくりで観測ノイズが大きければ，事後平均はそれまでの観測をならした平均に近づく（⇒演習 13.27・13.28）。冒頭の直観そのものである。</p>
+</div>
+
+<div class="result"><div class="result-title">conclusion · カルマンスムーザ（RTS） <span class="eqtag">(13.98)–(13.104)</span></div>
+<p>次に，$\mathbf{x}_1,\dots,\mathbf{x}_N$ <strong>すべて</strong>で条件付けた $\mathbf{z}_n$ の周辺分布を求める。LDS では $\hat\beta$ ではなく $\gamma$ の再帰（α–γ 形式）で書くのが慣例である。</p>
+<div class="math">$$\gamma(\mathbf{z}_n)=\hat\alpha(\mathbf{z}_n)\hat\beta(\mathbf{z}_n)=\mathcal{N}(\mathbf{z}_n\mid\hat{\boldsymbol\mu}_n,\hat{\mathbf{V}}_n) \tag{13.98}$$</div>
+<p>(13.62) の連続版</p>
+<div class="math">$$c_{n+1}\hat\beta(\mathbf{z}_n)=\int\hat\beta(\mathbf{z}_{n+1})\,p(\mathbf{x}_{n+1}\mid\mathbf{z}_{n+1})\,p(\mathbf{z}_{n+1}\mid\mathbf{z}_n)\,\mathrm{d}\mathbf{z}_{n+1} \tag{13.99}$$</div>
+<p>から出発し，$\hat\alpha(\mathbf{z}_n)$ を掛けて (13.89)–(13.91) を使って整理すると</p>
+<div class="math">$$\hat{\boldsymbol\mu}_n=\boldsymbol\mu_n+\mathbf{J}_n(\hat{\boldsymbol\mu}_{n+1}-\mathbf{A}\boldsymbol\mu_n),\qquad \hat{\mathbf{V}}_n=\mathbf{V}_n+\mathbf{J}_n(\hat{\mathbf{V}}_{n+1}-\mathbf{P}_n)\mathbf{J}_n\T \tag{13.100, 13.101}$$</div>
+<div class="math">$$\mathbf{J}_n=\mathbf{V}_n\mathbf{A}\T(\mathbf{P}_n)^{-1} \tag{13.102}$$</div>
+<p>（$\mathbf{A}\mathbf{V}_n=\mathbf{P}_n\mathbf{J}_n\T$ を使った。）<strong>前向きパスを先に完了させ，$\boldsymbol\mu_n,\mathbf{V}_n$ を保存しておく必要がある</strong>点が α–β 形式との違いである。EM に必要な隣接ペアの事後分布は，(13.65) の連続版である</p>
+<div class="math">$$\xi(\mathbf{z}_{n-1},\mathbf{z}_n)=\frac{\mathcal{N}(\mathbf{z}_{n-1}\mid\boldsymbol\mu_{n-1},\mathbf{V}_{n-1})\,\mathcal{N}(\mathbf{z}_n\mid\mathbf{A}\mathbf{z}_{n-1},\boldsymbol\Gamma)\,\mathcal{N}(\mathbf{x}_n\mid\mathbf{C}\mathbf{z}_n,\boldsymbol\Sigma)\,\mathcal{N}(\mathbf{z}_n\mid\hat{\boldsymbol\mu}_n,\hat{\mathbf{V}}_n)}{c_n\,\hat\alpha(\mathbf{z}_n)} \tag{13.103}$$</div>
+<p>で与えられる。$\hat\alpha(\mathbf{z}_n)$ に (13.84) を代入して整理すると $\xi$ はガウス分布になり，その共分散は</p>
+<div class="math">$$\mathrm{cov}[\mathbf{z}_{n-1},\mathbf{z}_n]=\mathbf{J}_{n-1}\hat{\mathbf{V}}_n \tag{13.104}$$</div>
+<p>となる（⇒演習 13.31）。</p>
+<p><em>添字の順序について：</em>$\mathbf{J}_{n-1}\hat{\mathbf{V}}_n$ は一般に非対称なので，どちらの順の共分散かで転置の分だけ変わる。$p(\mathbf{z}_{n-1}\mid\mathbf{z}_n,\mathbf{X})$ の平均が $\boldsymbol\mu_{n-1}+\mathbf{J}_{n-1}(\mathbf{z}_n-\mathbf{A}\boldsymbol\mu_{n-1})$ であることから $\mathrm{cov}[\mathbf{z}_{n-1},\mathbf{z}_n]=\mathbf{J}_{n-1}\hat{\mathbf{V}}_n$，すなわち $\mathrm{cov}[\mathbf{z}_n,\mathbf{z}_{n-1}]=\hat{\mathbf{V}}_n\mathbf{J}_{n-1}\T$ である（英語原著は後者の順で $\mathbf{J}_{n-1}\hat{\mathbf{V}}_n$ と印刷している。日本語版は上の順で正しい）。次節の (13.106) も同じ理由で $\E[\mathbf{z}_n\mathbf{z}_{n-1}\T]=\hat{\mathbf{V}}_n\mathbf{J}_{n-1}\T+\hat{\boldsymbol\mu}_n\hat{\boldsymbol\mu}_{n-1}\T$ が正しい。</p>
+</div>
+
+<div class="note"><div class="label">Viterbi に相当するものが要らない理由</div>
+<p>LDS では全変数の同時分布がガウスなので，条件付き分布も周辺分布もすべてガウスである。ガウスでは平均と最頻値が一致するから，<strong>各時刻の事後分布を個別に最大化して並べた系列が，そのまま同時分布を最大にする系列になる</strong>（⇒演習 13.19，(2.98) を使う）。HMM で Viterbi が必要だったのは，離散分布では周辺最大と同時最大がずれるからであった。</p>
+</div>
+</div></section>
+
+
+<section class="part" id="learning"><div class="part-header"><div class="num">10</div><div><h2>LDS の学習</h2><div class="en">Learning in LDS · §13.3.2</div></div></div><div class="content">
+<p class="lead">パラメータ $\boldsymbol\theta=\{\mathbf{A},\boldsymbol\Gamma,\mathbf{C},\boldsymbol\Sigma,\boldsymbol\mu_0,\mathbf{V}_0\}$ を最尤推定する。潜在変数があるので EM を使う（Ghahramani and Hinton, 1996b）。E ステップは前節の推論そのもので，必要な事後統計量は次の 3 つだけである。</p>
+
+<div class="result"><div class="result-title">step 1 · E ステップで必要な期待値 <span class="eqtag">(13.105)–(13.107)</span></div>
+<div class="math">$$\E[\mathbf{z}_n]=\hat{\boldsymbol\mu}_n,\qquad \E[\mathbf{z}_n\mathbf{z}_{n-1}\T]=\hat{\mathbf{V}}_n\mathbf{J}_{n-1}\T+\hat{\boldsymbol\mu}_n\hat{\boldsymbol\mu}_{n-1}\T,\qquad \E[\mathbf{z}_n\mathbf{z}_n\T]=\hat{\mathbf{V}}_n+\hat{\boldsymbol\mu}_n\hat{\boldsymbol\mu}_n\T \tag{13.105–13.107}$$</div>
+<p>2 番目には (13.104) を転置して使った（前節の「添字の順序について」を参照）。HMM で $\gamma$ と $\xi$ が必要だったのと同じ役回りで，<strong>1 変数の統計量と隣接 2 変数の統計量</strong>があれば M ステップが書ける。</p>
+</div>
+
+<div class="result"><div class="result-title">step 2 · 完全データ対数尤度と $Q$ <span class="eqtag">(13.108), (13.109)</span></div>
+<div class="math">$$\ln p(\mathbf{X},\mathbf{Z}\mid\boldsymbol\theta)=\ln p(\mathbf{z}_1\mid\boldsymbol\mu_0,\mathbf{V}_0)+\sum_{n=2}^{N}\ln p(\mathbf{z}_n\mid\mathbf{z}_{n-1},\mathbf{A},\boldsymbol\Gamma)+\sum_{n=1}^{N}\ln p(\mathbf{x}_n\mid\mathbf{z}_n,\mathbf{C},\boldsymbol\Sigma) \tag{13.108}$$</div>
+<div class="math">$$Q(\boldsymbol\theta,\boldsymbol\theta^{\text{old}})=\E_{\mathbf{Z}\mid\boldsymbol\theta^{\text{old}}}\bigl[\ln p(\mathbf{X},\mathbf{Z}\mid\boldsymbol\theta)\bigr] \tag{13.109}$$</div>
+<p>3 つの項がパラメータの組ごとにきれいに分離しているので，M ステップも $\{\boldsymbol\mu_0,\mathbf{V}_0\}$，$\{\mathbf{A},\boldsymbol\Gamma\}$，$\{\mathbf{C},\boldsymbol\Sigma\}$ の 3 組に分かれる。</p>
+</div>
+
+<div class="result"><div class="result-title">conclusion · M ステップ <span class="eqtag">(13.110)–(13.116)</span></div>
+<div class="math">$$\boldsymbol\mu_0^{\text{new}}=\E[\mathbf{z}_1],\qquad \mathbf{V}_0^{\text{new}}=\E[\mathbf{z}_1\mathbf{z}_1\T]-\E[\mathbf{z}_1]\E[\mathbf{z}_1]\T \tag{13.110, 13.111}$$</div>
+<div class="math">$$\mathbf{A}^{\text{new}}=\Bigl(\sum_{n=2}^{N}\E[\mathbf{z}_n\mathbf{z}_{n-1}\T]\Bigr)\Bigl(\sum_{n=2}^{N}\E[\mathbf{z}_{n-1}\mathbf{z}_{n-1}\T]\Bigr)^{-1} \tag{13.113}$$</div>
+<div class="math">$$\boldsymbol\Gamma^{\text{new}}=\frac{1}{N-1}\sum_{n=2}^{N}\Bigl\{\E[\mathbf{z}_n\mathbf{z}_n\T]-\mathbf{A}^{\text{new}}\E[\mathbf{z}_{n-1}\mathbf{z}_n\T]-\E[\mathbf{z}_n\mathbf{z}_{n-1}\T](\mathbf{A}^{\text{new}})\T+\mathbf{A}^{\text{new}}\E[\mathbf{z}_{n-1}\mathbf{z}_{n-1}\T](\mathbf{A}^{\text{new}})\T\Bigr\} \tag{13.114}$$</div>
+<div class="math">$$\mathbf{C}^{\text{new}}=\Bigl(\sum_{n=1}^{N}\mathbf{x}_n\E[\mathbf{z}_n]\T\Bigr)\Bigl(\sum_{n=1}^{N}\E[\mathbf{z}_n\mathbf{z}_n\T]\Bigr)^{-1} \tag{13.115}$$</div>
+<div class="math">$$\boldsymbol\Sigma^{\text{new}}=\frac{1}{N}\sum_{n=1}^{N}\Bigl\{\mathbf{x}_n\mathbf{x}_n\T-\mathbf{C}^{\text{new}}\E[\mathbf{z}_n]\mathbf{x}_n\T-\mathbf{x}_n\E[\mathbf{z}_n]\T(\mathbf{C}^{\text{new}})\T+\mathbf{C}^{\text{new}}\E[\mathbf{z}_n\mathbf{z}_n\T](\mathbf{C}^{\text{new}})\T\Bigr\} \tag{13.116}$$</div>
+<p>$\mathbf{A}^{\text{new}}$ を先に求めてから $\boldsymbol\Gamma^{\text{new}}$ に代入する（$\mathbf{C}$ と $\boldsymbol\Sigma$ も同様）。$\mathbf{A}^{\text{new}}$，$\mathbf{C}^{\text{new}}$ の形は，第3章の最小二乗解 $(\mathbf{\Phi}\T\mathbf{\Phi})^{-1}\mathbf{\Phi}\T\mathbf{t}$ を「潜在変数の 2 次モーメントの期待値」で置き換えたものになっている（⇒演習 13.32–13.34）。</p>
+</div>
+
+<div class="mini"><div class="label">$Q$ を書き下すときの形</div>
+<p>たとえば $\mathbf{A},\boldsymbol\Gamma$ に関する部分は (13.112)</p>
+<div class="math">$$Q=-\frac{N-1}{2}\ln|\boldsymbol\Gamma|-\E_{\mathbf{Z}\mid\boldsymbol\theta^{\text{old}}}\Bigl[\frac{1}{2}\sum_{n=2}^{N}(\mathbf{z}_n-\mathbf{A}\mathbf{z}_{n-1})\T\boldsymbol\Gamma^{-1}(\mathbf{z}_n-\mathbf{A}\mathbf{z}_{n-1})\Bigr]+\text{const} \tag{13.112}$$</div>
+<p>で，期待値を展開すると $\mathbf{z}$ について 2 次までのモーメントしか現れない。だから (13.105)–(13.107) だけで足りる。MAP 推定への拡張は事前分布の対数を足すだけで済み，完全なベイズ的扱いは第10章の近似手法による。</p>
+</div>
+</div></section>
+
+
+<section class="part" id="particle"><div class="part-header"><div class="num">11</div><div><h2>LDS の拡張と粒子フィルタ</h2><div class="en">Extensions of LDS and particle filters · §13.3.3, §13.3.4</div></div></div><div class="content">
+<p class="lead">線形ガウスの仮定は効率と引き換えに表現力を縛る。観測変数の周辺分布が単なるガウスになってしまうからである。どこを崩すと何が壊れ，どう手当てするかを整理する。</p>
+
+<div class="tablewrap">
+<table>
+<tr><th>拡張</th><th>何が起きるか</th></tr>
+<tr><td>$\mathbf{z}_1$ の分布を $K$ 成分の混合ガウスにする</td><td>(13.85) より各 $\mathbf{z}_n$ の分布は $K$ 成分の混合のままで<strong>扱える</strong>。</td></tr>
+<tr><td>出力密度を $K$ 成分の混合ガウスにする</td><td>$\hat\alpha(\mathbf{z}_n)$ の成分数が $K^n$ と<strong>指数的に増える</strong>。実用的でない。</td></tr>
+<tr><td>非線形な遷移・出力</td><td>厳密推論が不可能。予測分布の平均のまわりで線形化してガウス近似するのが<strong>拡張カルマンフィルタ</strong>。ほかに assumed density filtering や EP（第10章），サンプリング（§13.3.4）。</td></tr>
+<tr><td>switching state space model</td><td>複数の連続潜在鎖と，どの鎖を使うかを選ぶ離散潜在鎖（HMM）の組合せ。厳密推論は不可能だが，変分法により各鎖に沿った独立な前向き・後ろ向き再帰に分解できる。離散鎖だけで同じことをすると switching HMM になる。</td></tr>
+</table>
+</div>
+
+<div class="result"><div class="result-title">algorithm · 粒子フィルタ <span class="eqtag">(13.117)–(13.119)</span></div>
+<p>第11章のサンプリング-重点-リサンプリング（SIR）を系列に適用する。$\mathbf{X}_n=(\mathbf{x}_1,\dots,\mathbf{x}_n)$ とし，$p(\mathbf{z}_n\mid\mathbf{X}_n)$ に関する期待値を，$p(\mathbf{z}_n\mid\mathbf{X}_{n-1})$ から引いたサンプル $\{\mathbf{z}_n^{(l)}\}$ で近似する。</p>
+<div class="math">$$\E[f(\mathbf{z}_n)]=\frac{\int f(\mathbf{z}_n)p(\mathbf{x}_n\mid\mathbf{z}_n)p(\mathbf{z}_n\mid\mathbf{X}_{n-1})\mathrm{d}\mathbf{z}_n}{\int p(\mathbf{x}_n\mid\mathbf{z}_n)p(\mathbf{z}_n\mid\mathbf{X}_{n-1})\mathrm{d}\mathbf{z}_n}\simeq\sum_{l=1}^{L}w_n^{(l)}f(\mathbf{z}_n^{(l)}) \tag{13.117}$$</div>
+<div class="math">$$w_n^{(l)}=\frac{p(\mathbf{x}_n\mid\mathbf{z}_n^{(l)})}{\sum_{m=1}^{L}p(\mathbf{x}_n\mid\mathbf{z}_n^{(m)})} \tag{13.118}$$</div>
+<p>次の時刻へ進むには，$p(\mathbf{z}_{n+1}\mid\mathbf{X}_n)$ が<strong>混合分布</strong>になることを使う。</p>
+<div class="math">$$p(\mathbf{z}_{n+1}\mid\mathbf{X}_n)=\sum_l w_n^{(l)}\,p(\mathbf{z}_{n+1}\mid\mathbf{z}_n^{(l)}) \tag{13.119}$$</div>
+<p>混合係数 $w_n^{(l)}$ で成分 $l$ を選び，その成分からサンプルすればよい。導出には $p(\mathbf{z}_{n+1}\mid\mathbf{z}_n,\mathbf{X}_n)=p(\mathbf{z}_{n+1}\mid\mathbf{z}_n)$ と $p(\mathbf{x}_n\mid\mathbf{z}_n,\mathbf{X}_{n-1})=p(\mathbf{x}_n\mid\mathbf{z}_n)$ (13.120)(13.121) を使う（図13.5 の有向分離から従う）。</p>
+</div>
+
+<div class="mini"><div class="label">1 ステップの手順</div>
+<ol>
+<li>時刻 $n$ で事後分布 $p(\mathbf{z}_n\mid\mathbf{X}_n)$ が，サンプル $\{\mathbf{z}_n^{(l)}\}$ と重み $\{w_n^{(l)}\}$ で表現されている。</li>
+<li>混合分布 (13.119) から $L$ 個サンプルを引く（＝重みに従って粒子を選び，遷移分布で 1 歩進める）。</li>
+<li>新しい観測 $\mathbf{x}_{n+1}$ を使って $w_{n+1}^{(l)}\propto p(\mathbf{x}_{n+1}\mid\mathbf{z}_{n+1}^{(l)})$ を計算する。</li>
+</ol>
+<p>この手法は文献によりブートストラップフィルタ，survival of the fittest，condensation アルゴリズムなど別名で呼ばれる。カルマンフィルタが「ガウスのパラメータを更新する」のに対し，粒子フィルタは「サンプル集合を更新する」── 同じ前向き再帰の 2 通りの表現である。</p>
+</div>
+</div></section>
+
+
+<section class="part" id="exercises"><div class="part-header"><div class="num">12</div><div><h2>演習問題</h2><div class="en">Selected exercises · 13.12 / 13.16 / 13.21</div></div></div><div class="content">
+<p class="lead">複数系列で HMM を学習するときの EM（<strong>13.12</strong>，標準），Viterbi の前向き再帰を同時分布から直接導く問題（<strong>13.16</strong>，難問），カルマンフィルタの更新式の導出（<strong>13.21</strong>，標準）の 3 問を扱う。</p>
+
+<h3 id="ex1312">演習 13.12：$R$ 個の独立な系列から学習する</h3>
+<div class="exercise"><div class="result-title">問題文 ｜ 標準</div>
+<p>隠れマルコフモデルを $R$ 個の独立した観測系列から構成されるデータを用いた最尤推定で学習したいとする。これらの観測系列を $\mathbf{X}^{(r)}$，$r=1,\dots,R$ で表す。EM アルゴリズムの E ステップにおいて潜在変数の事後確率を求めるためには，<strong>各々の系列に対して独立に α 再帰と β 再帰を実行すればよい</strong>ことを示せ。また M ステップにおいては，初期確率と遷移確率のパラメータが (13.18) と (13.19) を以下のように修正した式で再推定されることを示せ。</p>
+<div class="math">$$\pi_k=\frac{\displaystyle\sum_{r=1}^{R}\gamma(z_{1k}^{(r)})}{\displaystyle\sum_{r=1}^{R}\sum_{j=1}^{K}\gamma(z_{1j}^{(r)})} \tag{13.124}$$</div>
+<div class="math">$$A_{jk}=\frac{\displaystyle\sum_{r=1}^{R}\sum_{n=2}^{N}\xi(z_{n-1,j}^{(r)},z_{nk}^{(r)})}{\displaystyle\sum_{r=1}^{R}\sum_{l=1}^{K}\sum_{n=2}^{N}\xi(z_{n-1,j}^{(r)},z_{nl}^{(r)})} \tag{13.125}$$</div>
+<p>ここで，表記を簡単にするために系列はすべて同じ長さをもつと仮定した（長さの異なる系列への一般化は簡単である）。同様に，ガウス出力モデルの平均の再推定のための M ステップの式が</p>
+<div class="math">$$\boldsymbol\mu_k=\frac{\displaystyle\sum_{r=1}^{R}\sum_{n=1}^{N}\gamma(z_{nk}^{(r)})\,\mathbf{x}_n^{(r)}}{\displaystyle\sum_{r=1}^{R}\sum_{n=1}^{N}\gamma(z_{nk}^{(r)})} \tag{13.126}$$</div>
+<p>で与えられることを示せ。他の出力モデルパラメータや出力分布に対する M ステップの式も類似の形になることに注意せよ。</p>
+</div>
+
+<div class="mini"><div class="label">設定の確認</div>
+<p>$r$ 番目の系列を $\mathbf{X}^{(r)}=\{\mathbf{x}_1^{(r)},\dots,\mathbf{x}_N^{(r)}\}$，対応する潜在系列を $\mathbf{Z}^{(r)}=\{\mathbf{z}_1^{(r)},\dots,\mathbf{z}_N^{(r)}\}$ と書く。<strong>$R$ 本の鎖はパラメータ $\boldsymbol\theta=\{\boldsymbol\pi,\mathbf{A},\boldsymbol\phi\}$ を共有する</strong>が，潜在変数は系列ごとに別物である。</p>
+</div>
+
+<details class="proof"><summary>解答その1：E ステップが系列ごとに分解すること</summary><div class="proof-body">
+<h4>ステップ 1：同時分布は系列ごとの積</h4>
+<p>系列が独立にサンプルされたという仮定から，完全データの同時分布は</p>
+<div class="math">$$p\bigl(\{\mathbf{X}^{(r)}\},\{\mathbf{Z}^{(r)}\}\mid\boldsymbol\theta\bigr)=\prod_{r=1}^{R}p\bigl(\mathbf{X}^{(r)},\mathbf{Z}^{(r)}\mid\boldsymbol\theta\bigr)$$</div>
+<p>と書ける。各因子は (13.10) の形である。</p>
+
+<h4>ステップ 2：事後分布も系列ごとの積</h4>
+<p>ベイズの定理より</p>
+<div class="math">$$p\bigl(\{\mathbf{Z}^{(r)}\}\mid\{\mathbf{X}^{(r)}\},\boldsymbol\theta^{\text{old}}\bigr)=\frac{\prod_r p(\mathbf{X}^{(r)},\mathbf{Z}^{(r)}\mid\boldsymbol\theta^{\text{old}})}{\prod_r p(\mathbf{X}^{(r)}\mid\boldsymbol\theta^{\text{old}})}=\prod_{r=1}^{R}p\bigl(\mathbf{Z}^{(r)}\mid\mathbf{X}^{(r)},\boldsymbol\theta^{\text{old}}\bigr)$$</div>
+<p>分子・分母がともに $r$ について積の形なので，事後分布は<strong>系列ごとに完全に分解する</strong>。したがって $\mathbf{Z}^{(r)}$ の事後周辺は $\mathbf{X}^{(r)}$ だけで決まり，他の系列の観測は一切影響しない。</p>
+<div class="math">$$\gamma(\mathbf{z}_n^{(r)})=p(\mathbf{z}_n^{(r)}\mid\mathbf{X}^{(r)},\boldsymbol\theta^{\text{old}})=\frac{\alpha(\mathbf{z}_n^{(r)})\beta(\mathbf{z}_n^{(r)})}{p(\mathbf{X}^{(r)})},\qquad \xi(\mathbf{z}_{n-1}^{(r)},\mathbf{z}_n^{(r)})=\frac{\alpha(\mathbf{z}_{n-1}^{(r)})p(\mathbf{x}_n^{(r)}\mid\mathbf{z}_n^{(r)})p(\mathbf{z}_n^{(r)}\mid\mathbf{z}_{n-1}^{(r)})\beta(\mathbf{z}_n^{(r)})}{p(\mathbf{X}^{(r)})}$$</div>
+<p>これは (13.33)(13.43) を系列 $r$ に対してそのまま書いたものである。すなわち<strong>E ステップは，各系列に対して α 再帰と β 再帰を独立に流すだけ</strong>でよい。∎</p>
+<p><em>注意：</em>規格化に使うのは<strong>その系列自身の尤度</strong> $p(\mathbf{X}^{(r)})=\sum_{\mathbf{z}_N}\alpha(\mathbf{z}_N^{(r)})$ であり，全系列の尤度ではない。スケーリング版で実装するなら，$c_n^{(r)}$ も系列ごとに別に持ち，$\ln p(\{\mathbf{X}^{(r)}\})=\sum_r\sum_n\ln c_n^{(r)}$ で全体の対数尤度を得る。</p>
+
+<h4>なぜ分解するのか（グラフで見る）</h4>
+<p>$\boldsymbol\theta$ を<strong>固定された（確率変数ではない）パラメータ</strong>として扱っているからである。この場合 $R$ 本の鎖はグラフ上で連結成分として分離しており，どの系列の観測ノードから他の系列の潜在ノードへの経路も存在しない。<br>逆に $\boldsymbol\theta$ に事前分布を置いて完全にベイズ的に扱うと，$\boldsymbol\theta$ がすべての鎖の共通の親になるため，$\boldsymbol\theta$ を周辺化した事後分布では鎖どうしが結合してしまう。$\mathbf{Z}^{(1)}\leftarrow\boldsymbol\theta\rightarrow\mathbf{Z}^{(2)}$ という経路は $\boldsymbol\theta$ で tail-to-tail であり，$\boldsymbol\theta$ を観測しない限りブロックされないからである。子を観測して初めて親どうしが依存する head-to-head の弁明（explaining away，§8.2.1）とは別の機構で，こちらは $\{\mathbf{X}^{(r)}\}$ を観測する前からすでに生じている。「E ステップが系列ごとに分解する」のは点推定の EM だからこそ成り立つ性質である。</p>
+</div></details>
+
+<details class="proof"><summary>解答その2：M ステップ (13.124)(13.125)(13.126)</summary><div class="proof-body">
+<h4>ステップ 1：$Q$ 関数も系列ごとの和</h4>
+<p>完全データ対数尤度は $\sum_r\ln p(\mathbf{X}^{(r)},\mathbf{Z}^{(r)}\mid\boldsymbol\theta)$，事後分布は積に分解するので</p>
+<div class="math">$$Q(\boldsymbol\theta,\boldsymbol\theta^{\text{old}})=\sum_{r=1}^{R}Q_r(\boldsymbol\theta,\boldsymbol\theta^{\text{old}})$$</div>
+<p>ここで $Q_r$ は (13.17) の右辺で $\gamma,\xi,\mathbf{x}_n$ をすべて系列 $r$ のものに置き換えたものである。展開して並べ替えると</p>
+<div class="math">$$Q=\sum_{k=1}^{K}\Bigl[\sum_{r=1}^{R}\gamma(z_{1k}^{(r)})\Bigr]\ln\pi_k+\sum_{j=1}^{K}\sum_{k=1}^{K}\Bigl[\sum_{r=1}^{R}\sum_{n=2}^{N}\xi(z_{n-1,j}^{(r)},z_{nk}^{(r)})\Bigr]\ln A_{jk}+\sum_{k=1}^{K}\sum_{r=1}^{R}\sum_{n=1}^{N}\gamma(z_{nk}^{(r)})\ln p(\mathbf{x}_n^{(r)}\mid\boldsymbol\phi_k)$$</div>
+<p><strong>1 系列のときとまったく同じ形で，係数が「$r$ について足し上げたもの」に変わっただけ</strong>である。したがって最大化の手続きも同一で，結果として和が 1 つ増える。</p>
+
+<h4>ステップ 2：$\boldsymbol\pi$（ラグランジュ乗数法）</h4>
+<p>$G_k\equiv\sum_r\gamma(z_{1k}^{(r)})$ と置き，制約 $\sum_k\pi_k=1$ のもとで $\sum_k G_k\ln\pi_k$ を最大化する。</p>
+<div class="math">$$\frac{\partial}{\partial\pi_k}\Bigl[\sum_{k}G_k\ln\pi_k+\lambda\Bigl(\sum_k\pi_k-1\Bigr)\Bigr]=\frac{G_k}{\pi_k}+\lambda=0\ \Longrightarrow\ \pi_k=-\frac{G_k}{\lambda}$$</div>
+<p>$\sum_k\pi_k=1$ より $\lambda=-\sum_j G_j$，したがって</p>
+<div class="math">$$\pi_k=\frac{G_k}{\sum_j G_j}=\frac{\sum_{r}\gamma(z_{1k}^{(r)})}{\sum_{r}\sum_{j}\gamma(z_{1j}^{(r)})}$$</div>
+<p>これが (13.124) である。∎</p>
+<p><strong>分母は実は $R$ である。</strong>各系列について $\gamma(\mathbf{z}_1^{(r)})$ は $\mathbf{z}_1^{(r)}$ 上の確率分布なので $\sum_j\gamma(z_{1j}^{(r)})=1$，よって $\sum_r\sum_j\gamma(z_{1j}^{(r)})=R$。つまり (13.124) は「各系列の初期状態の事後確率を単純平均する」と読める。系列が 1 本 ($R=1$) のときは $\pi_k=\gamma(z_{1k})$ となり，$\boldsymbol\pi$ の推定にはその 1 本の第 1 時刻しか効かない ── これが「初期確率の推定には複数系列が要る」ことの理由である。</p>
+
+<h4>ステップ 3：$\mathbf{A}$</h4>
+<p>$H_{jk}\equiv\sum_r\sum_{n=2}^{N}\xi(z_{n-1,j}^{(r)},z_{nk}^{(r)})$ と置く。制約は $j$ ごとに $\sum_k A_{jk}=1$ なので，乗数 $\lambda_j$ を $j$ ごとに導入して</p>
+<div class="math">$$\frac{H_{jk}}{A_{jk}}+\lambda_j=0\ \Longrightarrow\ A_{jk}=\frac{H_{jk}}{\sum_l H_{jl}}=\frac{\sum_{r}\sum_{n=2}^{N}\xi(z_{n-1,j}^{(r)},z_{nk}^{(r)})}{\sum_{r}\sum_{l}\sum_{n=2}^{N}\xi(z_{n-1,j}^{(r)},z_{nl}^{(r)})}$$</div>
+<p>これが (13.125) である。∎ 分子は「全系列・全時刻を通じて $j\to k$ の遷移が起きた期待回数」，分母は「$j$ から出るあらゆる遷移の期待回数」で，期待頻度の比になっている。</p>
+
+<h4>ステップ 4：ガウス出力の平均</h4>
+<p>$\boldsymbol\phi_k=\{\boldsymbol\mu_k,\boldsymbol\Sigma_k\}$ で $p(\mathbf{x}\mid\boldsymbol\phi_k)=\mathcal{N}(\mathbf{x}\mid\boldsymbol\mu_k,\boldsymbol\Sigma_k)$ とすると，$Q$ のうち $\boldsymbol\mu_k$ に依存するのは</p>
+<div class="math">$$-\frac{1}{2}\sum_{r=1}^{R}\sum_{n=1}^{N}\gamma(z_{nk}^{(r)})\bigl(\mathbf{x}_n^{(r)}-\boldsymbol\mu_k\bigr)\T\boldsymbol\Sigma_k^{-1}\bigl(\mathbf{x}_n^{(r)}-\boldsymbol\mu_k\bigr)+\text{const}$$</div>
+<p>$\boldsymbol\mu_k$ で微分して 0 と置くと</p>
+<div class="math">$$\boldsymbol\Sigma_k^{-1}\sum_{r}\sum_{n}\gamma(z_{nk}^{(r)})\bigl(\mathbf{x}_n^{(r)}-\boldsymbol\mu_k\bigr)=\mathbf{0}$$</div>
+<p>$\boldsymbol\Sigma_k^{-1}$ は正則なので消せて，</p>
+<div class="math">$$\boldsymbol\mu_k=\frac{\sum_{r}\sum_{n}\gamma(z_{nk}^{(r)})\mathbf{x}_n^{(r)}}{\sum_{r}\sum_{n}\gamma(z_{nk}^{(r)})}$$</div>
+<p>これが (13.126) である。∎ $\boldsymbol\Sigma_k$ や離散出力の $\mu_{ik}$ も同様で，(13.21)(13.23) の各和に $\sum_r$ が付くだけである。要するに<strong>「$R$ 本の系列のすべての時刻を，負担率 $\gamma$ で重み付けた 1 つのデータ集合として扱う」</strong>ことになる。</p>
+</div></details>
+
+<div class="mini"><div class="label">長さの異なる系列への一般化</div>
+<p>系列 $r$ の長さを $N_r$ とすれば，上の導出で $\sum_{n=1}^{N}$ を $\sum_{n=1}^{N_r}$，$\sum_{n=2}^{N}$ を $\sum_{n=2}^{N_r}$ に置き換えるだけでよい。$Q$ の分解も E ステップの独立性も長さに依存しないので，実装上も「系列ごとに α,β の配列長を変える」だけである。</p>
+</div>
+
+<div class="note"><div class="label">なぜ複数系列が実用上重要か</div>
+<p>最尤推定はパラメータ数に対してデータが十分多いときに有効であり，HMM では系列が十分長ければ 1 本でも学習できる。しかし <strong>left-to-right モデル</strong>では事情が違う。1 本の観測系列の中で，$\mathbf{A}$ の非対角要素に対応する遷移は<strong>高々 1 回しか起こらない</strong>（一度その状態を出たら戻れないので）。したがって $\xi$ の和が 1 サンプル分しか貯まらず，推定が極端に不安定になる。短い系列を多数使う (13.124)–(13.126) の形が必要になるのはこのためである。図13.11 の手書き数字の例（45 個の「2」で学習）がまさにこの設定である。</p>
+</div>
+
+
+<h3 id="ex1316" style="margin-top:48px">演習 13.16：Viterbi の前向き再帰を同時分布から直接導く</h3>
+<div class="exercise"><div class="result-title">問題文 ｜ 難問</div>
+<p>この演習問題では，Viterbi アルゴリズムのフォワードメッセージパッシングの式を同時分布の表現 (13.6) から直接導く。これは，すべての隠れ変数 $\mathbf{z}_1,\dots,\mathbf{z}_N$ についての最大化を含む。<strong>対数を取り，最大化と和の順序を交換する</strong>ことにより，再帰式 (13.68) を求めよ。ここで $\omega(\mathbf{z}_n)$ は (13.70) で定義される。この再帰式の初期条件が (13.69) で与えられることを示せ。</p>
+</div>
+
+<div class="mini"><div class="label">示すべきこと</div>
+<p>定義 (13.70)</p>
+<div class="math">$$\omega(\mathbf{z}_n)=\max_{\mathbf{z}_1,\dots,\mathbf{z}_{n-1}}\ln p(\mathbf{x}_1,\dots,\mathbf{x}_n,\mathbf{z}_1,\dots,\mathbf{z}_n)$$</div>
+<p>から出発して，再帰式 (13.68) と初期条件 (13.69) を導く。$\S$8.4.5 のメッセージ (8.93)(8.94) を経由せず，(13.6) と対数・最大化の性質だけで済ませるのがこの問題の趣旨である。</p>
+<p><em>教科書の印刷について：</em>(13.70) の右辺には $\ln$ が必要である（本によっては落ちている）。実際 (13.69) は $\omega(\mathbf{z}_1)=\ln p(\mathbf{z}_1)+\ln p(\mathbf{x}_1\mid\mathbf{z}_1)$ という対数の和であり，$\omega$ が対数量でなければ (13.68) の「$\ln p(\mathbf{x}_{n+1}\mid\mathbf{z}_{n+1})$ を足す」という形と整合しない。以下 $\ln$ 込みで読む。</p>
+</div>
+
+<details class="proof"><summary>解答：対数を取って max を内側へ押し込む</summary><div class="proof-body">
+<h4>ステップ 1：対数で積を和にする</h4>
+<p>同時分布 (13.6) の対数は</p>
+<div class="math">$$\ln p(\mathbf{x}_1,\dots,\mathbf{x}_N,\mathbf{z}_1,\dots,\mathbf{z}_N)=\ln p(\mathbf{z}_1)+\ln p(\mathbf{x}_1\mid\mathbf{z}_1)+\sum_{n=2}^{N}\Bigl\{\ln p(\mathbf{z}_n\mid\mathbf{z}_{n-1})+\ln p(\mathbf{x}_n\mid\mathbf{z}_n)\Bigr\} \tag{$\ast$}$$</div>
+<p>対数は単調増加なので，$\max$ と交換できる：$\ln\bigl(\max_{\mathbf{Z}}p\bigr)=\max_{\mathbf{Z}}\ln p$（第8章 (8.91)）。したがって最大化は (∗) の右辺，すなわち<strong>和</strong>に対して行えばよい。</p>
+
+<h4>ステップ 2：先頭 $n+1$ 項だけを取り出す</h4>
+<p>$n+1$ 時刻までの部分だけを見ると，(∗) と同じ形で</p>
+<div class="math">$$\ln p(\mathbf{x}_1,\dots,\mathbf{x}_{n+1},\mathbf{z}_1,\dots,\mathbf{z}_{n+1})=\underbrace{\ln p(\mathbf{x}_1,\dots,\mathbf{x}_n,\mathbf{z}_1,\dots,\mathbf{z}_n)}_{\mathbf{z}_1,\dots,\mathbf{z}_n\ \text{に依存}}+\underbrace{\ln p(\mathbf{z}_{n+1}\mid\mathbf{z}_n)}_{\mathbf{z}_n,\mathbf{z}_{n+1}\ \text{のみ}}+\underbrace{\ln p(\mathbf{x}_{n+1}\mid\mathbf{z}_{n+1})}_{\mathbf{z}_{n+1}\ \text{のみ}}$$</div>
+<p>が成り立つ。これは (13.6) が 1 次マルコフであること，つまり<strong>新しく増えた項が $\mathbf{z}_{n+1}$ と $\mathbf{z}_n$ にしか関わらない</strong>ことの表現である。</p>
+
+<h4>ステップ 3：最大化を段階に分ける</h4>
+<p>$\omega(\mathbf{z}_{n+1})$ は $\mathbf{z}_1,\dots,\mathbf{z}_n$ すべてについての最大化だが，これを「まず $\mathbf{z}_1,\dots,\mathbf{z}_{n-1}$，次に $\mathbf{z}_n$」の 2 段階に分ける。</p>
+<div class="math">$$\omega(\mathbf{z}_{n+1})=\max_{\mathbf{z}_n}\ \max_{\mathbf{z}_1,\dots,\mathbf{z}_{n-1}}\Bigl[\ln p(\mathbf{x}_1,\dots,\mathbf{x}_n,\mathbf{z}_1,\dots,\mathbf{z}_n)+\ln p(\mathbf{z}_{n+1}\mid\mathbf{z}_n)+\ln p(\mathbf{x}_{n+1}\mid\mathbf{z}_{n+1})\Bigr]$$</div>
+
+<h4>ステップ 4：最大化と和の交換</h4>
+<p>内側の $\max_{\mathbf{z}_1,\dots,\mathbf{z}_{n-1}}$ から見ると，第 2 項 $\ln p(\mathbf{z}_{n+1}\mid\mathbf{z}_n)$ と第 3 項 $\ln p(\mathbf{x}_{n+1}\mid\mathbf{z}_{n+1})$ は<strong>定数</strong>である。第8章の分配則</p>
+<div class="math">$$\max(a+b,\ a+c)=a+\max(b,c) \tag{8.92}$$</div>
+<p>により，定数項は $\max$ の外に出せる。</p>
+<div class="math">$$\omega(\mathbf{z}_{n+1})=\max_{\mathbf{z}_n}\Bigl[\underbrace{\max_{\mathbf{z}_1,\dots,\mathbf{z}_{n-1}}\ln p(\mathbf{x}_1,\dots,\mathbf{x}_n,\mathbf{z}_1,\dots,\mathbf{z}_n)}_{=\ \omega(\mathbf{z}_n)\ \text{：(13.70) そのもの}}+\ln p(\mathbf{z}_{n+1}\mid\mathbf{z}_n)\Bigr]+\ln p(\mathbf{x}_{n+1}\mid\mathbf{z}_{n+1})$$</div>
+<p>さらに第 3 項は $\max_{\mathbf{z}_n}$ から見ても定数なので外に出してよい。整理すると</p>
+<div class="math">$$\omega(\mathbf{z}_{n+1})=\ln p(\mathbf{x}_{n+1}\mid\mathbf{z}_{n+1})+\max_{\mathbf{z}_n}\bigl\{\ln p(\mathbf{z}_{n+1}\mid\mathbf{z}_n)+\omega(\mathbf{z}_n)\bigr\}$$</div>
+<p>これは (13.68) にほかならない。∎</p>
+
+<h4>ステップ 5：初期条件</h4>
+<p>(13.70) で $n=1$ とすると，最大化の対象となる変数の集合 $\{\mathbf{z}_1,\dots,\mathbf{z}_0\}$ は<strong>空</strong>である。したがって最大化は何もせず</p>
+<div class="math">$$\omega(\mathbf{z}_1)=\ln p(\mathbf{x}_1,\mathbf{z}_1)=\ln\bigl\{p(\mathbf{z}_1)p(\mathbf{x}_1\mid\mathbf{z}_1)\bigr\}=\ln p(\mathbf{z}_1)+\ln p(\mathbf{x}_1\mid\mathbf{z}_1)$$</div>
+<p>となり (13.69) を得る。∎ 因子グラフの言葉では，これは葉の因子ノード $h(\mathbf{z}_1)=p(\mathbf{z}_1)p(\mathbf{x}_1\mid\mathbf{z}_1)$ (13.45) からの初期メッセージ (8.96) $\mu_{f\to x}(x)=\ln f(x)$ と同じものである。積和での「空の積 = 1」が，max-sum では「空の和 = 0」に対応する（(8.95)）。</p>
+
+<h4>ステップ 6：終端と最大値</h4>
+<p>$n=N$ まで進めると，(13.70) より</p>
+<div class="math">$$\max_{\mathbf{z}_1,\dots,\mathbf{z}_N}\ln p(\mathbf{X},\mathbf{Z})=\max_{\mathbf{z}_N}\omega(\mathbf{z}_N)$$</div>
+<p>で最大確率（の対数）が得られ，$\arg\max$ が $\mathbf{z}_N^{\max}$ を与える。残りの変数は，各ステップの $\max_{\mathbf{z}_n}$ で最大を与えた状態を $\psi$ に記録しておき，(13.71) で遡って復元する。<strong>各時刻で個別に $\omega(\mathbf{z}_n)$ を最大化しても最適経路上の状態は得られない</strong>。$\omega(\mathbf{z}_n)$ は $\mathbf{x}_1,\dots,\mathbf{x}_n$ までしか見ておらず，$\arg\max_{\mathbf{z}_n}\omega(\mathbf{z}_n)$ は「時刻 $n$ までで最良の経路」の終点にすぎないからである（最大点が一意でもずれる）。前向き・後ろ向き両方の max-sum メッセージを足した最大周辺を各ノードで個別に最大化する方法（第8章 (8.98)）も安全ではなく，最大点が複数あるとき別々の経路の断片を拾ってしまう（§8.4.5）。</p>
+</div></details>
+
+<div class="mini"><div class="label">α 再帰との対応表</div>
+<div class="tablewrap">
+<table>
+<tr><th></th><th>前向き α (13.36)</th><th>Viterbi ω (13.68)</th></tr>
+<tr><td>定義</td><td>$\alpha(\mathbf{z}_n)=p(\mathbf{x}_{1:n},\mathbf{z}_n)$ ＝経路について<strong>和</strong></td><td>$\omega(\mathbf{z}_n)=\max\ln p(\mathbf{x}_{1:n},\mathbf{z}_{1:n})$ ＝経路について<strong>最大</strong></td></tr>
+<tr><td>再帰</td><td>$p(\mathbf{x}_n\mid\mathbf{z}_n)\sum_{\mathbf{z}_{n-1}}\alpha\,p(\mathbf{z}_n\mid\mathbf{z}_{n-1})$</td><td>$\ln p(\mathbf{x}_n\mid\mathbf{z}_n)+\max_{\mathbf{z}_{n-1}}\{\ln p(\mathbf{z}_n\mid\mathbf{z}_{n-1})+\omega\}$</td></tr>
+<tr><td>使う分配則</td><td>$ab+ac=a(b+c)$ (8.53)</td><td>$\max(a+b,a+c)=a+\max(b,c)$ (8.92)</td></tr>
+<tr><td>初期値</td><td>$\alpha(\mathbf{z}_1)=p(\mathbf{z}_1)p(\mathbf{x}_1\mid\mathbf{z}_1)$（空の積 = 1）</td><td>$\omega(\mathbf{z}_1)=\ln p(\mathbf{z}_1)+\ln p(\mathbf{x}_1\mid\mathbf{z}_1)$（空の和 = 0）</td></tr>
+<tr><td>数値的な扱い</td><td>アンダーフローするのでスケーリングが必要（§13.2.4）</td><td>対数なので<strong>不要</strong></td></tr>
+<tr><td>計算量</td><td>$O(NK^2)$</td><td>$O(NK^2)$（$\max$ と $\arg\max$ の記録）</td></tr>
+</table>
+</div>
+
+</div>
+
+<div class="note"><div class="label">関連：演習 13.13・13.14 との違い</div>
+<p>13.13・13.14 は「因子グラフのメッセージの定義 (8.64)(8.67) から $\alpha,\beta$ の定義 (13.34)(13.35) を再現せよ」という問題で，一般論から特殊例を導く向きである。本問 13.16 は逆に，<strong>因子グラフを経由せず (13.6) だけから</strong> Viterbi を導く。両方をやっておくと，「メッセージパッシングは分配則の整理にすぎない」という第8章の主張が具体的に確認できる。</p>
+</div>
+
+
+<h3 id="ex1321" style="margin-top:48px">演習 13.21：カルマンフィルタの更新式 (13.89)–(13.91)</h3>
+<div class="exercise"><div class="result-title">問題文 ｜ 標準</div>
+<p>(2.115) と (2.116) の結果と，(C.5) と (C.7) の行列恒等式をともに用いて，(13.89)，(13.90)，(13.91) の結果を導け。ここでカルマン利得行列 $\mathbf{K}_n$ は (13.92) で定義される。</p>
+</div>
+
+<div class="mini"><div class="label">使う道具</div>
+<p><strong>ガウスの周辺化・条件付け (2.113)–(2.117)：</strong>$p(\mathbf{x})=\mathcal{N}(\mathbf{x}\mid\boldsymbol\mu,\boldsymbol\Lambda^{-1})$，$p(\mathbf{y}\mid\mathbf{x})=\mathcal{N}(\mathbf{y}\mid\mathbf{A}\mathbf{x}+\mathbf{b},\mathbf{L}^{-1})$ のとき</p>
+<div class="math">$$p(\mathbf{y})=\mathcal{N}(\mathbf{y}\mid\mathbf{A}\boldsymbol\mu+\mathbf{b},\ \mathbf{L}^{-1}+\mathbf{A}\boldsymbol\Lambda^{-1}\mathbf{A}\T) \tag{2.115}$$</div>
+<div class="math">$$p(\mathbf{x}\mid\mathbf{y})=\mathcal{N}\bigl(\mathbf{x}\mid\boldsymbol\Sigma_\ast\{\mathbf{A}\T\mathbf{L}(\mathbf{y}-\mathbf{b})+\boldsymbol\Lambda\boldsymbol\mu\},\ \boldsymbol\Sigma_\ast\bigr),\qquad \boldsymbol\Sigma_\ast=(\boldsymbol\Lambda+\mathbf{A}\T\mathbf{L}\mathbf{A})^{-1} \tag{2.116, 2.117}$$</div>
+<p><strong>行列恒等式：</strong></p>
+<div class="math">$$(\mathbf{P}^{-1}+\mathbf{B}\T\mathbf{R}^{-1}\mathbf{B})^{-1}\mathbf{B}\T\mathbf{R}^{-1}=\mathbf{P}\mathbf{B}\T(\mathbf{B}\mathbf{P}\mathbf{B}\T+\mathbf{R})^{-1} \tag{C.5}$$</div>
+<div class="math">$$(\mathbf{M}+\mathbf{U}\mathbf{W}^{-1}\mathbf{V})^{-1}=\mathbf{M}^{-1}-\mathbf{M}^{-1}\mathbf{U}(\mathbf{W}+\mathbf{V}\mathbf{M}^{-1}\mathbf{U})^{-1}\mathbf{V}\mathbf{M}^{-1} \tag{C.7}$$</div>
+<p>(C.7) は Woodbury の恒等式。教科書では $\mathbf{A},\mathbf{B},\mathbf{C},\mathbf{D}$ と書かれているが，LDS の $\mathbf{A},\mathbf{C}$ と紛らわしいので，ここでは $\mathbf{M},\mathbf{U},\mathbf{W},\mathbf{V}$ と書き換えた。</p>
+</div>
+
+<details class="proof"><summary>解答：出発点を (2.113)(2.114) の形に読み替える</summary><div class="proof-body">
+<h4>ステップ 0：どの式から出発するか</h4>
+<p>(13.86) の積分を (13.87) で実行した後の式が出発点である。</p>
+<div class="math">$$c_n\,\mathcal{N}(\mathbf{z}_n\mid\boldsymbol\mu_n,\mathbf{V}_n)=\underbrace{\mathcal{N}(\mathbf{x}_n\mid\mathbf{C}\mathbf{z}_n,\boldsymbol\Sigma)}_{p(\mathbf{x}_n\mid\mathbf{z}_n)}\cdot\underbrace{\mathcal{N}(\mathbf{z}_n\mid\mathbf{A}\boldsymbol\mu_{n-1},\mathbf{P}_{n-1})}_{p(\mathbf{z}_n\mid\mathbf{x}_1,\dots,\mathbf{x}_{n-1})} \tag{$\dagger$}$$</div>
+<p>右辺は「$\mathbf{z}_n$ の（予測）分布 × $\mathbf{z}_n$ を与えたときの $\mathbf{x}_n$ の条件付き分布」，つまり $\mathbf{x}_1,\dots,\mathbf{x}_{n-1}$ で条件付けた $(\mathbf{z}_n,\mathbf{x}_n)$ の<strong>同時分布</strong>である。左辺は「$\mathbf{x}_n$ の周辺分布 $c_n$ × $\mathbf{x}_n$ を与えたときの $\mathbf{z}_n$ の条件付き分布 $\hat\alpha(\mathbf{z}_n)$」であり，同じ同時分布を逆向きに分解したものになっている。<strong>したがって $c_n$ と $\mathcal{N}(\mathbf{z}_n\mid\boldsymbol\mu_n,\mathbf{V}_n)$ は，(2.115) と (2.116) をそのまま読めば得られる。</strong></p>
+
+<h4>ステップ 1：記号の対応</h4>
+<div class="tablewrap">
+<table>
+<tr><th>(2.113)(2.114) の記号</th><th>本問での対応</th></tr>
+<tr><td>$\mathbf{x}$（周辺分布をもつ側）</td><td>$\mathbf{z}_n$</td></tr>
+<tr><td>$\mathbf{y}$（条件付き分布の側）</td><td>$\mathbf{x}_n$</td></tr>
+<tr><td>$\boldsymbol\mu$</td><td>$\mathbf{A}\boldsymbol\mu_{n-1}$</td></tr>
+<tr><td>$\boldsymbol\Lambda^{-1}$</td><td>$\mathbf{P}_{n-1}$</td></tr>
+<tr><td>$\mathbf{A}$（恒等式中の係数行列）</td><td>$\mathbf{C}$</td></tr>
+<tr><td>$\mathbf{b}$</td><td>$\mathbf{0}$</td></tr>
+<tr><td>$\mathbf{L}^{-1}$</td><td>$\boldsymbol\Sigma$</td></tr>
+</table>
+</div>
+
+<h4>ステップ 2：$c_n$ ── (2.115) をそのまま</h4>
+<div class="math">$$c_n=p(\mathbf{x}_n\mid\mathbf{x}_1,\dots,\mathbf{x}_{n-1})=\mathcal{N}\bigl(\mathbf{x}_n\mid\mathbf{C}\mathbf{A}\boldsymbol\mu_{n-1},\ \boldsymbol\Sigma+\mathbf{C}\mathbf{P}_{n-1}\mathbf{C}\T\bigr)$$</div>
+<p>これが (13.91) である。∎ 予測された観測の平均は $\mathbf{C}\mathbf{A}\boldsymbol\mu_{n-1}$，その分散は「状態の予測分散を観測空間に写した $\mathbf{C}\mathbf{P}_{n-1}\mathbf{C}\T$」＋「観測ノイズ $\boldsymbol\Sigma$」である。</p>
+
+<h4>ステップ 3：$\mathbf{V}_n$ ── (2.117) を Woodbury で書き換える</h4>
+<p>(2.116)(2.117) より，事後共分散はまず</p>
+<div class="math">$$\mathbf{V}_n=\bigl(\mathbf{P}_{n-1}^{-1}+\mathbf{C}\T\boldsymbol\Sigma^{-1}\mathbf{C}\bigr)^{-1} \tag{情報形式}$$</div>
+<p>と得られる。(C.7) で $\mathbf{M}=\mathbf{P}_{n-1}^{-1}$，$\mathbf{U}=\mathbf{C}\T$，$\mathbf{W}=\boldsymbol\Sigma$，$\mathbf{V}=\mathbf{C}$ と取ると</p>
+<div class="math">$$\bigl(\mathbf{P}_{n-1}^{-1}+\mathbf{C}\T\boldsymbol\Sigma^{-1}\mathbf{C}\bigr)^{-1}=\mathbf{P}_{n-1}-\mathbf{P}_{n-1}\mathbf{C}\T\bigl(\boldsymbol\Sigma+\mathbf{C}\mathbf{P}_{n-1}\mathbf{C}\T\bigr)^{-1}\mathbf{C}\mathbf{P}_{n-1}$$</div>
+<p>右辺第 2 項の先頭部分は，まさに (13.92) の $\mathbf{K}_n=\mathbf{P}_{n-1}\mathbf{C}\T(\mathbf{C}\mathbf{P}_{n-1}\mathbf{C}\T+\boldsymbol\Sigma)^{-1}$ である。したがって</p>
+<div class="math">$$\mathbf{V}_n=\mathbf{P}_{n-1}-\mathbf{K}_n\mathbf{C}\mathbf{P}_{n-1}=(\mathbf{I}-\mathbf{K}_n\mathbf{C})\mathbf{P}_{n-1}$$</div>
+<p>これが (13.90) である。∎</p>
+
+<h4>ステップ 4：$\boldsymbol\mu_n$ ── 2 つの項を (C.5) と (13.90) で書き換える</h4>
+<p>(2.116) に対応を当てはめると（$\mathbf{b}=\mathbf{0}$）</p>
+<div class="math">$$\boldsymbol\mu_n=\mathbf{V}_n\bigl\{\mathbf{C}\T\boldsymbol\Sigma^{-1}\mathbf{x}_n+\mathbf{P}_{n-1}^{-1}\mathbf{A}\boldsymbol\mu_{n-1}\bigr\}=\underbrace{\mathbf{V}_n\mathbf{C}\T\boldsymbol\Sigma^{-1}}_{(\text{i})}\mathbf{x}_n+\underbrace{\mathbf{V}_n\mathbf{P}_{n-1}^{-1}}_{(\text{ii})}\mathbf{A}\boldsymbol\mu_{n-1}$$</div>
+<p><strong>(i)：</strong>$\mathbf{V}_n=(\mathbf{P}_{n-1}^{-1}+\mathbf{C}\T\boldsymbol\Sigma^{-1}\mathbf{C})^{-1}$ なので，(C.5) を $\mathbf{P}=\mathbf{P}_{n-1}$，$\mathbf{B}=\mathbf{C}$，$\mathbf{R}=\boldsymbol\Sigma$ で使うと</p>
+<div class="math">$$\mathbf{V}_n\mathbf{C}\T\boldsymbol\Sigma^{-1}=\bigl(\mathbf{P}_{n-1}^{-1}+\mathbf{C}\T\boldsymbol\Sigma^{-1}\mathbf{C}\bigr)^{-1}\mathbf{C}\T\boldsymbol\Sigma^{-1}=\mathbf{P}_{n-1}\mathbf{C}\T\bigl(\mathbf{C}\mathbf{P}_{n-1}\mathbf{C}\T+\boldsymbol\Sigma\bigr)^{-1}=\mathbf{K}_n$$</div>
+<p><strong>(ii)：</strong>ステップ 3 の結果 $\mathbf{V}_n=(\mathbf{I}-\mathbf{K}_n\mathbf{C})\mathbf{P}_{n-1}$ をそのまま使って</p>
+<div class="math">$$\mathbf{V}_n\mathbf{P}_{n-1}^{-1}=(\mathbf{I}-\mathbf{K}_n\mathbf{C})\mathbf{P}_{n-1}\mathbf{P}_{n-1}^{-1}=\mathbf{I}-\mathbf{K}_n\mathbf{C}$$</div>
+<p>よって</p>
+<div class="math">$$\boldsymbol\mu_n=\mathbf{K}_n\mathbf{x}_n+(\mathbf{I}-\mathbf{K}_n\mathbf{C})\mathbf{A}\boldsymbol\mu_{n-1}=\mathbf{A}\boldsymbol\mu_{n-1}+\mathbf{K}_n\bigl(\mathbf{x}_n-\mathbf{C}\mathbf{A}\boldsymbol\mu_{n-1}\bigr)$$</div>
+<p>これが (13.89) である。∎ 最後の変形は $\mathbf{A}\boldsymbol\mu_{n-1}$ でくくり直しただけで，<strong>「予測 + 利得 × イノベーション」の形はここで初めて現れる</strong>。</p>
+
+<h4>ステップ 5：$n=1$ の場合</h4>
+<p>初期条件 (13.93) $c_1\hat\alpha(\mathbf{z}_1)=p(\mathbf{z}_1)p(\mathbf{x}_1\mid\mathbf{z}_1)$ は (†) で「予測分布」を事前分布 $\mathcal{N}(\mathbf{z}_1\mid\boldsymbol\mu_0,\mathbf{V}_0)$ に置き換えたものである。したがって上の導出で $\mathbf{A}\boldsymbol\mu_{n-1}\to\boldsymbol\mu_0$，$\mathbf{P}_{n-1}\to\mathbf{V}_0$ と読み替えるだけで (13.94)–(13.97) が出る（⇒演習 13.22・13.23）。$n=1$ を特別扱いする必要はない。</p>
+</div></details>
+
+<details class="proof"><summary>補足：(C.5) と (C.7) をその場で確かめる</summary><div class="proof-body">
+<h4>(C.5) の確認</h4>
+<p>両辺に右から $(\mathbf{B}\mathbf{P}\mathbf{B}\T+\mathbf{R})$ を掛ける。右辺は $\mathbf{P}\mathbf{B}\T$ になる。左辺は</p>
+<div class="math">$$(\mathbf{P}^{-1}+\mathbf{B}\T\mathbf{R}^{-1}\mathbf{B})^{-1}\mathbf{B}\T\mathbf{R}^{-1}(\mathbf{B}\mathbf{P}\mathbf{B}\T+\mathbf{R})=(\mathbf{P}^{-1}+\mathbf{B}\T\mathbf{R}^{-1}\mathbf{B})^{-1}\bigl(\mathbf{B}\T\mathbf{R}^{-1}\mathbf{B}\mathbf{P}\mathbf{B}\T+\mathbf{B}\T\bigr)$$</div>
+<p>括弧の中は $\bigl(\mathbf{B}\T\mathbf{R}^{-1}\mathbf{B}+\mathbf{P}^{-1}\bigr)\mathbf{P}\mathbf{B}\T$ と書けるので，前の逆行列と打ち消し合って $\mathbf{P}\mathbf{B}\T$ が残る。両辺一致。∎</p>
+<h4>(C.7) の確認</h4>
+<p>$\mathbf{S}\equiv\mathbf{W}+\mathbf{V}\mathbf{M}^{-1}\mathbf{U}$ と置き，両辺に左から $(\mathbf{M}+\mathbf{U}\mathbf{W}^{-1}\mathbf{V})$ を掛ける。</p>
+<div class="math">$$(\mathbf{M}+\mathbf{U}\mathbf{W}^{-1}\mathbf{V})\bigl\{\mathbf{M}^{-1}-\mathbf{M}^{-1}\mathbf{U}\mathbf{S}^{-1}\mathbf{V}\mathbf{M}^{-1}\bigr\}=\mathbf{I}+\mathbf{U}\mathbf{W}^{-1}\mathbf{V}\mathbf{M}^{-1}-\bigl(\mathbf{U}+\mathbf{U}\mathbf{W}^{-1}\mathbf{V}\mathbf{M}^{-1}\mathbf{U}\bigr)\mathbf{S}^{-1}\mathbf{V}\mathbf{M}^{-1}$$</div>
+<p>最後の括弧は $\mathbf{U}\mathbf{W}^{-1}(\mathbf{W}+\mathbf{V}\mathbf{M}^{-1}\mathbf{U})=\mathbf{U}\mathbf{W}^{-1}\mathbf{S}$ なので $\mathbf{S}^{-1}$ と打ち消し合い，第 2 項とちょうど相殺して $\mathbf{I}$ が残る。∎</p>
+<h4>どちらの形を使うべきか（実装上の注意）</h4>
+<p>$\mathbf{z}\in\R^{M}$，$\mathbf{x}\in\R^{D}$ とすると，情報形式 $(\mathbf{P}^{-1}+\mathbf{C}\T\boldsymbol\Sigma^{-1}\mathbf{C})^{-1}$ は $M\times M$ の逆行列を，(13.90)(13.92) の形は $D\times D$ の逆行列（$\mathbf{C}\mathbf{P}\mathbf{C}\T+\boldsymbol\Sigma$）を必要とする。観測の次元が状態の次元より小さい（$D\ll M$）ときは後者が圧倒的に安く，これが (C.5)(C.7) を経由してカルマン利得の形に書き直す実用上の理由である。逆に多数のセンサを一度に融合する場合（$D\gg M$）は情報形式が有利になる。</p>
+</div></details>
+
+<div class="mini"><div class="label">得られた式のまとめ（1 ステップ）</div>
+<div class="tablewrap">
+<table>
+<tr><th>段階</th><th>式</th><th>意味</th></tr>
+<tr><td>予測（時間更新）</td><td>$\mathbf{A}\boldsymbol\mu_{n-1}$，$\mathbf{P}_{n-1}=\mathbf{A}\mathbf{V}_{n-1}\mathbf{A}\T+\boldsymbol\Gamma$</td><td>遷移で平均を進め，共分散はプロセスノイズの分だけ広がる。</td></tr>
+<tr><td>利得</td><td>$\mathbf{K}_n=\mathbf{P}_{n-1}\mathbf{C}\T(\mathbf{C}\mathbf{P}_{n-1}\mathbf{C}\T+\boldsymbol\Sigma)^{-1}$</td><td>「状態の不確かさ / 観測の不確かさ」の比。$\boldsymbol\Sigma$ が大きいと $\mathbf{K}_n\to\mathbf{0}$ で観測を信用しない。</td></tr>
+<tr><td>修正（観測更新）</td><td>$\boldsymbol\mu_n=\mathbf{A}\boldsymbol\mu_{n-1}+\mathbf{K}_n(\mathbf{x}_n-\mathbf{C}\mathbf{A}\boldsymbol\mu_{n-1})$，$\mathbf{V}_n=(\mathbf{I}-\mathbf{K}_n\mathbf{C})\mathbf{P}_{n-1}$</td><td>イノベーションで平均を引き寄せ，共分散を縮める。</td></tr>
+<tr><td>尤度</td><td>$c_n=\mathcal{N}(\mathbf{x}_n\mid\mathbf{C}\mathbf{A}\boldsymbol\mu_{n-1},\mathbf{C}\mathbf{P}_{n-1}\mathbf{C}\T+\boldsymbol\Sigma)$</td><td>$\prod_n c_n=p(\mathbf{X})$ (13.63)。EM の収束判定やパラメータ推定に使う。</td></tr>
+</table>
+</div>
+</div>
+
+<div class="note"><div class="label">HMM の α 再帰との対応</div>
+<p>この導出は，本質的には §13.2.4 のスケーリング付き α 再帰 (13.59) と同じことをしている。$\hat\alpha$ が「規格化された前向きメッセージ」，$c_n$ が「その規格化定数 ＝ 1 期先の観測の予測分布」という役割は共通で，離散の場合は和と割り算，連続ガウスの場合は (2.115)(2.116) による周辺化と条件付けになる。<strong>カルマンフィルタとは，連鎖上の積和アルゴリズムをガウス分布のパラメータの言葉で書いたものにほかならない。</strong></p>
+</div>
+</div></section>
+
+
+<div class="footer">PRML Chapter 13 §13.1–§13.3 · 系列データ：隠れマルコフモデルとカルマンフィルタ · TAG Inference draft · 担当：岡田</div>
+
+<script type="application/json" id="eqdict">{"2.113":{"tex":"p(\\mathbf{x}) = \\mathcal N(\\mathbf{x}\\mid\\boldsymbol{\\mu},\\boldsymbol{\\Lambda}^{-1}),\\qquad p(\\mathbf{y}\\mid\\mathbf{x}) = \\mathcal N(\\mathbf{y}\\mid\\mathbf{A}\\mathbf{x}+\\mathbf{b},\\mathbf{L}^{-1}) \\tag{2.113–2.114}","href":"../prml-ch3-hirano/#exercises","note":"第3章 前半ノート"},"2.114":{"tex":"p(\\mathbf{x}) = \\mathcal N(\\mathbf{x}\\mid\\boldsymbol{\\mu},\\boldsymbol{\\Lambda}^{-1}),\\qquad p(\\mathbf{y}\\mid\\mathbf{x}) = \\mathcal N(\\mathbf{y}\\mid\\mathbf{A}\\mathbf{x}+\\mathbf{b},\\mathbf{L}^{-1}) \\tag{2.113–2.114}","href":"../prml-ch3-hirano/#exercises","note":"第3章 前半ノート"},"8.63":{"tex":"p(x) = \\prod_{s\\in\\mathrm{ne}(x)}\\Bigl[\\sum_{X_s} F_s(x,X_s)\\Bigr] = \\prod_{s\\in\\mathrm{ne}(x)}\\mu_{f_s\\to x}(x) \\tag{8.63}","href":"../prml-ch8-katakura/#sum-product","note":"第8章 後半ノート"},"8.64":{"tex":"\\mu_{f_s\\to x}(x) = \\sum_{X_s} F_s(x,X_s) \\tag{8.64}","href":"../prml-ch8-katakura/#sum-product","note":"第8章 後半ノート"},"8.66":{"tex":"\\mu_{f_s\\to x}(x) = \\sum_{x_1}\\cdots\\sum_{x_M} f_s(x,x_1,\\dots,x_M)\\prod_{m\\in\\mathrm{ne}(f_s)\\setminus x}\\mu_{x_m\\to f_s}(x_m) \\tag{8.66}","href":"../prml-ch8-katakura/#sum-product","note":"第8章 後半ノート"},"8.67":{"tex":"\\mu_{x_m\\to f_s}(x_m) = \\sum_{X_{sm}} G_m(x_m,X_{sm}) \\tag{8.67}","href":"../prml-ch8-katakura/#sum-product","note":"第8章 後半ノート"},"8.69":{"tex":"\\mu_{x_m\\to f_s}(x_m) = \\prod_{l\\in\\mathrm{ne}(x_m)\\setminus f_s}\\mu_{f_l\\to x_m}(x_m) \\tag{8.69}","href":"../prml-ch8-katakura/#sum-product","note":"第8章 後半ノート"},"8.70":{"tex":"\\text{葉が変数ノードのとき：}\\quad \\mu_{x\\to f}(x) = 1 \\tag{8.70}","href":"../prml-ch8-katakura/#sum-product","note":"第8章 後半ノート"},"8.71":{"tex":"\\text{葉が因子ノードのとき：}\\quad \\mu_{f\\to x}(x) = f(x) \\tag{8.71}","href":"../prml-ch8-katakura/#sum-product","note":"第8章 後半ノート"},"8.72":{"tex":"p(\\mathbf{x}_s) = f_s(\\mathbf{x}_s)\\prod_{i\\in\\mathrm{ne}(f_s)}\\mu_{x_i\\to f_s}(x_i) \\tag{8.72}","href":"../prml-ch8-katakura/#sum-product","note":"第8章 後半ノート"},"8.91":{"tex":"\\ln\\Bigl(\\max_{\\mathbf{x}} p(\\mathbf{x})\\Bigr) = \\max_{\\mathbf{x}}\\ln p(\\mathbf{x}) \\tag{8.91}","href":"../prml-ch8-katakura/#max-sum","note":"第8章 後半ノート"},"8.93":{"tex":"\\mu_{f\\to x}(x) = \\max_{x_1,\\dots,x_M}\\Bigl[\\ln f(x,x_1,\\dots,x_M) + \\sum_{m\\in\\mathrm{ne}(f)\\setminus x}\\mu_{x_m\\to f}(x_m)\\Bigr] \\tag{8.93}","href":"../prml-ch8-katakura/#max-sum","note":"第8章 後半ノート"},"8.94":{"tex":"\\mu_{x\\to f}(x) = \\sum_{l\\in\\mathrm{ne}(x)\\setminus f}\\mu_{f_l\\to x}(x) \\tag{8.94}","href":"../prml-ch8-katakura/#max-sum","note":"第8章 後半ノート"},"8.95":{"tex":"\\mu_{x\\to f}(x) = 0 \\tag{8.95}","href":"../prml-ch8-katakura/#max-sum","note":"第8章 後半ノート"},"8.96":{"tex":"\\mu_{f\\to x}(x) = \\ln f(x) \\tag{8.96}","href":"../prml-ch8-katakura/#max-sum","note":"第8章 後半ノート"},"8.98":{"tex":"x^{\\max} = \\arg\\max_{x}\\Bigl[\\sum_{s\\in\\mathrm{ne}(x)}\\mu_{f_s\\to x}(x)\\Bigr] \\tag{8.98}","href":"../prml-ch8-katakura/#max-sum","note":"第8章 後半ノート"},"8.101":{"tex":"\\phi(x_n) = \\arg\\max_{x_{n-1}}\\bigl[\\ln f_{n-1,n}(x_{n-1},x_n) + \\mu_{x_{n-1}\\to f_{n-1,n}}(x_{n-1})\\bigr] \\tag{8.101}","href":"../prml-ch8-katakura/#max-sum","note":"第8章 後半ノート"},"8.102":{"tex":"x_{n-1}^{\\max} = \\phi(x_n^{\\max}) \\tag{8.102}","href":"../prml-ch8-katakura/#max-sum","note":"第8章 後半ノート"},"8.53":{"tex":"ab+ac=a(b+c)\\tag{8.53}","href":"../prml-ch8-shimomura/#inference","note":"第8章 前半ノート"},"2.98":{"tex":"p(\\mathbf{x}_a)=\\mathcal{N}(\\mathbf{x}_a\\mid\\boldsymbol\\mu_a,\\boldsymbol\\Sigma_{aa}) \\tag{2.98}","href":"","note":"PRML 第2章（分割されたガウス分布の周辺分布）"},"9.40":{"tex":"\\mathbb{E}_{\\mathbf{Z}}\\bigl[\\ln p(\\mathbf{X},\\mathbf{Z}\\mid\\boldsymbol\\mu,\\boldsymbol\\Sigma,\\boldsymbol\\pi)\\bigr]=\\sum_{n=1}^{N}\\sum_{k=1}^{K}\\gamma(z_{nk})\\bigl\\{\\ln\\pi_k+\\ln\\mathcal{N}(\\mathbf{x}_n\\mid\\boldsymbol\\mu_k,\\boldsymbol\\Sigma_k)\\bigr\\} \\tag{9.40}","href":"","note":"PRML 第9章（混合ガウス分布の完全データ対数尤度の期待値）"}}</script>
+
+<script>
+document.getElementById('open-all').addEventListener('click',function(){document.querySelectorAll('details.proof').forEach(function(d){d.open=true});});
+document.getElementById('close-all').addEventListener('click',function(){document.querySelectorAll('details.proof').forEach(function(d){d.open=false});});
+
+/* 式番号の相互参照：(13.36) などにカーソルを当てるとその式をポップアップ表示し，クリックで該当箇所へ移動する */
+window.__eqrefInit = function(){
+  var reg = {};                       /* 式番号 → このページ内の実体 */
+  var EXT = {};                       /* 式番号 → 他ノートの式（TeX） */
+  var extCache = {};
+  try { EXT = JSON.parse(document.getElementById('eqdict').textContent); } catch(e){}
+
+  function keysOf(tag){
+    var out = [];
+    if(/\\ast/.test(tag)) out.push('∗');
+    if(/\\dagger/.test(tag)) out.push('†');
+    tag.split(/[,、]/).forEach(function(chunk){
+      var r = chunk.match(/(\d+)\.(\d+)\s*[–—-]\s*(\d+)\.(\d+)/);
+      if(r && r[1] === r[3]){ for(var k = +r[2]; k <= +r[4]; k++) out.push(r[1] + '.' + k); }
+      else { var m = chunk.match(/[A-Z]\.\d+|\d+\.\d+/g); if(m) out.push.apply(out, m); }
+    });
+    return out;
+  }
+
+  /* 1. \tag{...} を持つ表示数式 */
+  document.querySelectorAll('.math').forEach(function(box){
+    var segs = (box.getAttribute('data-tex') || '').split('$$').filter(function(t){ return t.trim().length; });
+    var conts = box.querySelectorAll('mjx-container');
+    segs.forEach(function(seg, i){
+      var m = seg.match(/\\tag\{([^}]*)\}/);
+      if(!m) return;
+      keysOf(m[1]).forEach(function(num){ if(!reg[num]) reg[num] = conts[i] || box; });
+    });
+  });
+
+  /* 2. 表の左端セルが式番号だけの行は、隣のセルを実体とする */
+  document.querySelectorAll('table tr').forEach(function(tr){
+    var cells = tr.children;
+    if(cells.length < 2) return;
+    var head = (cells[0].textContent || '').trim();
+    if(!/^(\((?:[A-Z]\.\d+|\d+\.\d+)\)[\s　,、]*)+$/.test(head)) return;
+    cells[0].classList.add('eqdef');
+    (head.match(/[A-Z]\.\d+|\d+\.\d+/g) || []).forEach(function(num){ if(!reg[num]) reg[num] = cells[1]; });
+  });
+
+  /* 3. 本文中の「インライン数式 (13.57)」の形も実体として登録する */
+  var LEAD = /^[\s　]*((?:\((?:[A-Z]\.\d+|\d+\.\d+)\)[\s　]*)+)/;
+  document.querySelectorAll('.content, .lede, aside.card').forEach(function(root){
+    var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null), ns = [];
+    while(w.nextNode()) ns.push(w.currentNode);
+    ns.forEach(function(n){
+      var m = LEAD.exec(n.nodeValue || '');
+      if(!m) return;
+      var nums = m[1].match(/[A-Z]\.\d+|\d+\.\d+/g) || [];
+      var conts = [], node = n.previousSibling, guard = 0;
+      while(node && conts.length < nums.length && guard++ < 6){
+        if(node.nodeType === 1 && node.tagName === 'MJX-CONTAINER') conts.unshift(node);
+        else if(node.nodeType === 3 && node.nodeValue.trim().length > 4) break;
+        else if(node.nodeType === 1) break;
+        node = node.previousSibling;
+      }
+      if(!conts.length) return;
+      var off = nums.length - conts.length;
+      nums.forEach(function(num, i){
+        var c = conts[i - off];
+        if(c && !reg[num]) reg[num] = c;
+      });
+    });
+  });
+
+  /* 4. 本文中の (13.36) (C.7) (∗) などを、実体があるものだけリンク化する */
+  var RE = /\((\d{1,2}\.\d{1,3}|[A-Z]\.\d{1,3}|[∗†])\)/g;
+  document.querySelectorAll('.content, .lede, aside.card').forEach(function(root){
+    var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null), ns = [];
+    while(w.nextNode()) ns.push(w.currentNode);
+    ns.forEach(function(n){
+      var s = n.nodeValue;
+      if(!s || s.indexOf('(') < 0) return;
+      if(!n.parentElement || n.parentElement.closest('a,mjx-container,script,style,svg,.math,.eqpop,.eqdef')) return;
+      var frag = document.createDocumentFragment(), last = 0, m, hit = false;
+      RE.lastIndex = 0;
+      while((m = RE.exec(s))){
+        var num = m[1];
+        if(!reg[num] && !EXT[num]) continue;
+        hit = true;
+        frag.appendChild(document.createTextNode(s.slice(last, m.index)));
+        var a = document.createElement('a');
+        a.className = reg[num] ? 'eqref' : 'eqref eqref-ext';
+        a.tabIndex = 0; a.setAttribute('role', 'button');
+        a.setAttribute('data-eq', num);
+        a.setAttribute('title', reg[num] ? ('式 ' + m[0] + ' を表示 / クリックで移動') : ('式 ' + m[0] + '（' + EXT[num].note + '）'));
+        a.textContent = m[0];
+        frag.appendChild(a);
+        last = m.index + m[0].length;
+      }
+      if(!hit) return;
+      frag.appendChild(document.createTextNode(s.slice(last)));
+      n.parentNode.replaceChild(frag, n);
+    });
+  });
+
+  /* 5. ポップアップとハイライト */
+  var pop = null, hideTimer = null, hlBox = null, curRef = null;
+  function boxOf(num){ var t = reg[num]; return t ? (t.closest('.math') || t) : null; }
+  function hide(){
+    if(pop) pop.style.display = 'none';
+    if(hlBox){ hlBox.classList.remove('eq-hl'); hlBox = null; }
+    curRef = null;
+  }
+  function place(ref){
+    if(!pop || pop.style.display === 'none') return;
+    var r = ref.getBoundingClientRect(), p = pop.getBoundingClientRect();
+    var top = r.bottom + 8;
+    if(top + p.height > window.innerHeight - 10) top = r.top - p.height - 8;
+    var maxTop = window.innerHeight - p.height - 10;
+    top = maxTop < 10 ? 10 : Math.min(Math.max(10, top), maxTop);
+    var left = Math.min(Math.max(10, r.left - 20), Math.max(10, window.innerWidth - p.width - 10));
+    pop.style.top = top + 'px'; pop.style.left = left + 'px';
+  }
+  function show(ref){
+    var num = ref.getAttribute('data-eq'), tgt = reg[num], ext = tgt ? null : EXT[num];
+    if(!tgt && !ext) return;
+    clearTimeout(hideTimer);
+    if(hlBox){ hlBox.classList.remove('eq-hl'); hlBox = null; }
+    if(!pop){
+      pop = document.createElement('div');
+      pop.className = 'eqpop';
+      pop.addEventListener('mouseenter', function(){ clearTimeout(hideTimer); });
+      pop.addEventListener('mouseleave', function(){ hideTimer = setTimeout(hide, 120); });
+      document.body.appendChild(pop);
+    }
+    curRef = ref;
+    pop.innerHTML = '';
+    var lab = document.createElement('div');
+    lab.className = 'eqpop-label'; lab.textContent = 'equation (' + num + ')';
+    pop.appendChild(lab);
+    if(tgt){
+      if(tgt.tagName === 'TD' || tgt.tagName === 'TH'){
+        var cell = document.createElement('div'); cell.innerHTML = tgt.innerHTML; pop.appendChild(cell);
+      } else {
+        pop.appendChild(tgt.cloneNode(true));
+      }
+    } else {
+      var holder = document.createElement('div');
+      holder.className = 'eqpop-body';
+      pop.appendChild(holder);
+      if(extCache[num]){
+        holder.appendChild(extCache[num].cloneNode(true));
+      } else if(window.MathJax && MathJax.tex2svgPromise){
+        holder.textContent = '…';
+        MathJax.tex2svgPromise(ext.tex.replace(/\\tag\{[^}]*\}/g, ''), {display: true}).then(function(node){
+          extCache[num] = node;
+          holder.textContent = '';
+          holder.appendChild(node.cloneNode(true));
+          if(curRef === ref) place(ref);
+        });
+      }
+    }
+    var hint = document.createElement('div');
+    hint.className = 'eqpop-hint';
+    hint.textContent = tgt ? 'クリックで該当箇所へ' : (ext.href ? (ext.note + ' へ移動') : ext.note);
+    pop.appendChild(hint);
+    pop.style.visibility = 'hidden'; pop.style.display = 'block';
+    pop.style.top = '0px'; pop.style.left = '0px';
+    place(ref);
+    pop.style.visibility = 'visible';
+    hlBox = boxOf(num);
+    if(hlBox) hlBox.classList.add('eq-hl');
+  }
+  function jump(num){
+    var box = boxOf(num);
+    if(!box){
+      var e = EXT[num];
+      if(e && e.href) location.href = e.href;
+      return;
+    }
+    var d = box.closest('details');
+    if(d && !d.open) d.open = true;
+    box.scrollIntoView({behavior: 'smooth', block: 'center'});
+    box.classList.remove('eq-flash');
+    void box.offsetWidth;
+    box.classList.add('eq-flash');
+    setTimeout(function(){ box.classList.remove('eq-flash'); }, 2100);
+  }
+  document.addEventListener('mouseover', function(e){
+    var ref = e.target.closest ? e.target.closest('.eqref') : null;
+    if(ref) show(ref);
+  });
+  document.addEventListener('mouseout', function(e){
+    if(e.target.closest && e.target.closest('.eqref')) hideTimer = setTimeout(hide, 120);
+  });
+  document.addEventListener('focusin', function(e){
+    if(e.target.classList && e.target.classList.contains('eqref')) show(e.target);
+  });
+  document.addEventListener('focusout', function(e){
+    if(e.target.classList && e.target.classList.contains('eqref')) hide();
+  });
+  document.addEventListener('click', function(e){
+    var ref = e.target.closest ? e.target.closest('.eqref') : null;
+    if(!ref) return;
+    e.preventDefault(); e.stopPropagation();
+    var num = ref.getAttribute('data-eq');
+    hide();
+    jump(num);
+  });
+  document.addEventListener('keydown', function(e){
+    if(e.key === 'Escape') hide();
+    if((e.key === 'Enter' || e.key === ' ') && document.activeElement && document.activeElement.classList.contains('eqref')){
+      e.preventDefault();
+      jump(document.activeElement.getAttribute('data-eq'));
+    }
+  });
+  window.addEventListener('scroll', hide, {passive: true});
+};
+</script>
+</body>
+</html>
